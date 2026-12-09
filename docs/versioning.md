@@ -22,7 +22,8 @@ changelog section as its notes.
 
 **On merge (public repository):** `.github/workflows/release.yml` runs `release.py --if-new` on every push to `main`: if
 anything is new since the last tag it commits `VERSION` and `CHANGELOG.md` to `main`, pushes the tag and makes the GitHub
-release. It needs the repository's `main` ruleset to let **GitHub Actions** bypass it (Settings › Rules › Bypass list),
-or the push to `main` is refused. Each merged pull request therefore gets a version; `release.py` by hand is for private use.
+release. The built-in token cannot bypass a personal repository's ruleset, so it pushes as a **GitHub App** that is installed
+on the repository and on the `main` ruleset's bypass list; its id and key are the secrets `RELEASE_APP_ID` and
+`RELEASE_APP_PRIVATE_KEY`. Without them the push to `main` is refused. Each merged pull request therefore gets a version; `release.py` by hand is for private use.
 
 The building manager cuts a version by hand only when you ask.

@@ -1,20 +1,30 @@
 name: release
 # Every merge to main gets its version worked out from the conventional commits since the last tag (factory/release.py):
 # VERSION and CHANGELOG.md are committed to main, the tag is pushed and the GitHub release is made, with no one acting.
-# Needs: Settings > Rules > the main ruleset > Bypass list > add "GitHub Actions" (otherwise the push to main is refused).
+# Needs: a GitHub App on the main ruleset's bypass list, installed on this repository, with secrets RELEASE_APP_ID and
+# RELEASE_APP_PRIVATE_KEY (the built-in token cannot be added to the bypass list on a personal repository).
 # A tag pushed by hand (python3 factory/public.py push) also gets its release, unless the workflow already made it.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ['v*']
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/create-github-app-token@v1
+        id: app-token
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Herdr-Office
+
       - uses: actions/checkout@v4
         with:
+          token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
       - name: Cut the version when a merge brought something new
         if: github.ref_type == 'branch'
