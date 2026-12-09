@@ -47,6 +47,15 @@ class Holes(unittest.TestCase):
                       "kubectl -n prod apply -f x", "terraform -chdir=x apply", "glab pipe run", "gh run rerun 4"])
         self.passes(["kubectl -n prod get pods", "gh api -X GET x", "glab -R a/b mr view 5", "gh run view 4"])
 
+    def test_tokens_are_not_shown(self):
+        self.refused(["env", "printenv", "printenv GH_TOKEN", "env | grep TOKEN", "export -p", "echo $GH_TOKEN", 'echo "x ${GITHUB_TOKEN}"',
+                      "printf %s $GH_TOKEN", "gh auth token", "gh auth status -t", "gh auth status --show-token",
+                      "security find-generic-password -w -s svc", "op read op://v/i/f", "op item get x", "cat factory/my/floors.json",
+                      "grep gh_token my/floors.json", "jq . my/floors.json", "python3 -c 'print(open(\"my/floors.json\").read())'",
+                      "echo $(printenv GH_TOKEN)", "bash -c 'env'"], manager=False)
+        self.passes(["env FOO=1 make check", "env -u X make check", "gh auth status", "gh pr list", "echo hello", "export FOO=1",
+                     "ls my", "git log --oneline"], manager=False)
+
     def test_caretaker_only_the_cleanup(self):
         self.refused(["{git,push,origin,main};./clean.sh --yes", "sh<f;true/clean.sh --yes"], manager=False, caretaker=True)
         self.passes(["/a/b/clean.sh --yes"], manager=False, caretaker=True)
@@ -55,7 +64,7 @@ class Holes(unittest.TestCase):
         mine = str(guard.FACTORY)
         self.refused([f"echo {{}} > {mine}/state/signoffs.json", f"sed -i '' s/a/b/ {mine}/my/floors.json",
                       "python3 -c 'import signoff; signoff.sign()'", f"cp x {mine}/guard.py"], manager=False)
-        self.passes([f"cat {mine}/my/floors.json", f"grep -n def {mine}/guard.py"], manager=False)
+        self.passes([f"grep -n def {mine}/guard.py"], manager=False)
         for path, ok in (("guard.py", False), ("my/floors.json", False), ("state/signoffs.json", False),
                          ("roles/dev.md", False), ("state/lamp/questions.md", True), ("inbox/lamp/a.md", True)):
             with self.subTest(path=path):

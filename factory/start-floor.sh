@@ -34,6 +34,7 @@ brief=$(setting brief) # a private file under this repository that the floor wor
 for repo in ${repos:-.}; do
   git -C "${project:-/nonexistent}/$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$floor: floors.json needs a path to a git repository, or one holding its repos" >&2; exit 1; }
 done
+python3 -I "$factory/sshkey.py" --check "$floor" || exit 1 # a public repository needs a deploy key
 hc=$HOME/.local/bin/hc
 
 # Agents start from the remote main: the local one can be far behind.
@@ -52,7 +53,7 @@ worktree() { # repository, folder
 
 # A floor with a gh_token reference runs its agents through gh-env.sh, which sets that floor's token inside the
 # agent's own terminal (hc run does not forward this script's environment).
-gh_ref=$(setting gh_token)
+gh_ref=$(setting gh_token)$(setting ssh_key) # either one starts the agent through gh-env.sh
 
 running() { "$hc" get "$1" --json 2>/dev/null | grep -q '"state":"live"'; }
 

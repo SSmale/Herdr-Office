@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs a floor's agent with that floor's own GitHub token, inside the agent's terminal (hc run does not pass the
+# Runs a floor's agent with that floor's own GitHub token and SSH deploy key (GIT_SSH_COMMAND), inside the agent's terminal (hc run does not pass the
 # caller's environment on, and a token in the arguments would show in ps and in herdr's saved launch command).
 #   gh-env.sh <floor id> claude ...
 # Floor without gh_token: runs the command unchanged. With one: GH_CONFIG_DIR is an empty folder, so gh cannot use
@@ -15,5 +15,8 @@ if [ -n "$(python3 -I "$factory/ghtoken.py" --has "$floor")" ]; then
   unset GH_TOKEN GITHUB_TOKEN
   if token=$(python3 -I "$factory/ghtoken.py" "$floor") && [ -n "$token" ]; then GH_TOKEN=$token; export GH_TOKEN; fi
   unset token
+fi
+if [ -n "$(python3 -I "$factory/sshkey.py" --has "$floor")" ]; then
+  GIT_SSH_COMMAND=$(python3 -I "$factory/sshkey.py" "$floor") && export GIT_SSH_COMMAND
 fi
 exec "$@"

@@ -19,6 +19,17 @@ commands, and agents may write only their inbox and state folders inside the fac
 guard itself fails, the command is refused. The building manager runs without this guard, since it does the pushing
 and pull requests you ask for.
 
+**GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
+`echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
+between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
+value replaced with `[token removed]` before it is written (`factory/redact.py`), and `factory/check.sh` fails if one is
+committed. The guard also refuses `env` and `printenv` with nothing to run, `export -p`, `echo`/`printf` of
+`$GH_TOKEN` or `$GITHUB_TOKEN`, `gh auth token`, `gh auth status -t`, `security find-generic-password`, `op read` and
+`op item get`, and reading `floors.json` with `cat`, `grep`, `jq`, `python -c` and the like. It reads command text, so
+a script that reads them itself gets past it. What is not covered: an agent can still read its own token another way
+(a script, `/proc`-style tricks), and put one in a file it writes or in a command's output, which Claude Code keeps in
+its transcript.
+
 **One-time permissions:** a floor manager can ask to run one blocked command (`factory/permit.py ask`). It appears as
 a question showing the whole command and the reason, with **Allow once** and **No**. Only exactly "Allow once" allows
 it, from the panel or from your own tap in the Claude app (read by a hook from the question box, not from what the

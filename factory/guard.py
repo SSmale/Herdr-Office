@@ -65,6 +65,32 @@ def publishes(name, args):
     return False
 
 
+SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
+READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "bat", "od", "xxd", "strings", "cp", "mv", "tee", "nl"}
+
+
+def reads_secret(words, i):
+    """Why the command at words[i] would show a GitHub token or where floors keep theirs, or None."""
+    name, args = os.path.basename(words[i]), words[i + 1:]
+    plain = [a for a in args if not a.startswith("-")]
+    if name == "printenv" or name == "env" and not [a for a in args if not a.startswith("-") and "=" not in a]:
+        return "the environment holds a GitHub token and is not printed"
+    if name == "export" and "-p" in args or name in ("declare", "typeset") and "-x" in args and not plain:
+        return "the environment holds a GitHub token and is not printed"
+    if name in ("echo", "printf") and any(SECRET_VAR.search(a) for a in args):
+        return "a GitHub token is not printed"
+    if name == "gh" and without_repo(args)[:2] == ["auth", "token"] or name == "gh" and without_repo(args)[:2] == ["auth", "status"] and any(
+            a in ("-t", "--show-token") for a in args):
+        return "a GitHub token is not printed"
+    if name == "security" and any(a in ("find-generic-password", "find-internet-password", "dump-keychain") for a in args):
+        return "the Keychain is not read by agents"
+    if name == "op" and (args[:1] == ["read"] or args[:2] in (["item", "get"], ["document", "get"])):
+        return "1Password is not read by agents"
+    if (name in READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any("floors.json" in a for a in args):
+        return "floors.json holds every floor's token reference and is not read by agents"
+    return None
+
+
 HEREDOC = re.compile(r"<<(?!<)-?[ \t]*(['\"\\]?)([A-Za-z_]\w*)['\"]?")
 
 
@@ -322,6 +348,8 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                 why = "only the tester signs a merge request off"
             elif deploys(name, words[i + 1:]):
                 why = "nobody deploys: production needs the human's approval"
+            elif reads_secret(words, i):
+                why = reads_secret(words, i)
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
             elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git"):

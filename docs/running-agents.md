@@ -32,9 +32,49 @@ never in a command line, file or log. If the reference does not resolve, the flo
 is printed. Applies when the agent is next started.
 
 Limits, plainly: **the agent can read its own token** (it is in its environment), so use a fine-grained token for that
-one repository. Until FA-002, another floor's agent could read a token with `security find-generic-password` or from
-`ps`/the environment, because the guard does not yet stop that. Git over HTTPS (the macOS keychain helper) and over SSH
-can still use your own credentials: `GH_TOKEN` limits `gh` only (FA-004).
+one repository. The guard refuses commands that print or fetch a token or read `floors.json` (see
+[safety](safety.md)), but it reads command text only. Git over HTTPS (the macOS keychain helper) can still use your own
+credentials: `GH_TOKEN` limits `gh` only, and the deploy key below covers SSH.
+
+### Setting up a token for a floor
+
+1. On GitHub: **Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token**. Set
+   **Repository access** to *Only select repositories* and choose the floor's one repository. Under **Repository
+   permissions** give *Metadata: Read-only* (always on), *Pull requests: Read and write*, and *Administration: Read and
+   write* only if agents must set topics. Pick the shortest expiry you can live with, then **Generate token** and keep
+   the page open: it is shown once.
+2. In Terminal, store it in your Keychain. The `-w` at the end with no value makes `security` ask for it, so the token
+   is never in a file, your shell history or a message (paste it at the prompt, then again to confirm):
+   `security add-generic-password -s herdr-gh-<floor> -a "$USER" -w`
+3. In `factory/my/floors.json` give that floor `"gh_token": "keychain:herdr-gh-<floor>"`.
+4. Restart the floor's agents (`factory/restart-floor.sh <floor>`).
+5. Check: in one of that floor's agent terminals run `gh auth status`. It should say it is logged in with the
+   `GH_TOKEN` environment variable. If it says there is no login, the Keychain entry was not found: the start-up
+   warning names the service. To replace a token, run the `security` command again with `-U` added.
+
+### Pushing over SSH only to the floor's own repository
+
+A token limits `gh`, not `git push` over SSH, which uses your own key and so reaches every repository you can. A
+**deploy key** works for one repository only. Give a floor `"ssh_key": "<path to the private key file>"` (outside the
+repository, for example `~/.ssh/herdr-<floor>`); its agents then get `GIT_SSH_COMMAND` with that key alone
+(`IdentitiesOnly`, no agent), and only they: the panel, the timer and other floors do not. If the file is not there the
+floor starts with SSH disabled and a warning, never with your key. A floor without `ssh_key` keeps using your key.
+
+A floor whose repository is public must have one: set `"public": true` on it in `floors.json` and `start-floor.sh`
+refuses to start it without an `ssh_key`.
+
+1. `ssh-keygen -t ed25519 -N "" -f ~/.ssh/herdr-<floor>` (no passphrase, so an unattended restart works).
+2. On GitHub: the repository's **Settings, Deploy keys, Add deploy key**; paste the contents of
+   `~/.ssh/herdr-<floor>.pub`. Tick **Allow write access** only if the floor pushes (only its manager does); a floor that
+   never pushes gets a read-only key.
+3. In `factory/my/floors.json` set `"ssh_key": "~/.ssh/herdr-<floor>"` (and `"public": true` for a public repository).
+4. Restart the floor's agents. Check: `ssh -i ~/.ssh/herdr-<floor> -o IdentitiesOnly=yes -T git@github.com` greets the
+   repository by name; the same command against another repository is refused.
+
+**The agent can read its own key**, as it can its own token, and the guard cannot stop a script reading a file. Use a
+key for one repository and nothing else. HTTPS pushes use the token rule above.
+
+Never put a token in `floors.json`, a ticket or a message to an agent: the file holds the Keychain name only.
 
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or
