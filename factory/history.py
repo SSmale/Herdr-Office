@@ -13,6 +13,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import redact  # noqa: E402
+
 STATE = Path(__file__).resolve().parent / "state"
 HEAD = re.compile(r"^## (\d\d:\d\d) (\S+) (\S+)$")
 
@@ -22,7 +25,7 @@ def add(floor, who, kind, text, now=None, state=STATE):
     folder = state / floor / "history"
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / f"{now:%Y-%m-%d}.md").open("a") as f:
-        f.write(f"## {now:%H:%M} {who} {kind}\n{text.strip()}\n\n")
+        f.write(f"## {now:%H:%M} {who} {kind}\n{redact.clean(text).strip()}\n\n")
 
 
 def entries(path):

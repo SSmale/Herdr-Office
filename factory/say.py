@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import fresh  # noqa: E402
+import redact  # noqa: E402
 
 BOX = Path(__file__).resolve().parent / "state" / "outbox.json"
 HC = os.path.expanduser("~/.local/bin/hc")
@@ -44,6 +45,7 @@ def keep(name, message, box=BOX):
 
 def send(name, message, state=status, put=deliver, box=BOX):
     """True when sent or kept for later; False when there is nobody of that name."""
+    message = redact.clean(message)
     now = state(name)
     if now is None:
         return False

@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import redact  # noqa: E402
 import say  # noqa: E402
 import todo  # noqa: E402
 
@@ -19,7 +20,7 @@ HC = os.path.expanduser("~/.local/bin/hc")
 
 
 def one_line(text, limit):
-    text = " ".join(text.split())
+    text = " ".join(redact.clean(text).split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
@@ -39,6 +40,9 @@ def main():
     args.add_argument("--todo", action="append", default=[])
     args.add_argument("--drop", action="append", default=[])
     a = args.parse_args()
+    a.result = redact.clean(a.result)
+    for field in ("ask", "note", "todo", "drop"):
+        setattr(a, field, [redact.clean(x) for x in getattr(a, field)])
     factory = Path(__file__).resolve().parent
     try:
         todos = [todo.template(t, factory) for t in a.todo]
@@ -77,7 +81,7 @@ def main():
         append(state / "notes.md", f"- {agent} {a.state}: {result}")
 
     if agent == "manager":  # the human's history: the whole report, with the time
-        body = [a.result.strip()] + [f"Finding: {n.strip()}" for n in a.note] + [f"Asks: {q.strip()}" for q in a.ask]
+        body = [redact.clean(a.result.strip())] + [f"Finding: {redact.clean(n.strip())}" for n in a.note] + [f"Asks: {redact.clean(q.strip())}" for q in a.ask]
         history.add(floor, agent, a.state, "\n".join(body))
 
     blocked = "state=blocked" if a.state == "blocked" else "state="
