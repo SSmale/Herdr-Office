@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (2026-12-09)
+
+### Other
+- Merge pull request #9 from SSmale/docs/my-config-backup
+- sync: pull the public repository's v0.2.1
+
 ## 0.2.1 (2026-12-09)
 
 ### Other
