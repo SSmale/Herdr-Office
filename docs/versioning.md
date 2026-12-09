@@ -20,4 +20,9 @@ request is the only way in; merge it with a merge commit). Once it is merged, `p
 commits are on GitHub's `main`. A tag push makes the GitHub release (`.github/workflows/release.yml`), with the
 changelog section as its notes.
 
-The building manager cuts a version only when you ask.
+**On merge (public repository):** `.github/workflows/release.yml` runs `release.py --if-new` on every push to `main`: if
+anything is new since the last tag it commits `VERSION` and `CHANGELOG.md` to `main`, pushes the tag and makes the GitHub
+release. It needs the repository's `main` ruleset to let **GitHub Actions** bypass it (Settings › Rules › Bypass list),
+or the push to `main` is refused. Each merged pull request therefore gets a version; `release.py` by hand is for private use.
+
+The building manager cuts a version by hand only when you ask.
