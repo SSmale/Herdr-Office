@@ -25,4 +25,5 @@ What is where. [Back to the README](../README.md). Not built yet: see [factory/b
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
 | `factory/backlog.md`, `factory/handover.md` | What is left of the original ask, and notes for the building manager |
 | `factory/ideas.md` | New ideas not yet in the backlog |
+| `factory/share/RECIPE.md` | The brief for the shareable layout; `export.py` puts it in `herdr-layout/` of the public copy with the layout (demo props), the mod and `preview.png`, the folder herdr.dev/layouts lists by the repo topic `herdr-layout` |
 | `private/` | Not committed |

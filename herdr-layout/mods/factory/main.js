@@ -1,0 +1,818 @@
+// The software factory: building overview, selected floor, and inbox with alerts.
+// Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
+import { View, div, image } from "gpui-kit";
+import { h_flex, v_flex, InputState, Input } from "gpui-base";
+import { props, readTextFile, writeTextFile, checking, run, hc, exec } from "herdr";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory } from "./status.js";
+
+const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
+const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
+const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
+// painted art cut by cut.py. A desk sprite is the seated person and desk in one.
+const CUT = "mods/factory/assets/cut12";
+// a step along either wall of a floor: right-and-down (U), left-and-down (V)
+const UX = 64, UY = 32, VX = -64, VY = 32;
+const DESK = [146, 139]; // drawn size of a desk
+// where the windows are on the storey picture, front face then side face
+const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
+const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
+// the building manager: the top floor, with one agent and an office of their own
+const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
+  { time: "16:00", who: "manager", kind: "done", text: "DS-153 merged as !94; the pipeline is green." },
+  { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
+  { time: "07:05", who: "manager", kind: "done", text: "DS-152 pushed as !93; watching the pipeline." }] },
+  { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets DS-150 and DS-151 refined and queued for a dev." }] }];
+const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
+const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
+const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
+const SIDE = 270, HEADER = 52, RAIL = 156;
+
+// sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
+const SAMPLE = [
+  { 0: ["working", "reviewing MR"], 2: ["working", ""], 3: ["working", ""], 5: ["needs", "Pick a mockup"], 8: ["working", "deploy: test"] },
+  { 2: ["needs", "Which mockup?"], 3: ["working", "other ticket"], 4: ["blocked", "bug #402"], 7: ["blocked", "CI is red"] },
+  { 1: ["working", "triaging issue"], 6: ["working", ""] },
+  { 1: ["needs", "Build, or trial first?"] },
+  { 0: ["working", "collecting questions"] },
+];
+const SAMPLE_FLOORS = [ // demo mode never reads factory/my/floors.json, so screenshots hold no real projects
+  { id: "dairy", name: "Dairy Shop" }, { id: "notes", name: "Notes App", warning: "Backend and frontend merge and deploy to production without you. Turn off before there are users." },
+  { id: "garden", name: "Garden Sensors" }, { id: "budget", name: "Budget Tool" }, { id: "recipes", name: "Recipe Box" },
+];
+const SAMPLE_RED = 1; // the floor position shown with a red pipeline
+const SAMPLE_TOKENS = [[1840000, 6200000], [910000, 2900000], [320000, 800000], [540000, 1100000], [90000, 150000]];
+
+const amount = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`);
+
+// the first web address in a text, without the punctuation after it
+const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, "");
+
+// a to-do as lines: what, why, one step to a line, and when it is done
+const lines = (text) => {
+  const parts = text.split(" | ");
+  if (parts.length !== 4 || /^choices:/.test(parts[3])) return parts;
+  const [what, why, steps, done] = parts;
+  return [what, `Why: ${why}`, ...steps.split(/ (?=\d\) )/), `Done when: ${done}`];
+};
+
+// a question without its choices, short enough for the list
+const preview = (say = "") => {
+  const text = say.split(" | ")[0];
+  return text.length > 110 ? `${text.slice(0, 109)}…` : text;
+};
+const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
+const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
+const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
+  .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
+    .child(label(title, 14, C.ink).font_semibold().truncate()).when(!!extra, (e) => e.child(extra)));
+const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
+  .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
+
+export default class Factory extends View {
+  init(_p, cx) {
+    const p = props() ?? {};
+    this.root = p.root;
+    this.floors = [];
+    this.demo = !!p.demo;
+    this.ask = p.ask; // sample question, to look at the dialog
+    this.live = {};
+    this.state = {};
+    this.ci = {};
+    this.usage = null;
+    this.adding = !!p.adding; // the add-floor form is open
+    this.form = { name: "", path: "", note: "" };
+    this.fields = Object.fromEntries([["name", "Name, as shown on the floor"], ["path", "Folder: a git repository, or one holding several"], ["note", "Anything the building manager should know"]]
+      .map(([key, placeholder]) => {
+        const field = InputState.new({ placeholder });
+        field.on("change", (_e, cx) => { this.form[key] = field.value(); cx.notify(); });
+        return [key, field];
+      }));
+    this.tokens = {};
+    this.slim = !!p.slim; // building shown as a narrow list of floors
+    this.closed = !!p.closed; // floor panel hidden
+    this.view = p.start ?? null; // the selected floor id
+    this.target = null; // the floor the inbox sends to
+    this.draft = "";
+    this.note = "";
+    this.answering = null; // the question open in the dialog: { f, q }
+    this.picked = []; // the choices ticked in it
+    this.size = { width: 1280, height: 700 };
+    this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
+    this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
+    this.input.on("submit", (_e, cx) => this.send(cx));
+    this.history = p.history ? { floor: p.history, days: p.demo ? SAMPLE_DAYS : [] } : null; // the full-screen history: { floor id, days }
+    this.search = "";
+    this.searchInput = InputState.new({ placeholder: "Search the history" });
+    this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
+    this.reply = ""; // what is typed in the answer dialog
+    this.replyInput = InputState.new({ placeholder: "Your answer, then Enter" });
+    this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); cx.notify(); });
+    this.replyInput.on("submit", (_e, cx) => this.sendAnswer(cx));
+    cx.spawn(async (cx) => {
+      const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
+      try {
+        // the factory's own floor always sits right under the building manager (the last floor is the highest)
+        this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);
+        if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
+        this.view = this.view ?? this.floors[0]?.id;
+        this.target = this.view;
+        if (this.ask) this.picked = [this.ask.split(" | ")[1]];
+        if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
+      } catch (e) {
+        this.note = `Could not read factory/my/floors.json: ${e.message}`;
+      }
+      cx.notify();
+      await this.refresh(cx);
+    });
+    cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
+  }
+
+  async refresh(cx) {
+    if (this.demo || checking() || this.busy) return;
+    this.busy = true;
+    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, error = "";
+    try {
+      live = await liveAgents([...this.floors, BUILDING]);
+      live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
+      state = await floorState(this.root, [...this.floors, BUILDING]);
+      tokens = await tokensToday(this.root);
+      ci = await buildStatus(this.root);
+      board = await ticketBoard(this.root);
+      usage = await planUsage(this.root);
+      order = await questionOrder(this.root);
+    } catch (e) {
+      error = `No live status: ${e.message ?? e}`;
+    }
+    this.busy = false;
+    await this.loadHistory(cx); // the open history view stays live
+    if (JSON.stringify([live, state, tokens, ci, board, usage, order]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order]) || error !== (this.error ?? "")) {
+      this.live = live;
+      this.state = state;
+      this.tokens = tokens;
+      this.board = board;
+      this.ci = ci;
+      this.usage = usage;
+      this.order = order;
+      this.error = error;
+      cx.notify();
+    }
+  }
+
+  ciRed(floor) {
+    return this.demo ? this.floors.indexOf(floor) === SAMPLE_RED : !!this.ci[floor.id]?.red;
+  }
+
+  seats(floor) {
+    // a floor's own list names its team, so add the manager's desk (the building lists its own staff)
+    const roles = !floor.roles ? ROLES : floor.id === BUILDING.id ? floor.roles : ["MGR", ...floor.roles.filter((r) => r !== "MGR")];
+    const agents = [...(this.live[floor.id] ?? [])];
+    return roles.map((role, i) => {
+      if (this.demo) {
+        const [status, say] = SAMPLE[this.floors.indexOf(floor)]?.[i] ?? ["idle", ""];
+        return { role, status, say, staffed: true };
+      }
+      const at = agents.findIndex((a) => a.role === role);
+      if (at < 0) return { role, status: "idle", say: "", staffed: false };
+      return { ...agents.splice(at, 1)[0], staffed: true };
+    });
+  }
+
+  // Everything on a floor waiting on the human ("needs") or on support ("blocked").
+  waiting(f, want) {
+    // the front desk's question box only carries questions already listed here to the Claude app
+    const rows = this.seats(f).filter((s) => s.status === want && !(s.name === "front-desk" && s.box)).map((s) => ({ f, s }));
+    if (want === "needs") {
+      // questions agents reported, or the manager picked out of their output
+      for (const q of this.state[f.id]?.questions ?? []) {
+        const agent = (this.live[f.id] ?? []).find((a) => a.name === `${f.id}-${q.from}`);
+        rows.push({ f, q, s: { ...agent, role: agent?.role ?? q.from, say: q.text } });
+      }
+    }
+    if (want === "blocked" && this.ciRed(f)) {
+      for (const say of this.ci[f.id]?.problems ?? (rows.length ? [] : ["CI is failing"])) rows.push({ f, s: { role: "CI", say } });
+    }
+    return rows;
+  }
+
+  // Shows an agent's terminal over the panel. Closing it leaves the agent running.
+  peek(agent) {
+    if (agent?.address) run("terminal.peek", { terminal: agent.address });
+  }
+
+  open(id, cx) {
+    this.answering = null;
+    this.view = id;
+    this.target = id;
+    this.closed = false;
+    this.note = "";
+    cx.notify();
+  }
+
+  // The inbox box, to a floor's manager. desk.py saves it and never types into an agent showing a prompt
+  send(cx) {
+    const text = this.draft.trim();
+    const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
+    if (!text || !floor) return;
+    this.desk("post", floor.id, `Sent to ${floor.id}-manager`, cx, text, () => { this.input.set_value(""); this.draft = ""; });
+  }
+
+  // desk.py's id for a question on show
+  idOf(f, q) {
+    return this.order?.questions.find((r) => r.floor === f.id && r.from === q.from && r.text === q.text)?.id;
+  }
+
+  // closes the dialog and empties its box, once what was typed has gone
+  answered() {
+    this.answering = null;
+    this.replyInput.set_value("");
+    this.reply = "";
+  }
+
+  dismiss(f, q, cx) {
+    this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered());
+  }
+
+  // ---- left: the building from outside -------------------------------------
+
+  summary(f) {
+    if (this.ciRed(f)) return { text: "CI FAILING", color: C.red };
+    const seats = this.seats(f);
+    const working = seats.filter((s) => s.status === "working").length;
+    const blocked = this.waiting(f, "blocked").length;
+    const asks = this.waiting(f, "needs").length;
+    if (blocked) return { text: `${blocked} blocked`, color: C.red };
+    if (asks) return { text: `${asks} for you`, color: "#8A5A00" };
+    if (working) return { text: `${working} working`, color: C.green };
+    return { text: seats.some((s) => s.staffed) ? "idle" : "empty", color: C.muted };
+  }
+
+  building(w, h) {
+    const n = this.floors.length;
+    const STEP = 112, X = 190, TOP = 8; // storey height; signs sit left of X
+    const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
+    const width = X + 504, total = FLOORS + STEP * Math.max(0, n - 1) + 504;
+    const k = Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
+    const q = (v) => Math.round(v * k);
+    const img = picture(q);
+    const scene = div().relative().w(q(width)).h(q(total));
+    const top = [...this.floors].reverse(); // top storey first
+    const oy = (j) => FLOORS + j * STEP;
+    const bossY = FLOORS - 70;
+    if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
+    // bottom storey first, so each one sits on the one below
+    for (let j = n - 1; j >= 0; j--) {
+      const f = top[j], y = oy(j);
+      scene.child(img(this.ciRed(f) ? "storey-red" : "storey", X, y, 428, 342));
+      // a window per agent; anyone waiting who has no window takes an idle one's
+      const seats = this.seats(f), shown = seats.slice(0, WINDOWS.length);
+      for (const s of seats.slice(WINDOWS.length).filter((s) => s.status === "needs" || s.status === "blocked")) {
+        const spare = shown.findIndex((o) => !o.staffed || o.status === "idle");
+        if (spare >= 0) shown[spare] = s;
+      }
+      shown.forEach((s, i) => {
+        if (!s.staffed || !LIT[s.status]) return;
+        const [wx, wy] = WINDOWS[i];
+        scene.child(img(`lit-${s.status}-${i}`, X + wx - 18, y + wy - 32, 36, 64));
+        // a mark as well as a colour on the ones that want attention
+        if (LIT[s.status][1]) {
+          scene.child(div().absolute().left(q(X + wx - 10)).top(q(y + wy - 13)).w(q(20)).h(q(26)).flex().items_center().justify_center()
+            .child(label(LIT[s.status][1], Math.max(8, q(24)), C.ink).font_semibold()));
+        }
+      });
+    }
+    scene.child(img("storey-boss", X + 3, bossY, 422, 296));
+    scene.child(img("roof", X - 4, bossY - 17, 436, 262));
+    const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
+    if (lit) {
+      scene.child(div().absolute().left(q(X + 204)).top(q(bossY + 232)).w(q(20)).h(q(30)).rounded(2).bg(lit[0])
+        .flex().items_center().justify_center().child(label(lit[1], Math.max(7, q(18)), C.white).font_semibold()));
+    }
+    [BUILDING, ...top].forEach((f, k2) => {
+      const j = k2 - 1, y = j < 0 ? FLOORS - 95 : oy(j), sum = this.summary(f), selected = f.id === this.view;
+      scene.child(v_flex().id(`sign-${f.id}`).absolute().left(q(4)).top(q(y + 135)).w(q(X - 16)).h(q(88)).px(q(6)).justify_center()
+        .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : this.ciRed(f) ? C.red : C.navy).cursor_pointer()
+        .on_click((_e, cx) => this.open(f.id, cx))
+        .child(label(f.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
+        .child(label(sum.text, Math.max(8, q(20)), sum.color).truncate()));
+      scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + 170)).w(q(428)).h(q(STEP))
+        .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
+    });
+    return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
+  }
+
+  // the Claude plan's limits, and how fast the factory is using them
+  meters() {
+    const u = this.demo ? { five: 27, week: 33, perHour: 12, floors: {} } : this.usage;
+    const floor = this.floors.find((f) => f.id === this.view);
+    const pace = floor && u?.floors?.[floor.id];
+    const row = (name, used) => h_flex().gap(8).items_center()
+      .child(div().w(48).flex_none().child(label(name, 11, C.ink).font_semibold()))
+      .child(div().flex_1().h(10).rounded(3).border(1).border_color(C.navy).bg(C.white).overflow_hidden()
+        .child(div().h_full().w(`${Math.min(100, Math.round(used))}%`).bg(used >= 90 ? C.red : used >= 70 ? C.gold : BORDER.working)))
+      .child(div().w(36).flex_none().flex().justify_end().child(label(`${Math.round(used)}%`, 11, C.ink)));
+    return v_flex().flex_none().px(12).py(8).gap(4).bg(C.cream)
+      .children(this.floors.filter((f) => f.warning).map((f) => label(`⚠ ${f.name}: ${f.warning}`, 11, C.red).font_semibold()))
+      .when(!!u?.disk, (e) => e.child(row("Disk", u.disk.disk_used))
+        .child(label(`${u.disk.disk_free_gb} GB available · load ${u.disk.load} on ${u.disk.cores} cores`, 11, u.disk.problems.length ? C.red : C.muted)))
+      .when(!u, (e) => e.child(label("Usage shows once an agent has done something", 11, C.muted)))
+      .when(!!u, (e) => e.child(row("5 hour", u.five)).child(row("Week", u.week))
+        .child(label(`Work rate: ${u.perHour === null ? "not measured yet" : `${u.perHour}% of the 5-hour limit per hour`} ${pace ? ` · ${floor.name}: ${pace.pace}${pace.stopAt ? `, stops at ${pace.stopAt}%` : ""}` : ""}`, 11, C.muted)));
+  }
+
+  // the building collapsed to a side nav, top floor first like the building
+  rail() {
+    return v_flex().id("rail").flex_1().min_h(0).p(6).gap(6).overflow_y_scrollbar()
+      .children([BUILDING, ...[...this.floors].reverse()].map((f) => {
+        const sum = this.summary(f), selected = f.id === this.view && !this.closed;
+        return v_flex().id(`rail-${f.id}`).flex_none().px(8).py(5).rounded(6).border(2)
+          .border_color(selected ? C.gold : this.ciRed(f) ? C.red : C.navy).bg(selected ? C.pale : C.white)
+          .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
+          .child(label(f.name, 12, C.ink).font_semibold().truncate())
+          .child(label(sum.text, 11, sum.color).truncate());
+      }));
+  }
+
+  // ---- middle: the selected floor ------------------------------------------
+
+  // the building manager's office, shared with the caretaker, the front desk and the treasurer
+  bossView(w, h) {
+    const k = Math.max(0.35, Math.min(1.4, (w - 8) / 802, (h - 8) / 642));
+    const q = (v) => Math.round(v * k);
+    const img = picture(q);
+    const s = this.seats(BUILDING)[0];
+    const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
+    if (s.staffed) {
+      scene.child(img(`BOSS-${s.status}`, 195, 290, 240, 229));
+      const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
+      scene.child(div().absolute().left(q(215)).top(q(263)).w(q(200)).flex().justify_center()
+        .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
+          .cursor_pointer().on_click(() => this.peek(s)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
+    }
+    // the caretaker has a desk at the side of the same office
+    const care = this.seats(BUILDING)[1];
+    if (care.staffed) {
+      scene.child(img(`CARE-${care.status}`, 385, 215, 150, 143));
+      scene.child(div().id("care").absolute().left(q(395)).top(q(192)).w(q(140)).flex().justify_center()
+        .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
+          .cursor_pointer().on_click(() => this.peek(care))
+          .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
+    }
+    // the front desk, who asks you the floors' questions in the Claude app
+    const desk = this.seats(BUILDING)[2];
+    if (desk.staffed) {
+      scene.child(img(`DESK-${desk.status}`, 505, 320, 150, 143));
+      scene.child(div().id("desk").absolute().left(q(485)).top(q(302)).w(q(190)).flex().justify_center()
+        .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
+          .cursor_pointer().on_click(() => this.peek(desk))
+          .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
+    }
+    // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
+    const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
+    if (bank) {
+      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 385, 385, 150, 143));
+      scene.child(div().absolute().left(q(335)).top(q(528)).w(q(260)).flex().justify_center()
+        .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
+          .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
+    }
+    return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
+  }
+
+  floorView(f, w, h) {
+    const k = Math.max(0.35, Math.min(1.4, (w - 8) / 802, (h - 8) / 642));
+    const q = (v) => Math.round(v * k);
+    const img = picture(q);
+    const size = Math.max(9, q(15));
+    const seats = this.seats(f).map((s, i) => {
+      // four across, three deep; each row is set back a little so name tags stay clear. The floor is 6.2 steps
+      // each way and a desk with its chair covers 1.4, so neither may pass 4.7.
+      const u = 0.2 + (i % 4) * 1.5, v = 0.85 + Math.floor(i / 4) * 1.9;
+      return { ...s, i, x: 396 + u * UX + v * VX, y: 175 + u * UY + v * VY };
+    });
+    const devs = seats.filter((s) => s.role === "DEV").map((s) => s.i);
+    const name = (s) => (s.role === "DEV" && devs.length > 1 ? `DEV ${devs.indexOf(s.i) + 1}` : s.role);
+    seats.sort((a, b) => a.y - b.y); // far desks first
+    const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
+    for (const s of seats) {
+      const key = s.staffed ? `${s.role}-${s.status}` : `${s.role === "MGR" ? "MGR" : "DEV"}-empty`;
+      scene.child(img(key, s.x + 64 - DESK[0], s.y + 62 - DESK[1], DESK[0], DESK[1]));
+    }
+    // a name tag shows while the pointer is on that desk
+    for (const s of seats.filter((s) => s.staffed && this.hovered === `${f.id}-${s.i}`)) {
+      const px = s.x - 32, py = s.y + 52;
+      scene.child(div().absolute().left(q(px - 36)).top(q(py + 3)).w(q(72)).flex().justify_center()
+        .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
+          .child(label(name(s), size, C.ink).font_semibold())));
+    }
+    // click a desk (screen or person) to see that agent's terminal
+    for (const s of seats.filter((s) => s.staffed)) {
+      const key = `${f.id}-${s.i}`;
+      scene.child(div().id(`desk-${key}`).absolute().left(q(s.x - 56)).top(q(s.y - 40)).w(q(120)).h(q(105))
+        .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
+        .cursor_pointer().on_click(() => this.peek(s)));
+    }
+    // bubbles last, so no desk covers them
+    for (const s of seats.filter((s) => s.staffed && (s.say || s.status === "needs" || s.status === "blocked"))) {
+      const top = s.y - 98;
+      const loud = s.status === "needs" || s.status === "blocked";
+      const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.say;
+      const bubble = div().id(`say-${f.id}-${s.i}`).px(q(8)).py(q(2)).rounded(6).border(2)
+        .border_color(loud ? C.ink : BORDER[s.status]).bg(s.status === "needs" ? C.gold : s.status === "blocked" ? C.rose : C.white)
+        .cursor_pointer().on_click(() => this.peek(s))
+        .child(label(text, size, s.status === "blocked" ? C.red : C.ink).font_semibold());
+      const holder = div().id(`hold-${f.id}-${s.i}`).absolute().left(q(s.x - 132)).top(q(top)).w(q(200)).flex().justify_center().child(bubble);
+      if (s.status === "needs") holder.loop("top", { from: q(top), to: q(top - 10), period: 800 });
+      scene.child(holder);
+    }
+    return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
+  }
+
+  // ---- right: inbox and alerts ----------------------------------------------
+
+  alerts(title, want, head, body) {
+    const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
+    // prompts first (that agent has stopped), then questions as the front desk would ask them
+    const ranked = this.order?.questions ?? [];
+    const rank = ({ f, q }) => (q ? ranked.findIndex((r) => r.floor === f.id && r.from === q.from && r.text === q.text) : -1);
+    if (want === "needs") rows.sort((a, b) => rank(a) - rank(b));
+    return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
+      .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
+      .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).px(8).py(5).gap(3)
+        // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
+        .child(v_flex().id(`${want}-text-${i}`).gap(3)
+          .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
+          .child(label(preview(s.say), 12, C.ink))
+          .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
+            .on_click((_e, cx) => { this.open(f.id, cx); this.answering = { f, q }; this.picked = []; cx.notify(); })))
+        // anything else opens the agent's terminal
+        .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.peek(s); }))
+        .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
+          .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
+          .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
+          .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
+          .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
+          .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", () => this.openFile(q.text))))
+          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx))))))))
+      .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
+  }
+
+  // the human's to-do list: parked questions and what agents need done by hand; click one to read it all
+  todo() {
+    const rows = this.order?.todos ?? [];
+    const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+    return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
+      .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
+        .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
+        .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
+      .children((this.todoShut ? [] : rows).map((t, i) => v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
+        .child(label(`${name(t.floor)} · ${t.from}`, 12, C.ink).font_semibold())
+        .child(div().id(`todo-text-${i}`).cursor_pointer()
+          .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
+          .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
+        .child(h_flex().gap(4).flex_wrap()
+          .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.desk("done", t.id, "Ticked off", cx)))
+          .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
+          .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
+          .when(!!this.file(t.text), (e) => e.child(button(`todo-file-${i}`, "Open file", () => this.openFile(t.text))))
+          .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
+      .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
+  }
+
+  // the answer dialog, for writing to whoever left a to-do; it stays on the list
+  message(t, cx) {
+    const f = [...this.floors, BUILDING].find((x) => x.id === t.floor) ?? { id: t.floor, name: t.floor };
+    this.answering = { f, q: { from: t.from, text: t.text }, todo: t.id };
+    this.picked = [];
+    this.note = "";
+    cx.notify();
+  }
+
+  // a text file of the factory's that a to-do or question names; opened in the editor, never run
+  // images open in Preview, everything else as text
+  openFile(text) {
+    const path = this.file(text);
+    exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
+  }
+
+  file(text) {
+    const path = text.match(/(?:\/[\w.-]+)*\/?factory\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
+    if (!path || path.includes("..")) return null;
+    const full = path.startsWith("/") ? path : `${this.root}/${path}`;
+    return full.startsWith(`${this.root}/factory/`) ? full : null;
+  }
+
+  copy(text, cx) {
+    cx.write_to_clipboard(text);
+    this.note = "Copied";
+    cx.notify();
+  }
+
+  // park, done or reply, through the front desk's own code
+  desk(verb, id, said, cx, message, then) {
+    if (checking() || this.demo) return;
+    if (!id) {
+      this.note = "This question has no id yet: answer it in the terminal";
+      cx.notify();
+      return;
+    }
+    cx.spawn(async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
+      this.note = out.code === 0 ? said : (out.stdout || out.stderr).trim();
+      if (out.code === 0) then?.();
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  async loadHistory(cx) {
+    if (!this.history) return;
+    const days = this.demo ? SAMPLE_DAYS
+      : await managerHistory(this.root, this.history.floor, this.search);
+    if (this.history && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
+  }
+
+  openHistory(floor, cx) {
+    this.history = { floor: floor.id, days: [] };
+    this.search = "";
+    this.searchInput.set_value("");
+    cx.spawn((cx) => this.loadHistory(cx));
+    cx.notify();
+  }
+
+  // everything the managers reported, whole and timed, newest first: the human's window into the work done
+  historyView() {
+    const all = [...this.floors, BUILDING];
+    const f = all.find((x) => x.id === this.history.floor);
+    const days = this.history.days;
+    return div().id("history").flex_1().min_h(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label(`History · ${f?.name ?? ""}`, 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
+        .child(h_flex().flex_none().gap(4).flex_wrap()
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+            .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
+        .child(Input.new(this.searchInput).flex_none().h(30).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
+        .child(v_flex().id("history-days").flex_1().min_h(0).gap(10).overflow_y_scrollbar()
+          .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : "No history yet: managers' reports appear here from now on", 12, C.muted)))
+          .children(days.map((d) => v_flex().gap(6)
+            .child(label(d.day, 12, C.muted).font_semibold())
+            .children(d.entries.map((e) => v_flex().gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+              .child(label(`${e.time}  ${e.who}  ·  ${e.kind}`, 11, C.muted).font_semibold())
+              .child(label(e.text, 13, C.ink))))))));
+  }
+
+  notes() {
+    const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
+    const notes = this.demo ? ["CI broken since 14:02 (main)", "DEV 1 waiting on mockup", "QA blocked on bug #402"] : this.state[f?.id]?.notes ?? [];
+    return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
+      .child(label(`MANAGER NOTES · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
+      .children(notes.map((n) => label(`• ${n}`, 12, C.ink)))
+      .when(!notes.length, (e) => e.child(label("No notes yet", 12, C.muted)));
+  }
+
+  // what is in hand and next on the floor being looked at; the full board is a markdown file
+  tickets() {
+    const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
+    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 } };
+    const b = this.demo ? sample : this.board?.[f?.id];
+    const list = (title, items) => items.map((t) => label(`${title}: ${t}`.slice(0, 90), 12, C.ink));
+    return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
+      .child(label(`TICKETS · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
+      .when(!b, (e) => e.child(label("No board yet", 12, C.muted)))
+      .when(!!b, (e) => e.child(label(`Doing ${b.doing.count} · Todo ${b.todo.count} · Done ${b.done.count}`, 12, C.ink))
+        .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3)))
+        .child(button("board", "Open board", () => exec("open", ["-t", `${this.root}/factory/state/board.md`]))));
+  }
+
+  // bars compare floors with the busiest one; cache reads are listed apart as they are far cheaper
+  spend() {
+    const of = (f) => this.tokens[f.id] ?? { used: 0, cached: 0 };
+    const most = Math.max(1, ...this.floors.map((f) => of(f).used));
+    const total = (key) => this.floors.reduce((sum, f) => sum + of(f)[key], 0);
+    return v_flex().flex_none().p(8).gap(5).rounded(8).border(1).border_color(C.navy).bg(C.surface)
+      .child(label(`TOKENS TODAY · ${amount(total("used"))}`, 12, C.ink).font_semibold())
+      .children(this.floors.map((f) => h_flex().gap(6).items_center()
+        .child(div().w(88).flex_none().child(label(f.name, 11, C.ink).truncate()))
+        .child(div().flex_1().h(10).rounded(3).border(1).border_color(C.navy).bg(C.white).overflow_hidden()
+          .child(div().h_full().w(Math.round((of(f).used / most) * 104)).bg(BORDER.working)))
+        .child(div().w(36).flex_none().flex().justify_end().child(label(amount(of(f).used), 11, C.ink)))))
+      .child(label(`plus ${amount(total("cached"))} read from cache`, 11, C.muted))
+      .child(label(`Opus: ${this.floors.filter((f) => of(f).opus).map((f) => `${f.name} ${amount(of(f).opus)}`).join(", ") || "none today"}`, 11, C.muted));
+  }
+
+  inbox() {
+    const targets = [...this.floors, BUILDING];
+    const target = targets.find((f) => f.id === this.target);
+    return v_flex().id("side").flex_1().min_h(0).p(10).gap(10).overflow_y_scrollbar()
+      .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
+        .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
+        .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
+        .child(label(f.name, 11, f.id === this.target ? C.cream : C.ink)))))
+      .child(Input.new(this.input).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(12).text_color(C.ink))
+      .child(div().id("send").flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
+        .on_click((_e, cx) => this.send(cx))
+        .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
+      .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+      .child(this.todo())
+      .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale))
+      .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
+      .child(this.tickets())
+      .child(this.notes())
+      .child(this.spend());
+  }
+
+  // every ticked choice, in the order offered, then anything typed
+  sendAnswer(cx) {
+    const { todo } = this.answering;
+    if (todo) {
+      if (this.reply.trim()) this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered());
+      return;
+    }
+    const [, ...choices] = this.answering.q.text.split(" | ");
+    const answer = [...choices.filter((c) => this.picked.includes(c)), this.reply.trim()].filter(Boolean).join("; ");
+    const { f, q } = this.answering;
+    if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered());
+  }
+
+  // runs one of the factory scripts and shows what it said
+  async script(name, args) {
+    const out = await exec(`${this.root}/factory/${name}`, args, { cwd: this.root, timeout: 300000 });
+    if (out.code !== 0) throw new Error(out.stderr.trim() || `${name} failed`);
+    return out.stdout.trim();
+  }
+
+  // the interview is held in an agent's terminal, shown over the panel
+  interview(cx) {
+    if (checking() || this.demo) return;
+    this.note = "Opening your interview…";
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        this.peek({ address: (await this.script("start-interview.sh", [])).split("\n").pop() });
+        this.note = "";
+      } catch (e) {
+        this.note = e.message ?? `${e}`;
+      }
+      cx.notify();
+    });
+  }
+
+  // starts a floor's agents, or restarts those that are not busy
+  power(floor, restart, cx) {
+    if (checking() || this.demo || this.powering) return;
+    this.powering = floor.id;
+    this.note = `${restart ? "Restarting" : "Starting"} ${floor.name}…`;
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const said = await this.script(restart ? "restart-floor.sh" : "start-floor.sh", [floor.id]);
+        const left = said.split("\n").filter((l) => l.startsWith("left ")).length;
+        this.note = `${floor.name} ${restart ? "restarted" : "started"}${restart && left ? `; ${left} busy, left alone` : ""}`;
+      } catch (e) {
+        this.note = e.message ?? `${e}`;
+      }
+      this.powering = null;
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  // off → manual → steady → fast, saved to my/budget.json
+  nextPace(floor, cx) {
+    if (checking() || this.demo) return;
+    cx.spawn(async (cx) => {
+      try {
+        const path = `${this.root}/factory/my/budget.json`;
+        const old = await readTextFile(path);
+        const budget = JSON.parse(old);
+        const names = Object.keys(budget.paces);
+        const now = budget.floors[floor.id] ?? { pace: "off", weight: 1 };
+        budget.floors[floor.id] = { ...now, pace: names[(names.indexOf(now.pace) + 1) % names.length] };
+        await writeTextFile(path, `${JSON.stringify(budget, null, 2)}\n`, old);
+        this.note = `${floor.name}: ${PACES[budget.floors[floor.id].pace] ?? budget.floors[floor.id].pace}`;
+      } catch (e) {
+        this.note = `Pace not changed: ${e.message ?? e}`;
+      }
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  paceOf(floor) {
+    return this.demo ? "steady" : this.usage?.floors?.[floor.id]?.pace ?? "off";
+  }
+
+  addFloor(start, cx) {
+    if (checking() || this.demo) return;
+    const { name, path, note } = this.form;
+    cx.spawn(async (cx) => {
+      try {
+        const id = (await this.script("add_floor.py", [name, path, note])).split("\n").pop();
+        this.floors = JSON.parse(await readTextFile(`${this.root}/factory/my/floors.json`)).floors;
+        this.adding = false;
+        this.open(id, cx);
+        this.target = id;
+        this.note = `Added ${name}`;
+        if (start) this.power(this.floors.find((f) => f.id === id), false, cx);
+      } catch (e) {
+        this.note = e.message ?? `${e}`;
+      }
+      cx.notify();
+    });
+  }
+
+  // when you are not sure of the details, or the form will not do: say it in words
+  askForFloor(cx) {
+    const { name, path, note } = this.form;
+    this.adding = false;
+    this.target = BUILDING.id;
+    this.draft = `Set up a new floor. Name: ${name || "?"}. Folder: ${path || "?"}. ${note}`;
+    this.send(cx);
+  }
+
+  addForm() {
+    const field = (key) => Input.new(this.fields[key]).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink);
+    return div().id("adding").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
+      .child(v_flex().w(520).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(label("Add a floor", 15, C.ink).font_semibold())
+        .child(field("name")).child(field("path")).child(field("note"))
+        .child(label("A new floor's agents may not push or merge: set push and merge in factory/my/floors.json to allow it. Starting costs no tokens; its pace decides whether it takes work by itself.", 11, C.muted))
+        .when(!!this.note, (e) => e.child(label(this.note, 12, C.red)))
+        .child(h_flex().gap(6).justify_end()
+          .child(button("add-cancel", "Cancel", (_e, cx) => { this.adding = false; this.note = ""; cx.notify(); }))
+          .child(button("add-ask", "Ask the building manager", (_e, cx) => this.askForFloor(cx)))
+          .child(button("add-only", "Add", (_e, cx) => this.addFloor(false, cx)))
+          .child(button("add-start", "Add and start", (_e, cx) => this.addFloor(true, cx)))));
+  }
+
+  // the whole question, any choices offered after " | ", and a box for your own words
+  dialog() {
+    const { f, q, todo } = this.answering;
+    // a to-do is shown whole, with nothing to tick
+    const [question, ...choices] = todo ? [lines(q.text).join("\n\n")] : q.text.split(" | ");
+    return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
+      .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(label(todo ? `Message ${f.name} · ${q.from} about your to-do` : `${f.name} · ${q.from} asks`, 13, C.muted).font_semibold())
+        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(label(question, 14, C.ink)))
+        .when(!!choices.length, (e) => e.child(label(/\[permit \w+\]$/.test(question) ? "Allow once, alone, lets that command run once" : "Tick any that apply", 11, C.muted)))
+        .children(choices.map((choice, i) => {
+          const on = this.picked.includes(choice);
+          return div().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
+            .bg(on ? C.pale : C.white).cursor_pointer()
+            .on_click((_e, cx) => { this.picked = on ? this.picked.filter((c) => c !== choice) : [...this.picked, choice]; cx.notify(); })
+            .child(label(`${on ? "☑" : "☐"}  ${choice}`, 13, C.ink));
+        }))
+        .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
+        .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+        .child(h_flex().flex_none().gap(6).justify_end()
+          .when(!!this.file(q.text), (row) => row.child(button("dialog-file", "Open file", () => this.openFile(q.text))))
+          .child(button("dialog-cancel", "Cancel", (_e, cx) => { this.answering = null; cx.notify(); }))
+          .when(!todo, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
+          .child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx)))));
+  }
+
+  render() {
+    const floor = [...this.floors, BUILDING].find((f) => f.id === this.view);
+    const { width, height } = this.size;
+    const free = Math.max(500, width - SIDE - 32);
+    const leftW = this.slim ? RAIL : this.closed ? free : Math.round(free * 0.42);
+    const inner = height - HEADER - 16 - 38;
+    const number = floor ? this.floors.indexOf(floor) + 1 : 0;
+    const title = floor === BUILDING ? "Building manager's office" : floor ? `Floor ${number}: ${floor.name}${this.ciRed(floor) ? " (CI FAILING)" : ""}${floor.warning ? " ⚠ DEPLOYS WITHOUT YOU" : ""}` : "Floor";
+    const add = button("add-floor", "+ Add floor", (_e, cx) => { this.adding = true; this.answering = null; this.note = ""; cx.notify(); });
+    // one of the full building and the floor is always on screen
+    const shrink = button("shrink", "‹", (_e, cx) => { this.slim = true; this.closed = false; cx.notify(); });
+    const grow = button("grow", "›", (_e, cx) => { this.slim = false; cx.notify(); });
+    const close = button("close-floor", "✕", (_e, cx) => { this.closed = true; this.slim = false; cx.notify(); });
+    const running = !!(floor && this.live[floor.id]?.length);
+    const controls = h_flex().gap(4)
+      .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
+      .child(button("history-open", "History", (_e, cx) => this.openHistory(floor ?? BUILDING, cx)))
+      .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
+      .child(close);
+    const building = this.slim
+      ? card("FLOORS", grow).w(RAIL).flex_none().child(this.rail())
+      : card("BUILDING OVERVIEW", h_flex().gap(4).child(add).child(shrink))
+        .when(this.closed, (e) => e.flex_1().min_w(0)).when(!this.closed, (e) => e.w(leftW).flex_none())
+        .child(this.building(leftW - 4, inner - 112)).child(this.meters());
+    return v_flex().id("factory").size_full().overflow_hidden().bg(C.surface)
+      .on_size_change((size, cx) => { this.size = size; cx.notify(); })
+      .child(h_flex().h(HEADER).flex_none().px(16).gap(14).items_center().bg(C.navy)
+        .child(v_flex()
+          .child(label("SOFTWARE FACTORY — Agent HQ", 17, C.cream).font_semibold())
+          .child(label(floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
+        .child(div().flex_1())
+        .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
+        .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
+      // the dialog takes the place of the panels, so nothing behind it can be clicked
+      .when(!!this.answering, (e) => e.child(this.dialog()))
+      .when(!this.answering && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.answering && this.adding, (e) => e.child(this.addForm()))
+      .when(!this.answering && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+        .child(building)
+        .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
+          .child(floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))
+        .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));
+  }
+}

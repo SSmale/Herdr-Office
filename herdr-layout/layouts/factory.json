@@ -1,0 +1,21 @@
+{
+  "id": "factory-root",
+  "type": "column",
+  "theme": "graphite",
+  "children": [
+    {
+      "id": "factory-tower",
+      "type": "block",
+      "size": {
+        "weight": 1
+      },
+      "content": {
+        "mod": "factory",
+        "props": {
+          "demo": true,
+          "root": "~/factory"
+        }
+      }
+    }
+  ]
+}
