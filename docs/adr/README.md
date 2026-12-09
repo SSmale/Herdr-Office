@@ -10,3 +10,4 @@ ADRs use the [MADR](https://adr.github.io/madr/) format. Each is short: context,
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-adopt-how-we-work-and-adrs.md) | Adopt a written way of working and ADRs | Accepted |
+| [0002](0002-ssh-deploy-key-per-floor.md) | SSH deploy key per floor, via GIT_SSH_COMMAND | Accepted |
