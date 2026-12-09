@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import desk
 import history
+import hourly
 import say
 
 FACTORY = Path(__file__).resolve().parent
@@ -232,6 +233,7 @@ def tick(histories):
             send(f"{floor}-manager", message)
             fixing = fixing or floor in red
             print(time.strftime("%H:%M"), floor, "nudged", message, flush=True)
+            hourly.log(floor, "nudged the manager" + (" (red build)" if floor in red else ""))
         elif budget.returncode == 0 and stalled([*team, lead], history, time.time()):
             if not history.get("handled"):
                 history["handled"] = True
@@ -240,11 +242,13 @@ def tick(histories):
             stuck.add(floor)
     for floor, pace in new:
         print(time.strftime("%H:%M"), floor, "stalled", flush=True)
+        hourly.log(floor, "stalled: two nudges started no work; the manager was asked what is missing")
         on_stall(floor)
     # not on a machine that is already struggling
     name = backup(config, stuck) if new and os.getloadavg()[0] < os.cpu_count() else None
     if name:
         print(time.strftime("%H:%M"), name, "turned on", flush=True)
+        hourly.log(name.split("-")[0], f"turned on {name} as a backup")
         turn_on(name, new[0][1])
 
 
@@ -277,6 +281,7 @@ def main():
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see
+                (minute % 60 == 0, "hourly.py", (), 120),  # the hourly log item: what the building did, and why it is idle
                 (minute % 60 == 30, "audit.py", ("--if-older", "7"), 600)):  # a weekly report of where the tokens went
             try:
                 if due_now:

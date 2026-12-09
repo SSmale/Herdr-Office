@@ -26,6 +26,10 @@ herdr-app do layout.switch --name factory
 ```
 `ctrl-shift-l` cycles back to other layouts.
 
+**After a reboot:** agents stop; your files, worktrees and state stay. Open Herdr, then run `factory/start-all.sh` (floors, front desk, caretaker, timer, building manager). A floor that cannot start (Home Assistant has no path) is reported and skipped; the rest still start. Chats start fresh.
+
+**Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
+
 **What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`, never committed).
 `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from the examples:
 change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.

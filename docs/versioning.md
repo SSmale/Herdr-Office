@@ -15,7 +15,7 @@ since the last tag, writes the changelog section (features, fixes, other), commi
 it. `python3 factory/release.py 1.0.0` sets the number instead; the first release always needs one. Nothing is pushed.
 
 **Publishing:** `python3 factory/public.py publish` copies the tag to the public repository's commit, and
-`public.py push` sends it as a branch `sync/<date>-<sha>` and opens a pull request (`main` on GitHub is protected: a pull
+`public.py push` sends it as a branch `<type>/<ticket>-short-name` (named after the newest merged item; `sync/<date>` if none) and opens a pull request (`main` on GitHub is protected: a pull
 request is the only way in; merge it with a merge commit). Once it is merged, `public.py tags` sends the release tags whose
 commits are on GitHub's `main`. A tag push makes the GitHub release (`.github/workflows/release.yml`), with the
 changelog section as its notes.

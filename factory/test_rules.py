@@ -219,6 +219,14 @@ class Budget(unittest.TestCase):
         self.assertTrue(at(94, 0.1))
         self.assertFalse(at(95, 0.1))  # never past the maximum
 
+    def test_a_floor_with_nothing_ready_does_not_hold_back_the_others(self):
+        config = {"week": self.week["manual"], "paces": self.paces,
+                  "floors": {"a": {"pace": "manual", "weight": 1}, "b": {"pace": "manual", "weight": 1}}}
+        limits = {"five_hour": {"used_percentage": 40, "resets_at": 100}}
+        lopsided = {"a": {"used": 95}, "b": {"used": 5}}
+        self.assertFalse(budget.decide("a", config, limits, lopsided, 0)[0])
+        self.assertTrue(budget.decide("a", config, limits, lopsided, 0, nothing_ready={"b"})[0])
+
     def test_floors_share_only_when_short(self):
         lopsided = {"a": {"used": 9}, "b": {"used": 1}}
         self.assertFalse(self.go(tokens=lopsided))
@@ -689,6 +697,9 @@ class Profile(unittest.TestCase):
                 self.assertEqual("under the building manager" in (tmp / f"run-{name}").read_text(), under, name)
             for name, told in (("ba", True), ("res", True), ("manager", True), ("dev", False)):
                 self.assertEqual("Wants to learn Rust." in (tmp / f"run-toy-{name}").read_text(), told, name)
+            mgr = (tmp / "run-toy-manager").read_text()  # the manager is told who is on its floor
+            self.assertIn("toy-dev toy-ba toy-res", mgr)
+            self.assertNotIn("toy-ux", mgr)
 
 
 if __name__ == "__main__":

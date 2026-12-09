@@ -105,14 +105,21 @@ def markdown(boards):
     return "\n".join(lines)
 
 
+def write_markdown(boards, state):
+    """board.md holds every floor; board-<floor>.md holds just that one, for the panel's "Open board" on a floor."""
+    state.mkdir(exist_ok=True)
+    (state / "board.md").write_text(markdown(boards))
+    for b in boards:
+        (state / f"board-{b['id']}.md").write_text(markdown([b]))
+
+
 def main():
     floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
     boards = [{"id": f["id"], "name": f["name"], **columns(floor_items(f))} for f in floors]
     own = FACTORY / "backlog.md"
     rows = [{**r, "file": str(own)} for r in backlog(own.read_text())] if own.exists() else []
     boards.append({"id": "building", "name": "Building", **columns(rows + sent("building"))})
-    (FACTORY / "state").mkdir(exist_ok=True)
-    (FACTORY / "state" / "board.md").write_text(markdown(boards))
+    write_markdown(boards, FACTORY / "state")
     (FACTORY / "state" / "board.json").write_text(json.dumps({
         b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
                   "known": sum(len(b[c]) for c in COLUMNS), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))

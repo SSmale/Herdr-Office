@@ -11,6 +11,7 @@ SHOTS = {  # name: panel props
     "building-manager": {"demo": True, "start": "building"},
     "question": {"demo": True, "ask": ASK},
     "history": {"demo": True, "history": "building"},
+    "meeting-room": {"demo": True, "start": "meeting-room"},
     "meetings": {"demo": True, "history": "building", "tab": "meetings"},
     "add-floor": {"demo": True, "adding": True},
 }

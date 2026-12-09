@@ -26,7 +26,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   (files they name are written in full and must exist; sending one again rewords it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
-  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names.
+  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
 - **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
@@ -42,7 +42,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
-- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ that it names); tick any of its choices, add your own words, then "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); tick any of its choices, add your own words, then "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.
 
@@ -53,8 +53,8 @@ Floors keep one markdown file per ticket in `docs/tickets/` (front matter `id`, 
 (VS Code may need a Mermaid preview extension).
 
 Every five minutes the timer runs `factory/board.py`, which uses no tokens. The **Tickets** box in the inbox column
-shows the floor you are looking at: doing, todo and done, and what is in hand and next. **Open board** opens
-`factory/state/board.md`, all floors with links. Tickets are read from the main branch as last fetched; messages you
+shows the floor you are looking at: doing, todo and done, and what is in hand and next. The **Board** button in the floor's header opens
+`factory/state/board-<floor>.md`, that floor's tickets with links (`board.md` holds every floor). Tickets are read from the main branch as last fetched; messages you
 sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
 tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
 
@@ -71,6 +71,12 @@ the building manager adds a summary of each finished request with `history.py ad
 clears itself. The "History" button (floor header) opens it full screen: newest first, grouped by day, a floor switch
 and a search box. Its **Meetings** tab lists the meetings held on that floor as cards: date, floor, topic, who was in the
 room, the options and the decision ("No decision yet" while open), read from the meeting files by `factory/meetings.py`.
+
+**The meeting room.** A sign on the building's lawn opens it. While a meeting is on (its file has no decision and was
+written in the last 30 minutes) the sign shows a green lamp and the topic, and the members sit at the table; otherwise
+the room is empty. Click the room, or "Meetings", for the record.
+
+![The meeting room](../screenshots/meeting-room.jpg)
 
 ![Meetings tab](../screenshots/meetings.jpg)
 
