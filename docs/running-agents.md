@@ -19,6 +19,15 @@ it directly below Building, and its agents are told that the building manager gi
 their own worktree, they never reload or restart the live building, and guard or permission changes need your OK.
 These are instructions to the agents: the guard does not enforce them.
 
+**A GitHub token per floor.** Without it every floor's agents use your own `gh` login. Give a floor
+`"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
+`"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
+restart) in `floors.json`. `start-floor.sh` resolves it and sets `GH_TOKEN` for that floor's agents only, not the
+panel, the timer or other floors. If it does not resolve, the floor starts with no `GH_TOKEN` and an empty
+`GH_CONFIG_DIR`, so it cannot fall back to your login, and a warning is printed. The file holds only the reference; the
+token is never written to a file or log. **The agent can read its own token** (it is in its environment): use a
+fine-grained token limited to that one repository. Applies when the agent is next started.
+
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or
 three agents, and the manager decides. The file has a fixed shape (topic, chair, members, question, options, decision; see
