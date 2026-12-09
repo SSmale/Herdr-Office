@@ -219,6 +219,22 @@ class Budget(unittest.TestCase):
         self.assertTrue(at(94, 0.1))
         self.assertFalse(at(95, 0.1))  # never past the maximum
 
+    def test_a_flag_disregards_the_weekly_limit(self):
+        config = {"week": {"max": 95, "head_start": 10, "ignore": True}, "paces": self.paces, "floors": {"a": {"pace": "manual", "weight": 1}}}
+        limits = {"five_hour": {"used_percentage": 10, "resets_at": 100}, "seven_day": {"used_percentage": 99, "resets_at": 86400}}
+        go, why = budget.decide("a", config, limits, {}, 0)
+        self.assertTrue(go)
+        self.assertIn("week 99% used (weekly limit ignored)", why)
+        config["week"]["ignore"] = False
+        self.assertFalse(budget.decide("a", config, limits, {}, 0)[0])
+
+    def test_every_five_hour_report_gives_the_weekly_pace_too(self):
+        config = {"week": self.week["manual"], "paces": self.paces, "floors": {"a": {"pace": "manual", "weight": 1}}}
+        for five in (40, 70):  # go and hold
+            limits = {"five_hour": {"used_percentage": five, "resets_at": 100}, "seven_day": {"used_percentage": 30, "resets_at": 3.5 * 86400}}
+            why = budget.decide("a", config, limits, {}, 0)[1]
+            self.assertIn("week 30% used (pace allows 52% by now)", why)
+
     def test_a_floor_with_nothing_ready_does_not_hold_back_the_others(self):
         config = {"week": self.week["manual"], "paces": self.paces,
                   "floors": {"a": {"pace": "manual", "weight": 1}, "b": {"pace": "manual", "weight": 1}}}

@@ -37,4 +37,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - `DISMISSED <file>`: the human will not answer that question. Carry on without it; do not ask it again.
 - A command refused with "Factory rule" stays refused: never work around it. Report it with --ask if you need it.
 - With a question open, carry on with anything that does not depend on it.
+- Leave nothing behind. Before you report done: `git status` is clean (everything committed on your work branch, no stray
+  files) and, for the manager, every work branch is pushed where this floor allows pushing. Anything that cannot be
+  (a refused command, a conflict, a failing check) is the one thing you report as blocked or needs-you, with the branch name.
 - When your task is reported, stop. Do not look for more work.

@@ -440,15 +440,40 @@ export default class Factory extends View {
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
+  // Who sits where: rows and columns like a real office. n desks go in ceil(n/4) rows with the same columns in each, spread
+  // over the whole room, then shuffled. Chosen once per panel start and kept, so desks do not jump about on a redraw.
+  // Returns one [u, v] place per desk (steps along the walls; 4 across and 3 deep is the most a floor holds).
+  slotsFor(id, n) {
+    this.slotCache ??= {};
+    const key = `${id}:${n}`;
+    if (!this.slotCache[key]) {
+      const rows = Math.ceil(n / 4), cols = Math.ceil(n / rows), places = [];
+      for (let r = 0; r < rows; r++) {
+        const row = rows === 1 ? 1 : (r * 2) / (rows - 1);
+        for (let k = 0; k < cols && places.length < n; k++) { // the same columns in every row; the last row may stop short
+          const col = cols === 1 ? 1.5 : (k * 3) / (cols - 1);
+          places.push([0.2 + col * 1.5, 0.85 + row * 1.9]);
+        }
+      }
+      for (let i = places.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [places[i], places[j]] = [places[j], places[i]];
+      }
+      this.slotCache[key] = places;
+    }
+    return this.slotCache[key];
+  }
+
   floorView(f, w, h) {
     const k = Math.max(0.35, Math.min(1.4, (w - 8) / 802, (h - 8) / 642));
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const size = Math.max(9, q(15));
-    const seats = this.seats(f).map((s, i) => {
+    const all = this.seats(f), slots = this.slotsFor(f.id, all.length);
+    const seats = all.map((s, i) => {
       // four across, three deep; each row is set back a little so name tags stay clear. The floor is 6.2 steps
       // each way and a desk with its chair covers 1.4, so neither may pass 4.7.
-      const u = 0.2 + (i % 4) * 1.5, v = 0.85 + Math.floor(i / 4) * 1.9;
+      const [u, v] = slots[i];
       return { ...s, i, x: 396 + u * UX + v * VX, y: 175 + u * UY + v * VY };
     });
     const devs = seats.filter((s) => s.role === "DEV").map((s) => s.i);

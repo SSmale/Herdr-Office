@@ -57,19 +57,24 @@ def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()
         return False, f"{floor} is set to {name}"
     five, five_reset = used(limits.get("five_hour"), now)
     week, reset = used(limits.get("seven_day"), now)
+    weekly, over = "", False
+    if week is not None:  # the same for every pace: the week is set apart from how fast the 5 hours are used
+        limit = config["week"]
+        elapsed = 1 - (reset - now) / WEEK if reset else 0
+        most = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
+        weekly, over = f"week {week:.0f}% used (pace allows {most:.0f}% by now)", week >= most
+        if limit.get("ignore"):
+            weekly, over = f"week {week:.0f}% used (weekly limit ignored)", False
+    also = f"; {weekly}" if weekly else ""  # whoever reports the 5 hours reports the week with it
     if five is not None and five >= pace["five_hour_max"]:
-        return False, f"5-hour limit {five:.0f}% used, {name} pace stops new work at {pace['five_hour_max']}%"
+        return False, f"5-hour limit {five:.0f}% used, {name} pace stops new work at {pace['five_hour_max']}%{also}"
     if five is not None and five_reset and "five_hour_head_start" in pace:  # spread the window, to work all of it
         elapsed = max(0, 1 - (five_reset - now) / FIVE_HOURS)
         allowed = min(pace["five_hour_max"], elapsed * pace["five_hour_max"] + pace["five_hour_head_start"])
         if five >= allowed:
-            return False, f"5-hour limit {five:.0f}% used, the pace allows {allowed:.0f}% by now"
-    if week is not None:  # the same for every pace: the week is set apart from how fast the 5 hours are used
-        limit = config["week"]
-        elapsed = 1 - (reset - now) / WEEK if reset else 0
-        allowed = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
-        if week >= allowed:
-            return False, f"weekly limit {week:.0f}% used, the pace allows {allowed:.0f}% by now"
+            return False, f"5-hour limit {five:.0f}% used, the pace allows {allowed:.0f}% by now{also}"
+    if over:
+        return False, f"5h {five or 0:.0f}%; {weekly}"
     weights = {f: s["weight"] for f, s in config["floors"].items() if config["paces"].get(s["pace"])}
     shared = current(allocation, now).get("weights")
     if shared is not None:  # only floors at work split the day, plus the one asking
@@ -83,7 +88,7 @@ def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()
             return False, f"{floor} has had {share:.0%} of today's tokens, its share is {fair:.0%}"
     if week is None and five is None:
         return True, "usage limits not seen yet"
-    return True, f"5h {five or 0:.0f}%, week {week or 0:.0f}%"
+    return True, f"5h {five or 0:.0f}%{also or ', week not seen yet'}"
 
 
 def opus(floor, config, tokens, allocation=None, now=0):

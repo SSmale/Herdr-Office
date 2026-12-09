@@ -13,10 +13,13 @@ How much work agents do, and with which model. [Back to the README](../README.md
 | fast | 95% | every 5 minutes |
 
 The week is limited apart from the pace, the same for every floor: `week` in `budget.json` has `max` (the ceiling) and
-`head_start` (points ahead of an even pace; 100 turns the spreading off). The example sets 95% and 100.
+`head_start` (points ahead of an even pace), worked out as the 5-hour one is: the share of the window gone × `max` +
+`head_start`. `"ignore": true` disregards the weekly limit (it is still reported). The default is 95%, 10 points, not
+ignored.
 
 The 5-hour figure is also spread evenly over its window (`five_hour_head_start`, 10 points ahead), so there is work
-left for the end of it. This gates only the start of new developer tasks and timer nudges.
+left for the end of it. This gates only the start of new developer tasks and timer nudges. Every 5-hour figure `budget.py`
+prints carries the weekly one and what the week's pace allows by now, and managers report both.
 
 The percentages are of your Claude plan's own limits, which your own use also counts against. An unanswered nudge is
 repeated half as often each time. Each floor also has a `weight`, which splits the day's tokens once the 5-hour budget
