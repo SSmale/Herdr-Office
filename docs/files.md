@@ -18,6 +18,7 @@ What is where. [Back to the README](../README.md). Not built yet: see [factory/b
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/shots.py` | Retakes the screenshots from sample data |
 | `factory/report.py` | How agents report to the panel |
+| `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |

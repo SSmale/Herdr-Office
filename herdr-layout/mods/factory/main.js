@@ -3,7 +3,7 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory } from "./status.js";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
@@ -22,6 +22,9 @@ const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
   { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
   { time: "07:05", who: "manager", kind: "done", text: "DS-152 pushed as !93; watching the pipeline." }] },
   { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets DS-150 and DS-151 refined and queued for a dev." }] }];
+const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Store private transactions?", members: ["manager", "ba", "dev", "qa"],
+  options: ["Store them encrypted", "Never store them"], decision: "Never store them. Less risk, and nobody asked for the history." },
+  { floor: "lamp", date: "2026-12-08", topic: "Which colour for the sign?", members: ["manager", "ux"], options: ["Navy", "Gold"], decision: "" }];
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
@@ -100,7 +103,7 @@ export default class Factory extends View {
     this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
     this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
     this.input.on("submit", (_e, cx) => this.send(cx));
-    this.history = p.history ? { floor: p.history, days: p.demo ? SAMPLE_DAYS : [] } : null; // the full-screen history: { floor id, days }
+    this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
@@ -525,13 +528,14 @@ export default class Factory extends View {
 
   async loadHistory(cx) {
     if (!this.history) return;
-    const days = this.demo ? SAMPLE_DAYS
-      : await managerHistory(this.root, this.history.floor, this.search);
-    if (this.history && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
+    const tab = this.history.tab;
+    const days = tab === "meetings" ? (this.demo ? SAMPLE_MEETINGS : await meetingRecords(this.root, this.history.floor, this.search))
+      : this.demo ? SAMPLE_DAYS : await managerHistory(this.root, this.history.floor, this.search);
+    if (this.history && this.history.tab === tab && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
   }
 
   openHistory(floor, cx) {
-    this.history = { floor: floor.id, days: [] };
+    this.history = { floor: floor.id, tab: "reports", days: [] };
     this.search = "";
     this.searchInput.set_value("");
     cx.spawn((cx) => this.loadHistory(cx));
@@ -543,23 +547,34 @@ export default class Factory extends View {
     const all = [...this.floors, BUILDING];
     const f = all.find((x) => x.id === this.history.floor);
     const days = this.history.days;
-    return div().id("history").flex_1().min_h(0).flex().p(8)
-      .child(v_flex().flex_1().min_h(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+    const meet = this.history.tab === "meetings";
+    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); };
+    const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+      .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
+      .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
+      .child(label(`In the room: ${m.members.join(", ") || "not recorded"}`, 12, C.ink).w_full().min_w(0).whitespace_normal())
+      .when(!!m.options.length, (e) => e.child(label("Options", 11, C.muted).font_semibold())
+        .children(m.options.map((o) => label(`• ${o}`, 12, C.ink).w_full().min_w(0).whitespace_normal())))
+      .child(label(m.decision ? `Decision: ${m.decision}` : "No decision yet", 12, m.decision ? C.ink : C.muted).font_semibold().w_full().min_w(0).whitespace_normal());
+    return div().id("history").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
-          .child(label(`History · ${f?.name ?? ""}`, 15, C.ink).font_semibold())
+          .child(label(`${meet ? "Meetings" : "History"} · ${f?.name ?? ""}`, 15, C.ink).font_semibold())
           .child(div().flex_1())
+          .child(button("tab-reports", "Reports", show("reports")).when(!meet, (b) => b.bg(C.pale).border(2)))
+          .child(button("tab-meetings", "Meetings", show("meetings")).when(meet, (b) => b.bg(C.pale).border(2)))
           .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
         .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
             .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
         .child(Input.new(this.searchInput).flex_none().h(30).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
-        .child(v_flex().id("history-days").flex_1().min_h(0).gap(10).overflow_y_scrollbar()
-          .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : "No history yet: managers' reports appear here from now on", 12, C.muted)))
-          .children(days.map((d) => v_flex().gap(6)
+        .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
+          .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : meet ? "No meetings yet: agents' meetings appear here once held" : "No history yet: managers' reports appear here from now on", 12, C.muted)))
+          .children(meet ? days.map(card) : days.map((d) => v_flex().w_full().min_w(0).gap(6)
             .child(label(d.day, 12, C.muted).font_semibold())
-            .children(d.entries.map((e) => v_flex().gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+            .children(d.entries.map((e) => v_flex().w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
               .child(label(`${e.time}  ${e.who}  ·  ${e.kind}`, 11, C.muted).font_semibold())
-              .child(label(e.text, 13, C.ink))))))));
+              .child(label(e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())))))));
   }
 
   notes() {

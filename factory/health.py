@@ -49,7 +49,7 @@ def findings(floors, running, questions, since, red, paces, now):
                 found += [f"{name}: {name}-{role.lower()} is not running" for role in roles if f"{name}-{role.lower()}" not in running]
         for i, q in enumerate(mine):
             for other in mine[:i]:
-                if difflib.SequenceMatcher(None, todo.head(q["question"]), todo.head(other["question"]), autojunk=False).ratio() >= 0.8:
+                if difflib.SequenceMatcher(None, todo.head(q["question"]), todo.head(other["question"]), autojunk=False).ratio() >= 0.9:
                     found.append(f"{name}: asked twice ({other['from']}, {q['from']}): {q['question'][:80]}")
                     break
         found += [f"{name}: waiting over 2 days: {q['question'][:80]}" for q in mine if now - since.get(q["id"], now) > STALE]

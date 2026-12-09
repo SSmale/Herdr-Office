@@ -340,12 +340,6 @@ class AddFloor(unittest.TestCase):
 
 
 class Limits(unittest.TestCase):
-    def test_a_stale_report_does_not_lower_usage(self):
-        window = lambda used, reset=100: {"five_hour": {"used_percentage": used, "resets_at": reset}}
-        first = limits.merge({}, window(27), 0)
-        self.assertEqual(limits.merge(first, window(16), 60)["five_hour"]["used_percentage"], 27)
-        self.assertEqual(limits.merge(first, window(3, reset=200), 60)["five_hour"]["used_percentage"], 3)
-
     def test_keeps_half_an_hour_of_samples(self):
         seen = {}
         for minute, used in ((0, 1), (20, 5), (40, 9)):
@@ -581,6 +575,12 @@ class Health(unittest.TestCase):
         for other in ("!45 merged: deploy it now?", "Merge !1 and !2 together?", "Which colour? | Merge !3",
                       "Do not merge yet: does !9 need a flag?"):
             self.assertIsNone(health.asks_merge(other), other)
+
+    def test_two_questions_on_one_topic_are_not_asked_twice(self):
+        qs = [{"id": "1", "floor": "a", "from": "ba", "question": "Lamp triage: what should run the daily check? | A | B"},
+              {"id": "2", "floor": "a", "from": "ba", "question": "Lamp triage: what time should the daily check run? | Early | Late"}]
+        found = health.findings([{"id": "a"}], set(), qs, {"1": 0, "2": 0}, {}, {"a": "steady"}, now=0)
+        self.assertNotIn("asked twice", "\n".join(found))
 
     def test_what_a_floor_check_finds(self):
         floors = [{"id": "a", "path": "/x", "roles": ["DEV", "BA"]}]

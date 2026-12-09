@@ -69,7 +69,12 @@ To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<termin
 **History:** every floor manager report is kept whole, with its time, in `factory/state/<floor>/history/<day>.md`;
 the building manager adds a summary of each finished request with `history.py add building manager done "..."` before it
 clears itself. The "History" button (floor header) opens it full screen: newest first, grouped by day, a floor switch
-and a search box. At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
+and a search box. Its **Meetings** tab lists the meetings held on that floor as cards: date, floor, topic, who was in the
+room, the options and the decision ("No decision yet" while open), read from the meeting files by `factory/meetings.py`.
+
+![Meetings tab](../screenshots/meetings.jpg)
+
+At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`

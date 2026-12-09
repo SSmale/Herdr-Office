@@ -21,7 +21,8 @@ These are instructions to the agents: the guard does not enforce them.
 
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or
-three agents, and the manager decides. Not for building or reviewing.
+three agents, and the manager decides. The file has a fixed shape (topic, chair, members, question, options, decision; see
+`factory/roles/_meetings.md`) so the History view's Meetings tab can show it. Not for building or reviewing.
 
 **Caretaker:** `factory/start-caretaker.sh` adds a second agent on the top floor for this Mac. The timer measures disk
 (what macOS can make available, as System Settings shows, not just the empty space) and load every ten minutes (shown

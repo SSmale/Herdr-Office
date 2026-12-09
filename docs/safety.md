@@ -5,6 +5,9 @@ What agents may push and merge, and how you allow more. [Back to the README](../
 **Permissions:** agents start in auto mode, so Claude Code approves most actions itself. Any prompt it still
 raises shows under "Needs you".
 
+**Reading:** a manager may read anything in this folder (briefs in `factory/my/briefs/`, docs) except `private/`; other
+agents read only their project, their floor's state and inbox. It applies when an agent is started.
+
 **Safety:** only the floor manager may push work branches and open merge requests. It may merge one
 once its pipeline is green and it has passed code review, plus UI review if it changes the UI. No agent runs a deploy:
 production needs your approval, except where `floors.json` lets a tested merge deploy (see below). `factory/guard.py` refuses the commands that break this (and merging without a green
