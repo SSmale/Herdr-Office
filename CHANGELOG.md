@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (2026-12-09)
+
+### Other
+- Merge pull request #8 from SSmale/feat/bl-45-hourly-log
+- public: the pull request branch name
+
 ## 0.2.0 (2026-12-09)
 
 ### Features
