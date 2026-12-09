@@ -1,6 +1,11 @@
 name: release
+# Every merge to main gets its version worked out from the conventional commits since the last tag (factory/release.py):
+# VERSION and CHANGELOG.md are committed to main, the tag is pushed and the GitHub release is made, with no one acting.
+# Needs: Settings > Rules > the main ruleset > Bypass list > add "GitHub Actions" (otherwise the push to main is refused).
+# A tag pushed by hand (python3 factory/public.py push) also gets its release, unless the workflow already made it.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
 permissions:
   contents: write
@@ -9,10 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: The changelog section for this tag is the release notes
+        with:
+          fetch-depth: 0
+      - name: Cut the version when a merge brought something new
+        if: github.ref_type == 'branch'
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          awk -v v="$version" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 factory/release.py --if-new
+          git push --follow-tags origin HEAD:main
+      - name: The changelog section for the newest tag is the release notes
+        run: |
+          tag=$(git describe --tags --abbrev=0 --match 'v*')
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already has its release"; exit 0; fi
+          awk -v v="${tag#v}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
+          gh release create "$tag" --title "$tag" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

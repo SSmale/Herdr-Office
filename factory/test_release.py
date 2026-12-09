@@ -51,6 +51,7 @@ class Release(unittest.TestCase):
             self.assertIn("First tagged version", (Path(d) / "CHANGELOG.md").read_text())
             with self.assertRaises(SystemExit):  # nothing new
                 release.release(Path(d))
+            self.assertIsNone(release.release(Path(d), if_new=True))  # the workflow's call: quiet when nothing is new
             (Path(d) / "a").write_text("2")
             git("commit", "-qam", "fix(guard): closes a hole")
             self.assertEqual(release.release(Path(d)), "0.1.1")

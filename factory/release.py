@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Cuts a version: release.py [X.Y.Z]. Commits VERSION and CHANGELOG.md and tags vX.Y.Z here. Pushes nothing.
+"""Cuts a version: release.py [--if-new] [X.Y.Z]. Commits VERSION and CHANGELOG.md and tags vX.Y.Z here. Pushes nothing.
 
 With no number it is worked out from the conventional commits since the last tag: a breaking change (`feat!:` or a
 BREAKING CHANGE line) is major, `feat` minor, anything else patch. The first release needs a number.
+--if-new (used by the release workflow on every merge) does nothing, and succeeds, when nothing has changed since the last tag.
 """
 import datetime
 import re
@@ -53,13 +54,15 @@ def git(repo, *args):
     return done.stdout.strip()
 
 
-def release(repo=REPO, version=None):
+def release(repo=REPO, version=None, if_new=False):
     if git(repo, "status", "--porcelain", "--untracked-files=no"):
         sys.exit("commit or put aside your changes first")
     last = subprocess.run(["git", "-C", str(repo), "describe", "--tags", "--abbrev=0", "--match", "v*"], capture_output=True, text=True).stdout.strip()
     subjects = git(repo, "log", f"{last}..HEAD" if last else "HEAD", "--format=%B%x00").split("\0")
     subjects = [s.strip() for s in subjects if s.strip()]
     if last and not [s for s in subjects if not s.startswith("chore(release)")]:
+        if if_new:
+            return None
         sys.exit(f"nothing new since {last}")
     if version and not valid(version):
         sys.exit(f"{version!r} is not X.Y.Z")
@@ -81,6 +84,7 @@ def release(repo=REPO, version=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 2:
+    args = [a for a in sys.argv[1:] if a != "--if-new"]
+    if len(args) > 1:
         sys.exit(__doc__)
-    print(release(REPO, sys.argv[1] if len(sys.argv) == 2 else None))
+    print(release(REPO, args[0] if args else None, "--if-new" in sys.argv) or "nothing new since the last tag")
