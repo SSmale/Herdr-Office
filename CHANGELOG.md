@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 (2026-12-09)
+
+### Other
+- Merge pull request #10 from SSmale/feat/fa-002-token-redaction
+- Merge branch 'feat/fa-002-token-redaction'
+
 ## 0.2.2 (2026-12-09)
 
 ### Other
