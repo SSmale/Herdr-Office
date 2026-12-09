@@ -1,0 +1,12 @@
+{
+  "manager": { "model": "sonnet", "effort": "medium" },
+  "dev": { "model": "sonnet", "effort": "medium" },
+  "ba": { "model": "sonnet", "effort": "medium" },
+  "qa": { "model": "sonnet", "effort": "medium", "window": 300000 },
+  "ux": { "model": "sonnet", "effort": "medium" },
+  "docs": { "model": "sonnet", "effort": "low" },
+  "sup": { "model": "haiku" },
+  "infra": { "model": "sonnet", "effort": "medium" },
+  "res": { "model": "sonnet", "effort": "medium" },
+  "sec": { "model": "sonnet", "effort": "high", "window": 300000 }
+}

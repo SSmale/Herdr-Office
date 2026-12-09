@@ -1,0 +1,15 @@
+.DS_Store
+herdr-shot*.png
+private/
+.claude/worktrees/
+__pycache__/
+factory/state/tokens.json
+factory/state/limits.json
+factory/inbox/*/*.md
+factory/state/
+# yours: made by factory/setup.sh or by the running factory
+factory/my/
+factory/claude-hooks.json
+factory/front-desk-hooks.json
+factory/layouts/factory.json
+factory/mods/*/gpui-kit.d.ts

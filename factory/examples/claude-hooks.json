@@ -1,0 +1,98 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=working ask= reported= state= >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=working >/dev/null 2>&1 || true"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"__REPO__/factory/guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"__REPO__/factory/guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"__REPO__/factory/guard.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=working >/dev/null 2>&1 || true"
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"__REPO__/factory/tokens.py\" --if-older 30 >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=needs >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=idle >/dev/null 2>&1 || true"
+          },
+          {
+            "type": "command",
+            "command": "sh \"__REPO__/factory/on-stop.sh\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"__REPO__/factory/tokens.py\" >/dev/null 2>&1 || true"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "python3 -I \"__REPO__/factory/limits.py\""
+  }
+}

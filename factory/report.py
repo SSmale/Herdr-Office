@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
+
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question"]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]...
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import say  # noqa: E402
+import todo  # noqa: E402
+
+HC = os.path.expanduser("~/.local/bin/hc")
+
+
+def one_line(text, limit):
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def append(path, line):
+    old = path.read_text() if path.exists() else ""
+    if line not in old.splitlines():
+        with path.open("a") as f:
+            f.write(line + "\n")
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("state", choices=["done", "blocked", "needs-you", "idle"])
+    args.add_argument("result")
+    args.add_argument("--ask", action="append", default=[])
+    args.add_argument("--note", action="append", default=[])
+    args.add_argument("--todo", action="append", default=[])
+    args.add_argument("--drop", action="append", default=[])
+    a = args.parse_args()
+    factory = Path(__file__).resolve().parent
+    try:
+        todos = [todo.template(t, factory) for t in a.todo]
+        a.ask = [todo.full_paths(q, factory) for q in a.ask]
+    except ValueError as e:
+        args.error(str(e))
+    if None in todos:
+        args.error(f"a to-do needs four parts: {todo.TEMPLATE}")
+
+    terminal = os.environ["HC_TERMINAL_ID"]
+    got = subprocess.run([HC, "get", terminal, "--json"], capture_output=True, text=True, check=True)
+    name = json.loads(got.stdout)["name"]  # <floor>-<agent>
+    floor, agent = name.rsplit("-", 1)
+    state = factory / "state" / floor
+    state.mkdir(parents=True, exist_ok=True)
+    before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
+    for words in a.drop:  # first, so the new wording is not taken for the old
+        print(f"dropped {todo.drop(state, agent, words)} listed")
+    for question in a.ask:
+        if todo.is_task(question) and not todo.listed(state, question):
+            if before is not None:
+                (state / "todos.md").write_text(before)  # put back what was just dropped
+            args.error(f"nothing was reported. That is a task, not a question: send it as {todo.TEMPLATE}")
+
+    for item in todos:
+        print("on the human's to-do list" if todo.add(state, agent, item, update=True) else "already on the to-do list: do not raise it again")
+    for question in a.ask:
+        if todo.listed(state, question):
+            print("not asked: it is on the human's to-do list. Carry on with other work.")
+            continue
+        append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 600)}")
+    for note in a.note:
+        append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
+    result = one_line(a.result, 100)
+    if a.state in ("done", "blocked"):
+        append(state / "notes.md", f"- {agent} {a.state}: {result}")
+
+    blocked = "state=blocked" if a.state == "blocked" else "state="
+    subprocess.run([HC, "label", terminal, "reported=1", blocked], capture_output=True, check=True)
+    if agent != "manager" and a.state in ("done", "blocked"):
+        say.send(f"{floor}-manager", f"REPORT {agent} {a.state}: {result}")
+    print("reported")
+
+
+if __name__ == "__main__":
+    main()

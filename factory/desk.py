@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""The front desk's questions: what the floors are waiting to hear, asked in the Claude app.
+
+  desk.py next                    up to four open questions, as JSON
+  desk.py answer <id> "<answer>"  saves the answer, tells whoever asked, ticks the question off
+  desk.py skip <id>               not asked again (it stays on the panel)
+  desk.py order                   every open question, ranked, and the to-do list, for the panel
+  desk.py park <id>               moves a question to the human's to-do list
+  desk.py done <id> ["<note>"]    ticks a to-do off and tells whoever left it
+  desk.py reply <id> "<message>"  sends a message about a to-do, which stays open
+  desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
+  desk.py dismiss <id>            closes a question and tells whoever asked
+  desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+
+Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
+questions (security, production, failing builds; then merges and blocks; planning last).
+"""
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import fresh  # noqa: E402
+import permit  # noqa: E402
+import todo  # noqa: E402
+
+FACTORY = Path(__file__).resolve().parent
+HC = os.path.expanduser("~/.local/bin/hc")
+
+
+def questions(factory, floors, file="questions.md"):
+    """Every open question of these floors."""
+    found = []
+    for floor in floors:
+        path = factory / "state" / floor / file
+        for line in path.read_text().splitlines() if path.exists() else []:
+            match = re.match(r"- \[ \] ([\w-]+): (.+)$", line)
+            if match:
+                asker, text = match.groups()
+                question, *choices = [part.strip() for part in text.split(" | ")]
+                key = hashlib.sha1(f"{floor} {line}".encode()).hexdigest()[:8]
+                found.append({"id": key, "floor": floor, "from": asker, "question": question, "choices": choices, "line": line})
+    return found
+
+
+URGENT = re.compile(r"secur|leak|expos|vulnerab|cors|production|deploy|data loss|drops? |failing|\bred\b", re.I)
+BLOCKING = re.compile(r"merge|push|block|held|hold|wait|refus|retry", re.I)
+
+
+def critical(q):
+    """How much hangs on a question: higher first."""
+    if permit.key_of(q):  # a manager is stopped until this is answered
+        return 7
+    if q["question"].startswith("EPIC"):  # planning: nothing is waiting on it today
+        return 0
+    score = 5 if URGENT.search(q["question"]) else 3 if BLOCKING.search(q["question"]) else 1
+    return score + (q["from"] in ("manager", "sec"))
+
+
+def pick(found, skipped, active=None, count=4):
+    """Active floors first, then the most critical; equals go one floor after another."""
+    waiting = [q for q in found if q["id"] not in skipped]
+    turns, turn = {}, {}
+    for q in waiting:
+        key = (q["floor"], critical(q))
+        turn[q["id"]] = turns[key] = turns.get(key, -1) + 1
+    return sorted(waiting, key=lambda q: (active is not None and q["floor"] not in active, -critical(q), turn[q["id"]]))[:count]
+
+
+def order(found, active):
+    """Every question, ranked as the desk asks them, for the panel (which also shows skipped ones)."""
+    return [{"floor": q["floor"], "from": q["from"], "text": q["line"].split(": ", 1)[1], "id": q.get("id", "")}
+            for q in pick(found, set(), active, count=len(found))]
+
+
+def active_floors(factory=FACTORY):
+    """Floors whose pace is not off."""
+    config = json.loads((factory / "my" / "budget.json").read_text())
+    return {floor for floor, s in config["floors"].items() if config["paces"].get(s["pace"])}
+
+
+def named(q, factory=FACTORY):
+    """The question with its floor in front, as it is shown."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    floor = next((f["name"] for f in floors if f["id"] == q["floor"]), q["floor"])
+    return {**{k: v for k, v in q.items() if k != "line"}, "question": f"{floor}: {q['question']}"}
+
+
+def todos(factory, floors):
+    """Every open item on the human's to-do list."""
+    return [{**t, "text": t["line"].split(": ", 1)[1]} for t in questions(factory, floors, "todos.md")]
+
+
+def tick(factory, q, file):
+    path = factory / "state" / q["floor"] / file
+    ticked = q["line"].replace("- [ ]", "- [x]", 1)  # whole lines: "!1" is not "!12"
+    path.write_text("".join(ticked + line[len(q["line"]):] if line.rstrip("\n") == q["line"] else line for line in path.read_text().splitlines(True)))
+
+
+def park(factory, q):
+    """Moves a question to the to-do list, for when the human can get to it."""
+    todo.add(factory / "state" / q["floor"], q["from"], todo.from_question(q["from"], q["question"], q["choices"]))
+    tick(factory, q, "questions.md")
+
+
+def finish(factory, item, note, tell, now):
+    """The human has done a to-do: tell whoever left it."""
+    return record(factory, item, note or "Done.", tell, now, "DONE", "todos.md")
+
+
+def reply(factory, item, message, tell, now):
+    """The human has something to say about a to-do: tell whoever left it, and keep it listed."""
+    return record(factory, item, message, tell, now, "MESSAGE", None)
+
+
+def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md"):
+    """tell(agent name, message) says whether it arrived. The question stays open if it did not."""
+    stamp = time.strftime("%Y-%m-%dT%H-%M-%S", time.gmtime(now)) + f"-{q['id']}"
+    inbox = factory / "inbox" / q["floor"]
+    inbox.mkdir(parents=True, exist_ok=True)
+    file = inbox / f"{stamp}-{word.lower()}.md"
+    asked = q["line"].split(": ", 1)[1]
+    label = {"ANSWER": ("Question", "Answer"), "DISMISSED": ("Question", "Dismissed")}.get(word, ("To-do", "The human says"))
+    file.write_text(f"---\nfloor: {q['floor']}\nstatus: new\n---\n\n{label[0]} from {q['from']}: {asked}\n\n{label[1]}: {answer}\n")
+    message = f"{word} {file}"
+    if not list_file:
+        message += " (the human wrote about your to-do; it stays on their list)"
+    if not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
+        return False
+    if list_file:
+        tick(factory, q, list_file)
+    return True
+
+
+def answer(factory, q, said, tell, now, panel):
+    """The human's answer. A permission is granted here only from the panel; the app's is read from the box itself."""
+    if permit.key_of(q):
+        if panel:
+            permit.decide(factory, q, said, now)
+        if permit.allowed(factory, q):
+            said = f"{permit.ALLOW}. Run exactly that command, on its own, within 24 hours."
+        elif said == permit.ALLOW:
+            return False
+        else:
+            said = f"Not allowed. {said}"
+    return record(factory, q, said, tell, now)
+
+
+def dismiss(factory, q, tell, now):
+    """Closes a question the human will not answer. Says whether the asker heard."""
+    if permit.key_of(q):
+        permit.decide(factory, q, "Dismissed", now)
+    told = record(factory, q, "No answer is coming: the human dismissed this. Carry on without it; do not ask again.",
+                  tell, now, "DISMISSED")
+    if not told:
+        tick(factory, q, "questions.md")
+    return told
+
+
+def post(factory, floor, text, tell, now):
+    """Saves what the human typed and tells the floor's manager. The file is kept either way."""
+    inbox = factory / "inbox" / floor
+    inbox.mkdir(parents=True, exist_ok=True)
+    file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
+    file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
+    return tell(f"{floor}-manager", f"INBOX {file}")
+
+
+def asked(factory, ids):
+    """Remembers what is in the front desk's box."""
+    path = factory / "state" / "asked.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(ids))
+
+
+def stale(factory, found):
+    """Whether a question in the box has been closed somewhere else. found: the open questions."""
+    path = factory / "state" / "asked.json"
+    ids = json.loads(path.read_text()) if path.exists() else []
+    return bool(set(ids) - {q["id"] for q in found})
+
+
+def tell(name, message):
+    got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+    # a message ends with Enter, which would answer a prompt the agent is showing
+    if got.returncode or (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+        return False
+    fresh.clear(name, idle=3600)  # its cache has gone by now, and the file says what it needs
+    return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
+
+
+def running_floors():
+    out = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
+    names = [t.get("name") or "" for t in json.loads(out.stdout).get("terminals", [])]
+    return [n.removesuffix("-manager") for n in names if n.endswith("-manager")]  # building-manager gives "building"
+
+
+def skipped(factory=FACTORY):
+    path = factory / "state" / "desk.json"
+    return set(json.loads(path.read_text())) if path.exists() else set()
+
+
+def main(args):
+    ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
+    if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
+        ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
+        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)]}))
+        return 0
+    if args[:1] == ["post"]:
+        floor, text = (args[1:2] or [""])[0], " ".join(args[2:]).strip()
+        if floor not in ids or not text:
+            print("needs a floor and a message")
+            return 1
+        ok = post(FACTORY, floor, text, tell, time.time())
+        print("sent" if ok else f"saved, but {floor}-manager was not told: it is not running or is showing a prompt")
+        return 0 if ok else 1
+    if args[:1] in (["reply"], ["give"], ["dismiss"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
+        print("only the human answers")
+        return 1
+    if args[:1] in (["park"], ["done"], ["reply"], ["give"], ["dismiss"]):  # from the panel too, so any floor
+        source = todos if args[0] in ("done", "reply") else questions
+        item = next((x for x in source(FACTORY, ids) if x["id"] == (args[1:2] or [""])[0]), None)
+        if not item:
+            print("no open item with that id")
+            return 1
+        if args[0] == "park" and permit.key_of(item):  # a to-do could not allow anything
+            print("a permission stays a question until you allow or refuse it")
+            return 0
+        if args[0] == "park":
+            path = FACTORY / "state" / "asked.json"
+            if path.exists():
+                asked(FACTORY, [i for i in json.loads(path.read_text()) if i != item["id"]])
+            park(FACTORY, item)
+            print("parked on the human's to-do list")
+            return 0
+        if args[0] == "dismiss":
+            heard = dismiss(FACTORY, item, tell, time.time())
+            print("dismissed" if heard else "dismissed; whoever asked could not be told")
+            return 0
+        said = " ".join(args[2:]).strip()
+        if args[0] == "give" and said:
+            ok = answer(FACTORY, item, said, tell, time.time(), panel=True)
+            print("sent" if ok else "not sent: nobody is running or free of a prompt, so the question stays open")
+            return 0 if ok else 1
+        if args[0] in ("reply", "give") and not said:
+            print("nothing to send")
+            return 1
+        ok = (reply if args[0] == "reply" else finish)(FACTORY, item, said, tell, time.time())
+        print("sent" if ok else "saved, but nobody could be told: it stays on the list")
+        return 0 if ok else 1
+    found = questions(FACTORY, running_floors())
+    if args[:1] == ["next"]:
+        box = pick(found, skipped(), active_floors())
+        asked(FACTORY, [q["id"] for q in box])
+        print(json.dumps([named(q) for q in box], indent=1))
+        return 0
+    q = next((q for q in found if q["id"] == (args[1:2] or [""])[0]), None)
+    if not q:
+        print("no open question with that id")
+        return 1
+    path = FACTORY / "state" / "asked.json"
+    if args[0] in ("skip", "answer") and path.exists():
+        asked(FACTORY, [i for i in json.loads(path.read_text()) if i != q["id"]])
+    if args[0] == "skip":
+        (FACTORY / "state" / "desk.json").write_text(json.dumps(sorted(skipped() | {q["id"]})))
+        print("skipped")
+        return 0
+    if args[0] == "answer" and len(args) == 3:
+        ok = answer(FACTORY, q, args[2], tell, time.time(), panel=False)
+        print("sent" if ok else "not sent: the question stays open, on the panel")
+        return 0 if ok else 1
+    print(__doc__)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

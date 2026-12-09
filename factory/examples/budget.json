@@ -1,0 +1,38 @@
+{
+  "opus_daily_tokens": 200000,
+  "paces": {
+    "off": null,
+    "manual": {
+      "five_hour_max": 70,
+      "nudge_minutes": null,
+      "five_hour_head_start": 10
+    },
+    "slow": {
+      "five_hour_max": 70,
+      "nudge_minutes": 120,
+      "five_hour_head_start": 10,
+      "gap": true
+    },
+    "steady": {
+      "five_hour_max": 70,
+      "nudge_minutes": 30,
+      "five_hour_head_start": 10
+    },
+    "fast": {
+      "five_hour_max": 95,
+      "nudge_minutes": 5,
+      "five_hour_head_start": 10
+    }
+  },
+  "floors": {
+    "example": {
+      "pace": "manual",
+      "weight": 1
+    }
+  },
+  "backups": [],
+  "week": {
+    "max": 95,
+    "head_start": 100
+  }
+}

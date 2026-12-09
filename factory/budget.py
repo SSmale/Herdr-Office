@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""May a floor start new work? `budget.py <floor>` prints go or hold with the reason; exit 1 means hold.
+
+Settings are in budget.json: each floor has a pace (the 5-hour window) and a weight; "week" limits the week for all. The percentages are of the Claude plan's own limits, shared with your own use.
+"""
+import json
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+FACTORY = Path(__file__).resolve().parent
+WEEK = 7 * 86400
+
+
+def read(path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def used(window, now):
+    """(percent used, when it resets); a window that has reset counts as unused."""
+    if not window:
+        return None, None
+    reset = window.get("resets_at")
+    if isinstance(reset, str):
+        reset = datetime.fromisoformat(reset.replace("Z", "+00:00")).timestamp()
+    if reset and reset <= now:
+        return 0, None
+    return window.get("used_percentage"), reset
+
+
+def pace_of(floor, config):
+    """(name, limits) of a floor's pace; limits are None when it is off or the floor is unknown."""
+    name = config["floors"].get(floor, {}).get("pace", "off")
+    return name, config["paces"].get(name)
+
+
+FRESH = 30 * 60
+
+
+def current(allocation, now):
+    """The treasurer's sharing, if it is recent."""
+    return allocation if allocation and now - allocation.get("at", 0) < FRESH else {}
+
+
+FIVE_HOURS = 5 * 3600
+
+
+def decide(floor, config, limits, tokens, now, allocation=None):
+    name, pace = pace_of(floor, config)
+    if floor not in config["floors"]:
+        return False, f"{floor} has no entry in budget.json"
+    if not pace:
+        return False, f"{floor} is set to {name}"
+    five, five_reset = used(limits.get("five_hour"), now)
+    week, reset = used(limits.get("seven_day"), now)
+    if five is not None and five >= pace["five_hour_max"]:
+        return False, f"5-hour limit {five:.0f}% used, {name} pace stops new work at {pace['five_hour_max']}%"
+    if five is not None and five_reset and "five_hour_head_start" in pace:  # spread the window, to work all of it
+        elapsed = max(0, 1 - (five_reset - now) / FIVE_HOURS)
+        allowed = min(pace["five_hour_max"], elapsed * pace["five_hour_max"] + pace["five_hour_head_start"])
+        if five >= allowed:
+            return False, f"5-hour limit {five:.0f}% used, the pace allows {allowed:.0f}% by now"
+    if week is not None:  # the same for every pace: the week is set apart from how fast the 5 hours are used
+        limit = config["week"]
+        elapsed = 1 - (reset - now) / WEEK if reset else 0
+        allowed = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
+        if week >= allowed:
+            return False, f"weekly limit {week:.0f}% used, the pace allows {allowed:.0f}% by now"
+    weights = {f: s["weight"] for f, s in config["floors"].items() if config["paces"].get(s["pace"])}
+    shared = current(allocation, now).get("weights")
+    if shared is not None:  # only floors at work split the day, plus the one asking
+        weights = {f: w for f, w in weights.items() if f in shared or f == floor}
+    spent = {f: tokens.get(f, {}).get("used", 0) for f in weights}
+    # shares only matter once the 5-hour budget is half gone; before that nobody is short
+    if len(weights) > 1 and sum(spent.values()) and (five or 0) >= pace["five_hour_max"] / 2:
+        share, fair = spent[floor] / sum(spent.values()), weights[floor] / sum(weights.values())
+        if share > fair + 0.1:
+            return False, f"{floor} has had {share:.0%} of today's tokens, its share is {fair:.0%}"
+    if week is None and five is None:
+        return True, "usage limits not seen yet"
+    return True, f"5h {five or 0:.0f}%, week {week or 0:.0f}%"
+
+
+def opus(floor, config, tokens, allocation=None, now=0):
+    """May the floor start an Opus review? Its own daily limit, else the shared one."""
+    limit = config["floors"].get(floor, {}).get("opus_daily_tokens", config.get("opus_daily_tokens", 0))
+    limit = current(allocation, now).get("opus", {}).get(floor, limit)  # 0 means none
+    spent = tokens.get(floor, {}).get("opus", 0)
+    return spent < limit, f"Opus today: {spent:,} of {limit:,} tokens"
+
+
+def todays(data):
+    """The floors' use from tokens.json, unless it is from another day."""
+    return data.get("floors", {}) if data.get("date") == time.strftime("%Y-%m-%d") else {}
+
+
+def main():
+    config = read(FACTORY / "my" / "budget.json")
+    allocation = read(FACTORY / "state" / "allocation.json")
+    if "--opus" in sys.argv:
+        go, why = opus(sys.argv[1], config, todays(read(FACTORY / "state" / "tokens.json")), allocation, time.time())
+        print(("go: " if go else "hold: ") + why)
+        sys.exit(0 if go else 1)
+    go, why = decide(sys.argv[1], config, read(FACTORY / "state" / "limits.json"),
+                     todays(read(FACTORY / "state" / "tokens.json")), time.time(), allocation)
+    name, pace = pace_of(sys.argv[1], config)
+    keep = f" · {name} pace, keep busy: " + ("on" if pace and pace["nudge_minutes"] else "off")
+    print(("go: " if go else "hold: ") + why + keep)
+    sys.exit(0 if go else 1)
+
+
+if __name__ == "__main__":
+    main()

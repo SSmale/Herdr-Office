@@ -1,0 +1,12 @@
+{
+  "floors": [
+    {
+      "id": "example",
+      "name": "Example",
+      "note": "Replace with your project",
+      "path": "/path/to/your/repository",
+      "push": false,
+      "merge": false
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Adds up the tokens each floor's agents used today and writes factory/state/tokens.json for the panel.
+
+Reads Claude Code's own session logs for the floor's factory-* worktrees, so your other sessions in the
+same project are not counted. --if-older N does nothing when the last result is under N seconds old.
+"""
+import json
+import os
+import re
+import sys
+import time
+from datetime import date, datetime
+from pathlib import Path
+
+FACTORY = Path(__file__).resolve().parent
+OUT = FACTORY / "state" / "tokens.json"
+LOGS = Path.home() / ".claude" / "projects"
+
+
+def replies(folder, today):
+    """Usage of each reply made today. A reply is logged several times, so key it and keep the last."""
+    midnight = datetime.combine(today, datetime.min.time()).timestamp()
+    seen = {}
+    for log in folder.rglob("*.jsonl"):  # includes subagent logs
+        if log.stat().st_mtime < midnight:
+            continue
+        with log.open(errors="replace") as lines:
+            for line in lines:
+                try:
+                    entry = json.loads(line)
+                    message = entry["message"]
+                    usage = {**message["usage"], "model": message.get("model", "")}
+                    when = datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00"))
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if when.astimezone().date() == today:
+                    seen[(message.get("id"), entry.get("requestId"))] = usage
+    return seen.values()
+
+
+def main():
+    if "--if-older" in sys.argv:
+        age = int(sys.argv[sys.argv.index("--if-older") + 1])
+        if OUT.exists() and time.time() - OUT.stat().st_mtime < age:
+            return
+    today = date.today()
+    floors = {}
+    for floor in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]:
+        used = cached = opus = 0
+        if floor.get("path"):
+            prefix = re.sub(r"[^A-Za-z0-9]", "-", floor["path"] + "/.claude/worktrees/factory-")
+            for folder in LOGS.glob(prefix + "*"):
+                for u in replies(folder, today):
+                    spent = sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
+                    used += spent
+                    opus += spent if "opus" in u.get("model", "") else 0
+                    cached += u.get("cache_read_input_tokens") or 0
+        floors[floor["id"]] = {"used": used, "cached": cached, "opus": opus}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    part = OUT.with_suffix(f".{os.getpid()}.part")
+    part.write_text(json.dumps({"date": today.isoformat(), "floors": floors}) + "\n")
+    part.replace(OUT)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Todo, doing and done for every floor, into state/board.json (the panel) and state/board.md (any markdown reader).
+
+A floor's tickets are the markdown files with front matter in its "tickets" folder (default docs/tickets), read from
+its main branch as last fetched. What you sent a floor that is not yet refined counts as todo. The building's own
+items come from backlog.md. Costs no tokens.
+"""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+FACTORY = Path(__file__).resolve().parent
+COLUMNS = ("doing", "todo", "done")
+
+
+def column(status):
+    word = re.split(r"[\s:,;]", status.strip().lower())[0]
+    if word in ("done", "closed", "merged"):
+        return "done"
+    if word in ("cancelled", "dropped", "superseded", "wontfix"):
+        return None
+    if word in ("todo", "idea", "new", "refine", "ready", "blocked", "proposed", "queued", "later", "backlog", "human", ""):
+        return "todo"
+    return "doing"
+
+
+def ticket(text):
+    """The front matter's id, title and status, or None for a file that is not a ticket."""
+    head = re.match(r"---\n(.*?)\n---", text, re.S)
+    if not head:
+        return None
+    fields = dict(re.findall(r"^(\w+):[ \t]*(.*)$", head.group(1), re.M))
+    if "status" not in fields or "id" not in fields:
+        return None
+    return {key: fields.get(key, "").strip().strip("\"'") for key in ("id", "title", "status")}
+
+
+def backlog(text):
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in text.splitlines() if re.match(r"\| *\d+ *\|", line)]
+    return [{"id": r[0], "title": r[1], "status": r[-1]} for r in rows]
+
+
+def git(folder, *args):
+    out = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, timeout=60)
+    return out.stdout if out.returncode == 0 else ""
+
+
+def committed(folder):
+    """(name, text) of each markdown file in the folder on the main branch, whatever is checked out."""
+    if not folder.is_dir():
+        return []
+    ref = next((r for r in ("origin/HEAD", "origin/main", "main", "master") if git(folder, "rev-parse", "-q", "--verify", r)), None)
+    names = git(folder, "ls-tree", "-z", "--name-only", ref, "./").split("\0") if ref else []
+    return [(n, git(folder, "show", f"{ref}:./{n}")) for n in names if n.endswith(".md")]
+
+
+def sent(floor):
+    """What the human sent this floor that nobody has refined or finished yet."""
+    found = []
+    for path in sorted((FACTORY / "inbox" / floor).glob("[0-9]*T*.md")):  # your messages; answers are named otherwise
+        head = re.match(r"---\n(.*?)\n---\s*(.*)", path.read_text(), re.S)
+        if head and re.search(r"^status: new$", head.group(1), re.M) and head.group(2).strip():
+            found.append({"id": "sent", "title": head.group(2).strip().splitlines()[0][:100], "status": "idea", "file": str(path)})
+    return found
+
+
+def floor_items(floor):
+    items = []
+    if floor.get("path"):
+        folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+        for name, text in committed(folder):
+            got = ticket(text)
+            if got:
+                items.append({**got, "file": str(folder / name)})
+    return items + sent(floor["id"])
+
+
+def ready(items):
+    """How many tickets someone could work on now."""
+    waiting = ("idea", "refine", "blocked", "proposed", "later", "human")
+    return sum(column(i["status"]) in ("todo", "doing") and re.split(r"[\s:,;]", i["status"].strip().lower())[0] not in waiting for i in items)
+
+
+def columns(items):
+    found = {c: [] for c in COLUMNS}
+    for item in items:
+        where = column(item["status"])
+        if where:
+            found[where].append(item)
+    found["done"].reverse()  # newest first
+    return found
+
+
+def markdown(boards):
+    lines = ["# Board", ""]
+    for board in boards:
+        lines += [f"## {board['name']}", "", " · ".join(f"{c.title()} {len(board[c])}" for c in COLUMNS), ""]
+        for c in COLUMNS:
+            shown = board[c][:10] if c == "done" else board[c]
+            if shown:
+                lines += [f"### {c.title()}"]
+                lines += [f"- {'[' + i['id'] + '](<' + i['file'] + '>)' if i.get('file') else i['id']} {i['title']} _({i['status'][:40]})_" for i in shown]
+                lines += [""]
+    return "\n".join(lines)
+
+
+def main():
+    floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+    boards = [{"id": f["id"], "name": f["name"], **columns(floor_items(f))} for f in floors]
+    own = FACTORY / "backlog.md"
+    rows = [{**r, "file": str(own)} for r in backlog(own.read_text())] if own.exists() else []
+    boards.append({"id": "building", "name": "Building", **columns(rows + sent("building"))})
+    (FACTORY / "state").mkdir(exist_ok=True)
+    (FACTORY / "state" / "board.md").write_text(markdown(boards))
+    (FACTORY / "state" / "board.json").write_text(json.dumps({
+        b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
+                  "known": sum(len(b[c]) for c in COLUMNS), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))
+
+
+if __name__ == "__main__":
+    main()

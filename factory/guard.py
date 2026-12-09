@@ -1,0 +1,429 @@
+#!/usr/bin/env python3
+"""PreToolUse hook for agents: refuses push, merge, deploy and deletion outside the floor rules, and Opus over its cap.
+
+Exit 2 blocks the command and shows the agent why. A guard rail, not a sandbox: it reads the command text, so a
+script that hides a push gets past it. Protect `main` on the server as well.
+"""
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
+import permit
+import say  # noqa: E402
+import signoff
+
+HC = os.path.expanduser("~/.local/bin/hc")
+FACTORY = Path(__file__).resolve().parent
+MAIN = {"main", "master"}
+DEPLOY = re.compile(r"\bargocd app (sync|set|delete|rollback|patch)|RENDER_DEPLOY_HOOK|api\.render\.com|\b(terraform|tofu) (apply|destroy)\b|\bkubectl (apply|delete|rollout|set)\b"
+                    r"|\bhelm (install|upgrade|uninstall)\b|\bdocker (image )?push\b|\bmake [\w-]*deploy|\b(flyctl|fly) deploy\b")
+
+
+def destroys(words, i):
+    """Whether the command at words[i] deletes data only the human may delete."""
+    name, args = os.path.basename(words[i]), words[i + 1:]
+    if name == "docker":
+        return args[:1] == ["volume"] and args[1:2] in (["rm"], ["remove"], ["prune"]) or args[:2] == ["system", "prune"]
+    if name == "go":
+        return args[:1] == ["clean"] and "-modcache" in args
+    return name == "clean.sh" and "--yes" in args
+
+
+def deploys(name, args):
+    verbs = {"kubectl": {"apply", "delete", "rollout", "set"}, "terraform": {"apply", "destroy"}, "tofu": {"apply", "destroy"},
+             "helm": {"install", "upgrade", "uninstall"}}
+    return bool(verbs.get(name, set()) & set(args))
+
+
+def without_repo(args):
+    """gh and glab arguments with the repository option taken out, however it is spelt."""
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif a in ("-R", "--repo"):
+            skip = True
+        elif not (a.startswith("--repo=") or a.startswith("-R")):
+            out.append(a)
+    return out
+
+
+def publishes(name, args):
+    """Whether the command sends anything others will see."""
+    if name == "git":
+        return "push" in args
+    if name in ("gh", "glab"):
+        area, verb = (without_repo(args) + ["", ""])[:2]
+        return area in ("pr", "mr", "issue", "release", "gist", "run", "workflow", "ci") and verb not in ("", "list", "view", "diff", "status", "checks", "checkout")
+    return False
+
+
+HEREDOC = re.compile(r"<<(?!<)-?[ \t]*(['\"\\]?)([A-Za-z_]\w*)['\"]?")
+
+
+def substitutions(text):
+    """What $(...) and backticks would run. Single quotes stop them, unless inside double quotes."""
+    i, double = 0, False
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == '"':
+            double = not double
+        elif c == "'" and not double:
+            end = text.find("'", i + 1)
+            i = len(text) if end < 0 else end
+        elif c == "`":
+            end = text.find("`", i + 1)
+            end = len(text) if end < 0 else end
+            yield text[i + 1:end]
+            i = end
+        elif text.startswith("$(", i):
+            depth, j = 1, i + 2
+            while j < len(text) and depth:
+                depth += {"(": 1, ")": -1}.get(text[j], 0)
+                j += 1
+            yield text[i + 2:j - 1 if not depth else j]
+            i = j - 1
+        i += 1
+
+
+def uncomment(line, quote):
+    """The line without its comment, and the quote still open at its end. # starts one only at the start of a word."""
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
+            return line[:i], None
+        i += 1
+    return line, quote
+
+
+def pieces(text):
+    """The command text without comments and heredoc bodies, and the further texts a shell would run."""
+    lines = text.replace("\\\n", " ").split("\n")
+    kept, inner, quote, i = [], [], None, 0
+    while i < len(lines):
+        line, quote = uncomment(lines[i], quote)
+        kept.append(line)
+        i += 1
+        for mark, end in HEREDOC.findall(line):
+            body = []
+            while i < len(lines) and lines[i].strip() != end:
+                body.append(lines[i])
+                i += 1
+            i += 1
+            body = "\n".join(body)
+            if re.search(r"(^|[\s;&|/])(ba|z)?sh\b", line):
+                inner.append(body)
+            elif not mark:
+                inner += substitutions(body.replace("'", " ").replace('"', " "))
+    kept = "\n".join(kept)
+    return kept, inner + list(substitutions(kept))
+
+
+def commands(text):
+    """The simple commands in a shell line, each as a list of words."""
+    lexer = shlex.shlex(text.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    words = []
+    for word in lexer:
+        if word and set(word) <= set(";&|()"):
+            yield words
+            words = []
+        else:
+            words.append(word)
+    yield words
+
+
+def signed_off(number, cwd, repo):
+    return signoff.signed(repo, number, signoff.latest(repo, number, cwd))
+
+
+def on_a_request(job, opened):
+    """Whether a job ran for a merge request: never main or a tag, where running it again would deploy."""
+    ref = job.get("ref")
+    if not ref or job.get("tag") or ref in MAIN:
+        return False
+    return ref.startswith("refs/merge-requests/") or opened(ref)
+
+
+def job_retryable(job_id, cwd, repo):
+    def get(path):
+        out = subprocess.run(["glab", "api", f"projects/{repo.replace('/', '%2F')}/{path}"], cwd=cwd, capture_output=True, text=True, timeout=30)
+        return json.loads(out.stdout) if out.returncode == 0 else None
+
+    job = get(f"jobs/{job_id}") or {}
+    return on_a_request(job, lambda ref: bool(get(f"merge_requests?state=opened&source_branch={quote(ref, safe='')}")))
+
+
+def passed(mr, none_ok=False):
+    """Whether the request's latest commit may be merged. none_ok: a request without any pipeline counts."""
+    head = mr.get("head_pipeline")
+    if not head:
+        return none_ok
+    return head.get("status") == "success" and head.get("sha") == mr.get("sha")
+
+
+def pipeline_green(number, cwd, repo=None, none_ok=False):
+    project = repo.replace("/", "%2F") if repo else ":id"
+    out = subprocess.run(["glab", "api", f"projects/{project}/merge_requests/{number}"], cwd=cwd, capture_output=True, text=True, timeout=30)
+    if out.returncode:
+        return False
+    return passed(json.loads(out.stdout), none_ok)
+
+
+def git(args, manager, may_force=False):
+    while args and args[0].startswith("-"):
+        if args[0] == "--config-env" or args[0].startswith("--config-env=") or args[0] == "-c" and args[1:2] and args[1].startswith("alias."):
+            return "no aliases or config from the environment"
+        args = args[2:] if args[0] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix") else args[1:]
+    if args[:1] == ["config"] and any(a.startswith("alias.") for a in args[1:]):
+        return "no git aliases"
+    if args[:1] == ["send-pack"] or args[:1] == ["subtree"] and "push" in args:
+        return "push only with git push"
+    if not args or args[0] != "push":
+        return None
+    if not manager:
+        return "only the floor manager may push"
+    flags = [a for a in args[1:] if a.startswith("-")]
+    if any(f not in ("-u", "--set-upstream", "-q", "--quiet", "--atomic")
+           and not (may_force and re.fullmatch(r"--force-with-lease(=.+)?", f)) for f in flags):
+        return "push without force, delete, all, tags or mirror options"
+    refs = [a for a in args[1:] if not a.startswith("-")][1:]
+    if not refs:
+        return "name the branch: git push -u origin <branch>"
+    for ref in refs:
+        target = ref.split(":")[-1].removeprefix("refs/").removeprefix("heads/")
+        if ref.startswith(("+", ":")) or target in MAIN or target in ("", "HEAD", "@") or re.search(r"[*?$`{\[]", ref):
+            return "push a named work branch, never main, a deletion or a forced update"
+    return None
+
+
+def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable):
+    """glab and gh."""
+    repo = None
+    for i, a in enumerate(args):
+        if a in ("-R", "--repo") and i + 1 < len(args):
+            repo, args = args[i + 1], args[:i] + args[i + 2:]
+            break
+    # a repository written any other way gets no exception for it
+    odd = any(a.startswith("--repo=") or a.startswith("-R") and a != "-R" for a in args)
+    args = [a for a in args if not (a.startswith("--repo=") or a.startswith("-R") and a != "-R")]
+    area, verb = (args + ["", ""])[:2]
+    # a repository the human named, given once: glab would take a second one over the first
+    once = not odd and area == "mr" and verb == "merge" and not any(a.startswith(("-R", "--repo")) for a in args)
+    tested = once and repo in merge_tested
+    named = once and repo in merge_repos
+    if area == "api":
+        writes = any(re.match(r"^(-f|-F|--field|--raw-field|--input|--form)", a) for a in args)
+        methods = re.findall(r"(?:^| )(?:-[A-Za-z]*X|--method)[ =]?(\w+)", " ".join(args))
+        writes = writes or any(re.match(r"^-[a-zA-Z]*[fF]", a) for a in args) if not methods else any(m.upper() != "GET" for m in methods)
+        return "no writing through the API" if writes else None
+    if area in ("variable", "schedule", "release", "repo", "secret", "workflow") and verb not in ("", "list", "view", "get"):
+        return "nobody changes project settings, releases, schedules or secrets"
+    if area in ("ci", "pipe", "pipeline") and verb in ("run", "run-trig", "trigger", "delete", "cancel") or area == "run" and verb in ("rerun", "delete", "cancel"):
+        return "nobody starts, cancels or deletes pipelines by hand"
+    again = (area == "ci" and verb == "retry" and manager and repo in merge_tested and len(args) == 3 and args[2].isdigit()
+             and retryable(args[2], cwd, repo))
+    if not (may_merge or named or tested or again) and (area == "ci" and verb == "retry" or area in ("mr", "pr") and verb in ("merge", "accept", "approve")):
+        return "on this floor merging deploys to production, so only the human merges, approves or retries"
+    if area == "ci" and verb == "retry" and not (manager or support):
+        return "only the floor manager or support may retry a job"
+    if area in ("mr", "pr") and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"):
+        if not manager:
+            return "only the floor manager may open, change or merge a merge request"
+        if verb in ("merge", "accept"):
+            numbers = [a.lstrip("!") for a in args[2:] if a.lstrip("!").isdigit()]
+            if tool != "glab" or len(numbers) != 1:
+                return "merge one request at a time, by number: glab mr merge <number>"
+            if not (green(numbers[0], cwd, repo, True) if named else green(numbers[0], cwd, repo)):
+                return f"!{numbers[0]} has no green pipeline on its latest commit"
+            if tested and not signed(numbers[0], cwd, repo):
+                return f"the tester has not signed off the latest commit of !{numbers[0]}"
+    return None
+
+
+ASK = re.compile(rf"python3 -I {re.escape(str(permit.SCRIPT))} ask '[^'\n]*' '[^'\n]*'")
+# what would let an agent allow itself
+GRANTS = re.compile(r"permits\.(json|lock|log)|\bpermit\.py[\"']?\s+(ask|answered|check)\b|\bimport\b[^\n]*\bpermit\b|desk\.py[\"']?\s+(give|answer|dismiss)\b"
+                    r"|HC_TERMINAL_ID=|(\bunset|\s-u)\s+HC_TERMINAL_ID|\bimport\b[^\n]*\bsignoff\b")
+def may_write(path):
+    """Whether an agent may change this file: of the running factory only notes under state/<floor>/ and inbox/."""
+    try:
+        inside = Path(os.path.realpath(path)).relative_to(FACTORY).parts
+    except ValueError:
+        return True
+    return not Path(path).name.startswith("permits.") and (inside[:1] == ("inbox",) or inside[:1] == ("state",) and len(inside) > 2)
+
+
+def writes_rules(words, cwd):
+    """Whether this command would change a file of the running factory that agents must not."""
+    held = lambda w: not may_write(os.path.join(cwd, os.path.expanduser(w)))
+    name = os.path.basename(words[0]) if words else ""
+    if any(w.startswith(">") and i + 1 < len(words) and held(words[i + 1]) for i, w in enumerate(words)):
+        return True
+    if name in ("cp", "mv", "rm", "ln", "tee", "truncate", "dd", "install") or name == "sed" and any(a.startswith("-i") for a in words):
+        return any(held(w.removeprefix("of=")) for w in words[1:] if not w.startswith("-"))
+    if name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in words):
+        return str(FACTORY) in " ".join(words[1:])
+    return False
+
+
+def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
+            signed=signed_off, retryable=job_retryable, may_force=False):
+    """Why the command is not allowed, or None."""
+    # the caretaker may run the cache cleanup, as a command on its own
+    if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
+        return None
+    # asking quotes the command, so it is read before the rules; single quotes mean the shell runs none of it
+    if ASK.fullmatch(command.strip()):
+        return None if manager else "only the floor manager may ask for a permission"
+    plain = re.sub(r"[\"'\\]", "", command)  # quoting changes nothing the shell runs
+    if GRANTS.search(plain):
+        return "only the human answers questions and allows commands"
+    if DEPLOY.search(command):
+        return "nobody deploys: production needs the human's approval"
+    text, inner = pieces(command)
+    for sub in inner:
+        why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force)
+        if why:
+            return why
+    try:
+        parts = list(commands(text))
+    except ValueError:
+        risky = r"\b(push|merge|gh|glab|git|kubectl|terraform|helm|docker|clean\.sh)\b"
+        return "could not read this command; simplify its quoting" if re.search(risky, command) else None
+    moved = any(os.path.basename(w) in ("cd", "pushd") for words in parts for w in words[:1])
+    for words in parts:
+        if writes_rules(words, cwd):
+            return "agents do not change the factory's rules or records"
+        for i, word in enumerate(words):
+            name = os.path.basename(word)
+            why = None
+            if name == "signoff.py" and not tester:
+                why = "only the tester signs a merge request off"
+            elif deploys(name, words[i + 1:]):
+                why = "nobody deploys: production needs the human's approval"
+            elif destroys(words, i):
+                why = "only the human deletes this: --ask, with what it frees and what is lost"
+            elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git"):
+                why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
+            elif name == "git":
+                why = git(words[i + 1:], manager, may_force)
+            elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
+                why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
+            elif name in ("glab", "gh"):
+                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable)
+            elif name in ("sh", "bash", "zsh", "eval"):
+                for inner in words[i + 1:]:
+                    if " " in inner:
+                        why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force)
+            if why:
+                return why
+    return None
+
+
+def new_check(command):
+    """The checker being given a new job, which needs nothing from its last one."""
+    sent = re.search(r"\bhc send ([\w-]+-(?:qa|ux|docs|sec|res)) [\"'](?:TEST|AUDIT|DOCS|SECURITY|RESEARCH) ", command)
+    return sent.group(1) if sent else None
+
+
+def check_message(command):
+    """(checker, message) when the command only hands a checker a new job."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if len(words) != 4 or words[:2] != ["hc", "send"] or not new_check(command) or re.search(r"[$`]", command):
+        return None
+    return words[2], words[3]
+
+
+def run():
+    event = json.load(sys.stdin)
+    call = event.get("tool_input", {})
+    command = call.get("command", "")
+    name = ""
+    try:
+        got = subprocess.run([HC, "get", os.environ["HC_TERMINAL_ID"], "--json"], capture_output=True, text=True, timeout=10)
+        name = json.loads(got.stdout)["name"]
+    except Exception:  # unknown agent: treated as not the manager
+        pass
+    if event.get("tool_name") in ("Agent", "Task"):
+        if re.search("opus|fable", str(call.get("model", ""))) and "-" in name:
+            cap = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), name.rsplit("-", 1)[0], "--opus"],
+                                 capture_output=True, text=True)
+            if cap.returncode:
+                print(f"Factory rule: {cap.stdout.strip()}. Review on Sonnet yourself and --note that Opus was capped; "
+                      "if it truly needs Opus, --ask the human.", file=sys.stderr)
+                sys.exit(2)
+        return
+    if event.get("tool_name") in ("Write", "Edit", "NotebookEdit"):
+        path = str(call.get("file_path") or call.get("notebook_path") or "")
+        if Path(path).name.startswith("permits.") or not may_write(os.path.join(event.get("cwd", "."), path)):
+            print("Factory rule: agents do not change the factory's rules, records or permissions.", file=sys.stderr)
+            sys.exit(2)
+        return
+    floors = json.loads((Path(__file__).parent / "my" / "floors.json").read_text())["floors"]
+    floor = next((f for f in sorted(floors, key=lambda f: -len(f["id"])) if name.startswith(f["id"] + "-")), {})
+    why = refusal(command, name.endswith("-manager"), event.get("cwd", "."), support=name.endswith("-sup"),
+                  may_merge=floor.get("merge") is True, caretaker=name == "building-care", may_push=floor.get("push", False),
+                  merge_repos=tuple(floor.get("merge_repos", ())),
+                  merge_tested=tuple(floor.get("merge_tested", ())), tester=name.endswith("-qa"),
+                  may_force=floor.get("force_push") is True)
+    task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK ", command)
+    if not why and task:
+        budget = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1)], capture_output=True, text=True)
+        if budget.returncode:
+            why = f"budget: {budget.stdout.strip()}. Report idle and stop"
+        else:  # a new task starts with a fresh context; FIX keeps what the agent knows
+            subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("fresh.py")), f"{task.group(1)}-{task.group(2)}"], timeout=90)
+    job = None if why else check_message(command)
+    if job and say.status(job[0]) == "working":
+        say.keep(*job)
+        print(f"Not an error: {job[0]} is busy, so your message is kept and will reach it on a fresh context when it is "
+              "free. Do not send it again.", file=sys.stderr)
+        sys.exit(2)
+    if not why and new_check(command):
+        subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("fresh.py")), new_check(command)], timeout=90)
+    manages = name.endswith("-manager") and floor
+    if why and manages and permit.use(permit.FACTORY, floor["id"], command, time.time()):
+        why = None  # the human allowed this exact command, once
+    if why:
+        if manages:
+            why += f". If you truly need it: python3 -I {permit.SCRIPT} ask '<exact command>' '<why>'"
+        print(f"Factory rule: {why}.", file=sys.stderr)
+        sys.exit(2)
+
+
+def main():
+    """Only exit 2 blocks, so a guard that fails must exit 2."""
+    try:
+        run()
+    except Exception as error:
+        print(f"Factory rule: the guard failed ({type(error).__name__}: {error}), so this is not allowed.", file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

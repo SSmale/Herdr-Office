@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Keeps floors busy: every so often, tells the manager of an idle floor to carry on. Uses no tokens itself.
+Also runs ci.py every two minutes and health.py every half hour, whatever the pace,
+and sends any message say.py kept back.
+
+Only floors whose pace has nudge_minutes (budget.json), and only when budget.py says go. A nudge that starts no work is not
+repeated as often: the wait doubles each time, up to 16 times. A floor with failing builds is told "CI ..." instead of
+"NEXT" and goes first, heaviest weight first; a reset of the 5-hour limit drops the waits. Stop it with `hc kill factory-timer`.
+
+A floor is stalled when two nudges start no work. Once per stall: its manager sends one phone notification of the open
+questions, its analyst prepares questions for the next epic, and if no other floor can work, the first floor in
+budget.json "backups" that is off is turned on at the same pace.
+"""
+import datetime
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
+import desk
+import say
+
+FACTORY = Path(__file__).resolve().parent
+HC = os.path.expanduser("~/.local/bin/hc")
+
+
+# an agent cut off by the usage limit or its connection stays on "error" until someone writes to it
+QUIET = ("idle", "done", "error")
+
+
+def due(states, go, history, now, minutes, lead="idle", gap=False):
+    """Whether to nudge a floor now. states: one per running team member; lead: the manager's. history is updated.
+
+    gap: minutes is the least time between nudges, even after one that started work (the slow pace)."""
+    if "working" in states:
+        history["misses"] = 0
+        history.pop("handled", None)
+        return False
+    states = [*states, lead] if states else []
+    if not states or not go or any(s not in QUIET for s in states):
+        return False
+    wait = minutes * 60 * 2 ** min(history.get("misses", 0), 4)
+    if "at" in history and (gap or history.get("misses")) and now - history["at"] < wait:
+        return False
+    history.update(at=now, misses=history.get("misses", 0) + 1)
+    return True
+
+
+def stalled(states, history, now):
+    quiet = bool(states) and all(s in QUIET for s in states)
+    return quiet and history.get("misses", 0) >= 2 and now - history["at"] >= 300
+
+
+def backup(config, stuck):
+    """The floor to turn on, if every floor that is kept busy is in stuck."""
+    busy = [name for name, s in config["floors"].items() if (config["paces"].get(s["pace"]) or {}).get("nudge_minutes")]
+    if not busy or any(name not in stuck for name in busy):
+        return None
+    return next((name for name in config.get("backups", []) if config["floors"].get(name, {}).get("pace") == "off"), None)
+
+
+def order(floors, red):
+    """The floors with failing builds first, then the rest; the heaviest weight first within each."""
+    return sorted(floors, key=lambda name: (name not in red, -floors[name].get("weight", 0)))
+
+
+def nudge(problems):
+    return "CI " + "; ".join(problems) + ". Fix this before any new work." if problems else "NEXT"
+
+
+def has_work(entry):
+    """Whether NEXT is worth sending. A floor whose tickets the board cannot read is nudged as before."""
+    return not entry or not entry.get("known") or entry.get("ready", 1) > 0
+
+
+def refreshed(histories, end, now):
+    """Whether the 5-hour limit has just reset; if so every floor's back-off is dropped, so it is nudged at once."""
+    last = histories.get("_window")
+    over = bool(last) and now >= last
+    if over:
+        del histories["_window"]
+        for name, history in histories.items():
+            history.pop("misses", None)
+            history.pop("at", None)
+    if end and end > now:
+        histories["_window"] = end
+    return over
+
+
+def read(name):
+    try:
+        return json.loads((FACTORY / "state" / name).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def hc(*args):
+    out = subprocess.run([HC, *args, "--json"], capture_output=True, text=True, timeout=30)
+    return json.loads(out.stdout) if out.returncode == 0 else {}
+
+
+def team(found, lead):
+    """A manager running alone is the whole team, so its floor is nudged too."""
+    return found or ([lead] if lead else [])
+
+
+def states(floor):
+    """(the team's states, the manager's state or "idle")"""
+    found, lead = [], None
+    for terminal in hc("ls").get("terminals", []):
+        if (terminal.get("name") or "").startswith(f"{floor}-"):
+            got = hc("get", terminal["name"])
+            if time.time() - got.get("created_ms", 0) / 1000 < 60:
+                state = "starting"  # a message sent this early is lost
+            else:
+                state = (got.get("status") or {}).get("state") or got.get("labels", {}).get("status") or "idle"
+            if terminal["name"] == f"{floor}-manager":
+                lead = state
+            else:
+                found.append(state)
+    return team(found, lead), lead or "idle"
+
+
+def send(name, message):
+    subprocess.run([sys.executable, "-I", str(FACTORY / "fresh.py"), name], timeout=90)  # leaves a prompt alone
+    say.send(name, message)
+
+
+def open_questions(floor):
+    path = FACTORY / "state" / floor / "questions.md"
+    return sum(line.startswith("- [ ]") for line in path.read_text().splitlines()) if path.exists() else 0
+
+
+def on_stall(floor):
+    count = open_questions(floor)
+    if count:
+        send(f"{floor}-manager", f"STALLED: nothing can start. First run: python3 -c 'import time; time.sleep(100)' (a push is dropped "
+             f"while the terminal looks in use). Then send ONE push notification (PushNotification tool), under 200 characters: {floor} is waiting on {count} questions, and the most blocking one. Then report idle and stop.")
+    if hc("get", f"{floor}-ba"):
+        send(f"{floor}-ba", "GRILL: the floor is stalled. Take the next epic or unclear ticket on the roadmap with no questions "
+             "asked yet and ask what is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no tickets yet.")
+
+
+def turn_on(name, pace):
+    config = json.loads((FACTORY / "my" / "budget.json").read_text())
+    config["floors"][name]["pace"] = pace
+    (FACTORY / "my" / "budget.json").write_text(json.dumps(config, indent=2) + "\n")
+    subprocess.run([str(FACTORY / "start-floor.sh"), name], capture_output=True, timeout=600, check=True)
+
+
+def resume(floors, now):
+    """Applies any pace set to change at a later time ("then": {"pace", "at"}). Says whether anything changed."""
+    changed = False
+    for settings in floors.values():
+        if "then" in settings and now >= settings["then"]["at"]:
+            settings["pace"] = settings.pop("then")["pace"]
+            changed = True
+    return changed
+
+
+def scheduled(entries, now, send):
+    """Sends each message in my/schedule.json whose time ("at", local) has come; returns what is still to go."""
+    return [e for e in entries if datetime.datetime.fromisoformat(e["at"]).timestamp() > now or not send(e["to"], e["message"])]
+
+
+def send_scheduled():
+    path = FACTORY / "my" / "schedule.json"
+    if path.exists():
+        entries = json.loads(path.read_text())
+        left = scheduled(entries, time.time(), say.send)
+        if left != entries:
+            path.write_text(json.dumps(left, indent=2) + "\n")
+
+
+def tick(histories):
+    config = json.loads((FACTORY / "my" / "budget.json").read_text())
+    if resume(config["floors"], time.time()):
+        (FACTORY / "my" / "budget.json").write_text(json.dumps(config, indent=2) + "\n")
+    stuck, new, fixing = set(), [], False
+    refreshed(histories, read("limits.json").get("five_hour", {}).get("resets_at"), time.time())
+    red = {floor: got["problems"] for floor, got in read("ci.json").items() if got.get("red")}
+    for floor in order(config["floors"], red):
+        settings = config["floors"][floor]
+        pace = config["paces"].get(settings["pace"])
+        if not pace or not pace["nudge_minutes"]:
+            continue
+        budget = subprocess.run([sys.executable, "-I", str(FACTORY / "budget.py"), floor], capture_output=True, text=True)
+        team, lead = states(floor)
+        history = histories.setdefault(floor, {})
+        if fixing and floor not in red:
+            continue  # failing builds are started first; the others follow on the next tick
+        if floor not in red and not has_work(read("board.json").get(floor)):
+            # nothing to hand out: ask for what is missing, once, without waking the manager to find that out
+            if "working" in [*team, lead]:
+                history.pop("handled", None)
+            elif team and budget.returncode == 0 and all(s in QUIET for s in [*team, lead]) and not history.get("handled"):
+                history["handled"] = True
+                new.append((floor, settings["pace"]))
+        elif due(team, budget.returncode == 0, history, time.time(), pace["nudge_minutes"], lead, pace.get("gap", False)):
+            message = nudge(red.get(floor, []))
+            send(f"{floor}-manager", message)
+            fixing = fixing or floor in red
+            print(time.strftime("%H:%M"), floor, "nudged", message, flush=True)
+        elif budget.returncode == 0 and stalled([*team, lead], history, time.time()):
+            if not history.get("handled"):
+                history["handled"] = True
+                new.append((floor, settings["pace"]))
+        if history.get("handled") or not team:
+            stuck.add(floor)
+    for floor, pace in new:
+        print(time.strftime("%H:%M"), floor, "stalled", flush=True)
+        on_stall(floor)
+    # not on a machine that is already struggling
+    name = backup(config, stuck) if new and os.getloadavg()[0] < os.cpu_count() else None
+    if name:
+        print(time.strftime("%H:%M"), name, "turned on", flush=True)
+        turn_on(name, new[0][1])
+
+
+def ask_at_the_desk():
+    """Opens the next box at the front desk, if it is running and not already showing one."""
+    got = hc("get", "front-desk")
+    status = (got.get("status") or {}) if got else {}
+    # a question in the box was closed elsewhere: close the box, so the next one can be asked
+    if status.get("kind") == "question" and desk.stale(FACTORY, desk.questions(FACTORY, desk.running_floors())):
+        subprocess.run([HC, "keys", "front-desk", "esc"], capture_output=True, timeout=30)
+        desk.asked(FACTORY, [])
+        return
+    if not got or status.get("state") not in (None, *QUIET):
+        return
+    if time.time() - got.get("created_ms", 0) / 1000 >= 60 and desk.pick(desk.questions(FACTORY, desk.running_floors()), desk.skipped()):
+        send("front-desk", "ASK")
+
+
+def main():
+    saved = FACTORY / "state" / "timer.json"  # so a restart does not handle a stall twice
+    minute = 0
+    try:
+        histories = json.loads(saved.read_text())
+    except (OSError, ValueError):  # none yet, or cut off while being written
+        histories = {}
+    while True:
+        for due_now, script, args, timeout in (
+                (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
+                (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
+                (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
+                (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
+                (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see
+                (minute % 60 == 30, "audit.py", ("--if-older", "7"), 600)):  # a weekly report of where the tokens went
+            try:
+                if due_now:
+                    subprocess.run([sys.executable, "-I", str(FACTORY / script), *args], capture_output=True, timeout=timeout)
+            except (OSError, subprocess.SubprocessError) as error:  # one slow script must not end the timer
+                print(time.strftime("%H:%M"), script, error, flush=True)
+        minute += 1
+        try:
+            say.flush()
+            send_scheduled()
+            tick(histories)
+            if minute % 5 == 1:
+                ask_at_the_desk()
+            saved.write_text(json.dumps(histories))
+        except Exception as error:  # a bad read must not end the timer
+            print(time.strftime("%H:%M"), error, flush=True)
+        time.sleep(60)
+
+
+if __name__ == "__main__":
+    main()

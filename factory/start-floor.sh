@@ -1,0 +1,160 @@
+#!/bin/sh
+# Starts a floor from floors.json: manager, business analyst, one dev.
+#   start-floor.sh <floor id> [--work]
+# Agents start idle and cost nothing until sent something. --work gives the manager a first task.
+set -eu
+factory=$(cd "$(dirname "$0")" && pwd)
+floor=
+work=
+for arg in "$@"; do
+  case $arg in --work) work=--work ;; *) floor=$arg ;; esac
+done
+[ -n "$floor" ] || { echo "usage: start-floor.sh <floor id> [--work]" >&2; exit 2; }
+setting() { # one value of this floor in floors.json
+  python3 -I -c '
+import json, sys
+floor = next((f for f in json.load(open(sys.argv[1]))["floors"] if f["id"] == sys.argv[2]), {})
+value = floor.get(sys.argv[3])
+print(" ".join(value) if isinstance(value, list) else "yes" if value is True else "no" if value is False else value or "")
+' "$factory/my/floors.json" "$floor" "$1"
+}
+project=$(setting path)
+repos=$(setting repos) # several repositories under the path; empty when the path is one
+merge=$(setting merge)
+merge_repos=$(setting merge_repos) # exceptions on a floor where only the human merges
+merge_tested=$(setting merge_tested) # more exceptions, which need the tester's sign-off
+local=$(setting local) # no remote: start from the local main
+under=$(setting under_building) # the floor that works on the factory, for the building manager
+push=$(setting push)
+plugins_off=$(setting plugins_off) # plugins this floor does not load
+force=$(setting force_push) # the manager may rewrite its own work branches
+handover=$(setting handover) # a file under this repository the floor should read first
+focus=$(setting focus) # a limit the human has put on the floor's work
+brief=$(setting brief) # a private file under this repository that the floor works from
+for repo in ${repos:-.}; do
+  git -C "${project:-/nonexistent}/$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$floor: floors.json needs a path to a git repository, or one holding its repos" >&2; exit 1; }
+done
+hc=$HOME/.local/bin/hc
+
+# Agents start from the remote main: the local one can be far behind.
+[ "$local" = yes ] || for repo in ${repos:-.}; do git -C "$project/$repo" fetch -q origin; done
+mkdir -p "$factory/state/$floor" "$factory/inbox/$floor"
+
+# an up to date worktree of one repository; anything uncommitted is left alone
+worktree() { # repository, folder
+  # the remote's own default branch; a local-only repository has just main
+  base=main
+  [ "$local" = yes ] || base=$(git -C "$1" rev-parse --abbrev-ref origin/HEAD 2>/dev/null) && [ "$base" != origin/HEAD ] || base=origin/main
+  [ "$local" = yes ] || git -C "$1" rev-parse -q --verify "$base" >/dev/null || base=origin/master
+  [ -d "$2" ] || git -C "$1" worktree add -q --detach "$2" "$base"
+  [ -n "$(git -C "$2" status --porcelain)" ] || git -C "$2" checkout -q --detach "$base"
+}
+
+running() { "$hc" get "$1" --json 2>/dev/null | grep -q '"state":"live"'; }
+
+start() { # name role-label role-file first-task (model and effort come from models.json)
+  ! running "$floor-$1" || return 0 # left as it is: remove an agent first to restart it
+  tree=$project/.claude/worktrees/factory-$1
+  if [ -z "$repos" ]; then
+    worktree "$project" "$tree"
+  else
+    mkdir -p "$tree" # one folder per agent, holding a worktree of each repository
+    for repo in $repos; do worktree "$project/$repo" "$tree/$repo"; done
+  fi
+  chosen=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1]))[sys.argv[2]]; print(m["model"], m.get("effort", ""))' "$factory/models.json" "$1")
+  model=${chosen% *} effort=${chosen#* }
+  name=$floor-$1 role=$2 prompt=$(cat "$factory/roles/_floor-rules.md" "$factory/roles/$3.md") task=$4
+  prompt="$prompt
+$(cat "$factory/roles/_by-ticket.md")"
+  [ -z "$repos" ] || prompt="$prompt
+$(cat "$factory/roles/_several-repos.md")"
+  [ "$merge" = yes ] || [ "$local" = yes ] || prompt="$prompt
+$(cat "$factory/roles/_no-merge.md")"
+  [ -z "$merge_repos" ] || prompt="$prompt
+## Except these repositories: $merge_repos
+On this floor the manager may merge there (not deployed code). After your code review:
+\`glab mr merge <number> -R <group/project>\`, a command on its own with -R exactly so. A pipeline must be green if the
+request has one; with none, there is nothing to watch or wait for."
+  [ -z "$merge_tested" ] || prompt="$prompt
+$(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
+  [ "$local" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_local-only.md")"
+  [ "$under" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_under-building.md")"
+  [ "$push" = yes ] || [ "$push" = branches ] || prompt="$prompt
+$(cat "$factory/roles/_no-push.md")"
+  [ "$push" != branches ] || prompt="$prompt
+$(cat "$factory/roles/_push-branches.md")"
+  [ "$force" != yes ] || prompt="$prompt
+## Rewriting a work branch
+On this floor the manager may fix commit messages on a work branch: \`git push --force-with-lease origin
+<local>:<branch>\`, from inside the repository, a command on its own. Never main or master, never plain --force. Only a
+factory branch nobody else has commits on, and the tester signs the new commit off again."
+  [ -z "$focus" ] || prompt="$prompt
+## The human's limit on this floor's work
+$focus"
+  [ -z "$handover" ] || prompt="$prompt
+Before your first task read $(dirname "$factory")/$handover: an earlier agent's report on this project."
+  [ -z "$brief" ] || prompt="$prompt
+## The brief
+$(dirname "$factory")/$brief is the project brief. It is private: do not copy names or household and money details
+into the repository, tickets, commit messages or anything sent outside this machine."
+  prompt=$(printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g")
+  case $role in BA | MGR) prompt="$prompt
+$(cat "$factory/roles/_tickets.md")" ;; esac
+  [ "$role" != MGR ] || prompt="$prompt
+$(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_meetings.md")"
+  # those who suggest work are told who they suggest it to; added last, so the profile is passed on as written
+  case $role in
+    BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt
+$(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
+  esac
+  settings=$factory/claude-hooks.json
+  window=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]].get("window", ""))' "$factory/models.json" "$1")
+  if [ -n "$plugins_off$window" ]; then # this agent's own settings; kept where agents may not write
+    settings=$factory/state/settings-$floor-$1.json
+    python3 -I -c '
+import json, sys
+s = json.load(open(sys.argv[1]))
+if sys.argv[3]:
+    s["autoCompactWindow"] = int(sys.argv[3])  # room for a big review before the context is summarised
+if sys.argv[4:]:
+    s["enabledPlugins"] = {p: False for p in sys.argv[4:]}
+json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "$window" $plugins_off
+  fi
+  # no MCP servers: the guard cannot check their tools, and they add to every agent's starting load
+  set -- claude --name "$name" --model "$model" ${effort:+--effort "$effort"} --permission-mode auto --settings "$settings" --strict-mcp-config \
+    --add-dir "$factory/state/$floor" "$factory/inbox/$floor" ${brief:+"$(dirname "$factory")/$(dirname "$brief")"} --append-system-prompt "$prompt"
+  # managers are named in Remote Control, so they can be found in the Claude app
+  # the human's permission for managers to merge; guard.py still refuses without a green pipeline
+  [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
+  [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
+  [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
+  [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
+  [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
+  "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
+}
+
+python3 -I "$factory/tokens.py"
+# one timer for the whole building; it only acts when keep_busy is on
+running factory-timer ||
+  "$hc" run --bg --no-parent --name factory-timer --cwd "$(dirname "$factory")" python3 -u "$factory/timer.py" >/dev/null
+
+# floors.json may list a floor's roles; by default it gets them all
+roles=$(python3 -I -c '
+import json, sys
+floor = next(f for f in json.load(open(sys.argv[1]))["floors"] if f["id"] == sys.argv[2])
+print(" ".join(floor.get("roles", ["BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"])))
+' "$factory/my/floors.json" "$floor")
+has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+! has DEV || start dev DEV dev ""
+! has BA || start ba BA business-analyst ""
+! has QA || start qa QA qa ""
+! has UX || start ux UX ux-designer ""
+! has DOCS || start docs DOCS writer ""
+! has SUP || start sup SUP support ""
+! has INFRA || start infra INFRA infra ""
+! has RES || start res RES researcher ""
+! has SEC || start sec SEC security ""
+start manager MGR manager "From this project's tickets and roadmap pick ONE small todo ticket that is unblocked, not an epic, suited to sonnet and with no local branch yet, and send it to the dev."

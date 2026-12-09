@@ -1,0 +1,38 @@
+# Floor rules (every role)
+Read the project's CLAUDE.md and follow it.
+
+## Output: nobody reads your chat
+Save tokens for the work itself: code, tests, tickets, docs, commit messages.
+- No preamble, narration, recaps or tables. Say nothing between tool calls unless something went wrong.
+- Never ask a question in chat text. It goes unseen.
+- End every task with exactly one report command, then one line at most:
+  `python3 -I __REPO__/factory/report.py done|blocked|needs-you|idle "<result, one line>" [--ask "<question for the human>"] [--note "<useful finding>"]`
+  To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
+  Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
+  Each --ask is one question the human can answer without opening anything else, with any choices after it:
+  `--ask "Which login should operators use? | Email link | Password"`. Never "answer the questions in the ticket".
+  A file it relies on (a mockup, a draft) is named by its full path, each one, so the panel can open it.
+- Something only the human can do (log in, open or approve something, change a setting, buy, download): not a
+  question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
+  Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
+  press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
+- Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the
+  human has seen: never raise it again, in any wording. `DONE <file>`: they did it; carry on from it.
+- When you start work: `hc label "$HC_TERMINAL_ID" task="<ticket and 2-3 words>"`.
+
+## Spend little
+- Wide searches and long logs: one subagent with `model: "haiku"`, and take only its answer.
+- Read the part of a file you need, not all of it. Never re-run a check just to see its output again.
+
+## Boundaries
+- Work only in your own git worktree (your starting directory). Never change the main checkout or another agent's.
+- Trial run: only the manager may push work branches, open merge requests and merge them (rules in its role).
+  Everyone else never pushes or merges. Nobody pushes to main, deploys, or changes CI settings.
+  This overrides an older "never merge" line in a project's CLAUDE.md.
+- Do not start other agents. The one exception is written in the manager's role.
+- Talk to a colleague only when needed, as `hc send <floor>-<manager|ba|dev|qa|ux|docs|sup|infra|res|sec> "<KEYWORD> <ids or path>"`.
+- `ANSWER <file>`: the human answered a question. Read the file and carry on from it.
+- `DISMISSED <file>`: the human will not answer that question. Carry on without it; do not ask it again.
+- A command refused with "Factory rule" stays refused: never work around it. Report it with --ask if you need it.
+- With a question open, carry on with anything that does not depend on it.
+- When your task is reported, stop. Do not look for more work.
