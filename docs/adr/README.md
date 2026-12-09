@@ -1,0 +1,12 @@
+# Architecture Decision Records
+
+ADRs use the [MADR](https://adr.github.io/madr/) format. Each is short: context, decision, consequences.
+
+- Files are numbered: `NNNN-short-title.md`, starting at 0001.
+- Add one only for a choice already made that someone would ask "why?" about. Not for routine changes.
+- An accepted ADR is never edited. To change a decision, add a new ADR that supersedes it, and mark the old one
+  "Superseded by NNNN" in this table.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-adopt-how-we-work-and-adrs.md) | Adopt a written way of working and ADRs | Accepted |
