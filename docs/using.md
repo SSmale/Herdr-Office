@@ -7,7 +7,7 @@ The panel, your profile, tickets and how agents report. [Back to the README](../
 stack, what you want to learn and avoid, how much you want explained, and your ways of working (commits, branching,
 standards, tests, diagrams, docs). It asks one thing at a time. Away from the Mac,
 the same chat is `interviewer` in the Claude app. Press it again to open it, or to update the profile later.
-The result is `factory/my/profile.md`: yours to edit, never committed. The BA, researcher and manager are given it
+The result is `factory/my/profile.md`: yours to edit; backed up in the private repository, never in the public copy. The BA, researcher and manager are given it
 when they next start, to fit their suggestions to you, and are told never to copy or send it. The interviewer has no
 shell, and writes nothing but the profile without asking.
 
