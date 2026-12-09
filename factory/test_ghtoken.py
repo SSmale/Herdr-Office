@@ -52,5 +52,26 @@ class ResolveTest(unittest.TestCase):
         self.assertNotIn(SECRET, warn)
 
 
+class MainTest(unittest.TestCase):
+    def test_each_floor_gets_its_own_reference(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/floors.json"
+            json.dump({"floors": [{"id": "a", "gh_token": "keychain:one"}, {"id": "b", "gh_token": "op://v/i/f"},
+                                  {"id": "c"}]}, open(path, "w"))
+            seen = []
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ghtoken.main("a", path, runner("tok-a", seen=seen))
+                ghtoken.main("b", path, runner("tok-b", seen=seen))
+                ghtoken.main("c", path, runner("tok-c", seen=seen))
+            self.assertEqual(seen, [["security", "find-generic-password", "-w", "-s", "one"], ["op", "read", "op://v/i/f"]])
+            self.assertEqual(out.getvalue(), "tok-atok-b")
+            self.assertEqual(ghtoken.reference("c", path), "")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -22,11 +22,16 @@ These are instructions to the agents: the guard does not enforce them.
 **A GitHub token per floor.** Without it every floor's agents use your own `gh` login. Give a floor
 `"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
 `"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
-restart) in `floors.json`. `start-floor.sh` resolves it and sets `GH_TOKEN` for that floor's agents only, not the
-panel, the timer or other floors. If it does not resolve, the floor starts with no `GH_TOKEN` and an empty
-`GH_CONFIG_DIR`, so it cannot fall back to your login, and a warning is printed. The file holds only the reference; the
-token is never written to a file or log. **The agent can read its own token** (it is in its environment): use a
-fine-grained token limited to that one repository. Applies when the agent is next started.
+restart) in `floors.json`. The file holds only the reference. `start-floor.sh` then starts that floor's agents through
+`factory/gh-env.sh`, which runs in the agent's own terminal, sets `GH_TOKEN` there and points `GH_CONFIG_DIR` at an
+empty folder so `gh` cannot use your login; the panel, the timer and other floors do not get it, and the token is
+never in a command line, file or log. If the reference does not resolve, the floor has no `GH_TOKEN` and a warning
+is printed. Applies when the agent is next started.
+
+Limits, plainly: **the agent can read its own token** (it is in its environment), so use a fine-grained token for that
+one repository. Until FA-002, another floor's agent could read a token with `security find-generic-password` or from
+`ps`/the environment, because the guard does not yet stop that. Git over HTTPS (the macOS keychain helper) and over SSH
+can still use your own credentials: `GH_TOKEN` limits `gh` only (FA-004).
 
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or

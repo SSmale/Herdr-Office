@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turns a floor's `gh_token` reference from floors.json into a GitHub token.
 
+  ghtoken.py --has <floor id>  prints yes when the floor has a reference
   ghtoken.py <floor id>   prints the token on stdout (for start-floor.sh to capture, never to show)
                           prints a plain warning on stderr and nothing on stdout when it cannot resolve.
 A floor with no `gh_token` key prints nothing and no warning: it keeps the human's login.
@@ -38,13 +39,16 @@ def resolve(ref, run=_run):
     return token, ""
 
 
-def main(floor):
+def reference(floor, path=None):
     try:
-        floors = json.load(open(FACTORY / "my" / "floors.json"))["floors"]
+        floors = json.load(open(path or FACTORY / "my" / "floors.json"))["floors"]
     except (OSError, ValueError, KeyError):
-        return 0
-    ref = next((f for f in floors if f.get("id") == floor), {}).get("gh_token")
-    token, warning = resolve(ref)
+        return ""
+    return next((f for f in floors if f.get("id") == floor), {}).get("gh_token") or ""
+
+
+def main(floor, path=None, run=_run):
+    token, warning = resolve(reference(floor, path), run)
     if warning:
         print(f"{floor}: no GitHub token ({warning}); the floor starts with no GitHub login", file=sys.stderr)
     if token:
@@ -53,4 +57,7 @@ def main(floor):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--has":  # prints yes when the floor has a reference
+        print("yes" if reference(sys.argv[2]) else "")
+        sys.exit(0)
     sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 else 2)
