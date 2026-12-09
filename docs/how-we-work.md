@@ -34,7 +34,7 @@ Never a `-2` copy: a name says what the branch is for, and a merged branch is de
 - [ ] `factory/check.sh` passes
 - [ ] `README.md` and `factory/backlog.md` match the new behaviour
 - [ ] A choice someone will later ask "why?" about has an ADR
-- [ ] Nothing personal is committed: `private/` and `factory/my/` stay out, and so do names, e-mail addresses and home paths
+- [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
 
 ## Safety changes need the human
 Changes to `factory/guard.py`, `permit.py`, hooks, permissions or budget ceilings need the human's OK before they
