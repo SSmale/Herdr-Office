@@ -33,6 +33,7 @@
   "backups": [],
   "week": {
     "max": 95,
-    "head_start": 100
+    "head_start": 10,
+    "ignore": false
   }
 }
