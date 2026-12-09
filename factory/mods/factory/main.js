@@ -18,10 +18,10 @@ const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293,
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
 // the building manager: the top floor, with one agent and an office of their own
 const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
-  { time: "16:00", who: "manager", kind: "done", text: "MV-153 merged as !94; the pipeline is green." },
+  { time: "16:00", who: "manager", kind: "done", text: "DS-153 merged as !94; the pipeline is green." },
   { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
-  { time: "07:05", who: "manager", kind: "done", text: "MV-152 pushed as !93; watching the pipeline." }] },
-  { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets MV-150 and MV-151 refined and queued for a dev." }] }];
+  { time: "07:05", who: "manager", kind: "done", text: "DS-152 pushed as !93; watching the pipeline." }] },
+  { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets DS-150 and DS-151 refined and queued for a dev." }] }];
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
@@ -34,6 +34,10 @@ const SAMPLE = [
   { 1: ["working", "triaging issue"], 6: ["working", ""] },
   { 1: ["needs", "Build, or trial first?"] },
   { 0: ["working", "collecting questions"] },
+];
+const SAMPLE_FLOORS = [ // demo mode never reads factory/my/floors.json, so screenshots hold no real projects
+  { id: "dairy", name: "Dairy Shop" }, { id: "notes", name: "Notes App", warning: "Backend and frontend merge and deploy to production without you. Turn off before there are users." },
+  { id: "garden", name: "Garden Sensors" }, { id: "budget", name: "Budget Tool" }, { id: "recipes", name: "Recipe Box" },
 ];
 const SAMPLE_RED = 1; // the floor position shown with a red pipeline
 const SAMPLE_TOKENS = [[1840000, 6200000], [910000, 2900000], [320000, 800000], [540000, 1100000], [90000, 150000]];
@@ -105,7 +109,7 @@ export default class Factory extends View {
     this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); cx.notify(); });
     this.replyInput.on("submit", (_e, cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
-      const text = await readTextFile(`${this.root}/factory/my/floors.json`);
+      const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
         this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);

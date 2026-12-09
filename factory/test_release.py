@@ -1,9 +1,12 @@
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import release
+
+os.environ.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")  # a CI runner has no git identity
 
 
 class Rules(unittest.TestCase):
