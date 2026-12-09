@@ -130,6 +130,8 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
   [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
+  # managers may read the building's files (briefs, docs); never private/
+  [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
   [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"

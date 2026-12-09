@@ -32,6 +32,8 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Do not start other agents. The one exception is written in the manager's role.
 - Talk to a colleague only when needed, as `hc send <floor>-<manager|ba|dev|qa|ux|docs|sup|infra|res|sec> "<KEYWORD> <ids or path>"`.
 - `ANSWER <file>`: the human answered a question. Read the file and carry on from it.
+  Then check every other question of yours still open on the same topic: if the answer settles or changes it, withdraw it
+  (`--drop "<words>"`) or reword it before the human sees it. Do not make them answer the same thing twice.
 - `DISMISSED <file>`: the human will not answer that question. Carry on without it; do not ask it again.
 - A command refused with "Factory rule" stays refused: never work around it. Report it with --ask if you need it.
 - With a question open, carry on with anything that does not depend on it.
