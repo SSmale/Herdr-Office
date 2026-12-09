@@ -1,0 +1,83 @@
+# Using the office
+
+The panel, your profile, tickets and how agents report. [Back to the README](../README.md).
+
+## Your profile
+**Your profile** (top of the panel) starts a short interview and shows it over the panel: what you know, your tech
+stack, what you want to learn and avoid, how much you want explained, and your ways of working (commits, branching,
+standards, tests, diagrams, docs). It asks one thing at a time. Away from the Mac,
+the same chat is `interviewer` in the Claude app. Press it again to open it, or to update the profile later.
+The result is `factory/my/profile.md`: yours to edit, never committed. The BA, researcher and manager are given it
+when they next start, to fit their suggestions to you, and are told never to copy or send it. The interviewer has no
+shell, and writes nothing but the profile without asking.
+
+## The panel
+![The building, a floor and the inbox](../screenshots/office.jpg)
+
+The panel is the whole window: building on the left, the selected floor in the middle, inbox on the right.
+- **Building:** a window per role, showing state by colour and shape. Click a storey or its sign.
+- **Space:** `‹` shrinks the building to a list of floors (`›` brings it back); `✕` closes the floor panel, and
+  clicking any floor reopens it. To start that way, add `"slim": true` or `"closed": true` to the layout's props.
+- **Tokens today:** per floor, input plus output of that floor's factory agents; cache reads are totalled apart.
+- **Floor:** only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
+  running). "Keep" turns it into a tab, and closing that tab ends the agent.
+- **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
+- **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
+  (files they name are written in full and must exist; sending one again rewords it);
+  **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
+  task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
+  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names.
+- **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
+  ideas to the analyst, who drafts a ticket beside them, and acts on directions.
+- **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
+  `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
+- **Usage:** under the building: how much of your 5-hour and weekly limits is used, and the work rate (percent of
+  the 5-hour limit per hour, over the last half hour).
+- **Windows** light by agent state (green working, amber `!` needs you, red `✕` blocked, grey-blue idle). Name tags on a
+  floor show while you point at a desk.
+- **Stuck agents:** one retrying its connection shows under "Needs support".
+![Adding a floor](../screenshots/add-floor.jpg)
+
+- **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
+  has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
+- **Top floor:** the building manager's office, showing whether it is working or needs you.
+- **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
+- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ that it names); tick any of its choices, add your own words, then "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+  Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
+  The front desk's box is closed when a question in it is answered somewhere else.
+
+## Tickets and board
+Floors keep one markdown file per ticket in `docs/tickets/` (front matter `id`, `title`, `status`) and a
+`docs/roadmap.md`, with diagrams as `mermaid` blocks; a project that has its own format keeps it
+(`factory/roles/_tickets.md`, given to a floor's BA and manager). It reads in VS Code, Obsidian, GitHub and GitLab
+(VS Code may need a Mermaid preview extension).
+
+Every five minutes the timer runs `factory/board.py`, which uses no tokens. The **Tickets** box in the inbox column
+shows the floor you are looking at: doing, todo and done, and what is in hand and next. **Open board** opens
+`factory/state/board.md`, all floors with links. Tickets are read from the main branch as last fetched; messages you
+sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
+tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
+
+To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<terminal>", "message": "…"}` to the list in
+`factory/my/schedule.json` (or ask the building manager). The timer sends it once, so the Mac must be awake.
+
+![A floor's question, answered from the panel](../screenshots/question.jpg)
+
+## How agents report
+![The managers' history](../screenshots/history.jpg)
+
+**History:** every floor manager report is kept whole, with its time, in `factory/state/<floor>/history/<day>.md`;
+the building manager adds a summary of each finished request with `history.py add building manager done "..."` before it
+clears itself. The "History" button (floor header) opens it full screen: newest first, grouped by day, a floor switch
+and a search box. At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
+(`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
+
+Agents keep chat output to a minimum and end each task with `factory/report.py`
+(state, result, questions, findings), which writes straight to the panel. The manager is woken only to review
+finished work, to unblock someone, or to read an agent that stopped without reporting.
+A message for an agent that is showing a prompt is kept and sent once the prompt has gone, so it never answers it.
+An agent rewords or combines its listed questions with `report.py --drop "<words>"` and asks again.
+
+**Floor check:** every half hour `factory/health.py` (a script, no tokens) closes questions asking to merge a request
+that is already merged or closed, and looks for missing roles or agents, the same thing asked twice, questions over two
+days old, failing builds and switched-off floors with questions. The building manager is told only of something new.

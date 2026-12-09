@@ -1,0 +1,63 @@
+# Pace, budget and models
+
+How much work agents do, and with which model. [Back to the README](../README.md).
+
+**Pace and budget:** each floor has a pace, changed with the "Pace" button in its header or in `factory/my/budget.json`:
+
+| Pace | New dev work stops at, of the 5-hour limit | `factory/timer.py` nudges an idle manager |
+|---|---|---|
+| off | always | never |
+| manual | 70% | never |
+| slow | 70% | at least 2 hours apart, even after work |
+| steady | 70% | every 30 minutes |
+| fast | 95% | every 5 minutes |
+
+The week is limited apart from the pace, the same for every floor: `week` in `budget.json` has `max` (the ceiling) and
+`head_start` (points ahead of an even pace; 100 turns the spreading off). The example sets 95% and 100.
+
+The 5-hour figure is also spread evenly over its window (`five_hour_head_start`, 10 points ahead), so there is work
+left for the end of it. This gates only the start of new developer tasks and timer nudges.
+
+The percentages are of your Claude plan's own limits, which your own use also counts against. An unanswered nudge is
+repeated half as often each time. Each floor also has a `weight`, which splits the day's tokens once the 5-hour budget
+is half used. Work already started finishes. A floor entry may carry `"then": {"pace": "fast", "at": <epoch seconds>}` to change
+pace later. An agent left on an error (usage limit, lost connection) counts as idle, so the floor is nudged
+again. A floor with only its manager running is nudged too. The timer starts with a floor; stop it with `hc kill factory-timer`.
+
+**Nothing ready, no nudge:** when the board reads a floor's tickets and none can be worked on (all are ideas, blocked
+or waiting for you), the manager is not sent `NEXT`; the floor is treated as stalled, once.
+
+**Smaller start:** floor agents load no MCP servers. A floor may also list `"plugins_off"` in `floors.json`.
+
+**Failing builds first:** a floor with a failing build or pull request is told `CI <what is failing>` instead of `NEXT`,
+before the other floors, the heaviest `weight` first. When the 5-hour limit resets, the waits after unanswered nudges are
+dropped, so this is the first thing to run. Floors on `manual` or `off` are not nudged.
+
+**Treasurer:** every five minutes `factory/treasurer.py` (a script, no tokens) shares the budget out to the floors that
+worked in the last half hour: idle floors lend their token share and unused Opus allowance, no floor gets more than
+double its own Opus limit, and the total never exceeds the limits added up. The plan-wide percentages don't move.
+
+**Token audit:** `python3 factory/audit.py` (a script, no tokens; `--days 7`) writes `factory/state/audit/<date>.md`:
+spend by floor, agent, model and what started the work, the change since the last report, and what is worth acting on.
+The timer runs it weekly. For a retrospective, ask the building manager to read the latest report and propose changes;
+nothing is changed by the report itself.
+
+**Models:** each role's model and effort are in `factory/models.json` (support on Haiku, the rest on Sonnet at medium effort or lower, security high). A role
+may set a `window`, the context size at which it compacts (300k for QA and security). The
+ticket's `model:` is advice, never a gate: Haiku tickets may go to a Haiku helper, and an Opus ticket gets an Opus
+plan only where design or security choices are still open. Wide searches and long logs go to Haiku helpers. Developers and infra get a fresh context before each new
+task, the tester, designer, writer, security and researcher before each new check, and a manager before each `NEXT`.
+A check for a checker that is still busy is kept and delivered, on a fresh context, when it is free. An agent idle for
+over an hour is also cleared before your answer or message reaches it. The building manager clears itself ten quiet
+minutes after finishing a request (`factory/fresh.py building-manager --when-idle`); say something and it keeps its context.
+
+**Opus:** a manager uses an Opus reviewer when `factory/review_model.py` says so: 400 lines or
+15 files of code, or 20 lines in sensitive files (login, personal data, migrations, security, CI, deployment); tests,
+docs and generated files don't count. Each floor may use `opus_daily_tokens` (200,000, in `budget.json`; a floor may
+set its own) a day; after that the guard refuses Opus reviewers. The check is made as a reviewer starts, so one
+review can overshoot.
+
+**Stalled floors:** when two nudges start no work, the manager sends one phone notification of the open questions, the
+analyst gathers up to six questions for the next epic, and if no other floor can work, the first floor in `backups`
+(`budget.json`) that is off is turned on at the same pace. Floors stay on until you turn them off. Nothing is turned on
+while the Mac is overloaded.

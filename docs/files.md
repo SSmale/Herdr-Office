@@ -1,0 +1,28 @@
+# Files
+
+What is where. [Back to the README](../README.md). Not built yet: see [factory/backlog.md](../factory/backlog.md).
+
+| Path | What it is |
+|---|---|
+| `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
+| `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
+| `factory/board.py`, `my/schedule.json` | The ticket board, and messages set for later |
+| `factory/add_floor.py`, `restart-floor.sh`, `ci.py` | Add a floor, restart one, and check builds |
+| `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
+| `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py` | Safety rules, budget, merge watching and the timer |
+| `factory/signoff.py` | The tester's sign-off for `merge_tested` |
+| `factory/audit.py` | Where the tokens went, as a weekly report |
+| `factory/permit.py`, `front-desk-hooks.json` | One-time permissions, and what stops the front desk answering them for you |
+| `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
+| `factory/roles/` | Instructions for each role |
+| `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
+| `factory/shots.py` | Retakes the screenshots from sample data |
+| `factory/report.py` | How agents report to the panel |
+| `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
+| `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
+| `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
+| `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel |
+| `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
+| `factory/backlog.md`, `factory/handover.md` | What is left of the original ask, and notes for the building manager |
+| `factory/ideas.md` | New ideas not yet in the backlog |
+| `private/` | Not committed |

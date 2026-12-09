@@ -17,6 +17,11 @@ const DESK = [146, 139]; // drawn size of a desk
 const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
 // the building manager: the top floor, with one agent and an office of their own
+const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
+  { time: "16:00", who: "manager", kind: "done", text: "MV-153 merged as !94; the pipeline is green." },
+  { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
+  { time: "07:05", who: "manager", kind: "done", text: "MV-152 pushed as !93; watching the pipeline." }] },
+  { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets MV-150 and MV-151 refined and queued for a dev." }] }];
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
@@ -91,7 +96,7 @@ export default class Factory extends View {
     this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
     this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
     this.input.on("submit", (_e, cx) => this.send(cx));
-    this.history = null; // the full-screen history: { floor id, days }
+    this.history = p.history ? { floor: p.history, days: p.demo ? SAMPLE_DAYS : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
@@ -516,7 +521,7 @@ export default class Factory extends View {
 
   async loadHistory(cx) {
     if (!this.history) return;
-    const days = this.demo ? [{ day: "2026-12-09", entries: [{ time: "07:05", who: "manager", kind: "done", text: "MV-153 pushed as !94; watching the pipeline." }] }]
+    const days = this.demo ? SAMPLE_DAYS
       : await managerHistory(this.root, this.history.floor, this.search);
     if (this.history && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
   }

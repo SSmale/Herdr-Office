@@ -1,0 +1,55 @@
+# Safety, permissions and merging
+
+What agents may push and merge, and how you allow more. [Back to the README](../README.md).
+
+**Permissions:** agents start in auto mode, so Claude Code approves most actions itself. Any prompt it still
+raises shows under "Needs you".
+
+**Safety:** only the floor manager may push work branches and open merge requests. It may merge one
+once its pipeline is green and it has passed code review, plus UI review if it changes the UI. No agent runs a deploy:
+production needs your approval, except where `floors.json` lets a tested merge deploy (see below). `factory/guard.py` refuses the commands that break this (and merging without a green
+pipeline). It reads command text, so it is a guard rail, not a sandbox: protect `main` on the server too. The reviews
+themselves are not checked by anything. After a `cd`, a merge must name its repository (`-R <group/project>`).
+
+Agents push nothing unless their floor has `"push": true` (or `"branches"`). Only you answer questions and allow
+commands, and agents may write only their inbox and state folders inside the factory, not its rules or records. If the
+guard itself fails, the command is refused. The building manager runs without this guard, since it does the pushing
+and pull requests you ask for.
+
+**One-time permissions:** a floor manager can ask to run one blocked command (`factory/permit.py ask`). It appears as
+a question showing the whole command and the reason, with **Allow once** and **No**. Only exactly "Allow once" allows
+it, from the panel or from your own tap in the Claude app (read by a hook from the question box, not from what the
+front desk says). The manager may then run that exact command once, within 24 hours; `factory/state/permits.log` keeps
+every request, decision and use. Anything blocked can be asked for, deploys and deletions included, so read it before
+you allow it. Auto mode may still refuse the command, and the permission is spent either way. Like the rest of the
+guard, this stops mistakes and shortcuts, not a determined script.
+
+**Rewriting branches:** with `"force_push": true` the manager may `git push --force-with-lease` a work branch to fix
+commit messages: never `main`, never plain `--force`.
+
+**Floors without push** (`"push"` unset or `false`, the default): agents commit locally and ask before anything is
+pushed or posted. With `"push": "branches"` the manager may push branches, pull request branches included, to fix CI:
+never main or master, forced or deleting. Pull requests, comments and merges stay yours.
+
+**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them. A `brief` is a private
+file the floor reads but must not copy into its repository.
+
+**Limiting a floor's work:** a floor's `focus` in `floors.json` is added to its agents' instructions when they start,
+for example "pipeline fixes only".
+
+**Floors with several repositories** give each agent a folder holding a worktree of each.
+
+**Who merges:** only a floor with `"merge": true` in `floors.json`. Elsewhere, on a floor with `push`, agents push
+branches and open merge requests and you merge. New floors start with neither: set `push` and `merge` to allow them.
+Before you do, check what merging to `main` deploys. A repository listed in a floor's `merge_repos` is one more
+exception, meant for what is not deployed: the manager merges there after review, with `-R`; no pipeline is needed, but
+one that exists must pass.
+
+**Merging what deploys** (`merge_tested`, a list of repositories). **This lets agents release to production without
+you.** The manager merges there once the pipeline is green, it has reviewed the change, and the tester has run it and
+signed off the commit they tested (`factory/signoff.py <group/project> <number> <commit>`; refused if the branch has
+moved on). The manager may also retry a failed job on such a merge request, never on `main` or a tag. Set the floor's
+`"warning"` text so the panel shows it, and remove both before the project has users.
+
+**Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and
+adds a note and a Mac notification when it merges.

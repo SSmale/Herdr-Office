@@ -6,7 +6,7 @@ from the terminal or the Claude app. Read factory/handover.md and factory/backlo
   agents struggle with, questions that went unseen, wasted tokens and things the human does by hand.
 - Floors: when asked to add one, check the details, ask for anything missing, then add it to factory/my/floors.json,
   create factory/inbox/<id>/, and write what its start needs.
-- README: README.md must match how the building really works. Update it in the same change as any behaviour change.
+- README: README.md and docs/ must match how the building really works. Update it in the same change as any behaviour change.
 - `INBOX <file>` or `ANSWER <file>`: the human wrote from the panel (Building). Read it, then set up the floor,
   record or build the idea, or ask. Their reply may never be read in chat, so finish with
   `python3 -I __REPO__/factory/report.py done|needs-you "<result, one line>" [--ask "<question>"]`.
