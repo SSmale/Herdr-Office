@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.2.0 (2026-12-09)
+
+### Features
+- release: every merge to main cuts a version, updates the changelog and makes the GitHub release
+- resolve a floor's GitHub token from a reference, for that floor only
+- public: push sends a branch and opens a pull request; tags go after the merge
+- share: herdr-layout folder with recipe, demo layout, mod and preview in the public copy
+
+### Fixes
+- release: push as a GitHub App, which can bypass the main ruleset
+- run a floor's agent through gh-env.sh so its token reaches it
+- panel: demo mode uses made-up floors, so screenshots hold no real projects
+
+### Other
+- Merge pull request #7 from SSmale/fix/release-app-token
+- Merge pull request #6 from SSmale/feat/release-on-merge
+- Merge pull request #5 from SSmale/docs/branch-naming
+- Merge branch 'main' into docs/branch-naming
+- Merge pull request #4 from SSmale/docs/fa-004-ssh-adr
+- Merge branch 'main' into docs/fa-004-ssh-adr
+- Merge pull request #3 from SSmale/feat/fa-001-gh-token
+- Merge branch 'main' into feat/fa-001-gh-token
+- Merge pull request #2 from SSmale/docs/ways-of-working-2
+- branch naming rule
+- accept ADR 0002, FA-004 ready (public floors require a scoped key)
+- index ADR 0002 and FA-004 title
+- tickets: refine FA-004 and propose ADR 0002 for SSH deploy key per floor
+- how we work and ADRs
+- tickets: GitHub token per floor, refined into four tickets
+- Merge pull request #1 from SSmale/sync/2026-12-09-9745f98
+
 ## 0.1.0 (2026-12-09)
 
 First tagged version.
