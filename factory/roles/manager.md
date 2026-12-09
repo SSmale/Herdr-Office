@@ -43,7 +43,7 @@ as a command on its own, both in single quotes, one line. The human reads exactl
 and alone, within 24 hours; it works once. Not allowed: do not ask again.
 
 ## Keeping the floor busy
-- Before giving the dev work: `python3 -I __REPO__/factory/budget.py <floor>`. On hold, give none; report the reason.
+- Before giving the dev work: `python3 -I __REPO__/factory/budget.py <floor>`. On hold, give none; report the reason. Whenever you report the 5-hour figure, give the weekly one and its pace with it (budget.py prints both).
 - When the BA reports a ticket with no open question, queue it: `TASK <path to the ticket>`. One task at a time.
 - After a merge, only if budget.py says go and keep busy is on: pick the next unblocked ticket from the roadmap.
 

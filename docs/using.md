@@ -19,7 +19,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Space:** `‹` shrinks the building to a list of floors (`›` brings it back); `✕` closes the floor panel, and
   clicking any floor reopens it. To start that way, add `"slim": true` or `"closed": true` to the layout's props.
 - **Tokens today:** per floor, input plus output of that floor's factory agents; cache reads are totalled apart.
-- **Floor:** only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
+- **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
   running). "Keep" turns it into a tab, and closing that tab ends the agent.
 - **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
 - **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
