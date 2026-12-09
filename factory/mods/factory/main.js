@@ -3,7 +3,7 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder } from "./status.js";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory } from "./status.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
@@ -91,6 +91,10 @@ export default class Factory extends View {
     this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
     this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
     this.input.on("submit", (_e, cx) => this.send(cx));
+    this.history = null; // the full-screen history: { floor id, days }
+    this.search = "";
+    this.searchInput = InputState.new({ placeholder: "Search the history" });
+    this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
     this.reply = ""; // what is typed in the answer dialog
     this.replyInput = InputState.new({ placeholder: "Your answer, then Enter" });
     this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); cx.notify(); });
@@ -131,6 +135,7 @@ export default class Factory extends View {
       error = `No live status: ${e.message ?? e}`;
     }
     this.busy = false;
+    await this.loadHistory(cx); // the open history view stays live
     if (JSON.stringify([live, state, tokens, ci, board, usage, order]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order]) || error !== (this.error ?? "")) {
       this.live = live;
       this.state = state;
@@ -509,6 +514,45 @@ export default class Factory extends View {
     });
   }
 
+  async loadHistory(cx) {
+    if (!this.history) return;
+    const days = this.demo ? [{ day: "2026-12-09", entries: [{ time: "07:05", who: "manager", kind: "done", text: "MV-153 pushed as !94; watching the pipeline." }] }]
+      : await managerHistory(this.root, this.history.floor, this.search);
+    if (this.history && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
+  }
+
+  openHistory(floor, cx) {
+    this.history = { floor: floor.id, days: [] };
+    this.search = "";
+    this.searchInput.set_value("");
+    cx.spawn((cx) => this.loadHistory(cx));
+    cx.notify();
+  }
+
+  // everything the managers reported, whole and timed, newest first: the human's window into the work done
+  historyView() {
+    const all = [...this.floors, BUILDING];
+    const f = all.find((x) => x.id === this.history.floor);
+    const days = this.history.days;
+    return div().id("history").flex_1().min_h(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label(`History · ${f?.name ?? ""}`, 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
+        .child(h_flex().flex_none().gap(4).flex_wrap()
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+            .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
+        .child(Input.new(this.searchInput).flex_none().h(30).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
+        .child(v_flex().id("history-days").flex_1().min_h(0).gap(10).overflow_y_scrollbar()
+          .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : "No history yet: managers' reports appear here from now on", 12, C.muted)))
+          .children(days.map((d) => v_flex().gap(6)
+            .child(label(d.day, 12, C.muted).font_semibold())
+            .children(d.entries.map((e) => v_flex().gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+              .child(label(`${e.time}  ${e.who}  ·  ${e.kind}`, 11, C.muted).font_semibold())
+              .child(label(e.text, 13, C.ink))))))));
+  }
+
   notes() {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
     const notes = this.demo ? ["CI broken since 14:02 (main)", "DEV 1 waiting on mockup", "QA blocked on bug #402"] : this.state[f?.id]?.notes ?? [];
@@ -735,6 +779,7 @@ export default class Factory extends View {
     const running = !!(floor && this.live[floor.id]?.length);
     const controls = h_flex().gap(4)
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
+      .child(button("history-open", "History", (_e, cx) => this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
       .child(close);
     const building = this.slim
@@ -753,8 +798,9 @@ export default class Factory extends View {
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.answering, (e) => e.child(this.dialog()))
+      .when(!this.answering && !!this.history, (e) => e.child(this.historyView()))
       .when(!this.answering && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.answering && !this.adding, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.answering && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
           .child(floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))

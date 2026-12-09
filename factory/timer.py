@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import desk
+import history
 import say
 
 FACTORY = Path(__file__).resolve().parent
@@ -175,6 +176,33 @@ def send_scheduled():
             path.write_text(json.dumps(left, indent=2) + "\n")
 
 
+def send_digest(now=None, send=say.send, mark=None):
+    """Asks the building manager to push the news to the phone at each time in my/digest.json: {"at": ["06:00", "16:00"]}
+    (default one at 18:00; "off" stops). Covers what was reported since the previous time."""
+    now = now or datetime.datetime.now()
+    mark = mark or FACTORY / "state" / "digest.json"
+    file = FACTORY / "my" / "digest.json"
+    setting = json.loads(file.read_text()).get("at", "18:00") if file.exists() else "18:00"
+    if setting == "off":
+        return False
+    times = sorted([setting] if isinstance(setting, str) else setting)
+    due = [t for t in times if f"{now:%H:%M}" >= t]
+    if not due:
+        return False
+    slot = f"{now:%Y-%m-%d} {due[-1]}"
+    if mark.exists() and mark.read_text() == slot:
+        return False
+    if len(due) > 1:
+        before = datetime.datetime.fromisoformat(f"{now:%Y-%m-%d}T{due[-2]}")
+    else:
+        before = datetime.datetime.fromisoformat(f"{now - datetime.timedelta(days=1):%Y-%m-%d}T{times[-1]}")
+    text = history.digest(now, since=before)
+    if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
+        return False
+    mark.write_text(slot)
+    return True
+
+
 def tick(histories):
     config = json.loads((FACTORY / "my" / "budget.json").read_text())
     if resume(config["floors"], time.time()):
@@ -259,6 +287,7 @@ def main():
         try:
             say.flush()
             send_scheduled()
+            send_digest()
             tick(histories)
             if minute % 5 == 1:
                 ask_at_the_desk()

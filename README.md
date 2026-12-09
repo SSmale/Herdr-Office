@@ -84,6 +84,12 @@ To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<termin
 `factory/my/schedule.json` (or ask the building manager). The timer sends it once, so the Mac must be awake.
 
 ## How agents report
+**History:** every floor manager report is kept whole, with its time, in `factory/state/<floor>/history/<day>.md`;
+the building manager adds a summary of each finished request with `history.py add building manager done "..."` before it
+clears itself. The "History" button (floor header) opens it full screen: newest first, grouped by day, a floor switch
+and a search box. At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
+(`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
+
 Agents keep chat output to a minimum and end each task with `factory/report.py`
 (state, result, questions, findings), which writes straight to the panel. The manager is woken only to review
 finished work, to unblock someone, or to read an agent that stopped without reporting.
@@ -268,9 +274,10 @@ under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |
 | `factory/permit.py`, `front-desk-hooks.json` | One-time permissions, and what stops the front desk answering them for you |
-| `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md` |
+| `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
 | `factory/roles/` | Instructions for each role |
 | `factory/report.py` | How agents report to the panel |
+| `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel |

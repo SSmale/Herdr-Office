@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""The managers' history: what each manager reported, in full, with the time. The human's window into the work done.
+
+  history.py add <floor> <who> <kind> "text"   append an entry (floor managers: report.py does this; the building manager: use this)
+  history.py json <floor> [word] [days]        entries newest first as JSON, for the panel
+  history.py digest                            one short line on today's work, for the phone
+
+Kept in state/<floor>/history/<date>.md, one file a day, plain markdown, never trimmed.
+"""
+import datetime
+import json
+import re
+import sys
+from pathlib import Path
+
+STATE = Path(__file__).resolve().parent / "state"
+HEAD = re.compile(r"^## (\d\d:\d\d) (\S+) (\S+)$")
+
+
+def add(floor, who, kind, text, now=None, state=STATE):
+    now = now or datetime.datetime.now()
+    folder = state / floor / "history"
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / f"{now:%Y-%m-%d}.md").open("a") as f:
+        f.write(f"## {now:%H:%M} {who} {kind}\n{text.strip()}\n\n")
+
+
+def entries(path):
+    found = []
+    for line in path.read_text().splitlines():
+        head = HEAD.match(line)
+        if head:
+            found.append({"time": head[1], "who": head[2], "kind": head[3], "text": ""})
+        elif found:
+            found[-1]["text"] += ("\n" if found[-1]["text"] else "") + line
+    for e in found:
+        e["text"] = e["text"].strip()
+    return found
+
+
+def days(floor, word="", limit=14, state=STATE):
+    """[{day, entries}] newest day first and newest entry first; word keeps entries that contain it."""
+    result = []
+    for path in sorted((state / floor / "history").glob("*.md"), reverse=True)[:limit]:
+        mine = [e for e in reversed(entries(path)) if word.lower() in f"{e['who']} {e['kind']} {e['text']}".lower()]
+        if mine:
+            result.append({"day": path.stem, "entries": mine})
+    return result
+
+
+def digest(now=None, state=STATE, since=None):
+    """One line of what was reported after `since` (default: the start of today)."""
+    now = now or datetime.datetime.now()
+    since = since or now.replace(hour=0, minute=0, second=0, microsecond=0)
+    parts = []
+    for folder in sorted(state.glob("*/history")):
+        found = []
+        for day in {since.date(), now.date()}:
+            if (folder / f"{day}.md").exists():
+                found += [e for e in entries(folder / f"{day}.md")
+                          if since < datetime.datetime.fromisoformat(f"{day}T{e['time']}") <= now]
+        if found:
+            parts.append(f"{folder.parent.name} {len(found)}: {found[-1]['text'].splitlines()[0][:50]}")
+    text = "; ".join(parts)
+    return text if len(text) <= 190 else text[:189] + "…"
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args[:1] == ["add"] and len(args) == 5:
+        add(*args[1:])
+    elif args[:1] == ["json"] and 2 <= len(args) <= 4:
+        print(json.dumps(days(args[1], *(args[2:3] or [""]), *(int(a) for a in args[3:]))))
+    elif args == ["digest"]:
+        print(digest())
+    else:
+        sys.exit(__doc__)

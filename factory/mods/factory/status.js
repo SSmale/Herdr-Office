@@ -61,6 +61,12 @@ export async function floorState(root, floors) {
   return state;
 }
 
+// The managers' history for one floor, newest first, from factory/history.py: [{ day, entries: [{ time, who, kind, text }] }]
+export async function managerHistory(root, floor, word = "") {
+  const out = await exec("python3", ["-I", `${root}/factory/history.py`, "json", floor, word], { cwd: root, timeout: 30000 });
+  return out.code === 0 ? JSON.parse(out.stdout) : [];
+}
+
 // Open questions ranked as the front desk asks them, and the human's to-do list: { questions, todos }
 export async function questionOrder(root) {
   const out = await exec("python3", ["-I", `${root}/factory/desk.py`, "order"], { cwd: root, timeout: 30000 });

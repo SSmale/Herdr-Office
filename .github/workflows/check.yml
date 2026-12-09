@@ -1,0 +1,14 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The gate (the panel check needs the Herdr app, so it is left to your machine)
+        run: CHECK_NO_PANEL=1 factory/check.sh

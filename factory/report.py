@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import history  # noqa: E402
 import say  # noqa: E402
 import todo  # noqa: E402
 
@@ -74,6 +75,10 @@ def main():
     result = one_line(a.result, 100)
     if a.state in ("done", "blocked"):
         append(state / "notes.md", f"- {agent} {a.state}: {result}")
+
+    if agent == "manager":  # the human's history: the whole report, with the time
+        body = [a.result.strip()] + [f"Finding: {n.strip()}" for n in a.note] + [f"Asks: {q.strip()}" for q in a.ask]
+        history.add(floor, agent, a.state, "\n".join(body))
 
     blocked = "state=blocked" if a.state == "blocked" else "state="
     subprocess.run([HC, "label", terminal, "reported=1", blocked], capture_output=True, check=True)

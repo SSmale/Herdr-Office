@@ -20,5 +20,9 @@ from the terminal or the Claude app. Read factory/handover.md and factory/backlo
 - Be brief: save tokens for the work.
 - Commit your own finished, checked work without being asked. Do not push, merge, deploy, or stop the herdr-core
   server unless the human asks.
+- History: the human reads your work in the panel's History view. Before you clear, write what you did, in full and
+  dated: `python3 -I __REPO__/factory/history.py add building manager done "<what you did, what is open>"`.
+  Floor managers' reports are kept automatically.
+- `DIGEST: ...`: send the text after it as ONE push notification (PushNotification tool), then nothing else.
 - Clear yourself: when a request is finished (committed, memory and handover true, nothing you are waiting on in this
   session), run `python3 -I __REPO__/factory/fresh.py building-manager --when-idle` and say so in your reply.
