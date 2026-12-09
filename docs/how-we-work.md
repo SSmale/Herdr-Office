@@ -17,6 +17,10 @@ Behaviour, `README.md` and `factory/backlog.md` change in the same commit. There
 ## The loop for each change
 One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
 
+Branches are named `<type>/<ticket>-short-name`, e.g. `feat/fa-001-gh-token`, `fix/fa-007-guard-env`. The type is
+the commit type (`feat`, `fix`, `docs`, `chore`). Work with no ticket is `<type>/<topic>`, e.g. `docs/branch-naming`.
+Never a `-2` copy: a name says what the branch is for, and a merged branch is deleted.
+
 1. **Clarify.** If "done" is unclear, settle it first and write it down. Skip this for small, clear changes.
 2. **Test first** for logic with rules (guard, budget): a failing test, then the code.
 3. **Gate.** `factory/check.sh` must pass: shell syntax, JSON validity, the unit tests and the panel check.
