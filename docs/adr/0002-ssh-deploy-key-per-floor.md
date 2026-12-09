@@ -1,6 +1,6 @@
 # 0002: SSH deploy key per floor, passed by GIT_SSH_COMMAND
 
-Status: Proposed
+Status: Accepted (human, 2026-12-09)
 
 ## Context and problem
 FA-001 gives each floor its own GitHub token, but `git push` over SSH uses the human's key, which reaches every
@@ -17,6 +17,10 @@ may push, so this is defence in depth, not the only barrier.
 ## Decision (proposed)
 Option 1. It reuses FA-001's per-floor environment mechanism, touches no global config, and a floor without a key
 is handled by the same rule as a missing token.
+
+The human added: every floor with a public repo needs a key scoped to its repo and to the actions it may perform.
+A deploy key is read-only or read-write, so "actions" means that choice (a floor that never pushes gets a read-only key);
+finer limits stay with the guard and the token's scopes (FA-001).
 
 ## Consequences
 - Good: the floor's SSH reach is one repo; nothing changes outside the agent's environment.
