@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4 (2026-12-09)
+
+### Fixes
+- budget: spread the week like the 5 hours; a flag, off, to ignore the weekly limit
+
+### Other
+- Merge pull request #11 from SSmale/feat/weekly-pace-and-desk-grid
+
 ## 0.2.3 (2026-12-09)
 
 ### Other
