@@ -50,6 +50,10 @@ worktree() { # repository, folder
   [ -n "$(git -C "$2" status --porcelain)" ] || git -C "$2" checkout -q --detach "$base"
 }
 
+# A floor with a gh_token reference runs its agents through gh-env.sh, which sets that floor's token inside the
+# agent's own terminal (hc run does not forward this script's environment).
+gh_ref=$(setting gh_token)
+
 running() { "$hc" get "$1" --json 2>/dev/null | grep -q '"state":"live"'; }
 
 start() { # name role-label role-file first-task (model and effort come from models.json)
@@ -134,6 +138,7 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
   [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
+  [ -z "$gh_ref" ] || set -- sh "$factory/gh-env.sh" "$floor" "$@"
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 

@@ -34,7 +34,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | Page | What is in it |
 |---|---|
 | [docs/using.md](docs/using.md) | The panel, your profile, tickets and the board, the managers' history, how agents report |
-| [docs/running-agents.md](docs/running-agents.md) | Starting floors, the caretaker, meetings, the phone |
+| [docs/running-agents.md](docs/running-agents.md) | Starting floors, a GitHub token per floor (the agent can read its own token), the caretaker, meetings, the phone |
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
 | [docs/files.md](docs/files.md) | What every file is |
