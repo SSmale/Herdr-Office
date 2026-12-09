@@ -19,11 +19,11 @@ with a 2px navy border and 10px corners; text ink `#2F2E27`. Three columns under
   then two bars "5 hour" and "Week" (percent used) and a "Work rate" line.
 - **Middle, "Floor N: <name>":** an isometric room with one desk per role (MGR, BA, DEV, QA, UX, DOCS, SUP, INFRA, RES,
   SEC; or the floor's own `roles` list, with MGR always first). Each seated person has a speech bubble with what they
-  are doing. Buttons: "Start floor", "History", "Pace: <pace>", "✕". The building manager's office has the caretaker,
-  front desk and treasurer instead.
+  are doing. Buttons: "Start floor", "Board" (opens that floor's tickets), "History", "Pace: <pace>", "✕". The building manager's office has the caretaker,
+  front desk and treasurer instead. A "Meeting room" sign on the lawn opens a room whose members sit down while a meeting is on.
 - **Right, "INBOX" (270px):** floor chips, an "Idea or direction, then Enter" box with a "SEND TO <FLOOR>" button,
   a collapsible "YOUR TO-DO (n)", "NEEDS YOU (n)" (gold header), "NEEDS SUPPORT (n)" (red header), "TICKETS · <floor>"
-  (doing / todo / done counts and top tickets, with "Open board"), "MANAGER NOTES", and "TOKENS TODAY" with a bar per floor.
+  (doing / todo / done counts and top tickets), "MANAGER NOTES", and "TOKENS TODAY" with a bar per floor.
 
 ## How it behaves
 Statuses: **working** (green `#3E7A47` window, no mark), **needs** you (gold `#E3A72E`, "!"), **blocked** (red
@@ -44,7 +44,7 @@ Statuses: **working** (green `#3E7A47` window, no mark), **needs** you (gold `#E
   `ask`, `adding`, `history`, `slim`, `closed` (open a view for screenshots).
 - **Mod** `mods/factory/`: `mod.json` is `{"place":"none"}`; `main.js` (the panel, a `View` using `gpui-kit` `div`/`image`
   and `gpui-base` `h_flex`/`v_flex`/`Input`), `status.js` (reads agents and state).
-  Art is `assets/cut12/*.png`: `storey`, `storey-red`, `storey-boss`, `roof`, `ground`, `lit-<status>-<0..7>`,
+  Art is `assets/cut14/*.png`: `storey`, `storey-red`, `storey-boss`, `roof`, `ground`, `lit-<status>-<0..7>`,
   desk sprites and the room pictures, each placed by pixel coordinates in `main.js` (a storey is 428×342, a step along
   a wall is 64×32). Without the art the panel draws nothing: copy the folder whole.
 - **herdr API used:** `props`, `readTextFile`, `writeTextFile`, `checking`, `run("terminal.peek", …)`, `hc([...])`, `exec(...)`.

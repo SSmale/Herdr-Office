@@ -108,6 +108,10 @@ into the repository, tickets, commit messages or anything sent outside this mach
 $(cat "$factory/roles/_tickets.md")" ;; esac
   [ "$role" != MGR ] || prompt="$prompt
 $(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_meetings.md")"
+  [ "$role" != MGR ] || prompt="$prompt
+## Your staff
+This floor has: $(for r in $roles; do printf '%s-%s ' "$floor" "$(printf %s "$r" | tr 'A-Z' 'a-z')"; done)(plus you). Those exist even when they look idle:
+send them work with hc send. Only a role not in this list is missing. Check this list before you say a reviewer is absent."
   # those who suggest work are told who they suggest it to; added last, so the profile is passed on as written
   case $role in
     BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt

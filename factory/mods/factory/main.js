@@ -9,7 +9,7 @@ const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
-const CUT = "mods/factory/assets/cut12";
+const CUT = "mods/factory/assets/cut14";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
 const UX = 64, UY = 32, VX = -64, VY = 32;
 const DESK = [146, 139]; // drawn size of a desk
@@ -22,10 +22,13 @@ const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
   { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
   { time: "07:05", who: "manager", kind: "done", text: "DS-152 pushed as !93; watching the pipeline." }] },
   { day: "2026-12-08", entries: [{ time: "21:30", who: "manager", kind: "done", text: "Tickets DS-150 and DS-151 refined and queued for a dev." }] }];
-const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Store private transactions?", members: ["manager", "ba", "dev", "qa"],
+const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Which database for the notes?", members: ["manager", "ba", "dev", "qa"],
+  options: ["SQLite", "Postgres"], decision: "", active: true },
+  { floor: "lamp", date: "2026-12-09", topic: "Store private transactions?", members: ["manager", "ba", "dev", "qa"],
   options: ["Store them encrypted", "Never store them"], decision: "Never store them. Less risk, and nobody asked for the history." },
   { floor: "lamp", date: "2026-12-08", topic: "Which colour for the sign?", members: ["manager", "ux"], options: ["Navy", "Gold"], decision: "" }];
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
+const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
 const SIDE = 270, HEADER = 52, RAIL = 156;
@@ -91,6 +94,7 @@ export default class Factory extends View {
         return [key, field];
       }));
     this.tokens = {};
+    this.meetings = p.demo ? SAMPLE_MEETINGS : []; // every meeting held, newest first; `active` ones are on now
     this.slim = !!p.slim; // building shown as a narrow list of floors
     this.closed = !!p.closed; // floor panel hidden
     this.view = p.start ?? null; // the selected floor id
@@ -133,7 +137,7 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, error = "";
+    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
@@ -143,12 +147,13 @@ export default class Factory extends View {
       board = await ticketBoard(this.root);
       usage = await planUsage(this.root);
       order = await questionOrder(this.root);
+      meetings = await meetingRecords(this.root, "");
     } catch (e) {
       error = `No live status: ${e.message ?? e}`;
     }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
-    if (JSON.stringify([live, state, tokens, ci, board, usage, order]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings]) || error !== (this.error ?? "")) {
       this.live = live;
       this.state = state;
       this.tokens = tokens;
@@ -156,6 +161,7 @@ export default class Factory extends View {
       this.ci = ci;
       this.usage = usage;
       this.order = order;
+      this.meetings = meetings;
       this.error = error;
       cx.notify();
     }
@@ -249,6 +255,13 @@ export default class Factory extends View {
     return { text: seats.some((s) => s.staffed) ? "idle" : "empty", color: C.muted };
   }
 
+  // the meeting room's one-line state: how many meetings are on now, and what about
+  meetingSummary() {
+    const on = this.meetings.filter((m) => m.active);
+    return on.length ? { text: on.length > 1 ? `${on.length} meetings on` : `On: ${on[0].topic}`, color: C.green, on }
+      : { text: "no meeting", color: C.muted, on };
+  }
+
   building(w, h) {
     const n = this.floors.length;
     const STEP = 112, X = 190, TOP = 8; // storey height; signs sit left of X
@@ -300,6 +313,15 @@ export default class Factory extends View {
       scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + 170)).w(q(428)).h(q(STEP))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
+    // the meeting room: a sign on the lawn, with a green lamp while a meeting is on
+    const mt = this.meetingSummary(), msel = this.view === MEETING.id;
+    scene.child(h_flex().id("sign-meeting-room").absolute().left(q(width - 200)).top(q(total - 120)).w(q(190)).h(q(88)).px(q(6)).gap(q(6)).items_center()
+      .bg(msel ? C.pale : C.white).rounded(6).border(2).border_color(msel ? C.gold : C.navy).cursor_pointer()
+      .on_click((_e, cx) => this.open(MEETING.id, cx))
+      .child(div().flex_none().w(q(22)).h(q(22)).rounded(q(11)).border(2).border_color(C.ink).bg(mt.on.length ? BORDER.working : C.white))
+      .child(v_flex().flex_1().min_w(0)
+        .child(label(MEETING.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
+        .child(label(mt.text, Math.max(8, q(19)), mt.color).truncate())));
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
@@ -332,10 +354,48 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
           .child(label(sum.text, 11, sum.color).truncate());
-      }));
+      }).concat([(() => {
+        const mt = this.meetingSummary(), selected = this.view === MEETING.id && !this.closed;
+        return v_flex().id("rail-meeting-room").flex_none().px(8).py(5).rounded(6).border(2)
+          .border_color(selected ? C.gold : C.navy).bg(selected ? C.pale : C.white)
+          .cursor_pointer().on_click((_e, cx) => this.open(MEETING.id, cx))
+          .child(label(`${mt.on.length ? "● " : ""}${MEETING.name}`, 12, C.ink).font_semibold().truncate())
+          .child(label(mt.text, 11, mt.color).truncate());
+      })()]));
   }
 
   // ---- middle: the selected floor ------------------------------------------
+
+  // the meeting room: the table is empty until a meeting is on, then its members sit down. Click for the record.
+  meetingView(w, h) {
+    const k = Math.max(0.3, Math.min(1.4, (w - 8) / 1010, (h - 8) / 810));
+    const q = (v) => Math.round(v * k);
+    const img = picture(q);
+    const mt = this.meetingSummary(), now = mt.on[0];
+    const scene = div().relative().w(q(1010)).h(q(810)).child(img("room-meeting", 0, 0, 1010, 810));
+    // each seat: where the empty chair goes, and where the chair's base sits when a person is in it. Far seats face us, near ones face away.
+    const SEATS = [{ chair: [360, 300], base: [410, 415], side: "f" }, { chair: [565, 298], base: [605, 415], side: "f" },
+      { chair: [347, 432], base: [397, 585], side: "b" }, { chair: [550, 430], base: [602, 585], side: "b" }];
+    const members = now?.members ?? [];
+    const seat = (i) => {
+      const { chair, base, side } = SEATS[i], who = members[i];
+      if (!who) return [img(`chair-${i}`, chair[0], chair[1], 96, 152)];
+      const pose = i === 0 ? 0 : 1 + ((i - 1) % 3), sc = 0.62, labelY = side === "f" ? base[1] - 300 : base[1] + 15;
+      return [img(`meet-${side}${pose}`, base[0] - 190 * sc, base[1] - (side === "f" ? 385 : 350) * sc, 312 * sc, 416 * sc),
+        div().absolute().left(q(base[0] - 70)).top(q(labelY)).w(q(140)).flex().justify_center()
+          .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(i === 0 ? C.gold : C.white)
+            .child(label(who, Math.max(9, q(15)), C.ink).font_semibold()))];
+    };
+    // the table sits between the far seats and the near ones
+    [0, 1].forEach((i) => seat(i).forEach((e) => scene.child(e)));
+    scene.child(img("table", 365, 345, 280, 235));
+    [2, 3].forEach((i) => seat(i).forEach((e) => scene.child(e)));
+    scene.child(div().absolute().left(q(20)).top(q(20)).w(q(520)).px(q(10)).py(q(6)).rounded(6).border(2).border_color(C.ink).bg(C.white)
+      .child(label(now ? `In session: ${now.topic}` : "No meeting right now", Math.max(10, q(20)), now ? C.green : C.muted).font_semibold())
+      .when(!!now, (e) => e.child(label(`${now.floor}${now.options.length ? ` · options: ${now.options.join(" / ")}` : ""}`, Math.max(9, q(15)), C.ink))));
+    return v_flex().id("meeting-room-view").flex_1().items_center().justify_center().overflow_hidden().bg(C.navy)
+      .cursor_pointer().on_click((_e, cx) => this.openHistory(now ? { id: now.floor } : BUILDING, cx, "meetings")).child(scene);
+  }
 
   // the building manager's office, shared with the caretaker, the front desk and the treasurer
   bossView(w, h) {
@@ -345,17 +405,17 @@ export default class Factory extends View {
     const s = this.seats(BUILDING)[0];
     const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
     if (s.staffed) {
-      scene.child(img(`BOSS-${s.status}`, 195, 290, 240, 229));
+      scene.child(img(`BOSS-${s.status}`, 205, 326, 165, 157));
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
-      scene.child(div().absolute().left(q(215)).top(q(263)).w(q(200)).flex().justify_center()
+      scene.child(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
         .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click(() => this.peek(s)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
     }
     // the caretaker has a desk at the side of the same office
     const care = this.seats(BUILDING)[1];
     if (care.staffed) {
-      scene.child(img(`CARE-${care.status}`, 385, 215, 150, 143));
-      scene.child(div().id("care").absolute().left(q(395)).top(q(192)).w(q(140)).flex().justify_center()
+      scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
+      scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click(() => this.peek(care))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
@@ -363,8 +423,8 @@ export default class Factory extends View {
     // the front desk, who asks you the floors' questions in the Claude app
     const desk = this.seats(BUILDING)[2];
     if (desk.staffed) {
-      scene.child(img(`DESK-${desk.status}`, 505, 320, 150, 143));
-      scene.child(div().id("desk").absolute().left(q(485)).top(q(302)).w(q(190)).flex().justify_center()
+      scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
+      scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click(() => this.peek(desk))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
@@ -372,8 +432,8 @@ export default class Factory extends View {
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
     const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
     if (bank) {
-      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 385, 385, 150, 143));
-      scene.child(div().absolute().left(q(335)).top(q(528)).w(q(260)).flex().justify_center()
+      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 380, 395, 130, 124));
+      scene.child(div().absolute().left(q(310)).top(q(500)).w(q(260)).flex().justify_center()
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
     }
@@ -489,7 +549,7 @@ export default class Factory extends View {
     cx.notify();
   }
 
-  // a text file of the factory's that a to-do or question names; opened in the editor, never run
+  // a text file of the factory's (or its design notes) that a to-do or question names; opened in the editor, never run
   // images open in Preview, everything else as text
   openFile(text) {
     const path = this.file(text);
@@ -497,10 +557,10 @@ export default class Factory extends View {
   }
 
   file(text) {
-    const path = text.match(/(?:\/[\w.-]+)*\/?factory\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
+    const path = text.match(/(?:\/[\w.-]+)*\/?(?:factory|design)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
     if (!path || path.includes("..")) return null;
     const full = path.startsWith("/") ? path : `${this.root}/${path}`;
-    return full.startsWith(`${this.root}/factory/`) ? full : null;
+    return full.startsWith(`${this.root}/factory/`) || full.startsWith(`${this.root}/design/`) ? full : null;
   }
 
   copy(text, cx) {
@@ -534,8 +594,8 @@ export default class Factory extends View {
     if (this.history && this.history.tab === tab && JSON.stringify(days) !== JSON.stringify(this.history.days)) { this.history = { ...this.history, days }; cx.notify(); }
   }
 
-  openHistory(floor, cx) {
-    this.history = { floor: floor.id, tab: "reports", days: [] };
+  openHistory(floor, cx, tab = "reports") {
+    this.history = { floor: floor.id, tab, days: [] };
     this.search = "";
     this.searchInput.set_value("");
     cx.spawn((cx) => this.loadHistory(cx));
@@ -596,8 +656,7 @@ export default class Factory extends View {
       .child(label(`TICKETS · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
       .when(!b, (e) => e.child(label("No board yet", 12, C.muted)))
       .when(!!b, (e) => e.child(label(`Doing ${b.doing.count} · Todo ${b.todo.count} · Done ${b.done.count}`, 12, C.ink))
-        .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3)))
-        .child(button("board", "Open board", () => exec("open", ["-t", `${this.root}/factory/state/board.md`]))));
+        .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3))));
   }
 
   // bars compare floors with the busiest one; cache reads are listed apart as they are far cheaper
@@ -789,12 +848,13 @@ export default class Factory extends View {
 
   render() {
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.view);
+    const meeting = this.view === MEETING.id;
     const { width, height } = this.size;
     const free = Math.max(500, width - SIDE - 32);
     const leftW = this.slim ? RAIL : this.closed ? free : Math.round(free * 0.42);
     const inner = height - HEADER - 16 - 38;
     const number = floor ? this.floors.indexOf(floor) + 1 : 0;
-    const title = floor === BUILDING ? "Building manager's office" : floor ? `Floor ${number}: ${floor.name}${this.ciRed(floor) ? " (CI FAILING)" : ""}${floor.warning ? " ⚠ DEPLOYS WITHOUT YOU" : ""}` : "Floor";
+    const title = meeting ? "Meeting room" : floor === BUILDING ? "Building manager's office" : floor ? `Floor ${number}: ${floor.name}${this.ciRed(floor) ? " (CI FAILING)" : ""}${floor.warning ? " ⚠ DEPLOYS WITHOUT YOU" : ""}` : "Floor";
     const add = button("add-floor", "+ Add floor", (_e, cx) => { this.adding = true; this.answering = null; this.note = ""; cx.notify(); });
     // one of the full building and the floor is always on screen
     const shrink = button("shrink", "‹", (_e, cx) => { this.slim = true; this.closed = false; cx.notify(); });
@@ -803,7 +863,8 @@ export default class Factory extends View {
     const running = !!(floor && this.live[floor.id]?.length);
     const controls = h_flex().gap(4)
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
-      .child(button("history-open", "History", (_e, cx) => this.openHistory(floor ?? BUILDING, cx)))
+      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", () => exec("open", ["-t", `${this.root}/factory/state/board-${floor.id}.md`]))))
+      .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
       .child(close);
     const building = this.slim
@@ -816,7 +877,7 @@ export default class Factory extends View {
       .child(h_flex().h(HEADER).flex_none().px(16).gap(14).items_center().bg(C.navy)
         .child(v_flex()
           .child(label("SOFTWARE FACTORY — Agent HQ", 17, C.cream).font_semibold())
-          .child(label(floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
+          .child(label(meeting ? "Building  ›  Meeting room" : floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
         .child(div().flex_1())
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
@@ -827,7 +888,7 @@ export default class Factory extends View {
       .when(!this.answering && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
-          .child(floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))
+          .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))
         .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));
   }
 }

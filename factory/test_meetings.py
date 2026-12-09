@@ -64,6 +64,19 @@ class Meetings(unittest.TestCase):
         self.assertEqual([m["topic"] for m in meetings.all_meetings(self.state, word="yes")], ["Two"])
         self.assertEqual([m["topic"] for m in meetings.all_meetings(self.state, floor="a")], ["One"])
 
+    def test_a_meeting_is_on_while_recent_and_undecided(self):
+        import os, time
+        open_ = self.state / "a" / "meetings" / "2026-12-09-x.md"
+        open_.parent.mkdir(parents=True)
+        open_.write_text("# X\n\nChair: manager\nMembers: dev\n")
+        done = open_.with_name("2026-12-09-y.md")
+        done.write_text(FULL)
+        now = time.time()
+        os.utime(open_, (now - 600, now - 600))
+        self.assertTrue(meetings.parse(open_, "a", now)["active"])
+        os.utime(open_, (now - 4000, now - 4000))
+        self.assertFalse(meetings.parse(open_, "a", now)["active"])
+        self.assertFalse(meetings.parse(done, "a", now)["active"])
 
 if __name__ == "__main__":
     unittest.main()

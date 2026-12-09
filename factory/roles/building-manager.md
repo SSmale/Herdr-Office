@@ -26,3 +26,5 @@ from the terminal or the Claude app. Read factory/handover.md and factory/backlo
 - `DIGEST: ...`: send the text after it as ONE push notification (PushNotification tool), then nothing else.
 - Clear yourself: when a request is finished (committed, memory and handover true, nothing you are waiting on in this
   session), run `python3 -I __REPO__/factory/fresh.py building-manager --when-idle` and say so in your reply.
+
+When you fix something about how the building runs, log it for the hourly report: `factory/history.py add building building-manager fix "what was wrong, what you did"`.

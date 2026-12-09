@@ -3,6 +3,7 @@
 Starting floors and the other agents, and the phone. [Back to the README](../README.md).
 
 ```sh
+factory/start-all.sh               # the whole building: every floor, front desk, caretaker, timer, building manager (after a reboot; --restart for a fresh start)
 factory/start-floor.sh <id>         # manager, analyst, dev, tester, UX, writer, support, infra, researcher, security, all idle
 factory/start-floor.sh <id> --work  # any floor with a git path; ...and the manager picks a ticket straight away
 factory/start-building-manager.sh   # looks after the building, the README, docs/ and factory/ideas.md
@@ -13,6 +14,8 @@ hc kill <floor>-dev                 # stop one
 ```
 Each agent gets a git worktree in the project's `.claude/worktrees/`, started from `origin/main`.
 Changes to roles or hooks apply when an agent is next started.
+
+**Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and only asks you when the role is missing.
 
 **The factory's own floor.** A floor with `"under_building": true` works on this repository. The panel always draws
 it directly below Building, and its agents are told that the building manager gives them their work, they change only

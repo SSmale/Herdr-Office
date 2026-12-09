@@ -10,13 +10,17 @@ still show, by their file name.
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 STATE = Path(__file__).resolve().parent / "state"
 NAME = re.compile(r"^(\d{4}-\d\d-\d\d)-(.*)$")
 
 
-def parse(path, floor):
+ON = 30 * 60  # a meeting with no decision, written within this many seconds, is on
+
+
+def parse(path, floor, now=None):
     m = NAME.match(path.stem)
     date, slug = (m.group(1), m.group(2)) if m else ("", path.stem)
     topic, members, options, decision, section, why = slug.replace("-", " "), [], [], [], "", False
@@ -39,8 +43,10 @@ def parse(path, floor):
             why = False
         elif section == "options" and s[:1] in ("-", "*"):
             options.append(s[1:].strip())
-    return {"floor": floor, "date": date, "topic": topic, "members": members, "options": options,
+    out = {"floor": floor, "date": date, "topic": topic, "members": members, "options": options,
             "decision": " ".join(d for d in decision if d)}
+    out["active"] = not out["decision"] and (now or time.time()) - path.stat().st_mtime < ON
+    return out
 
 
 def all_meetings(state=STATE, floor="", word=""):

@@ -28,6 +28,15 @@ class ReviewBugs(unittest.TestCase):
         self.addCleanup(setattr, board, "FACTORY", old)
         self.assertEqual([t["title"] for t in board.sent("f")], ["add a cat"])
 
+    def test_each_floor_has_its_own_board_file(self):
+        boards = [{"id": "a", "name": "A", "doing": [], "todo": [{"id": "A-1", "title": "one", "status": "todo"}], "done": []},
+                  {"id": "b", "name": "B", "doing": [], "todo": [{"id": "B-1", "title": "two", "status": "todo"}], "done": []}]
+        board.write_markdown(boards, self.dir / "state")
+        mine = (self.dir / "state" / "board-a.md").read_text()
+        self.assertIn("A-1", mine)
+        self.assertNotIn("B-1", mine)
+        self.assertIn("B-1", (self.dir / "state" / "board.md").read_text())
+
     def test_allotted_nothing_means_nothing(self):
         config = {"floors": {"f": {"opus_daily_tokens": 100}}}
         allocation = {"at": 1000, "opus": {"f": 0}}

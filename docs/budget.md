@@ -33,6 +33,9 @@ or waiting for you), the manager is not sent `NEXT`; the floor is treated as sta
 before the other floors, the heaviest `weight` first. When the 5-hour limit resets, the waits after unanswered nudges are
 dropped, so this is the first thing to run. Floors on `manual` or `off` are not nudged.
 
+**Fair share:** once the 5-hour budget is half used, a floor that has had more than its weighted share of today's tokens
+(plus 10 points) waits. Floors whose tickets were read and have none ready are left out of the split: no work, no claim.
+
 **Treasurer:** every five minutes `factory/treasurer.py` (a script, no tokens) shares the budget out to the floors that
 worked in the last half hour: idle floors lend their token share and unused Opus allowance, no floor gets more than
 double its own Opus limit, and the total never exceeds the limits added up. The plan-wide percentages don't move.

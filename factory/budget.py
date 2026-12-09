@@ -49,7 +49,7 @@ def current(allocation, now):
 FIVE_HOURS = 5 * 3600
 
 
-def decide(floor, config, limits, tokens, now, allocation=None):
+def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()):
     name, pace = pace_of(floor, config)
     if floor not in config["floors"]:
         return False, f"{floor} has no entry in budget.json"
@@ -74,6 +74,7 @@ def decide(floor, config, limits, tokens, now, allocation=None):
     shared = current(allocation, now).get("weights")
     if shared is not None:  # only floors at work split the day, plus the one asking
         weights = {f: w for f, w in weights.items() if f in shared or f == floor}
+    weights = {f: w for f, w in weights.items() if f == floor or f not in nothing_ready}  # no work, no claim on a share
     spent = {f: tokens.get(f, {}).get("used", 0) for f in weights}
     # shares only matter once the 5-hour budget is half gone; before that nobody is short
     if len(weights) > 1 and sum(spent.values()) and (five or 0) >= pace["five_hour_max"] / 2:
@@ -105,8 +106,10 @@ def main():
         go, why = opus(sys.argv[1], config, todays(read(FACTORY / "state" / "tokens.json")), allocation, time.time())
         print(("go: " if go else "hold: ") + why)
         sys.exit(0 if go else 1)
+    board = read(FACTORY / "state" / "board.json")
+    idle = {f for f, b in board.items() if b.get("known") and not b.get("ready")}  # tickets read, none ready
     go, why = decide(sys.argv[1], config, read(FACTORY / "state" / "limits.json"),
-                     todays(read(FACTORY / "state" / "tokens.json")), time.time(), allocation)
+                     todays(read(FACTORY / "state" / "tokens.json")), time.time(), allocation, idle)
     name, pace = pace_of(sys.argv[1], config)
     keep = f" · {name} pace, keep busy: " + ("on" if pace and pace["nudge_minutes"] else "off")
     print(("go: " if go else "hold: ") + why + keep)
