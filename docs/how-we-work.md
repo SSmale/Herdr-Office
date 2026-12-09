@@ -1,0 +1,57 @@
+# How we work
+
+One human, an AI assistant and a team of agents working on the factory itself. The aim is to use the human's
+time and the agents' tokens well, and to leave a trail someone can pick up months later without an LLM.
+
+## One source of truth per fact
+| Fact | Lives in |
+|---|---|
+| What the factory does, how to run it | [README.md](../README.md) |
+| What is left to build | [factory/backlog.md](../factory/backlog.md) |
+| Why a choice was made | [adr/](adr/) |
+| Rules for working here | [CLAUDE.md](../CLAUDE.md) |
+| Each role's instructions | `factory/roles/` |
+
+Behaviour, `README.md` and `factory/backlog.md` change in the same commit. There is no separate status document.
+
+## The loop for each change
+One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
+
+1. **Clarify.** If "done" is unclear, settle it first and write it down. Skip this for small, clear changes.
+2. **Test first** for logic with rules (guard, budget): a failing test, then the code.
+3. **Gate.** `factory/check.sh` must pass: shell syntax, JSON validity, the unit tests and the panel check.
+   Run it the same way whoever made the change.
+4. **Review.** Someone other than the author reads the diff against what was asked.
+5. **Merge.** There is no remote, so the human (or the building manager on their behalf) merges the branch.
+   Nobody pushes, deploys or merges their own work.
+
+## Definition of done
+- [ ] What was asked is met, and nothing more was added
+- [ ] `factory/check.sh` passes
+- [ ] `README.md` and `factory/backlog.md` match the new behaviour
+- [ ] A choice someone will later ask "why?" about has an ADR
+- [ ] Nothing personal is committed: `private/` and `factory/my/` stay out, and so do names, e-mail addresses and home paths
+
+## Safety changes need the human
+Changes to `factory/guard.py`, `permit.py`, hooks, permissions or budget ceilings need the human's OK before they
+are written.
+
+## Choosing a model
+Use the smallest model that can do the job.
+
+| Model | Use for |
+|---|---|
+| Opus | Judgement, design and risk: open design or security choices, hard-to-undo reviews |
+| Sonnet | Normal implementation and review from a clear request |
+| Haiku | Mechanical work with no choices: renames, moving files, wide searches |
+
+## Saving tokens
+- `CLAUDE.md` stays short: commands, rules and links.
+- Read the part of a file you need, not all of it.
+- Long logs and reports go to files, not into chat.
+
+## Documentation
+- Say the why, not only the what. Code must be maintainable without an LLM.
+- Diagrams are Mermaid blocks beside what they explain.
+- ADRs use [MADR](https://adr.github.io/madr/); see [adr/README.md](adr/README.md).
+- Relative links only.

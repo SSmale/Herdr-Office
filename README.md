@@ -42,6 +42,10 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 
 Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
 
+## How we work
+Branches, definition of done and the gate: [docs/how-we-work.md](docs/how-we-work.md).
+Why things are the way they are: [docs/adr/](docs/adr/README.md).
+
 Still to build: [factory/backlog.md](factory/backlog.md).
 
 ## Licence
