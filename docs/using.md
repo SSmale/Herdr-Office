@@ -101,4 +101,4 @@ An agent rewords or combines its listed questions with `report.py --drop "<words
 
 **Floor check:** every half hour `factory/health.py` (a script, no tokens) closes questions asking to merge a request
 that is already merged or closed, and looks for missing roles or agents, the same thing asked twice, questions over two
-days old, failing builds and switched-off floors with questions. The building manager is told only of something new.
+days old, failing builds, an agent refused the same thing twice in a day and switched-off floors with questions. The building manager is told only of something new.

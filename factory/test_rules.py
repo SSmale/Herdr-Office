@@ -659,6 +659,10 @@ class Health(unittest.TestCase):
         text = "\n".join(found)
         for part in ("no SEC", "no QA", "a-ba is not running", "asked twice", "waiting over 2 days", "main is failing"):
             self.assertIn(part, text)
+        refused = [{"t": t, "agent": "front-desk", "why": "one call only"} for t in (0, 200000, 200001)]
+        self.assertEqual(health.findings([], set(), [], {}, {}, {}, 200002, refused[:2]), [])  # once today
+        self.assertEqual(health.findings([], set(), [], {}, {}, {}, 200002, refused),
+                         ["front-desk: refused more than once today: one call only"])
         off = health.findings(floors, set(), qs, {}, {}, {"a": "off"}, now=0)
         self.assertIn("a: off, with 2 questions waiting", off)
         self.assertNotIn("not running", "\n".join(off))
