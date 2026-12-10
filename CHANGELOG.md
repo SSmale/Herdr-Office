@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (2026-12-10)
+
+### Other
+- Merge pull request #15 from SSmale/feat/bl-63-panel-documents
+- bring GitHub's main home
+
 ## 0.4.0 (2026-12-10)
 
 ### Features
