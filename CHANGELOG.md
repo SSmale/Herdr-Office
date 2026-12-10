@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.0 (2026-12-10)
+
+### Features
+- guard: a floor manager can merge its own pull requests with a merge token (BL-49)
+- panel: open a message in a dialog and dismiss it (UX-003)
+- panel: read messages in a dialog, mark them read there and show waiting ones (UX-003)
+- panel: keep NEEDS YOU in view while the side panel scrolls (UX-002)
+- panel: mark your messages an agent has replied to (UX-001)
+- panel: keep NEEDS YOU in view while the rest of the side panel scrolls (UX-002)
+- panel: mark your messages an agent has replied to (UX-001)
+- triage: daily read-only look for new GitHub issues and pull requests
+
+### Fixes
+- panel: list only your own answers, and read a reply to an open message (UX-001)
+- triage: keep strangers' text quoted and away from the manager
+- history: cut the entries of a long digest, not the last floors
+
+### Other
+- Merge pull request #12 from SSmale/feat/bl-49-manager-merges-prs
+- Merge branch 'feat/ux-003-read-dialog'
+- Merge branch 'bl-48-retry-main-runner'
+- tickets: UX-003, read messages in a dialog and show waiting ones
+- Merge branch 'feat/ux-002-needs-you-in-view'
+- tickets: UX-002, keep needs-you in view in the side panel
+- Merge branch 'feat/ux-001-reply-badge'
+- Merge branch 'bl-47-retry-once'
+- Merge branch 'feat/46-daily-triage'
+- tickets: UX-001, a reply is a report that names the message
+- tickets: UX-001 ready, badge placement and clearing agreed
+- tickets: UX-001 idea, reply indicator in the panel
+
 ## 0.2.4 (2026-12-09)
 
 ### Fixes
