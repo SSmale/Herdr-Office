@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.9 (2026-12-10)
+
+### Other
+- Merge pull request #23 from SSmale/feat/light-boxes
+- bring GitHub's main home
+
 ## 0.4.8 (2026-12-10)
 
 ### Other
