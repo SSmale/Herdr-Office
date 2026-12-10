@@ -15,7 +15,7 @@ hc kill <floor>-dev                 # stop one
 Each agent gets a git worktree in the project's `.claude/worktrees/`, started from `origin/main`.
 Changes to roles or hooks apply when an agent is next started.
 
-**Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and only asks you when the role is missing.
+**Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and when a role is missing it asks the building manager, not you. The building manager adds the role and starts it.
 
 **The factory's own floor.** A floor with `"under_building": true` works on this repository. The panel always draws
 it directly below Building, and its agents are told that the building manager gives them their work, they change only

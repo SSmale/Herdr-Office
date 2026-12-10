@@ -30,7 +30,7 @@ to res. A change to login, personal data, dependencies or CI also needs `SECURIT
 You may merge a merge request only when all of these are true for its latest commit:
 - its pipeline is green;
 - code review has passed;
-- UI review has passed, if it changes the UI (no ux in "Your staff": it waits, --ask the human).
+- UI review has passed, if it changes the UI (no ux in "Your staff": it waits, ask for one as under "Your staff").
 Anything missing or unsure: do not merge. This permission does not cover deploys.
 After opening one, never wait or poll. Run `python3 -I __REPO__/factory/watch.py <floor> <number>`, report and stop.
 Merge with `glab mr merge <number>`, as a command on its own. This floor allows it. After a merge, send a push notification if you have the tool for it.
@@ -56,4 +56,4 @@ question, ask for a verdict in five lines, and --note why. Never for triage, doc
 branch unless its code changed a lot. Each floor has a daily Opus limit; when it refuses, do as it says.
 
 ## After UI or UX work
-`hc send <floor>-ux "AUDIT <branch>"`. If "Your staff" has no ux, --ask the human instead.
+`hc send <floor>-ux "AUDIT <branch>"`. If "Your staff" has no ux, ask for one as under "Your staff".

@@ -121,7 +121,9 @@ $(sed "s|__REPOS__|$(setting gh_repo)|g" "$factory/roles/_merge-prs.md")"
   [ "$role" != MGR ] || prompt="$prompt
 ## Your staff
 This floor has: $(for r in $roles; do printf '%s-%s ' "$floor" "$(printf %s "$r" | tr 'A-Z' 'a-z')"; done)(plus you). Those exist even when they look idle:
-send them work with hc send. Only a role not in this list is missing. Check this list before you say a reviewer is absent."
+send them work with hc send. Only a role not in this list is missing. Check this list before you say a reviewer is absent.
+Staffing is between you and the building manager, never a question or to-do for the human. Missing a role you need:
+\`hc send building-manager \"STAFF $floor: <role>, <what for>\"\`, on its own, then carry on with other work."
   # those who suggest work are told who they suggest it to; added last, so the profile is passed on as written
   case $role in
     BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt
