@@ -1,6 +1,6 @@
 # Tickets
 
-One file per ticket (`FA-nnn.md`), status in its front matter only. Only a `ready` ticket is built.
+One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only. Only a `ready` ticket is built.
 
 | Ticket | Title | Status |
 |---|---|---|
@@ -9,10 +9,10 @@ One file per ticket (`FA-nnn.md`), status in its front matter only. Only a `read
 | [FA-003](FA-003.md) | Setup steps for a per-floor token | done |
 | [FA-004](FA-004.md) | Git push over SSH limited to the floor's own repo | done |
 | [UX-001](UX-001.md) | Show in the panel when an agent has replied to my input | done |
-| [UX-002](UX-002.md) | Keep NEEDS YOU in view while the rest of the side panel scrolls | review |
-| [UX-003](UX-003.md) | Read a message in a dialog, mark it as read there, and show messages still waiting | review |
-| [UX-004](UX-004.md) | Remind an agent to name the message it is replying to, before its report goes out | review |
-| [UX-005](UX-005.md) | Questions you can decide from | review |
-| [UX-006](UX-006.md) | Typed text and ticks stay with the question or floor they were written for | review |
+| [UX-002](UX-002.md) | Keep NEEDS YOU in view while the rest of the side panel scrolls | done |
+| [UX-003](UX-003.md) | Read a message in a dialog, mark it as read there, and show messages still waiting | done |
+| [UX-004](UX-004.md) | Remind an agent to name the message it is replying to, before its report goes out | done |
+| [UX-005](UX-005.md) | Questions you can decide from | done |
+| [UX-006](UX-006.md) | Typed text and ticks stay with the question or floor they were written for | done |
 | [UX-007](UX-007.md) | Write messages and answers over several lines, with a cursor you can see | ready |
 | [UX-008](UX-008.md) | Reply from the message dialog | ready |
