@@ -45,6 +45,16 @@ class Replies(unittest.TestCase):
         [item] = self.listed()
         self.assertEqual((item["floor"], item["to"], item["text"], item["reply"]), ("lamp", "manager", "build the thing", ""))
 
+    def test_a_message_about_a_to_do_is_listed_so_its_reply_shows(self):
+        todo = {"id": "cd34", "floor": "lamp", "from": "manager", "line": "- [ ] manager: tidy the checkout | it is behind"}
+        said = []
+        desk.reply(self.factory, todo, "do it for me", lambda name, message: said.append(message) or True, 1000)
+        [item] = self.listed()
+        self.assertEqual((item["to"], item["text"], item["reply"]), ("manager", "tidy the checkout → do it for me", ""))
+        named = said[0].split(" ", 2)[1]
+        self.assertEqual(replies.reply(self.factory, "lamp", [named], "manager", "done"), [])
+        self.assertEqual(self.listed()[0]["reply"], "manager: done")
+
     def test_an_answer_is_listed_once_it_was_heard(self):
         self.respond(heard=False)
         self.assertEqual(self.listed(), [])
