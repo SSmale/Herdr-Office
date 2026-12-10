@@ -171,7 +171,7 @@ class Replies(unittest.TestCase):
         self.respond()
         [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
         before = self.state_files()
-        args = ("done", "built", "--note", "a finding", "--ask", "why? | a | b")
+        args = ("done", "built", "--note", "a finding", "--ask", "why? | why: it matters | a (recommended): this | b: that")
         refused = self.report(*args)
         self.assertIn(file.name, refused)
         self.assertIn("which colour? → Gold", refused)
