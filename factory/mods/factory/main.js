@@ -1,9 +1,10 @@
 // The software factory: building overview, selected floor, and inbox with alerts.
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
+import { beforeEnter } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
@@ -105,6 +106,30 @@ const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolut
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
     .child(label(title, 14, C.ink).font_semibold().truncate()).when(!!extra, (e) => e.child(extra)));
+// The cursor takes the app theme's colour, so a box takes that theme's background to keep it visible
+const boxed = (el) => el.flex_none().px(8).rounded(7).bg(theme().background).border(1).border_color(C.navy).text_color(theme().foreground);
+
+// A box for several lines. Enter sends, Shift+Enter starts a new line; `typed` gets the text on every change.
+const textarea = (placeholder, typed, send) => {
+  const state = TextareaState.new({ placeholder: `${placeholder}. Enter sends, Shift+Enter new line`, rows: 3 });
+  state.set_auto_grow(3, 8);
+  let was = "", last = "";
+  state.on("change", (_e, cx) => { [was, last] = [last, state.value()]; typed(last, cx); });
+  state.on("submit", (e, cx) => {
+    const undo = !e.shift && beforeEnter(was, last, state.value());
+    was = last = state.value();
+    if (e.shift) return;
+    if (undo) {
+      state.set_value(undo.text);
+      state.set_selected_range({ start: undo.at, end: undo.at });
+      was = last = undo.text;
+      typed(last, cx);
+    }
+    send(cx);
+  });
+  return state;
+};
+
 const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
   .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
 
@@ -142,17 +167,13 @@ export default class Factory extends View {
     this.picked = []; // the choices ticked in it
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
-    this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
-    this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
-    this.input.on("submit", (_e, cx) => this.send(cx));
+    this.input = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
     this.reply = ""; // what is typed in the answer dialog
-    this.replyInput = InputState.new({ placeholder: "Your answer, then Enter" });
-    this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); this.keep(); cx.notify(); });
-    this.replyInput.on("submit", (_e, cx) => this.sendAnswer(cx));
+    this.replyInput = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
@@ -834,7 +855,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(4).flex_wrap()
           .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
             .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
-        .child(Input.new(this.searchInput).flex_none().h(30).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
+        .child(boxed(Input.new(this.searchInput)).h(30).text_size(13))
         .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
           .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : meet ? "No meetings yet: agents' meetings appear here once held" : "No history yet: managers' reports appear here from now on", 12, C.muted)))
           .children(meet ? days.map(card) : days.map((d) => v_flex().w_full().min_w(0).gap(6)
@@ -892,7 +913,7 @@ export default class Factory extends View {
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
         .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
-      .child(Input.new(this.input).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(12).text_color(C.ink))
+      .child(boxed(Textarea.new(this.input)).text_size(12))
       .child(div().id("send").flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
@@ -1026,7 +1047,7 @@ export default class Factory extends View {
   }
 
   addForm() {
-    const field = (key) => Input.new(this.fields[key]).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink);
+    const field = (key) => boxed(Input.new(this.fields[key])).h(34).text_size(13);
     return div().id("adding").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label("Add a floor", 15, C.ink).font_semibold())
@@ -1067,7 +1088,7 @@ export default class Factory extends View {
               .child(label(`${mark}  ${choice.label}${choice.recommended ? "  ★ recommended" : ""}`, 13, C.ink))
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
-        .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
+        .child(boxed(Textarea.new(this.replyInput)).text_size(13))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!this.file(q.text), (row) => row.child(button("dialog-file", "Open file", (_e, cx) => this.openFile(q.text, cx))))
