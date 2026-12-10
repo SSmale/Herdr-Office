@@ -29,7 +29,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
   Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
-- **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
+- **Inbox:** pick a floor, type, press Enter. While the box holds text, clicking a floor shows it but does not change who you are writing to; the floor buttons above the box do. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **Your messages:** what you answered or sent from the panel, listed above your to-do. When an agent's report names one
   (its `--re` option), it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons).
@@ -52,6 +52,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
 - **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (★). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+  Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.
 
