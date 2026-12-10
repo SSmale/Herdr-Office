@@ -80,7 +80,7 @@ the room is empty. Click the room, or "Meetings", for the record.
 
 ![Meetings tab](../screenshots/meetings.jpg)
 
-At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
+At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`

@@ -51,6 +51,16 @@ class History(unittest.TestCase):
         self.assertNotIn("old", text)
 
 
+    def test_a_long_digest_cuts_each_entry_not_the_last_floors(self):
+        floors = ["notes-app", "building", "lamp", "bakery", "herdr", "shop"]
+        for floor in floors:
+            self.put(9, "y" * 80, floor=floor)
+        text = history.digest(datetime.datetime(2026, 12, 9, 18), self.state)
+        self.assertLessEqual(len(text), 190)
+        for floor in floors:
+            self.assertIn(f"{floor} 1: yy", text)
+
+
 class Digest(unittest.TestCase):
     def test_sends_once_a_day_after_the_time_and_only_with_news(self):
         import timer

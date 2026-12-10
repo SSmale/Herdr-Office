@@ -63,8 +63,11 @@ def digest(now=None, state=STATE, since=None):
                 found += [e for e in entries(folder / f"{day}.md")
                           if since < datetime.datetime.fromisoformat(f"{day}T{e['time']}") <= now]
         if found:
-            parts.append(f"{folder.parent.name} {len(found)}: {found[-1]['text'].splitlines()[0][:50]}")
-    text = "; ".join(parts)
+            parts.append((f"{folder.parent.name} {len(found)}: ", found[-1]["text"].splitlines()[0]))
+    # every floor gets a place: what is left after the names is shared out between the entries
+    room = max(1, (190 - sum(len(head) + 2 for head, _ in parts)) // max(1, len(parts)))
+    room = min(50, room)
+    text = "; ".join(head + (entry if len(entry) <= room else entry[:room - 1] + "…") for head, entry in parts)
     return text if len(text) <= 190 else text[:189] + "…"
 
 
