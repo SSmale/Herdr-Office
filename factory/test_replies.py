@@ -95,5 +95,39 @@ class Replies(unittest.TestCase):
         self.assertEqual(len(self.listed()), 1)
 
 
+    def waiting(self, now):
+        return [i["waiting"] for i in replies.listing(self.factory, ["lamp"], now)]
+
+    def test_waiting_starts_15_minutes_after_sending_with_no_reply(self):
+        self.post(now=1000)
+        self.assertEqual(self.waiting(1000 + 899), [False])
+        self.assertEqual(self.waiting(1000 + 900), [True])
+
+    def test_an_answer_waits_from_when_it_was_given(self):
+        self.respond()
+        self.assertEqual((self.waiting(1899), self.waiting(1900)), ([False], [True]))
+
+    def test_a_reply_replaces_waiting(self):
+        file = self.post(now=1000)
+        replies.reply(self.factory, "lamp", [file], "manager", "ok")
+        self.assertEqual(self.waiting(9999), [False])
+
+    def test_stop_waiting_is_for_good_and_a_later_reply_still_shows(self):
+        file = self.post(now=1000)
+        replies.stop(self.factory, self.listed()[0]["id"])
+        self.assertEqual(self.waiting(9999), [False])
+        replies.reply(self.factory, "lamp", [file], "manager", "ok")
+        self.assertEqual((self.waiting(9999), self.listed()[0]["reply"]), ([False], "manager: ok"))
+
+    def test_stopping_an_unknown_item_does_nothing(self):
+        replies.stop(self.factory, "lamp/gone")
+        replies.stop(self.factory, "")
+        self.assertEqual(self.listed(), [])
+
+    def test_one_stored_with_no_send_time_loads_and_is_not_waiting(self):
+        replies.save(replies.path(self.factory, "lamp", "old.md"), {"to": "manager", "text": "hi", "reply": ""})
+        self.assertEqual(self.waiting(10**10), [False])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -24,7 +24,7 @@ What is where. [Back to the README](../README.md). Not built yet: see [factory/b
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
-| `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not read (`factory/replies.py`) |
+| `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
 | `factory/backlog.md`, `factory/handover.md` | What is left of the original ask, and notes for the building manager |
 | `factory/ideas.md` | New ideas not yet in the backlog |
