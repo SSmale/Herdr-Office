@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.7 (2026-12-10)
+
+### Other
+- Merge pull request #21 from SSmale/fix/manager-sends-fix
+- bring GitHub's main home
+
 ## 0.4.6 (2026-12-10)
 
 ### Other
