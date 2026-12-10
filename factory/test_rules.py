@@ -249,6 +249,19 @@ class Budget(unittest.TestCase):
         config["week"] = {"max": 75, "head_start": 100}
         self.assertFalse(budget.decide("a", config, limits, {}, 0)[0])
 
+    def test_a_red_ci_fix_skips_the_pacing_but_not_the_ceilings(self):
+        config = {"week": {"max": 99, "head_start": 10}, "paces": {"off": None, "p": {"five_hour_max": 95, "five_hour_head_start": 10}},
+                  "floors": {"a": {"pace": "p", "weight": 1}, "b": {"pace": "p", "weight": 1}, "c": {"pace": "off", "weight": 1}}}
+        def go(floor="a", five=60, week=60, tokens=None, ci=True):
+            limits = {"five_hour": {"used_percentage": five, "resets_at": 18000}, "seven_day": {"used_percentage": week, "resets_at": 7 * 86400}}
+            return budget.decide(floor, config, limits, tokens or {}, 0, ci=ci)[0]
+        self.assertFalse(go(ci=False))  # ahead of the pace
+        self.assertTrue(go())
+        self.assertTrue(go(tokens={"a": {"used": 100}}))  # over its share
+        self.assertFalse(go(five=95))
+        self.assertFalse(go(week=99))
+        self.assertFalse(go(floor="c"))
+
     def test_no_opus_near_the_five_hour_limit(self):
         config = {"opus_daily_tokens": 100, "floors": {}}
         near = {"five_hour": {"used_percentage": 75, "resets_at": 5000}}

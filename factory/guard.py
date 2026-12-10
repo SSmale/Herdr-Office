@@ -477,9 +477,9 @@ def run():
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
                   gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "")
-    task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK ", command)
+    task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK (CI )?", command)
     if not why and task:
-        asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1)], capture_output=True, text=True)
+        asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1), *(["--ci"] if task.group(3) else [])], capture_output=True, text=True)
         if asked.returncode:
             why = f"budget: {asked.stdout.strip()}. Report idle and stop"
         else:  # a new task starts with a fresh context; FIX keeps what the agent knows
