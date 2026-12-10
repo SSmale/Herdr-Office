@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
 
-const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
+const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
@@ -715,14 +715,17 @@ export default class Factory extends View {
   }
 
   // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
-  async showDocs(floor, cx) {
-    try {
-      const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
-      this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
-    } catch (e) {
-      this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
-    }
-    cx.notify();
+  // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
+  showDocs(floor, cx) {
+    cx.spawn(async (cx) => {
+      try {
+        const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
+        this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
+      } catch (e) {
+        this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
+      }
+      cx.notify();
+    });
   }
 
   follow(url, cx) {
@@ -755,12 +758,14 @@ export default class Factory extends View {
 
   // a text file of the factory's (or its design notes) that a to-do or question names; opened in the editor, never run
   // images open in Preview, everything else as text
-  async openFile(text, cx) {
+  openFile(text, cx) {
     const path = this.file(text);
     if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
-    this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
-    this.note = "";
-    cx.notify();
+    cx.spawn(async (cx) => {
+      this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
+      this.note = "";
+      cx.notify();
+    });
   }
 
   file(text) {
@@ -1062,9 +1067,11 @@ export default class Factory extends View {
             const on = this.picked.includes(choice.label);
             const mark = any ? (on ? "☑" : "☐") : on ? "◉" : "○";
             return v_flex().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
-              .bg(on ? C.pale : C.white).cursor_pointer()
+              .bg(choice.recommended ? C.mint : on ? C.pale : C.white).cursor_pointer()
               .on_click((_e, cx) => toggle(choice.label, on, cx))
-              .child(label(`${mark}  ${choice.label}${choice.recommended ? "  ★ recommended" : ""}`, 13, C.ink))
+              .child(h_flex().w_full().gap(8).items_center()
+                .child(div().flex_1().min_w(0).child(label(`${mark}  ${choice.label}`, 13, C.ink)))
+                .when(choice.recommended, (r) => r.child(label("recommended ★", 12, C.green).font_semibold())))
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
         .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))

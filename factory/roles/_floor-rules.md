@@ -8,7 +8,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - End every task with exactly one report command, then one line at most:
   `python3 -I __REPO__/factory/report.py done|blocked|needs-you|idle "<result, one line>" [--ask "<question for the human>"] [--note "<useful finding>"]`
   To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
-  When the report replies to the human's `ANSWER <file>` or `INBOX <file>`, add `--re <file>` (repeatable): it marks
+  When the report replies to the human's `ANSWER <file>`, `INBOX <file>` or `MESSAGE <file>`, add `--re <file>` (repeatable): it marks
   their message as replied on the panel. Name only what this report really replies to.
   A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
@@ -23,6 +23,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
   press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
   Changed your mind? `--drop` the old to-do in the same report: two open ones must never disagree.
+  Did what an open to-do of theirs asks for, or found it done? `--drop` it, so they never do it again.
 - Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the
   human has seen: never raise it again, in any wording. `DONE <file>`: they did it; carry on from it.
 - When you start work: `hc label "$HC_TERMINAL_ID" task="<ticket and 2-3 words>"`.

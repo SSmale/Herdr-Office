@@ -53,7 +53,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
-- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (★). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
   Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.6 (2026-12-10)
+
+### Other
+- Merge pull request #20 from SSmale/feat/recommended-answer-colour
+- bring GitHub's main home
+
+## 0.4.5 (2026-12-10)
+
+### Other
+- Merge pull request #19 from SSmale/feat/ci-fixes-skip-pacing
+- bring GitHub's main home
+
+## 0.4.4 (2026-12-10)
+
+### Other
+- Merge pull request #18 from SSmale/fix/board-button-and-replies
+- bring GitHub's main home
+
 ## 0.4.3 (2026-12-10)
 
 ### Other

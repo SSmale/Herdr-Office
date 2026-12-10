@@ -127,7 +127,7 @@ def finish(factory, item, note, tell, now):
 
 def reply(factory, item, message, tell, now):
     """The human has something to say about a to-do: tell whoever left it, and keep it listed."""
-    return record(factory, item, message, tell, now, "MESSAGE", None)
+    return record(factory, item, message, tell, now, "MESSAGE", None, mine=True)
 
 
 def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False):

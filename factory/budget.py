@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""May a floor start new work? `budget.py <floor>` prints go or hold with the reason; exit 1 means hold.
+"""May a floor start new work? `budget.py <floor>` prints go or hold with the reason; exit 1 means hold. `--ci`: a red CI fix.
 
 Settings are in budget.json: each floor has a pace (the 5-hour window) and a weight; "week" limits the week for all. The percentages are of the Claude plan's own limits, shared with your own use.
 """
@@ -49,7 +49,8 @@ def current(allocation, now):
 FIVE_HOURS = 5 * 3600
 
 
-def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()):
+def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=(), ci=False):
+    """ci: a fix for a failing check. It skips the pacing and the shares, never a ceiling or a floor that is off."""
     name, pace = pace_of(floor, config)
     if floor not in config["floors"]:
         return False, f"{floor} has no entry in budget.json"
@@ -62,19 +63,21 @@ def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()
         limit = config["week"]
         elapsed = 1 - (reset - now) / WEEK if reset else 0
         most = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
-        weekly, over = f"week {week:.0f}% used (pace allows {most:.0f}% by now)", week >= most
+        weekly, over = f"week {week:.0f}% used (pace allows {most:.0f}% by now)", week >= (limit["max"] if ci else most)
         if limit.get("ignore"):
             weekly, over = f"week {week:.0f}% used (weekly limit ignored)", False
     also = f"; {weekly}" if weekly else ""  # whoever reports the 5 hours reports the week with it
     if five is not None and five >= pace["five_hour_max"]:
         return False, f"5-hour limit {five:.0f}% used, {name} pace stops new work at {pace['five_hour_max']}%{also}"
-    if five is not None and five_reset and "five_hour_head_start" in pace:  # spread the window, to work all of it
+    if not ci and five is not None and five_reset and "five_hour_head_start" in pace:  # spread the window, to work all of it
         elapsed = max(0, 1 - (five_reset - now) / FIVE_HOURS)
         allowed = min(pace["five_hour_max"], elapsed * pace["five_hour_max"] + pace["five_hour_head_start"])
         if five >= allowed:
             return False, f"5-hour limit {five:.0f}% used, the pace allows {allowed:.0f}% by now{also}"
     if over:
         return False, f"5h {five or 0:.0f}%; {weekly}"
+    if ci:
+        return True, f"red CI fix, pacing skipped; 5h {five or 0:.0f}%{also}"
     weights = {f: s["weight"] for f, s in config["floors"].items() if config["paces"].get(s["pace"])}
     shared = current(allocation, now).get("weights")
     if shared is not None:  # only floors at work split the day, plus the one asking
@@ -134,7 +137,7 @@ def main():
     board = read(FACTORY / "state" / "board.json")
     idle = {f for f, b in board.items() if b.get("known") and not b.get("ready")}  # tickets read, none ready
     go, why = decide(sys.argv[1], config, read(FACTORY / "state" / "limits.json"),
-                     todays(read(FACTORY / "state" / "tokens.json")), time.time(), allocation, idle)
+                     todays(read(FACTORY / "state" / "tokens.json")), time.time(), allocation, idle, "--ci" in sys.argv)
     name, pace = pace_of(sys.argv[1], config)
     keep = f" · {name} pace, keep busy: " + ("on" if pace and pace["nudge_minutes"] else "off")
     print(("go: " if go else "hold: ") + why + keep)
