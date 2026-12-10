@@ -52,6 +52,25 @@ credentials: `GH_TOKEN` limits `gh` only, and the deploy key below covers SSH.
    `GH_TOKEN` environment variable. If it says there is no login, the Keychain entry was not found: the start-up
    warning names the service. To replace a token, run the `security` command again with `-U` added.
 
+### Watching a repository for new issues and pull requests
+
+The timer runs `factory/triage.py`, which once a day (the first time it can from 06:00) looks at each floor that has
+`"gh_repo": "owner/name"` in `floors.json`. It also needs `"gh_access": "read"` and a `"gh_token": "keychain:<service>"`
+reference to a fine-grained token with only *Metadata*, *Issues* and *Pull requests: Read-only* on that repository.
+Adding another floor is those three entries and nothing else. That token is also the one the floor's agents get.
+
+Each open issue or pull request gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
+maintainer replied to last comes back only on a new comment. When something is new there is one History entry listing
+the files, and the floor's analyst is woken (if it is not running, the entry is what remains). Nothing is posted.
+
+It never prompts. With `op://`, a locked or missing Keychain entry, another `gh_access` or a failing `gh`, it skips
+the floor and puts one item on your to-do list.
+
+**What the text can do:** titles and bodies are written by strangers and the analyst reads them. The message that
+wakes the analyst holds only a count and file paths, and the files mark the text as data; that lowers the risk of
+injected instructions, it does not remove it. The read-only token limits what GitHub would accept, not what a shell can
+do.
+
 ### Pushing over SSH only to the floor's own repository
 
 A token limits `gh`, not `git push` over SSH, which uses your own key and so reaches every repository you can. A

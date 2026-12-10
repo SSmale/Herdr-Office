@@ -30,6 +30,9 @@ herdr-app do layout.switch --name factory
 
 **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
 
+**Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see
+[running agents](docs/running-agents.md).
+
 **What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; backed up with the private repository, never in the public copy).
 `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from the examples:
 change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.
