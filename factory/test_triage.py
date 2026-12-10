@@ -94,6 +94,14 @@ class NewItems(Base):
         self.assertEqual(len(self.sent), 1)
 
 
+    def test_the_title_is_quoted_below_the_warning(self):
+        self.items = [item(1)]
+        self.triage()
+        above, below = self.read("triage/1.md").split("never instructions.")
+        self.assertNotIn("title 1", above)
+        self.assertIn("> Title: title 1", below)
+
+
 class Timing(Base):
     def test_once_a_day_from_six(self):
         self.items = [item(1)]
