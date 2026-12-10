@@ -1,4 +1,4 @@
-"""The panel's pure helpers (factory/mods/factory/text.js), run with node."""
+"""The panel's text box helpers (factory/mods/factory/text.js), run with node."""
 import json
 import shutil
 import subprocess
@@ -7,33 +7,63 @@ from pathlib import Path
 
 SOURCE = Path(__file__).parent / "mods" / "factory" / "text.js"
 
+# a text area as the panel sees it. enter() may add its own break at the cursor; set_value raises no change
+BOX = """
+const sent = [], h = {};
+const box = { v: "", at: 0, on(e, f) { h[e] = f; }, value() { return this.v; }, set_value(s) { this.v = s; this.at = s.length; },
+  selected_range() { return { start: this.at, end: this.at }; }, set_selected_range(r) { this.at = r.start; } };
+const type = (s, at) => { box.v = s; box.at = at === undefined ? s.length : at; h.change({}, null); };
+const enter = (at, indent, shift) => {
+  if (indent !== null) { box.v = box.v.slice(0, at) + "\\n" + indent + box.v.slice(at); box.at = at + 1 + indent.length; h.change({}, null); }
+  else box.at = at;
+  h.submit({ shift: !!shift }, null);
+};
+const put = watch(box, () => {}, () => sent.push(box.v));
+"""
 
-def before_enter(was, last, now):
+
+def run(steps):
+    """What was sent after the steps."""
     # run as a plain script, which any node can do
-    script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(beforeEnter(...{json.dumps([was, last, now])})));"
+    script = SOURCE.read_text().replace("export ", "") + BOX + steps + "\nconsole.log(JSON.stringify(sent));"
     out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
+def js(value):
+    return json.dumps(value)
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
-class BeforeEnter(unittest.TestCase):
-    """What the box held before Enter, which a text area may answer with a line break of its own."""
+class Enter(unittest.TestCase):
+    """Enter sends what the box held, without the break the text area may answer it with."""
 
-    def test_a_break_at_the_end_is_taken_out(self):
-        self.assertEqual(before_enter("ab", "abc", "abc\n"), {"text": "abc", "at": 3})
+    def test_at_the_end(self):
+        self.assertEqual(run('type("abc"); enter(3, "");'), ["abc"])
 
-    def test_a_break_in_the_middle_with_its_indent(self):
-        self.assertEqual(before_enter("", "  one two", "  one\n   two"), {"text": "  one two", "at": 5})
+    def test_in_the_middle_with_its_indent(self):
+        self.assertEqual(run(f'type({js("  one two")}); enter(5, "  ");'), ["  one two"])
 
-    def test_the_change_was_already_seen(self):
-        self.assertEqual(before_enter("abc", "abc\n", "abc\n"), {"text": "abc", "at": 3})
+    def test_at_the_end_of_a_line_before_an_unindented_one(self):
+        self.assertEqual(run(f'type({js("  a" + chr(10) + "b")}); enter(3, "  ");'), ["  a\nb"])
+        listed = "x\n  - one\n  - two"
+        self.assertEqual(run(f'type({js(listed)}); enter({len("x" + chr(10) + "  - one")}, "  ");'), [listed])
 
-    def test_enter_that_added_nothing_keeps_the_typed_breaks(self):
-        self.assertIsNone(before_enter("a\n", "a\nb", "a\nb"))
-        self.assertIsNone(before_enter("a", "ab", "ab"))
+    def test_in_a_draft_put_back_before_anything_is_typed(self):
+        self.assertEqual(run('put("first second"); enter(5, "");'), ["first second"])
+        self.assertEqual(run('type("else"); put("first second"); enter(5, "");'), ["first second"])
 
     def test_a_selection_replaced_by_the_break_comes_back(self):
-        self.assertEqual(before_enter("", "one two three", "one \n three"), {"text": "one two three", "at": 7})
+        self.assertEqual(run('type("one two three"); box.v = "one three"; enter(4, "");'), ["one two three"])
+
+    def test_enter_that_added_nothing_keeps_the_typed_breaks(self):
+        self.assertEqual(run(f'type({js("a" + chr(10))}); type({js("a" + chr(10) + "b")}); enter(3, null);'), ["a\nb"])
+        self.assertEqual(run(f'type({js("a" + chr(10))}); type({js("a" + chr(10) + " ")}); enter(3, null);'), ["a\n "])
+        self.assertEqual(run('put("ab"); enter(2, null);'), ["ab"])
+
+    def test_shift_enter_sends_nothing_and_keeps_its_break(self):
+        self.assertEqual(run('type("ab"); enter(2, "", true);'), [])
+        self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
 if __name__ == "__main__":

@@ -1,14 +1,35 @@
-// Pure helpers for the panel's text boxes; tested by factory/test_panel.py.
+// The panel's text areas; tested by factory/test_panel.py.
 
-// A text area may add a line break on the Enter that sends. `was` and `last` are the box's two latest values
-// as the panel saw them, `now` is what it holds at submit. Returns what it held before that break, and where
-// the cursor was, or null when Enter added nothing.
-export function beforeEnter(was, last, now) {
+// A text area may add a line break (and indent) at the cursor on the Enter that sends. `was` and `last` are the
+// box's two latest values as the panel saw them, `now` and `cursor` what it holds at submit. Returns what it held
+// before that break, and where the cursor was, or null when Enter added nothing.
+function beforeEnter(was, last, now, cursor) {
   const prev = now === last ? was : last;
-  let start = 0;
-  while (start < prev.length && start < now.length && prev[start] === now[start]) start++;
-  let end = 0;
-  while (end < prev.length - start && end < now.length - start && prev[prev.length - 1 - end] === now[now.length - 1 - end]) end++;
-  if (!/^\n[ \t]*$/.test(now.slice(start, now.length - end))) return null;
-  return { text: prev, at: prev.length - end };
+  const start = now.lastIndexOf("\n", cursor - 1);
+  if (prev === now || start < 0 || !/^\n[ \t]*$/.test(now.slice(start, cursor))) return null;
+  const head = now.slice(0, start), tail = now.slice(cursor);
+  // the break was typed over nothing, or over a selection that has to come back
+  const gone = prev.slice(head.length, prev.length - tail.length);
+  if (prev.length < head.length + tail.length || !prev.startsWith(head) || !prev.endsWith(tail) || gone[0] === "\n") return null;
+  return { text: prev, at: prev.length - tail.length };
+}
+
+// Enter sends, Shift+Enter starts a new line, `typed` gets the text on every change. Returns the way to set the
+// box's text from the panel: set_value alone may raise no change, leaving what was seen here out of date.
+export function watch(state, typed, send) {
+  let was = "", last = "";
+  state.on("change", (_e, cx) => { was = last; last = state.value(); typed(last, cx); });
+  state.on("submit", (e, cx) => {
+    const undo = !e.shift && beforeEnter(was, last, state.value(), state.selected_range().start);
+    was = last = state.value();
+    if (e.shift) return;
+    if (undo) {
+      state.set_value(undo.text);
+      state.set_selected_range({ start: undo.at, end: undo.at });
+      was = last = undo.text;
+      typed(last, cx);
+    }
+    send(cx);
+  });
+  return (text) => { state.set_value(text); was = last = text; };
 }
