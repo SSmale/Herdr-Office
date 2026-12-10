@@ -79,3 +79,9 @@ def seen(factory, item):
         return False
     path(factory, floor, stem).unlink()
     return True
+
+
+def seen_all(factory, floors):
+    """Marks every replied item as read; those still waiting for a reply stay."""
+    for item in listing(factory, floors):
+        seen(factory, item["id"])

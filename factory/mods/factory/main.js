@@ -315,6 +315,12 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  markAll(cx) {
+    this.order = { ...this.order, sent: this.order.sent.filter((x) => !x.reply) };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen-all"], { cwd: this.root, timeout: 30000 });
+    cx.notify();
+  }
+
   // ---- left: the building from outside -------------------------------------
 
   summary(f) {
@@ -654,7 +660,10 @@ export default class Factory extends View {
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
-      .child(div().px(8).py(4).bg(C.navy).child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold()))
+      .child(h_flex().px(8).py(4).bg(C.navy).items_center()
+        .child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold())
+        .child(div().flex_1())
+        .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
       .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()

@@ -52,6 +52,12 @@ class Replies(unittest.TestCase):
         [item] = self.listed()
         self.assertEqual((item["to"], item["text"]), ("dev", "which colour? → Gold"))
 
+    def test_mark_all_as_read_drops_only_replied_items(self):
+        answered, silent = self.post("first"), self.post("second", now=2000)
+        replies.reply(self.factory, "lamp", [answered], "manager", "ok")
+        replies.seen_all(self.factory, ["lamp", "shop"])
+        self.assertEqual([x["text"] for x in self.listed()], ["second"])
+
     def test_dismissals_are_not_listed(self):
         self.respond(word="DISMISSED")
         self.assertEqual(self.listed(), [])

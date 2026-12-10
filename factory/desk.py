@@ -12,6 +12,7 @@
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
+  desk.py seen-all                 the same for every item with a reply
 
 Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
 questions (security, production, failing builds; then merges and blocks; planning last).
@@ -229,6 +230,9 @@ def main(args):
         return 0
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
+        return 0
+    if args[:1] == ["seen-all"]:
+        replies.seen_all(FACTORY, ids)
         return 0
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])
