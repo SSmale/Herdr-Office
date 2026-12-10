@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.4.0 (2026-12-10)
+
+### Features
+- factory: keep your checkouts on main, and let a merge-token manager merge (BL-62, BL-49)
+- factory: floors can plan one increment at a time (BL-58)
+- panel: mark all messages as read (BL-55)
+- factory: repeated refusals reach the building manager (BL-52)
+- factory: floors settle ticket detail themselves (BL-51)
+- factory: a package extractor role (BL-50)
+- panel: keep drafts with their question (UX-006)
+- panel: keep drafts with their question, and the recipient with a typed message (UX-006)
+- panel: questions you can decide from (UX-005, BL-24)
+- report: questions you can decide from (UX-005)
+- floors: managers take staffing to the building manager, not the human
+- report: remind an agent once to name the message it replies to (UX-004)
+
+### Fixes
+- factory: bring GitHub's main home before publishing, so the pull request can merge
+- guard: a public floor's manager can merge with its merge token (BL-49)
+- factory: refuse a to-do that clashes with an open one (BL-57)
+- factory: a manager passes an ungrilled epic to the BA (BL-54)
+- panel: do not send a bare "Other" as an answer (UX-005)
+
+### Other
+- Merge pull request #14 from SSmale/bl-49-guard-merge
+- Merge remote-tracking branch 'origin/main'
+- add the herdr-world options as J
+- accept UX-002..006 and turn the roadmap into pickable options
+- tickets: message box in UX-007, all ideas on one roadmap
+- roadmap in the increment format
+- config: add the Umbraco package floor
+- config: the disk watch is done
+- Merge branch 'ux/ux-006-audit'
+- tickets: UX-006 is in review
+- tickets: UX-006, keep drafts with their question
+- Merge branch 'ux/ux-005-audit'
+- Merge branch 'ba/ux-005-refine'
+- tickets: UX-005 ready, all questions answered
+- tickets: UX-005, recommendation and answering decided
+- tickets: UX-005, draft of questions you can decide from (BL-24)
+- Merge branch 'feat/ux-004-remind-re'
+
 ## 0.3.0 (2026-12-10)
 
 ### Features
