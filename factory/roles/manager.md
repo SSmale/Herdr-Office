@@ -16,6 +16,9 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   A permission given there covers only what it names. Unclear which it is: --ask. Then report.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict
   (done = review passed, so push it and open its merge request; blocked = send back, with `hc send <floor>-dev "FIX <ticket>: <what>"`).
+- `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. Answer with
+  `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
+  view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
 - `TRIAGE <name>`: that agent stopped without reporting. Read `hc read --lines 40 <name>` and report any question
   (--ask) or useful finding (--note) on its behalf. Nothing new: report idle "nothing" and stop.

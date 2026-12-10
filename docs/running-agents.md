@@ -96,6 +96,10 @@ key for one repository and nothing else. HTTPS pushes use the token rule above.
 
 Never put a token in `floors.json`, a ticket or a message to an agent: the file holds the Keychain name only.
 
+**Who decides.** The BA settles a ticket's detail itself, or with its manager, who may ask ux or dev, and writes
+each choice in the ticket as `assumed:`. You are asked what to build, why and in what order, and anything hard to
+undo or about money, secrets, personal data, privacy, security or a deploy. Correct an assumption through the inbox.
+
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or
 three agents, and the manager decides. The file has a fixed shape (topic, chair, members, question, options, decision; see
