@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
-  report.py done|blocked|needs-you|idle "result in one line" [--ask "question"]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]...
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question"]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--re <ANSWER or INBOX file>]...
 """
 import argparse
 import json
@@ -13,7 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
 import redact  # noqa: E402
-import say  # noqa: E402
+import replies  # noqa: E402
+import say # noqa: E402
 import todo  # noqa: E402
 
 HC = os.path.expanduser("~/.local/bin/hc")
@@ -39,6 +40,7 @@ def main():
     args.add_argument("--note", action="append", default=[])
     args.add_argument("--todo", action="append", default=[])
     args.add_argument("--drop", action="append", default=[])
+    args.add_argument("--re", action="append", default=[], help="the ANSWER or INBOX file this report replies to")
     a = args.parse_args()
     a.result = redact.clean(a.result)
     for field in ("ask", "note", "todo", "drop"):
@@ -76,6 +78,8 @@ def main():
         append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 600)}")
     for note in a.note:
         append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
+    for sent in replies.reply(factory, floor, a.re, agent, one_line(a.result, 600)):
+        print(f"no message of the human's is listed as {sent}: no reply marked")
     result = one_line(a.result, 100)
     if a.state in ("done", "blocked"):
         append(state / "notes.md", f"- {agent} {a.state}: {result}")

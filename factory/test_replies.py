@@ -1,0 +1,84 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import desk
+import replies
+
+
+class Replies(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.factory = Path(self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def post(self, text="build the thing", now=1000, heard=True):
+        """Sends an inbox note and returns the file the manager is told about."""
+        said = []
+        desk.post(self.factory, "lamp", text, lambda name, message: said.append(message) or heard, now)
+        return said[0].split(" ", 1)[1]
+
+    def listed(self):
+        return replies.listing(self.factory, ["lamp", "shop"])
+
+    def respond(self, heard=True, word="ANSWER"):
+        q = {"id": "ab12", "floor": "lamp", "from": "dev", "line": "- [ ] dev: which colour? | Navy | Gold"}
+        (self.factory / "state" / "lamp").mkdir(parents=True, exist_ok=True)
+        (self.factory / "state" / "lamp" / "questions.md").write_text(q["line"] + "\n")
+        desk.record(self.factory, q, "Gold", lambda name, message: heard, 1000, word)
+
+    def test_a_sent_note_is_listed_without_a_reply(self):
+        self.post(heard=False)  # kept even when the manager could not be told
+        [item] = self.listed()
+        self.assertEqual((item["floor"], item["to"], item["text"], item["reply"]), ("lamp", "manager", "build the thing", ""))
+
+    def test_an_answer_is_listed_once_it_was_heard(self):
+        self.respond(heard=False)
+        self.assertEqual(self.listed(), [])
+        self.respond()
+        [item] = self.listed()
+        self.assertEqual((item["to"], item["text"]), ("dev", "which colour? → Gold"))
+
+    def test_dismissals_are_not_listed(self):
+        self.respond(word="DISMISSED")
+        self.assertEqual(self.listed(), [])
+
+    def test_a_report_that_names_it_is_its_reply(self):
+        file = self.post()
+        self.assertEqual(replies.reply(self.factory, "lamp", [file], "manager", "queued as FA-9"), [])
+        self.assertEqual(self.listed()[0]["reply"], "manager: queued as FA-9")
+
+    def test_the_file_name_alone_will_do(self):
+        file = self.post()
+        replies.reply(self.factory, "lamp", [Path(file).name], "manager", "ok")
+        self.assertTrue(self.listed()[0]["reply"])
+
+    def test_another_message_floor_or_nothing_leaves_it_alone(self):
+        file = self.post()
+        self.assertEqual(replies.reply(self.factory, "lamp", ["other.md"], "manager", "ok"), ["other.md"])
+        self.assertEqual(replies.reply(self.factory, "shop", [file], "manager", "ok"), [file])
+        self.assertEqual(replies.reply(self.factory, "lamp", [], "manager", "ok"), [])
+        self.assertEqual(self.listed()[0]["reply"], "")
+
+    def test_a_name_is_not_a_path_out_of_the_list(self):
+        self.assertEqual(replies.reply(self.factory, "lamp", ["../..", ""], "manager", "ok"), ["../..", ""])
+
+    def test_opening_a_reply_takes_it_off_and_leaves_the_others(self):
+        first, second = self.post(now=1000), self.post("and another", now=2000)
+        replies.reply(self.factory, "lamp", [first, second], "manager", "done")
+        self.assertEqual([i["text"] for i in self.listed()], ["and another", "build the thing"])  # newest first
+        self.assertTrue(replies.seen(self.factory, self.listed()[0]["id"]))
+        self.assertEqual([i["text"] for i in self.listed()], ["build the thing"])
+
+    def test_one_with_no_reply_stays_listed_when_opened(self):
+        self.post()
+        self.assertFalse(replies.seen(self.factory, self.listed()[0]["id"]))
+        self.assertEqual(len(self.listed()), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

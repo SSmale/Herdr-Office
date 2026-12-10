@@ -11,6 +11,7 @@
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+  desk.py seen <id>               a reply was opened, so that item leaves the sent list
 
 Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
 questions (security, production, failing builds; then merges and blocks; planning last).
@@ -27,7 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import fresh  # noqa: E402
 import permit  # noqa: E402
-import todo  # noqa: E402
+import replies  # noqa: E402
+import todo # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
 HC = os.path.expanduser("~/.local/bin/hc")
@@ -132,6 +134,8 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
         message += " (the human wrote about your to-do; it stays on their list)"
     if not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
         return False
+    if word == "ANSWER":
+        replies.sent(factory, q["floor"], file.name, q["from"], f"{asked.split(' | ')[0]} → {answer}")
     if list_file:
         tick(factory, q, list_file)
     return True
@@ -168,6 +172,7 @@ def post(factory, floor, text, tell, now):
     inbox.mkdir(parents=True, exist_ok=True)
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
+    replies.sent(factory, floor, file.name, "manager", text)
     return tell(f"{floor}-manager", f"INBOX {file}")
 
 
@@ -209,7 +214,11 @@ def main(args):
     ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
     if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
         ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
-        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)]}))
+        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
+                          "sent": replies.listing(FACTORY, ids)}))
+        return 0
+    if args[:1] == ["seen"]:
+        replies.seen(FACTORY, (args[1:2] or [""])[0])
         return 0
     if args[:1] == ["post"]:
         floor, text = (args[1:2] or [""])[0], " ".join(args[2:]).strip()
