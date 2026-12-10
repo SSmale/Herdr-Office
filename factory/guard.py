@@ -74,6 +74,9 @@ def reads_secret(words, i):
     """Why the command at words[i] would show a GitHub token or where floors keep theirs, or None."""
     name, args = os.path.basename(words[i]), words[i + 1:]
     plain = [a for a in args if not a.startswith("-")]
+    if i and name in ("env", "printenv") and os.path.basename(words[0]) in ("grep", "egrep", "fgrep") and not any(
+            set(w) & set("<>(") for w in words[1:i]):  # <(env) does run it
+        return None  # the word being searched for, not a command
     if name == "printenv" or name == "env" and not [a for a in args if not a.startswith("-") and "=" not in a]:
         return "the environment holds a GitHub token and is not printed"
     if name == "export" and "-p" in args or name in ("declare", "typeset") and "-x" in args and not plain:

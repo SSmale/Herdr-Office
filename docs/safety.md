@@ -23,7 +23,7 @@ and pull requests you ask for.
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
 value replaced with `[token removed]` before it is written (`factory/redact.py`), and `factory/check.sh` fails if one is
-committed. The guard also refuses `env` and `printenv` with nothing to run, `export -p`, `echo`/`printf` of
+committed. The guard also refuses `env` and `printenv` with nothing to run (not as the word `grep` searches for), `export -p`, `echo`/`printf` of
 `$GH_TOKEN` or `$GITHUB_TOKEN`, `gh auth token`, `gh auth status -t`, `security find-generic-password`, `op read` and
 `op item get`, and reading `floors.json` with `cat`, `grep`, `jq`, `python -c` and the like. It reads command text, so
 a script that reads them itself gets past it. What is not covered: an agent can still read its own token another way
