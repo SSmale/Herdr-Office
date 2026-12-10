@@ -14,7 +14,7 @@ Versions are `X.Y.Z` ([semver](https://semver.org)), tagged `vX.Y.Z`.
 since the last tag, writes the changelog section (features, fixes, other), commits `chore(release): vX.Y.Z` and tags
 it. `python3 factory/release.py 1.0.0` sets the number instead; the first release always needs one. Nothing is pushed.
 
-**Publishing:** `python3 factory/public.py publish` copies the tag to the public repository's commit, and
+**Publishing:** `python3 factory/public.py publish` first brings home whatever GitHub's `main` gained (a release commit, a merge), then copies the tag to the public repository's commit, and
 `public.py push` sends it as a branch `<type>/<ticket>-short-name` (named after the newest merged item; `sync/<date>` if none) and opens a pull request (`main` on GitHub is protected: a pull
 request is the only way in; merge it with a merge commit). Once it is merged, `public.py tags` sends the release tags whose
 commits are on GitHub's `main`. A tag push makes the GitHub release (`.github/workflows/release.yml`), with the
