@@ -25,5 +25,6 @@ Pick one letter below. [What is in each](options.md).
 | **G** | Stretch the usage limit further | big |
 | **H** | Hand the factory to someone new | small |
 | **I** | Enjoy the office: themes, meeting room | more than one increment |
+| **J** | Use the herdr-world ideas: chat view, send receipts, prompts, triage | more than one increment |
 
 Small is about 1 day, big about 3. Parked: deploy approval, other machines.

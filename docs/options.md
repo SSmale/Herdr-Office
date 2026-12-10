@@ -56,6 +56,16 @@ The audit's own suggestion for what to do first.
 - Office life and seasonal themes (#27).
 - A meeting room where you can watch a problem being talked through (#33).
 
+## J. The herdr-world suggestions (more than one increment)
+From https://github.com/IvoryHeart/herdr-world (MIT). Each is also listed under F, C or D above.
+- **Chat view** (F): beside an agent's terminal, built from the session transcript, not the screen, with a "Now" bar
+  (status, running tool). Readable on a phone.
+- **Send receipts** (F): after a send, check the agent's transcript and mark it arrived, unsure or misdelivered.
+  Never resend by itself.
+- **Permission prompts** (C): answer them from the panel. Recognised menus only, whole request shown, answer tied to
+  that exact prompt and refused if stale.
+- **Triage columns** (D): Needs you, To review, In flight.
+
 ## Parked
 - Deploys with an approval button, per project: until a project has users (#12).
 - Agents on other machines (#16).
