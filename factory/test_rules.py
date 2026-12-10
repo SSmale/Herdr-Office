@@ -243,6 +243,14 @@ class Budget(unittest.TestCase):
         config["week"] = {"max": 75, "head_start": 100}
         self.assertFalse(budget.decide("a", config, limits, {}, 0)[0])
 
+    def test_no_opus_near_the_five_hour_limit(self):
+        config = {"opus_daily_tokens": 100, "floors": {}}
+        near = {"five_hour": {"used_percentage": 75, "resets_at": 5000}}
+        self.assertEqual(budget.parked_until(config, near, 1000), 5000)
+        self.assertIsNone(budget.parked_until(config, near, 6000))  # a new window
+        self.assertIsNone(budget.parked_until(config, {"five_hour": {"used_percentage": 74, "resets_at": 5000}}, 1000))
+        self.assertEqual(budget.parked_until(dict(config, opus_five_hour_max=60), near, 1000), 5000)
+
     def test_limits_follow_the_floors_pace(self):
         self.assertTrue(self.go())
         self.assertFalse(self.go(five=70))

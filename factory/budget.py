@@ -99,6 +99,26 @@ def opus(floor, config, tokens, allocation=None, now=0):
     return spent < limit, f"Opus today: {spent:,} of {limit:,} tokens"
 
 
+OPUS_FIVE_HOUR_MAX = 75  # an Opus job is large: above this it would likely be cut off part way
+
+
+def parked_until(config, limits, now):
+    """When the 5-hour window resets, if it is too used up to start an Opus job; else None."""
+    five, reset = used(limits.get("five_hour"), now)
+    if five is None or not reset or five < config.get("opus_five_hour_max", OPUS_FIVE_HOUR_MAX):
+        return None
+    return reset
+
+
+def park(factory, agent, what, at):
+    """timer.py sends it back to the agent once the window has reset."""
+    path = factory / "state" / "parked.json"
+    entry = {"at": datetime.fromtimestamp(at + 120).isoformat(timespec="seconds"), "to": agent,
+             "message": f"PARKED: the 5-hour limit has reset. Run the Opus job that was held: {what}"}
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps([e for e in read(path) or [] if e["message"] != entry["message"]] + [entry], indent=2) + "\n")
+
+
 def todays(data):
     """The floors' use from tokens.json, unless it is from another day."""
     return data.get("floors", {}) if data.get("date") == time.strftime("%Y-%m-%d") else {}

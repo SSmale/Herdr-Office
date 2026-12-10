@@ -170,8 +170,9 @@ def scheduled(entries, now, send):
 
 
 def send_scheduled():
-    path = FACTORY / "my" / "schedule.json"
-    if path.exists():
+    for path in (FACTORY / "my" / "schedule.json", FACTORY / "state" / "parked.json"):
+        if not path.exists():
+            continue
         entries = json.loads(path.read_text())
         left = scheduled(entries, time.time(), say.send)
         if left != entries:

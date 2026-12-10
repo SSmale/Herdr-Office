@@ -63,6 +63,10 @@ docs and generated files don't count. Each floor may use `opus_daily_tokens` (20
 set its own) a day; after that the guard refuses Opus reviewers. The check is made as a reviewer starts, so one
 review can overshoot.
 
+**Opus near the 5-hour limit:** from 75% used (`opus_five_hour_max` in `budget.json`) no Opus job starts, so it isn't cut off
+part way. The guard parks it, the timer sends it back as `PARKED:` once the window resets, and the agent carries on with
+other work. One already running is not stopped.
+
 **Stalled floors:** when two nudges start no work, the manager sends one phone notification of the open questions, the
 analyst gathers up to six questions for the next epic, and if no other floor can work, the first floor in `backups`
 (`budget.json`) that is off is turned on at the same pace. Floors stay on until you turn them off. Nothing is turned on
