@@ -11,4 +11,4 @@ One file per ticket (`FA-nnn.md`), status in its front matter only. Only a `read
 | [UX-001](UX-001.md) | Show in the panel when an agent has replied to my input | done |
 | [UX-002](UX-002.md) | Keep NEEDS YOU in view while the rest of the side panel scrolls | review |
 | [UX-003](UX-003.md) | Read a message in a dialog, mark it as read there, and show messages still waiting | ready |
-| [UX-005](UX-005.md) | Questions you can decide from | refine |
+| [UX-005](UX-005.md) | Questions you can decide from | ready |
