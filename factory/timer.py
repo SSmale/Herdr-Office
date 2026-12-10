@@ -284,6 +284,7 @@ def main():
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date
+                (minute % 30 == 7, "doccheck.py", (), 600),  # a roadmap that has drifted from its tickets
                 (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see
                 (minute % 60 == 0, "hourly.py", (), 120),  # the hourly log item: what the building did, and why it is idle
                 (minute % 60 == 30, "audit.py", ("--if-older", "7"), 600)):  # a weekly report of where the tokens went

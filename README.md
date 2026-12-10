@@ -30,6 +30,8 @@ herdr-app do layout.switch --name factory
 
 **Your checkouts:** every 15 minutes `factory/checkouts.py` (no tokens) fetches each floor's repositories in your own folders, fast-forwards main, and leaves a finished branch for main. It never discards, stashes or overwrites: when work is in the way it tells the floor's manager once, who sends you a to-do. Commits already pushed and waiting for a merge are left alone.
 
+**Documents that drift:** every 30 minutes `factory/doccheck.py` (no tokens) reads the roadmap of each floor with increments: no "Updated" date, a Now that is finished or has no ticket, a Next ticket already done, a link to a missing ticket, or an open ticket on neither the roadmap nor `options.md`. The floor's manager is told once, and again only when it changes. It cannot tell whether an idea you sent made it onto a page.
+
 **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
 
 **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see

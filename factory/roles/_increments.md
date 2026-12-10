@@ -3,6 +3,9 @@ This floor delivers one increment at a time: something the human can try, 1 to 5
 replaces any other rule on this floor for picking work and asking about it.
 `docs/roadmap.md` starts with (move anything else under Future):
 
+    # Roadmap
+    Updated <date>            # change it with every edit
+
     ## Now: <what you will be able to do>
     Try it: <the steps or URL>
     Not in it: <what was left out>
@@ -11,6 +14,11 @@ replaces any other rule on this floor for picking work and asking about it.
     - [ticket links]          # being refined
     ## Future
     - one line per idea       # not refined, nothing asked about it
+
+The BA owns `docs/roadmap.md`, `docs/options.md` (what is in each Future idea) and `docs/product.md` (who it is for,
+what it must and must not do), and updates them when a demo is accepted, the human picks or an idea arrives. Writer:
+`README.md` and behaviour docs; infra: `docs/operations.md` (deploy, back up, fix); whoever decides: `docs/adr/`.
+Nothing else is kept; old documents go to `docs/archive/`.
 
 - The human sets the appetite (small: 1 day, big: 3). Cut scope to fit it, never stretch it.
 - Dev work comes only from Now: finish and merge one ticket before the next. Fixing a red pipeline is always allowed.

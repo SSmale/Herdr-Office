@@ -12,6 +12,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
 - `CHECKOUT <folders and what is in the way>`: from the timer. The human's own checkout is off main or cannot pull.
   Never discard, stash or overwrite their files, and change nothing of theirs by hand. Send one --todo with the exact
   commands that lose nothing (say what is in the folder), then report.
+- `DRIFT <what is out of step>`: from the timer, about the documents. The BA fixes the roadmap and options pages on a branch; send it that
+  line, then merge as usual. A finding that is meant to be so: add the ticket to `docs/options.md` and say why.
 - `CI <what is failing>`: from the timer, instead of `NEXT`. Get those builds green before any new work. One that only
   the human can fix: --ask it, then carry on as for `NEXT`.
 - `PIPELINE !<n> success|failed`: success: merge it if your merging rules are met. Failed: send it to the dev. A runner or network
