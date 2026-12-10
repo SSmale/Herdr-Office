@@ -9,3 +9,4 @@ One file per ticket (`FA-nnn.md`), status in its front matter only. Only a `read
 | [FA-003](FA-003.md) | Setup steps for a per-floor token | done |
 | [FA-004](FA-004.md) | Git push over SSH limited to the floor's own repo | done |
 | [UX-001](UX-001.md) | Show in the panel when an agent has replied to my input | done |
+| [UX-002](UX-002.md) | Keep NEEDS YOU in view while the rest of the side panel scrolls | ready |
