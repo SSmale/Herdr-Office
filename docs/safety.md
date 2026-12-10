@@ -23,7 +23,7 @@ and pull requests you ask for.
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
 value replaced with `[token removed]` before it is written (`factory/redact.py`), and `factory/check.sh` fails if one is
-committed. The guard also refuses `env` and `printenv` with nothing to run, `export -p`, `echo`/`printf` of
+committed. The guard also refuses `env` and `printenv` with nothing to run (not as the word `grep` searches for), `export -p`, `echo`/`printf` of
 `$GH_TOKEN` or `$GITHUB_TOKEN`, `gh auth token`, `gh auth status -t`, `security find-generic-password`, `op read` and
 `op item get`, and reading `floors.json` with `cat`, `grep`, `jq`, `python -c` and the like. It reads command text, so
 a script that reads them itself gets past it. What is not covered: an agent can still read its own token another way
@@ -71,7 +71,8 @@ lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the req
 repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
 editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
-Restart the floor afterwards. A token that can write contents is more than the guard allows, and the guard reads command
+Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
+which auto mode refuses the merge. A token that can write contents is more than the guard allows, and the guard reads command
 text only, so keep a `main` ruleset that requires a pull request.
 
 **Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and

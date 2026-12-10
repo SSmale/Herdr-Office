@@ -5,6 +5,7 @@ Closes a question that asks to merge a request which is merged or closed, and te
 roles, agents not running, the same thing asked twice, questions waiting over two days, failing builds, and switched-off
 floors holding questions. The building manager is sent `HEALTH <file>` only when something new turns up.
 """
+import collections
 import difflib
 import json
 import re
@@ -17,6 +18,7 @@ FACTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(FACTORY))  # -I leaves it out
 import ci  # noqa: E402
 import desk  # noqa: E402
+import permit  # noqa: E402
 import say  # noqa: E402
 import todo  # noqa: E402
 
@@ -34,7 +36,7 @@ def asks_merge(question):
     return match[1], match[2]
 
 
-def findings(floors, running, questions, since, red, paces, now):
+def findings(floors, running, questions, since, red, paces, now, refused=()):
     """One line each. since: when each open question was first seen. red: failing builds by floor."""
     found = []
     for floor in floors:
@@ -54,6 +56,8 @@ def findings(floors, running, questions, since, red, paces, now):
                     break
         found += [f"{name}: waiting over 2 days: {q['question'][:80]}" for q in mine if now - since.get(q["id"], now) > STALE]
         found += [f"{name}: {problem}" for problem in red.get(name, [])]
+    today = collections.Counter((r["agent"], r["why"]) for r in refused if now - r["t"] < 24 * 3600)
+    found += [f"{agent}: refused more than once today: {why}" for (agent, why), times in today.items() if times > 1]
     return found
 
 
@@ -107,7 +111,7 @@ def main():
     paces = {k: v["pace"] for k, v in load(FACTORY / "my" / "budget.json", {})["floors"].items()}
     out = subprocess.run([say.HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     running = {t.get("name") for t in json.loads(out.stdout).get("terminals", [])}
-    found = findings(list(floors.values()), running, questions, since, red, paces, now)
+    found = findings(list(floors.values()), running, questions, since, red, paces, now, permit.refusals(FACTORY))
     new = [line for line in found if line not in saved.get("found", [])]
     state.mkdir(exist_ok=True)
     report = state / "health.md"

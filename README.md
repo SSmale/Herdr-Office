@@ -28,6 +28,8 @@ herdr-app do layout.switch --name factory
 
 **After a reboot:** agents stop; your files, worktrees and state stay. Open Herdr, then run `factory/start-all.sh` (floors, front desk, caretaker, timer, building manager). A floor that cannot start (Home Assistant has no path) is reported and skipped; the rest still start. Chats start fresh.
 
+**Your checkouts:** every 15 minutes `factory/checkouts.py` (no tokens) fetches each floor's repositories in your own folders, fast-forwards main, and leaves a finished branch for main. It never discards, stashes or overwrites: when work is in the way it tells the floor's manager once, who sends you a to-do. Commits already pushed and waiting for a merge are left alone.
+
 **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
 
 **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see
@@ -41,6 +43,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | Page | What is in it |
 |---|---|
 | [docs/using.md](docs/using.md) | The panel, your profile, tickets and the board, the managers' history, how agents report |
+| [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next, later ideas |
 | [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token), the caretaker, meetings, the phone |
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |

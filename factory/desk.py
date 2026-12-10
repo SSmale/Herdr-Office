@@ -12,6 +12,7 @@
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
+  desk.py seen-all                 the same for every item with a reply
 
 Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
 questions (security, production, failing builds; then merges and blocks; planning last).
@@ -28,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import fresh  # noqa: E402
 import permit  # noqa: E402
+import question as asking  # noqa: E402
 import replies  # noqa: E402
 import todo  # noqa: E402
 
@@ -44,9 +46,11 @@ def questions(factory, floors, file="questions.md"):
             match = re.match(r"- \[ \] ([\w-]+): (.+)$", line)
             if match:
                 asker, text = match.groups()
-                question, *choices = [part.strip() for part in text.split(" | ")]
+                question, *parts = [part.strip() for part in text.split(" | ")]
+                choices = [p for p in parts if not re.match(r"(why|pick):", p, re.I)]
                 key = hashlib.sha1(f"{floor} {line}".encode()).hexdigest()[:8]
-                found.append({"id": key, "floor": floor, "from": asker, "question": question, "choices": choices, "line": line})
+                found.append({"id": key, "floor": floor, "from": asker, "question": question, "why": asking.parse(text)["why"],
+                              "choices": choices, "line": line})
     return found
 
 
@@ -60,7 +64,8 @@ def critical(q):
         return 7
     if q["question"].startswith("EPIC"):  # planning: nothing is waiting on it today
         return 0
-    score = 5 if URGENT.search(q["question"]) else 3 if BLOCKING.search(q["question"]) else 1
+    said = f"{q['question']} {q.get('why', '')}"
+    score = 5 if URGENT.search(said) else 3 if BLOCKING.search(said) else 1
     return score + (q["from"] in ("manager", "sec"))
 
 
@@ -87,10 +92,15 @@ def active_floors(factory=FACTORY):
 
 
 def named(q, factory=FACTORY):
-    """The question with its floor in front, as it is shown."""
+    """The question as the app's box shows it: the floor in front, why under it, and a description on each choice."""
     floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
     floor = next((f["name"] for f in floors if f["id"] == q["floor"]), q["floor"])
-    return {**{k: v for k, v in q.items() if k != "line"}, "question": f"{floor}: {q['question']}"}
+    parsed = asking.parse(q["line"].split(": ", 1)[1])
+    why = f"\nWhy: {parsed['why']}" if parsed["why"] else ""
+    options = [{"label": c["label"] + (" (Recommended)" if c["recommended"] else ""), "description": c["consequence"] or c["label"]}
+               for c in parsed["choices"]]
+    return {"id": q["id"], "floor": q["floor"], "from": q["from"], "question": f"{floor}: {q['question']}{why}",
+            "multiSelect": parsed["any"], "options": options}
 
 
 def todos(factory, floors):
@@ -106,7 +116,7 @@ def tick(factory, q, file):
 
 def park(factory, q):
     """Moves a question to the to-do list, for when the human can get to it."""
-    todo.add(factory / "state" / q["floor"], q["from"], todo.from_question(q["from"], q["question"], q["choices"]))
+    todo.add(factory / "state" / q["floor"], q["from"], todo.from_question(q["from"], q["question"], q["choices"], q["why"]))
     tick(factory, q, "questions.md")
 
 
@@ -220,6 +230,9 @@ def main(args):
         return 0
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
+        return 0
+    if args[:1] == ["seen-all"]:
+        replies.seen_all(FACTORY, ids)
         return 0
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])

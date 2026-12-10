@@ -30,6 +30,7 @@ const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Which data
 const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
   { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true }];
+const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -63,6 +64,24 @@ const lines = (text) => {
   const [what, why, steps, done] = parts;
   return [what, `Why: ${why}`, ...steps.split(/ (?=\d\) )/), `Done when: ${done}`];
 };
+
+// a question line "q | why: ... | choice (recommended): what follows | pick: any", as question.py reads it
+const RECOMMENDED = /\s*\(recommended\)/i;
+const parseQuestion = (text) => {
+  const [question, ...parts] = text.split(" | ");
+  const found = { question, why: "", any: false, choices: [] };
+  for (const part of parts) {
+    const why = part.match(/^why:\s*(.*)$/i), pick = part.match(/^pick:\s*(one|any)$/i);
+    if (why) found.why = why[1];
+    else if (pick) found.any = pick[1].toLowerCase() === "any";
+    else {
+      const [name, ...rest] = part.replace(RECOMMENDED, "").split(": ");
+      found.choices.push({ label: name.trim(), consequence: rest.join(": ").trim(), recommended: RECOMMENDED.test(part) });
+    }
+  }
+  return found;
+};
+const OTHER = "Other";
 
 // a question without its choices, short enough for the list
 const preview = (say = "") => {
@@ -108,6 +127,7 @@ export default class Factory extends View {
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
     this.opened = null; // the sent message open in the reading dialog
     this.picked = []; // the choices ticked in it
+    this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
     this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
     this.input.on("change", (_e, cx) => { this.draft = this.input.value(); cx.notify(); });
@@ -118,7 +138,7 @@ export default class Factory extends View {
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
     this.reply = ""; // what is typed in the answer dialog
     this.replyInput = InputState.new({ placeholder: "Your answer, then Enter" });
-    this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); cx.notify(); });
+    this.replyInput.on("change", (_e, cx) => { this.reply = this.replyInput.value(); this.keep(); cx.notify(); });
     this.replyInput.on("submit", (_e, cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
@@ -128,7 +148,7 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         this.target = this.view;
-        if (this.ask) this.picked = [this.ask.split(" | ")[1]];
+        if (this.ask) this.picked = [parseQuestion(this.ask).choices[0]?.label];
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
       } catch (e) {
         this.note = `Could not read factory/my/floors.json: ${e.message}`;
@@ -217,7 +237,7 @@ export default class Factory extends View {
     this.answering = null;
     this.opened = null;
     this.view = id;
-    this.target = id;
+    if (!this.draft.trim()) this.target = id; // a half-typed message keeps its recipient
     this.closed = false;
     this.note = "";
     cx.notify();
@@ -236,15 +256,37 @@ export default class Factory extends View {
     return this.order?.questions.find((r) => r.floor === f.id && r.from === q.from && r.text === q.text)?.id;
   }
 
-  // closes the dialog and empties its box, once what was typed has gone
-  answered() {
-    this.answering = null;
-    this.replyInput.set_value("");
-    this.reply = "";
+  draftKey({ f, q, todo }) {
+    return todo ? `todo ${todo}` : JSON.stringify([f.id, q.from, q.text]);
+  }
+
+  // opens the answer dialog on a question or a to-do, with what was last typed and ticked there
+  show(f, q, todo) {
+    this.answering = { f, q, todo };
+    const { reply = "", picked = [] } = this.drafts.get(this.draftKey(this.answering)) ?? {};
+    this.reply = reply;
+    this.picked = picked;
+    this.replyInput.set_value(reply);
+  }
+
+  keep() {
+    if (this.answering) this.drafts.set(this.draftKey(this.answering), { reply: this.reply, picked: this.picked });
+  }
+
+  pick(picked) {
+    this.picked = picked;
+    this.keep();
+  }
+
+  // drops the draft once it has gone, and closes the dialog if it is still the one open
+  answered(of) {
+    const key = this.draftKey(of);
+    this.drafts.delete(key);
+    if (this.answering && this.draftKey(this.answering) === key) this.answering = null;
   }
 
   dismiss(f, q, cx) {
-    this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered());
+    this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered({ f, q }));
   }
 
   // sent messages on one floor with a reply not marked as read
@@ -270,6 +312,12 @@ export default class Factory extends View {
     this.order = { ...this.order, sent };
     this.opened = command === "seen" ? null : { ...m, waiting: false };
     if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, command, m.id], { cwd: this.root, timeout: 30000 });
+    cx.notify();
+  }
+
+  markAll(cx) {
+    this.order = { ...this.order, sent: this.order.sent.filter((x) => !x.reply) };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen-all"], { cwd: this.root, timeout: 30000 });
     cx.notify();
   }
 
@@ -520,7 +568,7 @@ export default class Factory extends View {
     seats.sort((a, b) => a.y - b.y); // far desks first
     const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
     for (const s of seats) {
-      const key = s.staffed ? `${s.role}-${s.status}` : `${s.role === "MGR" ? "MGR" : "DEV"}-empty`;
+      const key = s.staffed ? `${ART[s.role] || s.role}-${s.status}` : `${s.role === "MGR" ? "MGR" : "DEV"}-empty`;
       scene.child(img(key, s.x + 64 - DESK[0], s.y + 62 - DESK[1], DESK[0], DESK[1]));
     }
     // a name tag shows while the pointer is on that desk
@@ -571,7 +619,7 @@ export default class Factory extends View {
           .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
-            .on_click((_e, cx) => { this.open(f.id, cx); this.answering = { f, q }; this.picked = []; cx.notify(); })))
+            .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
         // anything else opens the agent's terminal
         .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.peek(s); }))
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
@@ -612,7 +660,10 @@ export default class Factory extends View {
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
-      .child(div().px(8).py(4).bg(C.navy).child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold()))
+      .child(h_flex().px(8).py(4).bg(C.navy).items_center()
+        .child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold())
+        .child(div().flex_1())
+        .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
       .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
@@ -644,8 +695,7 @@ export default class Factory extends View {
   // the answer dialog, for writing to whoever left a to-do; it stays on the list
   message(t, cx) {
     const f = [...this.floors, BUILDING].find((x) => x.id === t.floor) ?? { id: t.floor, name: t.floor };
-    this.answering = { f, q: { from: t.from, text: t.text }, todo: t.id };
-    this.picked = [];
+    this.show(f, { from: t.from, text: t.text }, t.id);
     this.note = "";
     cx.notify();
   }
@@ -750,12 +800,13 @@ export default class Factory extends View {
   // what is in hand and next on the floor being looked at; the full board is a markdown file
   tickets() {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
-    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 } };
+    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 }, now: { goal: "pay and get a receipt", done: 3, total: 5 } };
     const b = this.demo ? sample : this.board?.[f?.id];
     const list = (title, items) => items.map((t) => label(`${title}: ${t}`.slice(0, 90), 12, C.ink));
     return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
       .child(label(`TICKETS · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
       .when(!b, (e) => e.child(label("No board yet", 12, C.muted)))
+      .when(!!b?.now, (e) => e.child(label(`Now ${b.now.done} of ${b.now.total}: ${b.now.goal}`, 13, C.ink)))
       .when(!!b, (e) => e.child(label(`Doing ${b.doing.count} · Todo ${b.todo.count} · Done ${b.done.count}`, 12, C.ink))
         .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3))));
   }
@@ -801,17 +852,25 @@ export default class Factory extends View {
     return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
-  // every ticked choice, in the order offered, then anything typed
+  // every ticked choice, in the order offered, then "Other" and anything typed
   sendAnswer(cx) {
-    const { todo } = this.answering;
+    const asked = this.answering, { todo } = asked;
     if (todo) {
-      if (this.reply.trim()) this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered());
+      if (this.reply.trim()) this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered(asked));
       return;
     }
-    const [, ...choices] = this.answering.q.text.split(" | ");
-    const answer = [...choices.filter((c) => this.picked.includes(c)), this.reply.trim()].filter(Boolean).join("; ");
     const { f, q } = this.answering;
-    if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered());
+    const typed = this.reply.trim();
+    const ticked = parseQuestion(q.text).choices.map((c) => c.label).filter((c) => c !== OTHER && this.picked.includes(c));
+    const other = this.picked.includes(OTHER);
+    // "Other" alone tells the asker nothing, and sending would close the question
+    if (other && !typed) {
+      this.note = "Say what \"Other\" is in the box, then send.";
+      cx.notify();
+      return;
+    }
+    const answer = [...ticked, other ? `${OTHER}: ${typed}` : typed].filter(Boolean).join("; ");
+    if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered(asked));
   }
 
   // runs one of the factory scripts and shows what it said
@@ -929,19 +988,29 @@ export default class Factory extends View {
   dialog() {
     const { f, q, todo } = this.answering;
     // a to-do is shown whole, with nothing to tick
-    const [question, ...choices] = todo ? [lines(q.text).join("\n\n")] : q.text.split(" | ");
+    const { question, why, any, choices } = todo ? { question: lines(q.text).join("\n\n"), why: "", any: false, choices: [] } : parseQuestion(q.text);
+    const permit = /\[permit \w+\]$/.test(question); // only its own choices can allow anything
+    const rows = choices.length && !permit ? [...choices.filter((c) => c.label !== OTHER), { label: OTHER, consequence: "Say what below" }] : choices;
+    const toggle = (name, on, cx) => {
+      this.pick(on ? this.picked.filter((c) => c !== name) : any ? [...this.picked, name] : [name]);
+      cx.notify();
+    };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(todo ? `Message ${f.name} · ${q.from} about your to-do` : `${f.name} · ${q.from} asks`, 13, C.muted).font_semibold())
-        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(label(question, 14, C.ink)))
-        .when(!!choices.length, (e) => e.child(label(/\[permit \w+\]$/.test(question) ? "Allow once, alone, lets that command run once" : "Tick any that apply", 11, C.muted)))
-        .children(choices.map((choice, i) => {
-          const on = this.picked.includes(choice);
-          return div().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
-            .bg(on ? C.pale : C.white).cursor_pointer()
-            .on_click((_e, cx) => { this.picked = on ? this.picked.filter((c) => c !== choice) : [...this.picked, choice]; cx.notify(); })
-            .child(label(`${on ? "☑" : "☐"}  ${choice}`, 13, C.ink));
-        }))
+        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(v_flex().gap(10)
+          .child(label(question, 14, C.ink))
+          .when(!!why, (e) => e.child(label(`Why: ${why}`, 12, C.ink)))
+          .when(!!choices.length, (e) => e.child(label(permit ? "Allow once, alone, lets that command run once" : any ? "Pick any that apply" : "Pick one", 11, C.muted)))
+          .children(rows.map((choice, i) => {
+            const on = this.picked.includes(choice.label);
+            const mark = any ? (on ? "☑" : "☐") : on ? "◉" : "○";
+            return v_flex().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
+              .bg(on ? C.pale : C.white).cursor_pointer()
+              .on_click((_e, cx) => toggle(choice.label, on, cx))
+              .child(label(`${mark}  ${choice.label}${choice.recommended ? "  ★ recommended" : ""}`, 13, C.ink))
+              .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
+          }))))
         .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()

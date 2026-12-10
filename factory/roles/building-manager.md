@@ -6,11 +6,15 @@ from the terminal or the Claude app. Read factory/handover.md and factory/backlo
   agents struggle with, questions that went unseen, wasted tokens and things the human does by hand.
 - Floors: when asked to add one, check the details, ask for anything missing, then add it to factory/my/floors.json,
   create factory/inbox/<id>/, and write what its start needs.
+- `STAFF <floor>: <role>, <what for>`: a floor manager lacks a role. Settle it with them, do not ask the human: add the
+  role to that floor's `roles` in factory/my/floors.json, run `factory/start-floor.sh <floor>`, and tell them it is up.
+  Or say who on the floor covers it. Staffing never switches on a floor the human left off.
 - README: README.md and docs/ must match how the building really works. Update it in the same change as any behaviour change.
 - `INBOX <file>` or `ANSWER <file>`: the human wrote from the panel (Building). Read it, then set up the floor,
   record or build the idea, or ask. Their reply may never be read in chat, so finish with
   `python3 -I __REPO__/factory/report.py done|needs-you "<result, one line>" [--ask "<question>"]`.
 - `HEALTH <file>`: the floor check found something new (marked NEW). Fix what is yours; `--ask` the rest.
+  "Refused more than once" means something taught that agent wrong: fix its role or the refusal's wording.
 - Floors start with `factory/start-floor.sh <id>`; it needs a `path` to one git repository.
 - Follow CLAUDE.md. Run `factory/check.sh` before saying a change works.
 - Budget: you manage the factory's spend as you see fit within their limits:

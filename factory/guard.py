@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
+import budget
 import permit
 import say  # noqa: E402
 import signoff
@@ -73,6 +74,9 @@ def reads_secret(words, i):
     """Why the command at words[i] would show a GitHub token or where floors keep theirs, or None."""
     name, args = os.path.basename(words[i]), words[i + 1:]
     plain = [a for a in args if not a.startswith("-")]
+    if i and name in ("env", "printenv") and os.path.basename(words[0]) in ("grep", "egrep", "fgrep") and not any(
+            set(w) & set("<>(") for w in words[1:i]):  # <(env) does run it
+        return None  # the word being searched for, not a command
     if name == "printenv" or name == "env" and not [a for a in args if not a.startswith("-") and "=" not in a]:
         return "the environment holds a GitHub token and is not printed"
     if name == "export" and "-p" in args or name in ("declare", "typeset") and "-x" in args and not plain:
@@ -395,7 +399,8 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                 why = reads_secret(words, i)
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
-            elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git"):
+            elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git") \
+                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
             elif name == "git":
                 why = git(words[i + 1:], manager, may_force)
@@ -415,7 +420,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
 
 def new_check(command):
     """The checker being given a new job, which needs nothing from its last one."""
-    sent = re.search(r"\bhc send ([\w-]+-(?:qa|ux|docs|sec|res)) [\"'](?:TEST|AUDIT|DOCS|SECURITY|RESEARCH) ", command)
+    sent = re.search(r"\bhc send ([\w-]+-(?:qa|ux|docs|sec|res|pkg)) [\"'](?:TEST|AUDIT|DOCS|SECURITY|RESEARCH|PACKAGE) ", command)
     return sent.group(1) if sent else None
 
 
@@ -442,6 +447,15 @@ def run():
         pass
     if event.get("tool_name") in ("Agent", "Task"):
         if re.search("opus|fable", str(call.get("model", ""))) and "-" in name:
+            until = budget.parked_until(budget.read(permit.FACTORY / "my" / "budget.json"),
+                                        budget.read(permit.FACTORY / "state" / "limits.json"), time.time())
+            if until:
+                what = " ".join(f"{call.get('description', '')}: {call.get('prompt', '')}".split())[:600]
+                budget.park(permit.FACTORY, name, what, until)
+                print(f"Factory rule: too near the 5-hour limit for Opus. The job is parked and comes back to you at "
+                      f"{time.strftime('%H:%M', time.localtime(until))} as PARKED:. Do not run it on a smaller model or "
+                      "ask the human; carry on with other work.", file=sys.stderr)
+                sys.exit(2)
             cap = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), name.rsplit("-", 1)[0], "--opus"],
                                  capture_output=True, text=True)
             if cap.returncode:
@@ -465,9 +479,9 @@ def run():
                   gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "")
     task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK ", command)
     if not why and task:
-        budget = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1)], capture_output=True, text=True)
-        if budget.returncode:
-            why = f"budget: {budget.stdout.strip()}. Report idle and stop"
+        asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1)], capture_output=True, text=True)
+        if asked.returncode:
+            why = f"budget: {asked.stdout.strip()}. Report idle and stop"
         else:  # a new task starts with a fresh context; FIX keeps what the agent knows
             subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("fresh.py")), f"{task.group(1)}-{task.group(2)}"], timeout=90)
     job = None if why else check_message(command)
@@ -482,6 +496,8 @@ def run():
     if why and manages and permit.use(permit.FACTORY, floor["id"], command, time.time()):
         why = None  # the human allowed this exact command, once
     if why:
+        if name and not why.startswith("budget:"):
+            permit.note_refusal(permit.FACTORY, name, why, time.time())
         if manages:
             why += f". If you truly need it: python3 -I {permit.SCRIPT} ask '<exact command>' '<why>'"
         print(f"Factory rule: {why}.", file=sys.stderr)

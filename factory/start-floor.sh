@@ -32,6 +32,7 @@ force=$(setting force_push) # the manager may rewrite its own work branches
 handover=$(setting handover) # a file under this repository the floor should read first
 focus=$(setting focus) # a limit the human has put on the floor's work
 brief=$(setting brief) # a private file under this repository that the floor works from
+increments=$(setting increments) # plan one increment at a time, asked about in one sitting
 for repo in ${repos:-.}; do
   git -C "${project:-/nonexistent}/$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$floor: floors.json needs a path to a git repository, or one holding its repos" >&2; exit 1; }
 done
@@ -111,6 +112,8 @@ Before your first task read $(dirname "$factory")/$handover: an earlier agent's 
 ## The brief
 $(dirname "$factory")/$brief is the project brief. It is private: do not copy names or household and money details
 into the repository, tickets, commit messages or anything sent outside this machine."
+  case $role in BA | MGR | DEV) [ "$increments" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_increments.md")" ;; esac
   prompt=$(printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g")
   case $role in BA | MGR) prompt="$prompt
 $(cat "$factory/roles/_tickets.md")" ;; esac
@@ -121,7 +124,9 @@ $(sed "s|__REPOS__|$(setting gh_repo)|g" "$factory/roles/_merge-prs.md")"
   [ "$role" != MGR ] || prompt="$prompt
 ## Your staff
 This floor has: $(for r in $roles; do printf '%s-%s ' "$floor" "$(printf %s "$r" | tr 'A-Z' 'a-z')"; done)(plus you). Those exist even when they look idle:
-send them work with hc send. Only a role not in this list is missing. Check this list before you say a reviewer is absent."
+send them work with hc send. Only a role not in this list is missing. Check this list before you say a reviewer is absent.
+Staffing is between you and the building manager, never a question or to-do for the human. Missing a role you need:
+\`hc send building-manager \"STAFF $floor: <role>, <what for>\"\`, on its own, then carry on with other work."
   # those who suggest work are told who they suggest it to; added last, so the profile is passed on as written
   case $role in
     BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt
@@ -148,6 +153,8 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
   [ "$role" != MGR ] || [ -z "$merge_tested$retry_jobs" ] || set -- "$@" --allowedTools "Bash(glab ci retry:*)"
   [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
+  # the human's permission (2026-12-10) for a merge_token floor's manager; guard.py holds it to one form on the floor's own repository
+  [ "$role" != MGR ] || [ -z "$merge_token" ] || set -- "$@" --allowedTools "Bash(gh pr merge:*)"
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
@@ -183,4 +190,5 @@ has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 ! has INFRA || start infra INFRA infra ""
 ! has RES || start res RES researcher ""
 ! has SEC || start sec SEC security ""
+! has PKG || start pkg PKG packager ""
 start manager MGR manager "From this project's tickets and roadmap pick ONE small todo ticket that is unblocked, not an epic, suited to sonnet and with no local branch yet, and send it to the dev."

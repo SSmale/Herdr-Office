@@ -82,6 +82,24 @@ def ready(items):
     return sum(column(i["status"]) in ("todo", "doing") and re.split(r"[\s:,;]", i["status"].strip().lower())[0] not in waiting for i in items)
 
 
+def increment(roadmap, items):
+    """What the roadmap says is being built now, and how many of its tickets are done."""
+    now = re.search(r"^## Now:[ \t]*(.+)$((?:\n(?!## ).*)*)", roadmap, re.M)
+    if not now:
+        return None
+    listed = " ".join(re.findall(r"^[ \t]*[-*] .*$", now.group(2), re.M))
+    found = [column(i["status"]) for i in items if re.search(rf"(?<![\w-]){re.escape(i['id'])}(?![\w-])", listed)]
+    found = [c for c in found if c]
+    return {"goal": now.group(1).strip(), "done": found.count("done"), "total": len(found)}
+
+
+def floor_increment(floor, items):
+    if not (floor.get("increments") and floor.get("path")):
+        return None
+    folder = (Path(floor["path"]) / floor.get("tickets", "docs/tickets")).parent  # roadmap.md sits beside the tickets
+    return increment(dict(committed(folder)).get("roadmap.md", ""), items)
+
+
 def columns(items):
     found = {c: [] for c in COLUMNS}
     for item in items:
@@ -95,7 +113,11 @@ def columns(items):
 def markdown(boards):
     lines = ["# Board", ""]
     for board in boards:
-        lines += [f"## {board['name']}", "", " · ".join(f"{c.title()} {len(board[c])}" for c in COLUMNS), ""]
+        lines += [f"## {board['name']}", ""]
+        now = board.get("now")
+        if now:
+            lines += [f"**Now:** {now['goal']} ({now['done']} of {now['total']})", ""]
+        lines += [" · ".join(f"{c.title()} {len(board[c])}" for c in COLUMNS), ""]
         for c in COLUMNS:
             shown = board[c][:10] if c == "done" else board[c]
             if shown:
@@ -115,14 +137,17 @@ def write_markdown(boards, state):
 
 def main():
     floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
-    boards = [{"id": f["id"], "name": f["name"], **columns(floor_items(f))} for f in floors]
+    boards = []
+    for f in floors:
+        items = floor_items(f)
+        boards.append({"id": f["id"], "name": f["name"], "now": floor_increment(f, items), **columns(items)})
     own = FACTORY / "backlog.md"
     rows = [{**r, "file": str(own)} for r in backlog(own.read_text())] if own.exists() else []
     boards.append({"id": "building", "name": "Building", **columns(rows + sent("building"))})
     write_markdown(boards, FACTORY / "state")
     (FACTORY / "state" / "board.json").write_text(json.dumps({
         b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
-                  "known": sum(len(b[c]) for c in COLUMNS), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))
+                  "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))
 
 
 if __name__ == "__main__":

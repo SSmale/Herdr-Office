@@ -141,13 +141,31 @@ def one_desk_command(command):
             and not any(w and set(w) <= set("();<>|&") for w in words) and not re.search(r"\$\(|`|\n", command))
 
 
+def note_refusal(factory, agent, why, now):
+    """Kept so health.py can tell the building manager when an agent keeps being refused the same thing."""
+    try:
+        (factory / "state").mkdir(exist_ok=True)
+        with open(factory / "state" / "refusals.log", "a") as log:
+            log.write(json.dumps({"t": now, "agent": agent, "why": why}) + "\n")
+    except OSError:
+        pass  # a refusal still stands without its record
+
+
+def refusals(factory):
+    try:
+        return [json.loads(line) for line in (factory / "state" / "refusals.log").read_text().splitlines()]
+    except (OSError, ValueError):
+        return []
+
+
 def check(event):
     """Why the front desk may not make this call, or None."""
     call = event.get("tool_input") or {}
     if event.get("tool_name") == "AskUserQuestion" and (call.get("answers") or call.get("annotations")):
         return "only the human fills in answers"
     if event.get("tool_name") == "Bash" and not one_desk_command(call.get("command", "")):
-        return "the front desk only runs desk.py next, answer, skip and park"
+        return ("the front desk only runs desk.py next, answer, skip and park. One per command, written as "
+                f"python3 -I {FACTORY / 'desk.py'} ...: no cd, && or ;, and run several as separate calls")
     return None
 
 
@@ -175,6 +193,7 @@ def main(args):
     if args == ["check"]:
         why = check(json.load(sys.stdin))
         if why:
+            note_refusal(FACTORY, "front-desk", why, time.time())
             print(f"Factory rule: {why}.", file=sys.stderr)
             return 2
         return 0

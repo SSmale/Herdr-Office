@@ -1,13 +1,16 @@
+import io
 import sys
 import tempfile
 import unittest
 from unittest import mock
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desk
 import health
 import replies
+import report
 
 
 class Replies(unittest.TestCase):
@@ -48,6 +51,12 @@ class Replies(unittest.TestCase):
         self.respond()
         [item] = self.listed()
         self.assertEqual((item["to"], item["text"]), ("dev", "which colour? → Gold"))
+
+    def test_mark_all_as_read_drops_only_replied_items(self):
+        answered, silent = self.post("first"), self.post("second", now=2000)
+        replies.reply(self.factory, "lamp", [answered], "manager", "ok")
+        replies.seen_all(self.factory, ["lamp", "shop"])
+        self.assertEqual([x["text"] for x in self.listed()], ["second"])
 
     def test_dismissals_are_not_listed(self):
         self.respond(word="DISMISSED")
@@ -127,6 +136,62 @@ class Replies(unittest.TestCase):
     def test_one_stored_with_no_send_time_loads_and_is_not_waiting(self):
         replies.save(replies.path(self.factory, "lamp", "old.md"), {"to": "manager", "text": "hi", "reply": ""})
         self.assertEqual(self.waiting(10**10), [False])
+
+    def remind(self, agent="manager", names=(), floor="lamp"):
+        return replies.remind(self.factory, floor, agent, list(names))
+
+    def test_an_unnamed_message_is_reminded_of_once(self):
+        file = self.post()
+        self.assertEqual(self.remind(), [(Path(file).name, "build the thing")])
+        self.assertEqual(self.remind(), [])
+        self.assertEqual(self.listed()[0]["reply"], "")
+
+    def test_no_reminder_for_a_named_message_but_one_for_the_rest(self):
+        first, second = self.post(now=1000), self.post("and another", now=2000)
+        self.assertEqual(self.remind(names=[first]), [(Path(second).name, "and another")])
+
+    def test_no_reminder_for_another_agent_or_floor_or_once_replied(self):
+        file = self.post()
+        self.assertEqual(self.remind("dev"), [])
+        self.assertEqual(self.remind(floor="shop"), [])
+        replies.reply(self.factory, "lamp", [file], "manager", "ok")
+        self.assertEqual(self.remind(), [])
+
+    def report(self, *args, agent="dev"):
+        """Runs report.py as this agent of lamp. Returns what it refused with, or ""."""
+        run = mock.Mock(return_value=mock.Mock(stdout='{"name": "lamp-%s"}' % agent))
+        refused = io.StringIO()
+        with mock.patch.object(report, "__file__", str(self.factory / "report.py")), mock.patch.object(report.subprocess, "run", run), \
+             mock.patch.object(report.say, "send"), mock.patch.object(sys, "argv", ["report.py", *args]), \
+             mock.patch.dict("os.environ", {"HC_TERMINAL_ID": "t1"}), redirect_stdout(io.StringIO()), redirect_stderr(refused):
+            try:
+                report.main()
+            except SystemExit:
+                return refused.getvalue()
+        return ""
+
+    def state_files(self):
+        return {p.name: p.read_text() for p in (self.factory / "state" / "lamp").glob("*.md")}
+
+    def test_a_report_that_leaves_a_message_unnamed_is_refused_once_and_writes_nothing(self):
+        self.respond()
+        [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
+        before = self.state_files()
+        args = ("done", "built", "--note", "a finding", "--ask", "why? | why: it matters | a (recommended): this | b: that")
+        refused = self.report(*args)
+        self.assertIn(file.name, refused)
+        self.assertIn("which colour? → Gold", refused)
+        self.assertIn("add `--re <file>` if this report replies to it, otherwise run the same command again", refused)
+        self.assertEqual(self.state_files(), before)
+        self.assertEqual(self.report(*args), "")
+        self.assertIn("a finding", self.state_files()["notes.md"])
+        self.assertEqual(self.listed()[0]["reply"], "")
+
+    def test_a_fresh_answer_named_in_the_report_shows_as_replied(self):
+        self.respond()
+        [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
+        self.assertEqual(self.report("done", "built", "--re", str(file)), "")
+        self.assertEqual(self.listed()[0]["reply"], "dev: built")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
-  report.py done|blocked|needs-you|idle "result in one line" [--ask "question"]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--re <ANSWER or INBOX file>]...
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--re <ANSWER or INBOX file>]...
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -12,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import question as asking  # noqa: E402
 import redact  # noqa: E402
 import replies  # noqa: E402
 import say  # noqa: E402
@@ -30,6 +32,39 @@ def append(path, line):
     if line not in old.splitlines():
         with path.open("a") as f:
             f.write(line + "\n")
+
+
+def incomplete(state, questions):
+    """What these questions lack, for the ones not refused before. Remembers them, so sent again they pass."""
+    path = state / "refused.json"
+    refused = json.loads(path.read_text()) if path.exists() else []
+    said, new = [], []
+    for text in questions:
+        key = hashlib.sha1(text.encode()).hexdigest()
+        lacking = asking.missing(text)
+        if lacking and key not in refused and not todo.is_task(text) and not todo.listed(state, text):
+            said.append(f"{text.split(' | ')[0]!r} lacks {'; '.join(lacking)}")
+            new.append(key)
+    if new:
+        state.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps((refused + new)[-100:]) + "\n")
+    return said
+
+
+def clashing(state, todos):
+    """To-dos that touch what an open one already does, refused once: sent again unchanged, both stand."""
+    path = state / "refused.json"
+    refused = json.loads(path.read_text()) if path.exists() else []
+    said, new = [], []
+    for text in todos:
+        key = hashlib.sha1(text.encode()).hexdigest()
+        other = todo.clash(state, text)
+        if other and key not in refused:
+            said.append(f"{text.split(' | ')[0]!r} is about the same branch or request as the open to-do {other.split(' | ')[0]!r}")
+            new.append(key)
+    if new:
+        path.write_text(json.dumps((refused + new)[-100:]) + "\n")
+    return said
 
 
 def main():
@@ -58,11 +93,26 @@ def main():
     got = subprocess.run([HC, "get", terminal, "--json"], capture_output=True, text=True, check=True)
     name = json.loads(got.stdout)["name"]  # <floor>-<agent>
     floor, agent = name.rsplit("-", 1)
+    unnamed = replies.remind(factory, floor, agent, a.re)  # before anything is written
+    if unnamed:
+        listed = "".join(f"\n  {file}: {text}" for file, text in unnamed)
+        args.error(f"nothing was reported. No reply is marked on the human's:{listed}\n"
+                   "add `--re <file>` if this report replies to it, otherwise run the same command again")
     state = factory / "state" / floor
     state.mkdir(parents=True, exist_ok=True)
+    lacking = incomplete(state, a.ask)
+    if lacking:
+        args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "
+                   "sent again unchanged, it goes through")
     before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
     for words in a.drop:  # first, so the new wording is not taken for the old
         print(f"dropped {todo.drop(state, agent, words)} listed")
+    clashes = clashing(state, todos)
+    if clashes:
+        if before is not None:
+            (state / "todos.md").write_text(before)
+        args.error("nothing was reported. " + ". ".join(clashes) + ". The human must never hold two to-dos that disagree: "
+                   "replace the old one with --drop \"<words from it>\" in the same report, or send again unchanged if both stand")
     for question in a.ask:
         if todo.is_task(question) and not todo.listed(state, question):
             if before is not None:
@@ -75,7 +125,7 @@ def main():
         if todo.listed(state, question):
             print("not asked: it is on the human's to-do list. Carry on with other work.")
             continue
-        append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 600)}")
+        append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 1500)}")
     for note in a.note:
         append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
     for sent in replies.reply(factory, floor, a.re, agent, one_line(a.result, 600)):

@@ -127,6 +127,12 @@ class Guard(unittest.TestCase):
                         run(merge + " --admin"), run(merge + " --auto"), run(merge + " -R o/other"),
                         run("gh pr review 7 -R o/app --approve")):
             self.assertIsNotNone(refused)
+        # a public floor (no push) still lets that one merge through, and nothing else
+        public = lambda command, manager=True: guard.refusal(command, manager, may_push=False, gh_merge="o/app", mergeable=lambda *a: True)
+        self.assertIsNone(public(merge))
+        for command in ("gh pr create -R o/app", "gh pr comment 7 -R o/app -b x", "git push origin main"):
+            self.assertIsNotNone(public(command), command)
+        self.assertIsNotNone(public(merge, manager=False))
 
     def test_only_the_owners_green_pull_request_without_workflow_changes_is_mergeable(self):
         good = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "main", "author": {"login": "o"},
@@ -199,6 +205,7 @@ class Guard(unittest.TestCase):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")
         self.assertEqual(guard.new_check("hc send shop-ux 'AUDIT mv-1'"), "shop-ux")
         self.assertEqual(guard.new_check('hc send notes-app-sec "SECURITY x"'), "notes-app-sec")
+        self.assertEqual(guard.new_check('hc send shop-pkg "PACKAGE src/Shop.Web"'), "shop-pkg")
         for command in ('hc send a-qa "ANSWER /f"', 'hc send a-dev "FIX MV-1: x"', 'hc send a-manager "REPORT qa done"', "make test"):
             self.assertIsNone(guard.new_check(command), command)
 
@@ -241,6 +248,14 @@ class Budget(unittest.TestCase):
         self.assertTrue(budget.decide("a", config, limits, {}, 0)[0])
         config["week"] = {"max": 75, "head_start": 100}
         self.assertFalse(budget.decide("a", config, limits, {}, 0)[0])
+
+    def test_no_opus_near_the_five_hour_limit(self):
+        config = {"opus_daily_tokens": 100, "floors": {}}
+        near = {"five_hour": {"used_percentage": 75, "resets_at": 5000}}
+        self.assertEqual(budget.parked_until(config, near, 1000), 5000)
+        self.assertIsNone(budget.parked_until(config, near, 6000))  # a new window
+        self.assertIsNone(budget.parked_until(config, {"five_hour": {"used_percentage": 74, "resets_at": 5000}}, 1000))
+        self.assertEqual(budget.parked_until(dict(config, opus_five_hour_max=60), near, 1000), 5000)
 
     def test_limits_follow_the_floors_pace(self):
         self.assertTrue(self.go())
@@ -658,6 +673,10 @@ class Health(unittest.TestCase):
         text = "\n".join(found)
         for part in ("no SEC", "no QA", "a-ba is not running", "asked twice", "waiting over 2 days", "main is failing"):
             self.assertIn(part, text)
+        refused = [{"t": t, "agent": "front-desk", "why": "one call only"} for t in (0, 200000, 200001)]
+        self.assertEqual(health.findings([], set(), [], {}, {}, {}, 200002, refused[:2]), [])  # once today
+        self.assertEqual(health.findings([], set(), [], {}, {}, {}, 200002, refused),
+                         ["front-desk: refused more than once today: one call only"])
         off = health.findings(floors, set(), qs, {}, {}, {"a": "off"}, now=0)
         self.assertIn("a: off, with 2 questions waiting", off)
         self.assertNotIn("not running", "\n".join(off))

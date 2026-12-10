@@ -56,6 +56,10 @@ class Holes(unittest.TestCase):
         self.passes(["env FOO=1 make check", "env -u X make check", "gh auth status", "gh pr list", "echo hello", "export FOO=1",
                      "ls my", "git log --oneline"], manager=False)
 
+    def test_searching_for_the_word_env_is_not_printing_it(self):
+        self.passes(["ls -a | grep env", "ls -a . | grep -i env; true", "egrep printenv"], manager=False)
+        self.refused(["grep x f; env", "grep x f | env", "grep x <(env)", "sudo env", "xargs env"], manager=False)
+
     def test_caretaker_only_the_cleanup(self):
         self.refused(["{git,push,origin,main};./clean.sh --yes", "sh<f;true/clean.sh --yes"], manager=False, caretaker=True)
         self.passes(["/a/b/clean.sh --yes"], manager=False, caretaker=True)

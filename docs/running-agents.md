@@ -5,6 +5,7 @@ Starting floors and the other agents, and the phone. [Back to the README](../REA
 ```sh
 factory/start-all.sh               # the whole building: every floor, front desk, caretaker, timer, building manager (after a reboot; --restart for a fresh start)
 factory/start-floor.sh <id>         # manager, analyst, dev, tester, UX, writer, support, infra, researcher, security, all idle
+                                    # (a floor that lists "PKG" in its roles also gets a package extractor)
 factory/start-floor.sh <id> --work  # any floor with a git path; ...and the manager picks a ticket straight away
 factory/start-building-manager.sh   # looks after the building, the README, docs/ and factory/ideas.md
 factory/restart-floor.sh <id>       # pick up new instructions; busy agents are left (--force)
@@ -15,7 +16,7 @@ hc kill <floor>-dev                 # stop one
 Each agent gets a git worktree in the project's `.claude/worktrees/`, started from `origin/main`.
 Changes to roles or hooks apply when an agent is next started.
 
-**Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and only asks you when the role is missing.
+**Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and when a role is missing it asks the building manager, not you. The building manager adds the role and starts it.
 
 **The factory's own floor.** A floor with `"under_building": true` works on this repository. The panel always draws
 it directly below Building, and its agents are told that the building manager gives them their work, they change only
@@ -95,6 +96,10 @@ key for one repository and nothing else. HTTPS pushes use the token rule above.
 
 Never put a token in `floors.json`, a ticket or a message to an agent: the file holds the Keychain name only.
 
+**Who decides.** The BA settles a ticket's detail itself, or with its manager, who may ask ux or dev, and writes
+each choice in the ticket as `assumed:`. You are asked what to build, why and in what order, and anything hard to
+undo or about money, secrets, personal data, privacy, security or a deploy. Correct an assumption through the inbox.
+
 **Meetings.** Work is handed over by default. A floor manager may call a short meeting to refine a ticket, review a
 design or crack a stubborn failure: one shared file in `factory/state/<floor>/meetings/`, one turn each from two or
 three agents, and the manager decides. The file has a fixed shape (topic, chair, members, question, options, decision; see
@@ -115,7 +120,10 @@ whole chat.
 
 **Questions on your phone:** `factory/start-front-desk.sh` starts `front-desk`, a chat in the Claude app that asks the
 running floors' open questions in the question box, four at a time, each starting with its floor's name, and passes
-your answers back as the panel does. Switched-on floors come first, then security, production and failing builds, then
+your answers back as the panel does. Each question says why it matters and what follows from each choice;
+"(Recommended)" is the asker's mark, and nothing is chosen until you choose it. `report.py` refuses a question without
+the why line or a choice without its consequence once, naming what is missing; sent again unchanged, it goes through.
+Switched-on floors come first, then security, production and failing builds, then
 merges and blocks; planning questions last.
 The desk also sits in the building manager's office on the panel; ⚠ there means a box is open.
 Questions you skip stay on the panel only. If the box is dismissed, it asks again within five minutes. The managers

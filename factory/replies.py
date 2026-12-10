@@ -38,6 +38,20 @@ def reply(factory, floor, names, agent, said):
     return unknown
 
 
+def remind(factory, floor, agent, names):
+    """This agent's messages with no reply that a report does not name, as (file name, text), each only once."""
+    named = {Path(name).stem for name in names}
+    found = []
+    for item in reversed(listing(factory, [floor])):  # oldest first
+        stem = item["id"].partition("/")[2]
+        if item["to"] != agent or item["reply"] or item.get("reminded") or stem in named:
+            continue
+        file = path(factory, floor, stem)
+        save(file, {**json.loads(file.read_text()), "reminded": True})
+        found.append((f"{stem}.md", item["text"]))
+    return found
+
+
 def listing(factory, floors, now=None):
     """Everything sent and not yet read back, newest first. `waiting`: no reply after WAIT, and not told to stop."""
     now = time.time() if now is None else now
@@ -65,3 +79,9 @@ def seen(factory, item):
         return False
     path(factory, floor, stem).unlink()
     return True
+
+
+def seen_all(factory, floors):
+    """Marks every replied item as read; those still waiting for a reply stay."""
+    for item in listing(factory, floors):
+        seen(factory, item["id"])

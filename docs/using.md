@@ -25,16 +25,19 @@ The panel is the whole window: building on the left, the selected floor in the m
   Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
   your to-do, your messages, tickets, notes, tokens) scrolls on its own.
 - **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
-  (files they name are written in full and must exist; sending one again rewords it);
+  (files they name are written in full and must exist; sending one again rewords it;
+  a new one naming the same branch, pull request or issue as an open one is refused once, so the old one is dropped
+  rather than left to disagree with it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
   Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
-- **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
+- **Inbox:** pick a floor, type, press Enter. While the box holds text, clicking a floor shows it but does not change who you are writing to; the floor buttons above the box do. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **Your messages:** what you answered or sent from the panel, listed above your to-do. When an agent's report names one
   (its `--re` option), it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons).
   Click a message to read it and its reply in full; **Mark as read** (once there is a reply) removes it, **Close** changes
-  nothing. A report that names no message marks nothing. After 15 minutes with no reply it shows WAITING (`◌` on its
+  nothing. **Mark all as read** in the list's heading removes every replied message; those still unanswered stay. A report that names no message marks nothing; an agent's report that leaves one of your messages to it
+  unnamed is refused once, as a reminder. After 15 minutes with no reply it shows WAITING (`◌` on its
   floor); **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
   read it.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
@@ -50,7 +53,8 @@ The panel is the whole window: building on the left, the selected floor in the m
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
-- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); tick any of its choices, add your own words, then "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (★). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+  Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.
 
@@ -65,6 +69,11 @@ shows the floor you are looking at: doing, todo and done, and what is in hand an
 `factory/state/board-<floor>.md`, that floor's tickets with links (`board.md` holds every floor). Tickets are read from the main branch as last fetched; messages you
 sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
 tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
+
+A floor with `"increments": true` in `my/floors.json` delivers one thing you can try at a time
+(`factory/roles/_increments.md`, given to its manager, BA and dev): the roadmap leads with **Now** and how to try it,
+only **Next** is refined, and its questions come to you together, with "Take all (recommended)". When Now is done one to-do
+asks you to try it, and the **Tickets** box and board show how far it is (`3 of 5`). A restart picks it up.
 
 To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<terminal>", "message": "…"}` to the list in
 `factory/my/schedule.json` (or ask the building manager). The timer sends it once, so the Mac must be awake.
@@ -99,4 +108,4 @@ An agent rewords or combines its listed questions with `report.py --drop "<words
 
 **Floor check:** every half hour `factory/health.py` (a script, no tokens) closes questions asking to merge a request
 that is already merged or closed, and looks for missing roles or agents, the same thing asked twice, questions over two
-days old, failing builds and switched-off floors with questions. The building manager is told only of something new.
+days old, failing builds, an agent refused the same thing twice in a day and switched-off floors with questions. The building manager is told only of something new.

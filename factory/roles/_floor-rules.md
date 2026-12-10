@@ -10,14 +10,19 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
   When the report replies to the human's `ANSWER <file>` or `INBOX <file>`, add `--re <file>` (repeatable): it marks
   their message as replied on the panel. Name only what this report really replies to.
+  A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
-  Each --ask is one question the human can answer without opening anything else, with any choices after it:
-  `--ask "Which login should operators use? | Email link | Password"`. Never "answer the questions in the ticket".
+  Each --ask is one question the human can decide on their phone without opening anything else: one line on why it
+  matters, then each choice with what follows from it, all short:
+  `--ask "Which login? | why: operators wait on it | Email link (recommended): nothing to remember | Password: works offline"`.
+  Mark one choice "(recommended)" whenever you can judge, else none. Add `| pick: any` if several may be ticked.
+  Never go ahead on an unanswered question, recommended or not. Never "answer the questions in the ticket".
   A file it relies on (a mockup, a draft) is named by its full path, each one, so the panel can open it.
 - Something only the human can do (log in, open or approve something, change a setting, buy, download): not a
   question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
   Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
   press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
+  Changed your mind? `--drop` the old to-do in the same report: two open ones must never disagree.
 - Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the
   human has seen: never raise it again, in any wording. `DONE <file>`: they did it; carry on from it.
 - When you start work: `hc label "$HC_TERMINAL_ID" task="<ticket and 2-3 words>"`.
@@ -32,7 +37,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   Everyone else never pushes or merges. Nobody pushes to main, deploys, or changes CI settings.
   This overrides an older "never merge" line in a project's CLAUDE.md.
 - Do not start other agents. The one exception is written in the manager's role.
-- Talk to a colleague only when needed, as `hc send <floor>-<manager|ba|dev|qa|ux|docs|sup|infra|res|sec> "<KEYWORD> <ids or path>"`.
+- Talk to a colleague only when needed, as `hc send <floor>-<manager|ba|dev|qa|ux|docs|sup|infra|res|sec|pkg> "<KEYWORD> <ids or path>"`.
 - `ANSWER <file>`: the human answered a question. Read the file and carry on from it.
   Then check every other question of yours still open on the same topic: if the answer settles or changes it, withdraw it
   (`--drop "<words>"`) or reword it before the human sees it. Do not make them answer the same thing twice.
