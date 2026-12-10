@@ -23,6 +23,7 @@ repos=$(setting repos) # several repositories under the path; empty when the pat
 merge=$(setting merge)
 merge_repos=$(setting merge_repos) # exceptions on a floor where only the human merges
 merge_tested=$(setting merge_tested) # more exceptions, which need the tester's sign-off
+retry_jobs=$(setting retry_jobs) # more repositories where the manager may retry a job
 local=$(setting local) # no remote: start from the local main
 under=$(setting under_building) # the floor that works on the factory, for the building manager
 push=$(setting push)
@@ -51,6 +52,7 @@ worktree() { # repository, folder
   [ -n "$(git -C "$2" status --porcelain)" ] || git -C "$2" checkout -q --detach "$base"
 }
 
+merge_token=$(setting merge_token) # the manager may merge the floor's own pull requests
 # A floor with a gh_token reference runs its agents through gh-env.sh, which sets that floor's token inside the
 # agent's own terminal (hc run does not forward this script's environment).
 gh_ref=$(setting gh_token)$(setting ssh_key) # either one starts the agent through gh-env.sh
@@ -80,6 +82,11 @@ $(cat "$factory/roles/_no-merge.md")"
 On this floor the manager may merge there (not deployed code). After your code review:
 \`glab mr merge <number> -R <group/project>\`, a command on its own with -R exactly so. A pipeline must be green if the
 request has one; with none, there is nothing to watch or wait for."
+  [ -z "$retry_jobs" ] || prompt="$prompt
+## Retrying a failed job: $retry_jobs
+The manager may retry a job that failed on a merge request, or that the runner dropped on main, once, before reporting it as an error:
+\`glab ci retry <job id> -R <group/project>\`, a command on its own. Never one on a tag; on main only when the runner
+failed (runner_system_failure) and main has not moved on."
   [ -z "$merge_tested" ] || prompt="$prompt
 $(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
   [ "$local" != yes ] || prompt="$prompt
@@ -109,6 +116,8 @@ into the repository, tickets, commit messages or anything sent outside this mach
 $(cat "$factory/roles/_tickets.md")" ;; esac
   [ "$role" != MGR ] || prompt="$prompt
 $(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_meetings.md")"
+  [ "$role" != MGR ] || [ -z "$merge_token" ] || prompt="$prompt
+$(sed "s|__REPOS__|$(setting gh_repo)|g" "$factory/roles/_merge-prs.md")"
   [ "$role" != MGR ] || prompt="$prompt
 ## Your staff
 This floor has: $(for r in $roles; do printf '%s-%s ' "$floor" "$(printf %s "$r" | tr 'A-Z' 'a-z')"; done)(plus you). Those exist even when they look idle:
@@ -137,13 +146,18 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   # managers are named in Remote Control, so they can be found in the Claude app
   # the human's permission for managers to merge; guard.py still refuses without a green pipeline
   [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
+  [ "$role" != MGR ] || [ -z "$merge_tested$retry_jobs" ] || set -- "$@" --allowedTools "Bash(glab ci retry:*)"
   [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
   [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
-  [ -z "$gh_ref" ] || set -- sh "$factory/gh-env.sh" "$floor" "$@"
+  if [ -n "$gh_ref" ]; then
+    flag=
+    [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
+    set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
+  fi
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 

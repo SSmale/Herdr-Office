@@ -22,6 +22,8 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
   running). "Keep" turns it into a tab, and closing that tab ends the agent.
 - **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
+  Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
+  your to-do, your messages, tickets, notes, tokens) scrolls on its own.
 - **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
   (files they name are written in full and must exist; sending one again rewords it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
@@ -29,6 +31,12 @@ The panel is the whole window: building on the left, the selected floor in the m
   Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
 - **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
+- **Your messages:** what you answered or sent from the panel, listed above your to-do. When an agent's report names one
+  (its `--re` option), it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons).
+  Click a message to read it and its reply in full; **Mark as read** (once there is a reply) removes it, **Close** changes
+  nothing. A report that names no message marks nothing. After 15 minutes with no reply it shows WAITING (`◌` on its
+  floor); **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
+  read it.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
 - **Usage:** under the building: how much of your 5-hour and weekly limits is used, and the work rate (percent of
@@ -80,7 +88,7 @@ the room is empty. Click the room, or "Meetings", for the record.
 
 ![Meetings tab](../screenshots/meetings.jpg)
 
-At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one
+At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`

@@ -27,6 +27,9 @@ const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Which data
   { floor: "lamp", date: "2026-12-09", topic: "Store private transactions?", members: ["manager", "ba", "dev", "qa"],
   options: ["Store them encrypted", "Never store them"], decision: "Never store them. Less risk, and nobody asked for the history." },
   { floor: "lamp", date: "2026-12-08", topic: "Which colour for the sign?", members: ["manager", "ux"], options: ["Navy", "Gold"], decision: "" }];
+const SAMPLE_SENT = [
+  { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
+  { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true }];
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -102,6 +105,8 @@ export default class Factory extends View {
     this.draft = "";
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
+    if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
+    this.opened = null; // the sent message open in the reading dialog
     this.picked = []; // the choices ticked in it
     this.size = { width: 1280, height: 700 };
     this.input = InputState.new({ placeholder: "Idea or direction, then Enter" });
@@ -210,6 +215,7 @@ export default class Factory extends View {
 
   open(id, cx) {
     this.answering = null;
+    this.opened = null;
     this.view = id;
     this.target = id;
     this.closed = false;
@@ -239,6 +245,32 @@ export default class Factory extends View {
 
   dismiss(f, q, cx) {
     this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered());
+  }
+
+  // sent messages on one floor with a reply not marked as read
+  unread(id) {
+    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply).length;
+  }
+
+  // sent messages on one floor still without a reply after 15 minutes (replies.py decides)
+  unanswered(id) {
+    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.waiting).length;
+  }
+
+  // opens the reading dialog; it changes nothing about the message
+  read(m, cx) {
+    this.opened = m;
+    cx.notify();
+  }
+
+  // Mark as read and Stop waiting. Quietly, so the note under the inbox stays
+  mark(command, m, cx) {
+    const sent = command === "seen" ? this.order.sent.filter((x) => x.id !== m.id)
+      : this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
+    this.order = { ...this.order, sent };
+    this.opened = command === "seen" ? null : { ...m, waiting: false };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, command, m.id], { cwd: this.root, timeout: 30000 });
+    cx.notify();
   }
 
   // ---- left: the building from outside -------------------------------------
@@ -309,7 +341,12 @@ export default class Factory extends View {
         .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : this.ciRed(f) ? C.red : C.navy).cursor_pointer()
         .on_click((_e, cx) => this.open(f.id, cx))
         .child(label(f.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
-        .child(label(sum.text, Math.max(8, q(20)), sum.color).truncate()));
+        .child(label(sum.text, Math.max(8, q(20)), sum.color).truncate())
+        .when(!!this.unread(f.id) || !!this.unanswered(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
+          .when(!!this.unanswered(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).border(1).border_color(C.ink).bg(C.gold)
+            .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
+          .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
+            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold()))))));
       scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + 170)).w(q(428)).h(q(STEP))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
@@ -353,7 +390,9 @@ export default class Factory extends View {
           .border_color(selected ? C.gold : this.ciRed(f) ? C.red : C.navy).bg(selected ? C.pale : C.white)
           .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
-          .child(label(sum.text, 11, sum.color).truncate());
+          .child(label(sum.text, 11, sum.color).truncate())
+          .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)} replied`, 11, C.red).font_semibold()))
+          .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)} waiting`, 11, "#8A5A00").font_semibold()));
       }).concat([(() => {
         const mt = this.meetingSummary(), selected = this.view === MEETING.id && !this.closed;
         return v_flex().id("rail-meeting-room").flex_none().px(8).py(5).rounded(6).border(2)
@@ -516,7 +555,8 @@ export default class Factory extends View {
 
   // ---- right: inbox and alerts ----------------------------------------------
 
-  alerts(title, want, head, body) {
+  // cap: the height its cards may take before they scroll under the header
+  alerts(title, want, head, body, cap) {
     const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     // prompts first (that agent has stopped), then questions as the front desk would ask them
     const ranked = this.order?.questions ?? [];
@@ -524,7 +564,8 @@ export default class Factory extends View {
     if (want === "needs") rows.sort((a, b) => rank(a) - rank(b));
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
-      .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).px(8).py(5).gap(3)
+      .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
+        .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
           .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
@@ -539,7 +580,7 @@ export default class Factory extends View {
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", () => this.openFile(q.text))))
-          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx))))))))
+          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
 
@@ -563,6 +604,41 @@ export default class Factory extends View {
           .when(!!this.file(t.text), (e) => e.child(button(`todo-file-${i}`, "Open file", () => this.openFile(t.text))))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
       .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
+  }
+
+  // what you answered or sent, until you mark its reply as read
+  messages() {
+    const rows = this.order?.sent ?? [];
+    const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+    const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
+    return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
+      .child(div().px(8).py(4).bg(C.navy).child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold()))
+      .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
+        .on_click((_e, cx) => this.read(m, cx))
+        .child(h_flex().gap(6).items_center()
+          .child(label(`${name(m.floor)} · ${m.to}`, 12, C.ink).font_semibold())
+          .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
+          .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink))))
+        .child(label(preview(m.text), 12, C.ink))))
+      .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
+  }
+
+  // one message and its reply, whole
+  reader() {
+    const m = this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
+    const name = [...this.floors, BUILDING].find((f) => f.id === m.floor)?.name ?? m.floor;
+    return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
+      .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
+        .child(div().id("message").min_h(0).overflow_y_scrollbar().child(v_flex().gap(10)
+          .child(label("You wrote", 11, C.muted))
+          .child(label(m.text, 14, C.ink))
+          .child(label("Reply", 11, C.muted))
+          .child(label(m.reply || "No reply yet", 14, m.reply ? C.green : C.muted))))
+        .child(h_flex().flex_none().gap(6).justify_end()
+          .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
+          .when(!!m.reply, (row) => row.child(button("reader-read", "Mark as read", (_e, cx) => this.mark("seen", m, cx))))
+          .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
 
   // the answer dialog, for writing to whoever left a to-do; it stays on the list
@@ -703,22 +779,26 @@ export default class Factory extends View {
   inbox() {
     const targets = [...this.floors, BUILDING];
     const target = targets.find((f) => f.id === this.target);
-    return v_flex().id("side").flex_1().min_h(0).p(10).gap(10).overflow_y_scrollbar()
+    // NEEDS YOU and what is above it stay put; only the area below scrolls
+    const top = v_flex().flex_none().p(10).gap(10)
       .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
         .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
-        .child(label(f.name, 11, f.id === this.target ? C.cream : C.ink)))))
+        .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(Input.new(this.input).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(12).text_color(C.ink))
       .child(div().id("send").flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+      .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
+    const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
+      .child(this.messages())
       .child(this.todo())
-      .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale))
       .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
       .child(this.tickets())
       .child(this.notes())
       .child(this.spend());
+    return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
   // every ticked choice, in the order offered, then anything typed
@@ -908,9 +988,10 @@ export default class Factory extends View {
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.answering, (e) => e.child(this.dialog()))
-      .when(!this.answering && !!this.history, (e) => e.child(this.historyView()))
-      .when(!this.answering && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.answering && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.answering && !!this.opened, (e) => e.child(this.reader()))
+      .when(!this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
+      .when(!this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
           .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))

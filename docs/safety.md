@@ -62,8 +62,17 @@ one that exists must pass.
 **Merging what deploys** (`merge_tested`, a list of repositories). **This lets agents release to production without
 you.** The manager merges there once the pipeline is green, it has reviewed the change, and the tester has run it and
 signed off the commit they tested (`factory/signoff.py <group/project> <number> <commit>`; refused if the branch has
-moved on). The manager may also retry a failed job on such a merge request, never on `main` or a tag. Set the floor's
+moved on). The manager may also retry a failed job on such a merge request, once, never on a tag, and on `main` only when GitLab says the runner failed (`runner_system_failure`) and `main` is still on that commit; `retry_jobs` (a list of repositories) allows only that retry elsewhere. Set the floor's
 `"warning"` text so the panel shows it, and remove both before the project has users.
+
+**A floor that merges its own pull requests** (`"merge_token": "keychain:<service>"` with `gh_repo`; GitHub only, off
+until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
+lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
+repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
+editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
+read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
+Restart the floor afterwards. A token that can write contents is more than the guard allows, and the guard reads command
+text only, so keep a `main` ruleset that requires a pull request.
 
 **Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and
 adds a note and a Mac notification when it merges.

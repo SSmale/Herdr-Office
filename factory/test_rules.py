@@ -96,12 +96,55 @@ class Guard(unittest.TestCase):
         self.assertIsNotNone(check("glab ci retry 9 -R g/app", on_request=False))
         self.assertIsNotNone(check("glab ci retry 9 -R g/app", manager=False))
 
+    def test_a_floor_may_name_more_repositories_for_retries_only(self):
+        def check(command, manager=True):
+            return guard.refusal(command, manager, may_merge=False, retry_jobs=("g/infra",), retryable=lambda *a: True)
+        self.assertIsNone(check("glab ci retry 9 -R g/infra"))
+        self.assertIsNotNone(check("glab ci retry 9 -R g/infra", manager=False))
+        self.assertIsNotNone(check("glab ci retry 9 -R g/other"))
+        self.assertIsNotNone(check("glab mr merge 5 -R g/infra"))
+
+    def test_a_job_is_retried_once(self):
+        job = {"name": "test"}
+        self.assertTrue(guard.first_try(job, [job, {"name": "lint"}]))
+        self.assertFalse(guard.first_try(job, [job, {"name": "test"}]))
+        self.assertFalse(guard.first_try(job, []))  # the list could not be read
+
     def test_which_jobs_belong_to_a_merge_request(self):
         opened = lambda branch: branch == "fix-1"
         self.assertTrue(guard.on_a_request({"ref": "refs/merge-requests/7/head", "tag": False}, opened))
         self.assertTrue(guard.on_a_request({"ref": "fix-1", "tag": False}, opened))
         for job in ({"ref": "main", "tag": False}, {"ref": "v1", "tag": True}, {"ref": "old", "tag": False}, {}):
             self.assertFalse(guard.on_a_request(job, opened), job)
+
+    def test_a_floor_with_a_merge_token_lets_its_manager_merge_its_own_pull_requests(self):
+        def run(command, manager=True, ok=True, gh_merge="o/app"):
+            return guard.refusal(command, manager, may_merge=False, gh_merge=gh_merge, mergeable=lambda *a: ok)
+        merge = "gh pr merge 7 -R o/app --merge"
+        self.assertIsNone(run(merge))
+        for refused in (run(merge, manager=False), run(merge, ok=False), run(merge, gh_merge=""),
+                        run("gh pr merge 7 -R o/other --merge"), run("gh pr merge 7 --merge"),
+                        run(merge + " --admin"), run(merge + " --auto"), run(merge + " -R o/other"),
+                        run("gh pr review 7 -R o/app --approve")):
+            self.assertIsNotNone(refused)
+
+    def test_only_the_owners_green_pull_request_without_workflow_changes_is_mergeable(self):
+        good = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "main", "author": {"login": "o"},
+                "files": [{"path": "factory/a.py"}], "statusCheckRollup": [{"conclusion": "SUCCESS"}]}
+        self.assertTrue(guard.fit_to_merge(good, "o/app"))
+        for change in ({"state": "MERGED"}, {"isCrossRepository": True}, {"baseRefName": "dev"}, {"author": {"login": "x"}},
+                       {"files": [{"path": ".github/workflows/ci.yml"}]}, {"files": []}, {"statusCheckRollup": []},
+                       {"statusCheckRollup": [{"conclusion": "SUCCESS"}, {"conclusion": "", "status": "IN_PROGRESS"}]},
+                       {"statusCheckRollup": [{"conclusion": "FAILURE"}]}):
+            self.assertFalse(guard.fit_to_merge({**good, **change}, "o/app"), change)
+
+    def test_main_is_retried_only_when_the_runner_failed(self):
+        job = {"ref": "main", "tag": False, "status": "failed", "failure_reason": "runner_system_failure", "commit": {"id": "abc"}}
+        self.assertTrue(guard.runner_fault_on_main(job, "abc"))
+        for change in ({"failure_reason": "script_failure"}, {"failure_reason": None}, {"status": "success"}, {"tag": True},
+                       {"ref": "old"}, {"commit": {"id": "older"}}):  # main has moved on: a retry could deploy the old one
+            self.assertFalse(guard.runner_fault_on_main({**job, **change}, "abc"), change)
+        self.assertFalse(guard.runner_fault_on_main({**job, "commit": {}}, None))  # the branch could not be read
 
     def test_only_the_tester_signs_off(self):
         command = "python3 -I /f/signoff.py g/app 5"
