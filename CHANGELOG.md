@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.6 (2026-12-10)
+
+### Other
+- Merge pull request #20 from SSmale/feat/recommended-answer-colour
+- bring GitHub's main home
+
 ## 0.4.5 (2026-12-10)
 
 ### Other
