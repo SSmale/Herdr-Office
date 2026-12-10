@@ -70,6 +70,10 @@ shows the floor you are looking at: doing, todo and done, and what is in hand an
 sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
 tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
 
+A floor with `"increments": true` in `my/floors.json` delivers one thing you can try at a time
+(`factory/roles/_increments.md`, given to its manager, BA and dev): the roadmap leads with **Now** and how to try it,
+only **Next** is refined, and its questions come to you together, with "Take all (recommended)". A restart picks it up.
+
 To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<terminal>", "message": "…"}` to the list in
 `factory/my/schedule.json` (or ask the building manager). The timer sends it once, so the Mac must be awake.
 

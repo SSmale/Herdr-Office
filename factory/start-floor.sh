@@ -32,6 +32,7 @@ force=$(setting force_push) # the manager may rewrite its own work branches
 handover=$(setting handover) # a file under this repository the floor should read first
 focus=$(setting focus) # a limit the human has put on the floor's work
 brief=$(setting brief) # a private file under this repository that the floor works from
+increments=$(setting increments) # plan one increment at a time, asked about in one sitting
 for repo in ${repos:-.}; do
   git -C "${project:-/nonexistent}/$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$floor: floors.json needs a path to a git repository, or one holding its repos" >&2; exit 1; }
 done
@@ -111,6 +112,8 @@ Before your first task read $(dirname "$factory")/$handover: an earlier agent's 
 ## The brief
 $(dirname "$factory")/$brief is the project brief. It is private: do not copy names or household and money details
 into the repository, tickets, commit messages or anything sent outside this machine."
+  case $role in BA | MGR | DEV) [ "$increments" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_increments.md")" ;; esac
   prompt=$(printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g")
   case $role in BA | MGR) prompt="$prompt
 $(cat "$factory/roles/_tickets.md")" ;; esac
