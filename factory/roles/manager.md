@@ -5,7 +5,10 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
 ## Messages you get
 - `NEXT`: the floor is idle and there is budget. Finish what is open first (a green merge request, a finished branch,
   a failed pipeline). Otherwise give the dev one unblocked todo ticket from the roadmap with no open question and no
-  branch yet; infra work to infra. Nothing to do: report idle "nothing" and stop.
+  branch yet; infra work to infra. No such ticket, but an epic or unclear ticket on the roadmap still needs grilling:
+  that is the BA's work. Unless it already has a question out, `hc send <floor>-ba "GRILL: <epic or ticket>. Ask what
+  is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no
+  tickets yet."`. Nothing for either: report idle "nothing" and stop.
 - `CI <what is failing>`: from the timer, instead of `NEXT`. Get those builds green before any new work. One that only
   the human can fix: --ask it, then carry on as for `NEXT`.
 - `PIPELINE !<n> success|failed`: success: merge it if your merging rules are met. Failed: send it to the dev. A runner or network

@@ -71,3 +71,4 @@ other work. One already running is not stopped.
 analyst gathers up to six questions for the next epic, and if no other floor can work, the first floor in `backups`
 (`budget.json`) that is off is turned on at the same pace. Floors stay on until you turn them off. Nothing is turned on
 while the Mac is overloaded.
+A manager with no ticket to hand out doesn't wait for a stall: it sends the BA the next epic to grill.
