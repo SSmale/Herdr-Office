@@ -10,6 +10,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
   When the report replies to the human's `ANSWER <file>` or `INBOX <file>`, add `--re <file>` (repeatable): it marks
   their message as replied on the panel. Name only what this report really replies to.
+  A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
   Each --ask is one question the human can answer without opening anything else, with any choices after it:
   `--ask "Which login should operators use? | Email link | Password"`. Never "answer the questions in the ticket".
