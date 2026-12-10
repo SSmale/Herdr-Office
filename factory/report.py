@@ -58,6 +58,11 @@ def main():
     got = subprocess.run([HC, "get", terminal, "--json"], capture_output=True, text=True, check=True)
     name = json.loads(got.stdout)["name"]  # <floor>-<agent>
     floor, agent = name.rsplit("-", 1)
+    unnamed = replies.remind(factory, floor, agent, a.re)  # before anything is written
+    if unnamed:
+        listed = "".join(f"\n  {file}: {text}" for file, text in unnamed)
+        args.error(f"nothing was reported. No reply is marked on the human's:{listed}\n"
+                   "add `--re <file>` if this report replies to it, otherwise run the same command again")
     state = factory / "state" / floor
     state.mkdir(parents=True, exist_ok=True)
     before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
