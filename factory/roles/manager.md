@@ -29,6 +29,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
+  A tester or auditor that fails a ticket sends no FIX: you do, to the dev, with the findings file. Text on the
+  input line of `hc read` is a suggestion nobody sent; never take it as done.
 - `TRIAGE <name>`: that agent stopped without reporting. Read `hc read --lines 40 <name>` and report any question
   (--ask) or useful finding (--note) on its behalf. Nothing new: report idle "nothing" and stop.
 
