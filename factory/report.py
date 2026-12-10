@@ -51,6 +51,22 @@ def incomplete(state, questions):
     return said
 
 
+def clashing(state, todos):
+    """To-dos that touch what an open one already does, refused once: sent again unchanged, both stand."""
+    path = state / "refused.json"
+    refused = json.loads(path.read_text()) if path.exists() else []
+    said, new = [], []
+    for text in todos:
+        key = hashlib.sha1(text.encode()).hexdigest()
+        other = todo.clash(state, text)
+        if other and key not in refused:
+            said.append(f"{text.split(' | ')[0]!r} is about the same branch or request as the open to-do {other.split(' | ')[0]!r}")
+            new.append(key)
+    if new:
+        path.write_text(json.dumps((refused + new)[-100:]) + "\n")
+    return said
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("state", choices=["done", "blocked", "needs-you", "idle"])
@@ -91,6 +107,12 @@ def main():
     before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
     for words in a.drop:  # first, so the new wording is not taken for the old
         print(f"dropped {todo.drop(state, agent, words)} listed")
+    clashes = clashing(state, todos)
+    if clashes:
+        if before is not None:
+            (state / "todos.md").write_text(before)
+        args.error("nothing was reported. " + ". ".join(clashes) + ". The human must never hold two to-dos that disagree: "
+                   "replace the old one with --drop \"<words from it>\" in the same report, or send again unchanged if both stand")
     for question in a.ask:
         if todo.is_task(question) and not todo.listed(state, question):
             if before is not None:

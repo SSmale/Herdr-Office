@@ -45,8 +45,8 @@ class Report(unittest.TestCase):
         self.factory = Path(self.dir.name)
         self.state = self.factory / "state" / "lamp"
 
-    def run_report(self, *asks):
-        argv = ["report.py", "needs-you", "waiting"]
+    def run_report(self, *asks, extra=()):
+        argv = ["report.py", "needs-you", "waiting", *extra]
         for ask in asks:
             argv += ["--ask", ask]
         got = mock.Mock(stdout=json.dumps({"name": "lamp-dev"}))
@@ -63,6 +63,18 @@ class Report(unittest.TestCase):
     def asked(self):
         path = self.state / "questions.md"
         return path.read_text() if path.exists() else ""
+
+    def test_a_todo_on_the_same_branch_as_an_open_one_is_refused_once(self):
+        first = "Merge the PR for fix/skip-ci | releases skip CI | 1) merge | merged"
+        second = "Close the old PR branch | we decided to keep it | 1) do not merge fix/skip-ci | closed"
+        report_it = lambda *extra: self.run_report(extra=list(extra))
+        self.assertEqual(report_it("--todo", first)[0], 0)
+        code, said = report_it("--todo", second)
+        self.assertEqual(code, 2)
+        self.assertIn("Merge the PR for fix/skip-ci", said)
+        self.assertEqual(report_it("--todo", second)[0], 0)  # both stand
+        third = "Delete fix/skip-ci | superseded | 1) delete it | gone"
+        self.assertEqual(report_it("--drop", "skip-ci", "--todo", third)[0], 0)  # replaced in the same report
 
     def test_an_incomplete_question_is_refused_once_and_nothing_is_written(self):
         code, said = self.run_report("Which login? | Email link | Password")

@@ -25,7 +25,9 @@ The panel is the whole window: building on the left, the selected floor in the m
   Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
   your to-do, your messages, tickets, notes, tokens) scrolls on its own.
 - **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
-  (files they name are written in full and must exist; sending one again rewords it);
+  (files they name are written in full and must exist; sending one again rewords it;
+  a new one naming the same branch, pull request or issue as an open one is refused once, so the old one is dropped
+  rather than left to disagree with it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
   Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).

@@ -22,6 +22,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
   Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
   press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
+  Changed your mind? `--drop` the old to-do in the same report: two open ones must never disagree.
 - Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the
   human has seen: never raise it again, in any wording. `DONE <file>`: they did it; carry on from it.
 - When you start work: `hc label "$HC_TERMINAL_ID" task="<ticket and 2-3 words>"`.

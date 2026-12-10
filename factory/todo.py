@@ -60,6 +60,24 @@ def listed(state, text):
     return None
 
 
+def refs(text):
+    """The branches and merge requests, pull requests or issues a to-do names."""
+    numbers = re.findall(r"(?<![\w&])[#!](\d+)\b|/(?:pull|issues|merge_requests)/(\d+)", text)
+    branches = re.findall(r"\b(?:feat|fix|docs|chore|ci|test|refactor|build|perf)/[\w./-]*\w", text)
+    return {a or b for a, b in numbers} | set(branches)
+
+
+def clash(state, text):
+    """An open to-do, other than the one this rewords, that names the same branch or request; None if there is none."""
+    path = state / "todos.md"
+    same = listed(state, text)
+    for line in path.read_text().splitlines() if path.exists() else []:
+        match = re.match(r"- \[ \] [\w-]+: (.+)$", line)
+        if match and match[1] != same and refs(match[1]) & refs(text):
+            return match[1]
+    return None
+
+
 def drop(state, agent, words):
     """Closes the agent's own open questions and to-dos that contain these words, to be sent again reworded or as one.
     The manager may close anyone's on its floor. Returns how many."""
