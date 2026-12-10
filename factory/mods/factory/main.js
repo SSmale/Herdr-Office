@@ -715,14 +715,17 @@ export default class Factory extends View {
   }
 
   // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
-  async showDocs(floor, cx) {
-    try {
-      const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
-      this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
-    } catch (e) {
-      this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
-    }
-    cx.notify();
+  // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
+  showDocs(floor, cx) {
+    cx.spawn(async (cx) => {
+      try {
+        const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
+        this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
+      } catch (e) {
+        this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
+      }
+      cx.notify();
+    });
   }
 
   follow(url, cx) {
@@ -755,12 +758,14 @@ export default class Factory extends View {
 
   // a text file of the factory's (or its design notes) that a to-do or question names; opened in the editor, never run
   // images open in Preview, everything else as text
-  async openFile(text, cx) {
+  openFile(text, cx) {
     const path = this.file(text);
     if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
-    this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
-    this.note = "";
-    cx.notify();
+    cx.spawn(async (cx) => {
+      this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
+      this.note = "";
+      cx.notify();
+    });
   }
 
   file(text) {
