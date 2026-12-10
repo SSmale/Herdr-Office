@@ -399,7 +399,8 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                 why = reads_secret(words, i)
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
-            elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git"):
+            elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git") \
+                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
             elif name == "git":
                 why = git(words[i + 1:], manager, may_force)

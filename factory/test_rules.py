@@ -127,6 +127,12 @@ class Guard(unittest.TestCase):
                         run(merge + " --admin"), run(merge + " --auto"), run(merge + " -R o/other"),
                         run("gh pr review 7 -R o/app --approve")):
             self.assertIsNotNone(refused)
+        # a public floor (no push) still lets that one merge through, and nothing else
+        public = lambda command, manager=True: guard.refusal(command, manager, may_push=False, gh_merge="o/app", mergeable=lambda *a: True)
+        self.assertIsNone(public(merge))
+        for command in ("gh pr create -R o/app", "gh pr comment 7 -R o/app -b x", "git push origin main"):
+            self.assertIsNotNone(public(command), command)
+        self.assertIsNotNone(public(merge, manager=False))
 
     def test_only_the_owners_green_pull_request_without_workflow_changes_is_mergeable(self):
         good = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "main", "author": {"login": "o"},
