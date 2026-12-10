@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8 (2026-12-10)
+
+### Other
+- Merge pull request #22 from SSmale/feat/ux-007-multiline-answers-home
+- bring GitHub's main home
+
 ## 0.4.7 (2026-12-10)
 
 ### Other
