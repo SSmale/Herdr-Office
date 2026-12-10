@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 (2026-12-10)
+
+### Other
+- Merge pull request #18 from SSmale/fix/board-button-and-replies
+- bring GitHub's main home
+
 ## 0.4.3 (2026-12-10)
 
 ### Other
