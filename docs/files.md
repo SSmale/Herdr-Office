@@ -8,7 +8,7 @@ What is where. [Back to the README](../README.md). Not built yet: see [factory/b
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
 | `factory/board.py`, `my/schedule.json` | The ticket board, and messages set for later |
 | `factory/triage.py` | Once a day, lists new issues and pull requests on each floor's GitHub repository, read-only |
-| `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them |
+| `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`) |
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |

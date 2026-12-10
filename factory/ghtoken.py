@@ -2,6 +2,7 @@
 """Turns a floor's `gh_token` reference from floors.json into a GitHub token.
 
   ghtoken.py --has <floor id>  prints yes when the floor has a reference
+  ghtoken.py --merge <floor id>  the same for `merge_token`, which opens and merges the floor's pull requests
   ghtoken.py <floor id>   prints the token on stdout (for start-floor.sh to capture, never to show)
                           prints a plain warning on stderr and nothing on stdout when it cannot resolve.
 A floor with no `gh_token` key prints nothing and no warning: it keeps the human's login.
@@ -39,16 +40,16 @@ def resolve(ref, run=_run):
     return token, ""
 
 
-def reference(floor, path=None):
+def reference(floor, path=None, key="gh_token"):
     try:
         floors = json.load(open(path or FACTORY / "my" / "floors.json"))["floors"]
     except (OSError, ValueError, KeyError):
         return ""
-    return next((f for f in floors if f.get("id") == floor), {}).get("gh_token") or ""
+    return next((f for f in floors if f.get("id") == floor), {}).get(key) or ""
 
 
-def main(floor, path=None, run=_run):
-    token, warning = resolve(reference(floor, path), run)
+def main(floor, path=None, run=_run, key="gh_token"):
+    token, warning = resolve(reference(floor, path, key), run)
     if warning:
         print(f"{floor}: no GitHub token ({warning}); the floor starts with no GitHub login", file=sys.stderr)
     if token:
@@ -60,4 +61,6 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--has":  # prints yes when the floor has a reference
         print("yes" if reference(sys.argv[2]) else "")
         sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "--merge":  # the write token, for the manager and public.py
+        sys.exit(main(sys.argv[2], key="merge_token"))
     sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 else 2)

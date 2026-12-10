@@ -117,6 +117,27 @@ class Guard(unittest.TestCase):
         for job in ({"ref": "main", "tag": False}, {"ref": "v1", "tag": True}, {"ref": "old", "tag": False}, {}):
             self.assertFalse(guard.on_a_request(job, opened), job)
 
+    def test_a_floor_with_a_merge_token_lets_its_manager_merge_its_own_pull_requests(self):
+        def run(command, manager=True, ok=True, gh_merge="o/app"):
+            return guard.refusal(command, manager, may_merge=False, gh_merge=gh_merge, mergeable=lambda *a: ok)
+        merge = "gh pr merge 7 -R o/app --merge"
+        self.assertIsNone(run(merge))
+        for refused in (run(merge, manager=False), run(merge, ok=False), run(merge, gh_merge=""),
+                        run("gh pr merge 7 -R o/other --merge"), run("gh pr merge 7 --merge"),
+                        run(merge + " --admin"), run(merge + " --auto"), run(merge + " -R o/other"),
+                        run("gh pr review 7 -R o/app --approve")):
+            self.assertIsNotNone(refused)
+
+    def test_only_the_owners_green_pull_request_without_workflow_changes_is_mergeable(self):
+        good = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "main", "author": {"login": "o"},
+                "files": [{"path": "factory/a.py"}], "statusCheckRollup": [{"conclusion": "SUCCESS"}]}
+        self.assertTrue(guard.fit_to_merge(good, "o/app"))
+        for change in ({"state": "MERGED"}, {"isCrossRepository": True}, {"baseRefName": "dev"}, {"author": {"login": "x"}},
+                       {"files": [{"path": ".github/workflows/ci.yml"}]}, {"files": []}, {"statusCheckRollup": []},
+                       {"statusCheckRollup": [{"conclusion": "SUCCESS"}, {"conclusion": "", "status": "IN_PROGRESS"}]},
+                       {"statusCheckRollup": [{"conclusion": "FAILURE"}]}):
+            self.assertFalse(guard.fit_to_merge({**good, **change}, "o/app"), change)
+
     def test_main_is_retried_only_when_the_runner_failed(self):
         job = {"ref": "main", "tag": False, "status": "failed", "failure_reason": "runner_system_failure", "commit": {"id": "abc"}}
         self.assertTrue(guard.runner_fault_on_main(job, "abc"))

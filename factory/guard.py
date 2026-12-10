@@ -257,7 +257,26 @@ def git(args, manager, may_force=False):
     return None
 
 
-def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=()):
+def fit_to_merge(pr, repo):
+    """The repository owner's own open request to main, all checks green, changing no workflow."""
+    checks = pr.get("statusCheckRollup") or []
+    files = [f.get("path", "") for f in pr.get("files") or []]
+    return (pr.get("state") == "OPEN" and pr.get("isCrossRepository") is False and pr.get("baseRefName") == "main"
+            and (pr.get("author") or {}).get("login") == repo.split("/")[0]
+            and 0 < len(files) < 100 and not any(f.startswith(".github/") for f in files)  # gh lists 100 at most
+            and bool(checks) and all((c.get("conclusion") or c.get("state")) in ("SUCCESS", "NEUTRAL", "SKIPPED") for c in checks))
+
+
+def own_pr(number, cwd, repo):
+    try:
+        out = subprocess.run(["gh", "pr", "view", number, "-R", repo, "--json", "state,isCrossRepository,baseRefName,author,files,statusCheckRollup"],
+                             cwd=cwd, capture_output=True, text=True, timeout=30)
+        return fit_to_merge(json.loads(out.stdout), repo)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
+def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=(), gh_merge="", mergeable=own_pr):
     """glab and gh."""
     repo = None
     for i, a in enumerate(args):
@@ -283,6 +302,15 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
         return "nobody starts, cancels or deletes pipelines by hand"
     again = (area == "ci" and verb == "retry" and manager and repo in (*merge_tested, *retry_jobs) and len(args) == 3 and args[2].isdigit()
              and retryable(args[2], cwd, repo))
+    # with a write token the manager reads and merges; it opens, edits, reviews, closes and comments on nothing
+    if gh_merge and tool == "gh" and area == "pr" and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"):
+        if not (manager and verb == "merge"):
+            return "on this floor the manager only merges pull requests; opening and commenting are not yours"
+        if odd or repo != gh_merge or len(args) != 4 or not args[2].isdigit() or args[3] != "--merge":
+            return f"merge one pull request at a time: gh pr merge <number> -R {gh_merge} --merge"
+        if not mergeable(args[2], cwd, repo):
+            return f"#{args[2]} is not yours to merge: it must be the owner's, into main, green, and change nothing in .github/"
+        return None
     if not (may_merge or named or tested or again) and (area == "ci" and verb == "retry" or area in ("mr", "pr") and verb in ("merge", "accept", "approve")):
         return "on this floor merging deploys to production, so only the human merges, approves or retries"
     if area == "ci" and verb == "retry" and not (manager or support):
@@ -328,7 +356,7 @@ def writes_rules(words, cwd):
 
 
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=()):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -344,7 +372,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable)
         if why:
             return why
     try:
@@ -374,12 +402,12 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
                 why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
             elif name in ("glab", "gh"):
-                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs)
+                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs, gh_merge, mergeable)
             elif name in ("sh", "bash", "zsh", "eval"):
                 for inner in words[i + 1:]:
                     if " " in inner:
                         why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs)
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable)
             if why:
                 return why
     return None
@@ -433,7 +461,8 @@ def run():
                   may_merge=floor.get("merge") is True, caretaker=name == "building-care", may_push=floor.get("push", False),
                   merge_repos=tuple(floor.get("merge_repos", ())),
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
-                  may_force=floor.get("force_push") is True)
+                  may_force=floor.get("force_push") is True,
+                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "")
     task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK ", command)
     if not why and task:
         budget = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1)], capture_output=True, text=True)
