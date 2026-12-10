@@ -72,7 +72,8 @@ tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
 
 A floor with `"increments": true` in `my/floors.json` delivers one thing you can try at a time
 (`factory/roles/_increments.md`, given to its manager, BA and dev): the roadmap leads with **Now** and how to try it,
-only **Next** is refined, and its questions come to you together, with "Take all (recommended)". A restart picks it up.
+only **Next** is refined, and its questions come to you together, with "Take all (recommended)". When Now is done one to-do
+asks you to try it, and the **Tickets** box and board show how far it is (`3 of 5`). A restart picks it up.
 
 To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<terminal>", "message": "…"}` to the list in
 `factory/my/schedule.json` (or ask the building manager). The timer sends it once, so the Mac must be awake.

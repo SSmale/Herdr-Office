@@ -800,12 +800,13 @@ export default class Factory extends View {
   // what is in hand and next on the floor being looked at; the full board is a markdown file
   tickets() {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
-    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 } };
+    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 }, now: { goal: "pay and get a receipt", done: 3, total: 5 } };
     const b = this.demo ? sample : this.board?.[f?.id];
     const list = (title, items) => items.map((t) => label(`${title}: ${t}`.slice(0, 90), 12, C.ink));
     return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
       .child(label(`TICKETS · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
       .when(!b, (e) => e.child(label("No board yet", 12, C.muted)))
+      .when(!!b?.now, (e) => e.child(label(`Now ${b.now.done} of ${b.now.total}: ${b.now.goal}`, 13, C.ink)))
       .when(!!b, (e) => e.child(label(`Doing ${b.doing.count} · Todo ${b.todo.count} · Done ${b.done.count}`, 12, C.ink))
         .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3))));
   }

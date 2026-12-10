@@ -20,6 +20,8 @@ replaces any other rule on this floor for picking work and asking about it.
   answer". At most 6 questions; assume the rest.
 - Between sittings only something hard to undo, money, secrets or a deploy goes to the human. Settle everything else,
   and write it in the ticket as `assumed: <what> (why)`.
-- Now finished: report what can now be tried, the steps, what was left out and what was assumed. Then Next becomes Now.
+- Now finished (manager): send the demo as one to-do,
+  `--todo "Try <what you can now do> | <what was left out and what was assumed> | <steps to try it> | You send accept, or what is wrong"`.
+  Accepted: Next becomes Now. Wrong: fix that first.
 - Now finished and Next not ready: give the dev nothing and report that the floor needs the next increment picked,
   with 2 or 3 to pick from as one --ask.
