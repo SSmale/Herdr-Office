@@ -9,10 +9,14 @@ Not in it: replying from the message dialog, keeping typed drafts across a panel
 
 - [UX-007](tickets/UX-007.md): both boxes over several lines, with a visible cursor
 
-## Next: not picked yet
-Pick one letter below. [What is in each](options.md).
+## Next: follow and talk to an agent as a chat
+About 3 days.
+- [UX-009](tickets/UX-009.md): a chat view in place of the terminal view
+- [UX-010](tickets/UX-010.md): a Now bar with status and the running tool
+- [UX-011](tickets/UX-011.md): type to the agent from its chat
 
 ## Future
+Pick a letter for after this. [What is in each](options.md).
 
 | | You will be able to | Size |
 |---|---|---|
@@ -25,6 +29,6 @@ Pick one letter below. [What is in each](options.md).
 | **G** | Stretch the usage limit further | big |
 | **H** | Hand the factory to someone new | small |
 | **I** | Enjoy the office: themes, meeting room | more than one increment |
-| **J** | Use the herdr-world ideas: chat view, send receipts, prompts, triage | more than one increment |
+| **J** | Use the herdr-world ideas: send receipts, prompts, triage | more than one increment |
 
 Small is about 1 day, big about 3. Parked: deploy approval, other machines.

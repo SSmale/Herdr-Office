@@ -9,6 +9,9 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   that is the BA's work. Unless it already has a question out, `hc send <floor>-ba "GRILL: <epic or ticket>. Ask what
   is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no
   tickets yet."`. Nothing for either: report idle "nothing" and stop.
+- `CHECKOUT <folders and what is in the way>`: from the timer. The human's own checkout is off main or cannot pull.
+  Never discard, stash or overwrite their files, and change nothing of theirs by hand. Send one --todo with the exact
+  commands that lose nothing (say what is in the folder), then report.
 - `CI <what is failing>`: from the timer, instead of `NEXT`. Get those builds green before any new work. One that only
   the human can fix: --ask it, then carry on as for `NEXT`.
 - `PIPELINE !<n> success|failed`: success: merge it if your merging rules are met. Failed: send it to the dev. A runner or network

@@ -71,7 +71,8 @@ lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the req
 repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
 editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
-Restart the floor afterwards. A token that can write contents is more than the guard allows, and the guard reads command
+Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
+which auto mode refuses the merge. A token that can write contents is more than the guard allows, and the guard reads command
 text only, so keep a `main` ruleset that requires a pull request.
 
 **Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and

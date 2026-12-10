@@ -153,6 +153,8 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
   [ "$role" != MGR ] || [ -z "$merge_tested$retry_jobs" ] || set -- "$@" --allowedTools "Bash(glab ci retry:*)"
   [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
+  # the human's permission (2026-12-10) for a merge_token floor's manager; guard.py holds it to one form on the floor's own repository
+  [ "$role" != MGR ] || [ -z "$merge_token" ] || set -- "$@" --allowedTools "Bash(gh pr merge:*)"
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"

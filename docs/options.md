@@ -41,7 +41,6 @@ The audit's own suggestion for what to do first.
 - The Board button opens the board inside Herdr, not in a text editor. S
 - Manager notes full screen, with key lines highlighted (#25).
 - Check that a message sent to an agent arrived, and say so if unsure.
-- Chat view of an agent beside its terminal, with a "Now" bar.
 
 ## G. Stretch the usage limit further (big)
 - One floor at a time spends the 5-hour window (#60).
@@ -57,14 +56,22 @@ The audit's own suggestion for what to do first.
 - A meeting room where you can watch a problem being talked through (#33).
 
 ## J. The herdr-world suggestions (more than one increment)
-From https://github.com/IvoryHeart/herdr-world (MIT). Each is also listed under F, C or D above.
-- **Chat view** (F): beside an agent's terminal, built from the session transcript, not the screen, with a "Now" bar
-  (status, running tool). Readable on a phone.
+From https://github.com/IvoryHeart/herdr-world (MIT). The first ones are also listed under F, C or D above.
+- **Chat view**: picked, now UX-009 to UX-011 in the [roadmap](roadmap.md).
 - **Send receipts** (F): after a send, check the agent's transcript and mark it arrived, unsure or misdelivered.
   Never resend by itself.
 - **Permission prompts** (C): answer them from the panel. Recognised menus only, whole request shown, answer tied to
   that exact prompt and refused if stale.
 - **Triage columns** (D): Needs you, To review, In flight.
+- A "Next needing you" button that steps through waiting agents.
+- A "To review" list of the last 12 hours' finished work, each marked reviewed, with follow-up in chat.
+- Attach screenshots or files to an answer.
+- A focus timer that holds alerts and then recaps, and a "what happened since you left" summary.
+- Mark a working agent "quiet" when its session has not moved for 10 minutes.
+- One search and command box for agents, floors and actions.
+- Usage limits with their reset times.
+- Pull request cards under the message that announces them.
+- Phone access as an installable web app. It needs a login and secure remote access, so weigh the risk first.
 
 ## Parked
 - Deploys with an approval button, per project: until a project has users (#12).
