@@ -199,6 +199,7 @@ class Guard(unittest.TestCase):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")
         self.assertEqual(guard.new_check("hc send shop-ux 'AUDIT mv-1'"), "shop-ux")
         self.assertEqual(guard.new_check('hc send notes-app-sec "SECURITY x"'), "notes-app-sec")
+        self.assertEqual(guard.new_check('hc send shop-pkg "PACKAGE src/Shop.Web"'), "shop-pkg")
         for command in ('hc send a-qa "ANSWER /f"', 'hc send a-dev "FIX MV-1: x"', 'hc send a-manager "REPORT qa done"', "make test"):
             self.assertIsNone(guard.new_check(command), command)
 

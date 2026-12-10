@@ -5,6 +5,7 @@ Starting floors and the other agents, and the phone. [Back to the README](../REA
 ```sh
 factory/start-all.sh               # the whole building: every floor, front desk, caretaker, timer, building manager (after a reboot; --restart for a fresh start)
 factory/start-floor.sh <id>         # manager, analyst, dev, tester, UX, writer, support, infra, researcher, security, all idle
+                                    # (a floor that lists "PKG" in its roles also gets a package extractor)
 factory/start-floor.sh <id> --work  # any floor with a git path; ...and the manager picks a ticket straight away
 factory/start-building-manager.sh   # looks after the building, the README, docs/ and factory/ideas.md
 factory/restart-floor.sh <id>       # pick up new instructions; busy agents are left (--force)

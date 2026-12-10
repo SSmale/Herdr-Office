@@ -415,7 +415,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
 
 def new_check(command):
     """The checker being given a new job, which needs nothing from its last one."""
-    sent = re.search(r"\bhc send ([\w-]+-(?:qa|ux|docs|sec|res)) [\"'](?:TEST|AUDIT|DOCS|SECURITY|RESEARCH) ", command)
+    sent = re.search(r"\bhc send ([\w-]+-(?:qa|ux|docs|sec|res|pkg)) [\"'](?:TEST|AUDIT|DOCS|SECURITY|RESEARCH|PACKAGE) ", command)
     return sent.group(1) if sent else None
 
 

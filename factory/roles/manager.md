@@ -24,7 +24,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
 After a dev reports done, review it, then before pushing: `TEST <branch> <ticket>` to qa; `AUDIT <branch>` to ux if
 the UI changed; `DOCS <branch>` to docs if docs are now wrong. Skip any that adds nothing to a small change, but
 never UI review of a UI change. Build, CI and environment work goes to infra. Failed pipelines reach sup. Facts to be found out: `RESEARCH <question>`
-to res. A change to login, personal data, dependencies or CI also needs `SECURITY <branch>` to sec before merging.
+to res. What could be reused
+elsewhere as a package: `PACKAGE <path or question>` to pkg. A change to login, personal data, dependencies or CI also needs `SECURITY <branch>` to sec before merging.
 
 ## Merging
 You may merge a merge request only when all of these are true for its latest commit:
