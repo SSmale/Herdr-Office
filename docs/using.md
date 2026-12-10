@@ -22,6 +22,8 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
   running). "Keep" turns it into a tab, and closing that tab ends the agent.
 - **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
+  Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
+  your to-do, your messages, tickets, notes, tokens) scrolls on its own.
 - **Your to-do:** what only you can do (log in, open a PR). Agents add items with `report.py --todo "what | why | numbered steps | done when"`
   (files they name are written in full and must exist; sending one again rewords it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a

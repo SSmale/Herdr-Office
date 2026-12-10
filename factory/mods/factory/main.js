@@ -546,7 +546,8 @@ export default class Factory extends View {
 
   // ---- right: inbox and alerts ----------------------------------------------
 
-  alerts(title, want, head, body) {
+  // cap: the height its cards may take before they scroll under the header
+  alerts(title, want, head, body, cap) {
     const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     // prompts first (that agent has stopped), then questions as the front desk would ask them
     const ranked = this.order?.questions ?? [];
@@ -554,7 +555,8 @@ export default class Factory extends View {
     if (want === "needs") rows.sort((a, b) => rank(a) - rank(b));
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
-      .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).px(8).py(5).gap(3)
+      .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
+        .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
           .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
@@ -569,7 +571,7 @@ export default class Factory extends View {
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", () => this.openFile(q.text))))
-          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx))))))))
+          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
 
@@ -753,7 +755,8 @@ export default class Factory extends View {
   inbox() {
     const targets = [...this.floors, BUILDING];
     const target = targets.find((f) => f.id === this.target);
-    return v_flex().id("side").flex_1().min_h(0).p(10).gap(10).overflow_y_scrollbar()
+    // NEEDS YOU and what is above it stay put; only the area below scrolls
+    const top = v_flex().flex_none().p(10).gap(10)
       .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
         .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
@@ -763,13 +766,15 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+      .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
+    const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .child(this.todo())
-      .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale))
       .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
       .child(this.messages())
       .child(this.tickets())
       .child(this.notes())
       .child(this.spend());
+    return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
   // every ticked choice, in the order offered, then anything typed
