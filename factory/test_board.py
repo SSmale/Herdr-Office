@@ -1,4 +1,7 @@
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 import board
 
@@ -30,6 +33,48 @@ class Increment(unittest.TestCase):
 
     def test_a_roadmap_without_now_has_no_increment(self):
         self.assertIsNone(board.increment("# Roadmap\n\n## 1. Clear the queue\n- MV-001\n", items(m001="done")))
+
+
+def git(folder, *args):
+    subprocess.run(["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                   capture_output=True, check=True)
+
+
+def repo(case):
+    tmp = tempfile.TemporaryDirectory()
+    case.addCleanup(tmp.cleanup)
+    root = Path(tmp.name)
+    subprocess.run(["git", "init", "-qb", "main", str(root)], check=True)
+    return root
+
+
+def put(root, name, text):
+    (root / name).parent.mkdir(parents=True, exist_ok=True)
+    (root / name).write_text(text)
+    git(root, "add", name)
+    git(root, "commit", "-qm", name)
+
+
+class Documents(unittest.TestCase):
+    def test_a_floor_has_a_tab_for_each_document_it_keeps_and_every_ticket_to_link_to(self):
+        root = repo(self)
+        put(root, "docs/roadmap.md", "# Roadmap\n- [A-1](tickets/A-1.md)\n")
+        put(root, "docs/tickets/A-1.md", "---\nid: A-1\ntitle: Search\nstatus: doing\n---\nBody\n")
+        (root / "docs/roadmap.md").write_text("not committed")
+        got = board.documents({"path": str(root)}, "the board")
+        self.assertEqual([t["name"] for t in got["tabs"]], ["Roadmap", "Tickets"])
+        self.assertTrue(got["files"][str(root / "docs/roadmap.md")].startswith("# Roadmap"))
+        ticket = got["files"][str(root / "docs/tickets/A-1.md")]
+        self.assertIn("status: doing", ticket.split("Body")[0])
+        self.assertNotIn("---", ticket)  # the front matter reads as a list, not as rules
+        self.assertEqual(got["files"][got["tabs"][-1]["path"]], "the board")
+
+    def test_the_newest_main_is_read_whether_it_is_local_or_the_servers(self):
+        root = repo(self)
+        put(root, "docs/roadmap.md", "old")
+        git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+        put(root, "docs/roadmap.md", "new, not pushed")
+        self.assertEqual(dict(board.committed(root / "docs"))["roadmap.md"], "new, not pushed")
 
 
 if __name__ == "__main__":

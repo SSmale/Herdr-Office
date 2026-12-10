@@ -65,8 +65,7 @@ Floors keep one markdown file per ticket in `docs/tickets/` (front matter `id`, 
 (VS Code may need a Mermaid preview extension).
 
 Every five minutes the timer runs `factory/board.py`, which uses no tokens. The **Tickets** box in the inbox column
-shows the floor you are looking at: doing, todo and done, and what is in hand and next. The **Board** button in the floor's header opens
-`factory/state/board-<floor>.md`, that floor's tickets with links (`board.md` holds every floor). Tickets are read from the main branch as last fetched; messages you
+shows the floor you are looking at: doing, todo and done, and what is in hand and next. The **Board** button in the floor's header shows that floor's documents in the panel: roadmap, options, product, operations (those it has) and its tickets; the building shows its backlog, ideas and proposals. Links between them open there with **‹ Back**, web links in the browser. Documents and tickets are read from the main branch as last fetched (updated every five minutes); messages you
 sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
 tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
 

@@ -50,7 +50,11 @@ def committed(folder):
     """(name, text) of each markdown file in the folder on the main branch, whatever is checked out."""
     if not folder.is_dir():
         return []
-    ref = next((r for r in ("origin/HEAD", "origin/main", "main", "master") if git(folder, "rev-parse", "-q", "--verify", r)), None)
+    refs = [r for r in ("origin/HEAD", "origin/main", "main", "master") if git(folder, "rev-parse", "-q", "--verify", r)]
+    ref = refs[0] if refs else None
+    for other in refs[1:]:  # a main that is further on wins: commits not pushed yet, or not pulled yet
+        if subprocess.run(["git", "-C", str(folder), "merge-base", "--is-ancestor", ref, other], timeout=60).returncode == 0:
+            ref = other
     names = git(folder, "ls-tree", "-z", "--name-only", ref, "./").split("\0") if ref else []
     return [(n, git(folder, "show", f"{ref}:./{n}")) for n in names if n.endswith(".md")]
 
@@ -100,6 +104,35 @@ def floor_increment(floor, items):
     return increment(dict(committed(folder)).get("roadmap.md", ""), items)
 
 
+TABS = (("Roadmap", "roadmap.md"), ("Options", "options.md"), ("Product", "product.md"), ("Operations", "operations.md"))
+OWN = (("Backlog", "backlog.md"), ("Ideas", "ideas.md"), ("Documents", "my/documents-proposal.md"), ("Planning", "my/planning-proposal.md"))
+
+
+def readable(text):
+    """A ticket's front matter as a list: a markdown view draws the --- lines as rules and runs the fields together."""
+    return re.sub(r"\A---\n(.*?)\n---\n", lambda m: "".join(f"- {line}\n" for line in m.group(1).splitlines()) + "\n", text, flags=re.S)
+
+
+def documents(floor, tickets_page):
+    """What the panel shows behind a floor's Board button: {tabs: [{name, path}], files: {path: markdown}}."""
+    tabs, files = [], {}
+    if floor.get("path"):
+        tickets = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+        base = tickets.parent
+        for folder in (base, tickets, base / "adr"):
+            files.update({str(folder / name): readable(text) for name, text in committed(folder)})
+        tabs = [{"name": tab, "path": str(base / name)} for tab, name in TABS if str(base / name) in files]
+        page = str(tickets / "_board")
+    else:
+        for tab, name in OWN:
+            if (FACTORY / name).exists():
+                tabs.append({"name": tab, "path": str(FACTORY / name)})
+                files[str(FACTORY / name)] = (FACTORY / name).read_text()
+        page = str(FACTORY / "_board")
+    files[page] = tickets_page  # its links are full paths, so they open in the panel too
+    return {"tabs": [*tabs, {"name": "Tickets", "path": page}], "files": files}
+
+
 def columns(items):
     found = {c: [] for c in COLUMNS}
     for item in items:
@@ -145,6 +178,8 @@ def main():
     rows = [{**r, "file": str(own)} for r in backlog(own.read_text())] if own.exists() else []
     boards.append({"id": "building", "name": "Building", **columns(rows + sent("building"))})
     write_markdown(boards, FACTORY / "state")
+    for floor, found in zip([*floors, {"id": "building"}], boards):
+        (FACTORY / "state" / f"docs-{floor['id']}.json").write_text(json.dumps(documents(floor, markdown([found]))))
     (FACTORY / "state" / "board.json").write_text(json.dumps({
         b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
                   "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))

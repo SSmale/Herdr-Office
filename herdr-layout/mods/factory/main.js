@@ -1,8 +1,8 @@
 // The software factory: building overview, selected floor, and inbox with alerts.
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input } from "gpui-base";
-import { props, readTextFile, writeTextFile, checking, run, hc, exec } from "herdr";
+import { h_flex, v_flex, InputState, Input, TextView } from "gpui-base";
+import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", rose: "#F6DED8" };
@@ -53,6 +53,18 @@ const SAMPLE_RED = 1; // the floor position shown with a red pipeline
 const SAMPLE_TOKENS = [[1840000, 6200000], [910000, 2900000], [320000, 800000], [540000, 1100000], [90000, 150000]];
 
 const amount = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`);
+
+// a link in a document, from the folder of the document it is in; web addresses stay as they are
+const follow = (from, url) => {
+  if (/^[a-z]+:/i.test(url)) return url;
+  const to = url.split("#")[0];
+  const found = [];
+  for (const part of (to.startsWith("/") ? to : `${from.slice(0, from.lastIndexOf("/"))}/${to}`).split("/")) {
+    if (part === "..") found.pop();
+    else if (part && part !== ".") found.push(part);
+  }
+  return `/${found.join("/")}`;
+};
 
 // the first web address in a text, without the punctuation after it
 const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, "");
@@ -126,6 +138,7 @@ export default class Factory extends View {
     this.answering = null; // the question open in the dialog: { f, q }
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
     this.opened = null; // the sent message open in the reading dialog
+    this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.picked = []; // the choices ticked in it
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
@@ -234,6 +247,7 @@ export default class Factory extends View {
   }
 
   open(id, cx) {
+    this.docs = null;
     this.answering = null;
     this.opened = null;
     this.view = id;
@@ -627,7 +641,7 @@ export default class Factory extends View {
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
-          .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", () => this.openFile(q.text))))
+          .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", (_e, cx) => this.openFile(q.text, cx))))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
@@ -649,7 +663,7 @@ export default class Factory extends View {
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.desk("done", t.id, "Ticked off", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
-          .when(!!this.file(t.text), (e) => e.child(button(`todo-file-${i}`, "Open file", () => this.openFile(t.text))))
+          .when(!!this.file(t.text), (e) => e.child(button(`todo-file-${i}`, "Open file", (_e, cx) => this.openFile(t.text, cx))))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
       .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
@@ -700,11 +714,53 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
+  async showDocs(floor, cx) {
+    try {
+      const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
+      this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
+    } catch (e) {
+      this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
+    }
+    cx.notify();
+  }
+
+  follow(url, cx) {
+    const path = follow(this.docs.at[this.docs.at.length - 1], url);
+    if (/^https?:/.test(path)) exec("open", [path]);
+    else if (this.docs.files[path] !== undefined) this.docs = { ...this.docs, at: [...this.docs.at, path] };
+    else this.note = `Not one of the documents here: ${url}`;
+    cx.notify();
+  }
+
+  docsView() {
+    const { title, tabs, files, at } = this.docs;
+    const path = at[at.length - 1];
+    const name = path.slice(path.lastIndexOf("/") + 1).replace(/^_board$/, "Tickets");
+    const to = (paths) => (_e, cx) => { this.docs = { ...this.docs, at: paths }; this.note = ""; cx.notify(); };
+    return v_flex().id("docs").flex_1().min_h(0).p(8).bg(C.navy)
+      .child(v_flex().flex_1().min_h(0).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label(`${title} · ${name}`, 14, C.ink).font_semibold().truncate())
+          .child(div().flex_1())
+          .children(tabs.map((t, i) => button(`doc-tab-${i}`, t.name, to([t.path])).when(t.path === at[0] && at.length === 1, (b) => b.bg(C.pale).border_color(C.gold))))
+          .when(at.length > 1, (e) => e.child(button("doc-back", "‹ Back", to(at.slice(0, -1)))))
+          .child(button("doc-close", "Close", (_e, cx) => { this.docs = null; this.note = ""; cx.notify(); })))
+        .when(!!this.note, (e) => e.child(label(this.note, 11, C.red)))
+        // TextView draws in the app theme's text colours, so it gets that theme's background
+        .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
+          .child(TextView.markdown(`doc-${path}`, files[path]).raw_html(false).selectable().scrollable()
+            .on_link_click((url, cx) => this.follow(url, cx)))));
+  }
+
   // a text file of the factory's (or its design notes) that a to-do or question names; opened in the editor, never run
   // images open in Preview, everything else as text
-  openFile(text) {
+  async openFile(text, cx) {
     const path = this.file(text);
-    exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
+    if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
+    this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
+    this.note = "";
+    cx.notify();
   }
 
   file(text) {
@@ -1014,7 +1070,7 @@ export default class Factory extends View {
         .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
-          .when(!!this.file(q.text), (row) => row.child(button("dialog-file", "Open file", () => this.openFile(q.text))))
+          .when(!!this.file(q.text), (row) => row.child(button("dialog-file", "Open file", (_e, cx) => this.openFile(q.text, cx))))
           .child(button("dialog-cancel", "Cancel", (_e, cx) => { this.answering = null; cx.notify(); }))
           .when(!todo, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
           .child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx)))));
@@ -1037,7 +1093,7 @@ export default class Factory extends View {
     const running = !!(floor && this.live[floor.id]?.length);
     const controls = h_flex().gap(4)
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
-      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", () => exec("open", ["-t", `${this.root}/factory/state/board-${floor.id}.md`]))))
+      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showDocs(floor, cx))))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
       .child(close);
@@ -1056,11 +1112,12 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
-      .when(!!this.answering, (e) => e.child(this.dialog()))
-      .when(!this.answering && !!this.opened, (e) => e.child(this.reader()))
-      .when(!this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
-      .when(!this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!!this.docs, (e) => e.child(this.docsView()))
+      .when(!this.docs && !!this.answering, (e) => e.child(this.dialog()))
+      .when(!this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
+      .when(!this.docs && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.docs && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
+      .when(!this.docs && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
           .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))
