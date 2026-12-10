@@ -115,7 +115,10 @@ whole chat.
 
 **Questions on your phone:** `factory/start-front-desk.sh` starts `front-desk`, a chat in the Claude app that asks the
 running floors' open questions in the question box, four at a time, each starting with its floor's name, and passes
-your answers back as the panel does. Switched-on floors come first, then security, production and failing builds, then
+your answers back as the panel does. Each question says why it matters and what follows from each choice;
+"(Recommended)" is the asker's mark, and nothing is chosen until you choose it. `report.py` refuses a question without
+the why line or a choice without its consequence once, naming what is missing; sent again unchanged, it goes through.
+Switched-on floors come first, then security, production and failing builds, then
 merges and blocks; planning questions last.
 The desk also sits in the building manager's office on the panel; ⚠ there means a box is open.
 Questions you skip stay on the panel only. If the box is dismissed, it asks again within five minutes. The managers
