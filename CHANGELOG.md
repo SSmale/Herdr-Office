@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5 (2026-12-10)
+
+### Other
+- Merge pull request #19 from SSmale/feat/ci-fixes-skip-pacing
+- bring GitHub's main home
+
 ## 0.4.4 (2026-12-10)
 
 ### Other
