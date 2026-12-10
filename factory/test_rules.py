@@ -117,6 +117,14 @@ class Guard(unittest.TestCase):
         for job in ({"ref": "main", "tag": False}, {"ref": "v1", "tag": True}, {"ref": "old", "tag": False}, {}):
             self.assertFalse(guard.on_a_request(job, opened), job)
 
+    def test_main_is_retried_only_when_the_runner_failed(self):
+        job = {"ref": "main", "tag": False, "status": "failed", "failure_reason": "runner_system_failure", "commit": {"id": "abc"}}
+        self.assertTrue(guard.runner_fault_on_main(job, "abc"))
+        for change in ({"failure_reason": "script_failure"}, {"failure_reason": None}, {"status": "success"}, {"tag": True},
+                       {"ref": "old"}, {"commit": {"id": "older"}}):  # main has moved on: a retry could deploy the old one
+            self.assertFalse(guard.runner_fault_on_main({**job, **change}, "abc"), change)
+        self.assertFalse(guard.runner_fault_on_main({**job, "commit": {}}, None))  # the branch could not be read
+
     def test_only_the_tester_signs_off(self):
         command = "python3 -I /f/signoff.py g/app 5"
         self.assertIsNone(guard.refusal(command, False, tester=True))

@@ -83,8 +83,9 @@ On this floor the manager may merge there (not deployed code). After your code r
 request has one; with none, there is nothing to watch or wait for."
   [ -z "$retry_jobs" ] || prompt="$prompt
 ## Retrying a failed job: $retry_jobs
-The manager may retry a job that failed on a merge request, once, before reporting it as an error:
-\`glab ci retry <job id> -R <group/project>\`, a command on its own. Never one on main or a tag."
+The manager may retry a job that failed on a merge request, or that the runner dropped on main, once, before reporting it as an error:
+\`glab ci retry <job id> -R <group/project>\`, a command on its own. Never one on a tag; on main only when the runner
+failed (runner_system_failure) and main has not moved on."
   [ -z "$merge_tested" ] || prompt="$prompt
 $(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
   [ "$local" != yes ] || prompt="$prompt

@@ -190,13 +190,21 @@ def on_a_request(job, opened):
     return ref.startswith("refs/merge-requests/") or opened(ref)
 
 
+def runner_fault_on_main(job, head):
+    """A job on main that the runner dropped, so the code was never judged; head: the commit main is on now."""
+    return (job.get("ref") in MAIN and not job.get("tag") and job.get("status") == "failed"
+            and job.get("failure_reason") == "runner_system_failure" and bool(head) and (job.get("commit") or {}).get("id") == head)
+
+
 def job_retryable(job_id, cwd, repo):
     def get(path):
         out = subprocess.run(["glab", "api", f"projects/{repo.replace('/', '%2F')}/{path}"], cwd=cwd, capture_output=True, text=True, timeout=30)
         return json.loads(out.stdout) if out.returncode == 0 else None
 
     job = get(f"jobs/{job_id}") or {}
-    if not on_a_request(job, lambda ref: bool(get(f"merge_requests?state=opened&source_branch={quote(ref, safe='')}"))):
+    head = lambda: ((get(f"repository/branches/{job['ref']}") or {}).get("commit") or {}).get("id")
+    if not (on_a_request(job, lambda ref: bool(get(f"merge_requests?state=opened&source_branch={quote(ref, safe='')}")))
+            or job.get("ref") in MAIN and runner_fault_on_main(job, head())):
         return False
     return first_try(job, get(f"pipelines/{job['pipeline']['id']}/jobs?include_retried=true&per_page=100") or [])
 
