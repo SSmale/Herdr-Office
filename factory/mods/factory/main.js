@@ -828,9 +828,15 @@ export default class Factory extends View {
     }
     const { f, q } = this.answering;
     const typed = this.reply.trim();
-    const ticked = parseQuestion(q.text).choices.map((c) => c.label).filter((c) => this.picked.includes(c));
+    const ticked = parseQuestion(q.text).choices.map((c) => c.label).filter((c) => c !== OTHER && this.picked.includes(c));
     const other = this.picked.includes(OTHER);
-    const answer = [...ticked, other ? [OTHER, typed].filter(Boolean).join(": ") : typed].filter(Boolean).join("; ");
+    // "Other" alone tells the asker nothing, and sending would close the question
+    if (other && !typed) {
+      this.note = "Say what \"Other\" is in the box, then send.";
+      cx.notify();
+      return;
+    }
+    const answer = [...ticked, other ? `${OTHER}: ${typed}` : typed].filter(Boolean).join("; ");
     if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered());
   }
 
@@ -951,7 +957,7 @@ export default class Factory extends View {
     // a to-do is shown whole, with nothing to tick
     const { question, why, any, choices } = todo ? { question: lines(q.text).join("\n\n"), why: "", any: false, choices: [] } : parseQuestion(q.text);
     const permit = /\[permit \w+\]$/.test(question); // only its own choices can allow anything
-    const rows = choices.length && !permit ? [...choices, { label: OTHER, consequence: "Say what below" }] : choices;
+    const rows = choices.length && !permit ? [...choices.filter((c) => c.label !== OTHER), { label: OTHER, consequence: "Say what below" }] : choices;
     const toggle = (name, on, cx) => {
       this.picked = on ? this.picked.filter((c) => c !== name) : any ? [...this.picked, name] : [name];
       cx.notify();
