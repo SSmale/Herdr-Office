@@ -64,6 +64,24 @@ const lines = (text) => {
   return [what, `Why: ${why}`, ...steps.split(/ (?=\d\) )/), `Done when: ${done}`];
 };
 
+// a question line "q | why: ... | choice (recommended): what follows | pick: any", as question.py reads it
+const RECOMMENDED = /\s*\(recommended\)/i;
+const parseQuestion = (text) => {
+  const [question, ...parts] = text.split(" | ");
+  const found = { question, why: "", any: false, choices: [] };
+  for (const part of parts) {
+    const why = part.match(/^why:\s*(.*)$/i), pick = part.match(/^pick:\s*(one|any)$/i);
+    if (why) found.why = why[1];
+    else if (pick) found.any = pick[1].toLowerCase() === "any";
+    else {
+      const [name, ...rest] = part.replace(RECOMMENDED, "").split(": ");
+      found.choices.push({ label: name.trim(), consequence: rest.join(": ").trim(), recommended: RECOMMENDED.test(part) });
+    }
+  }
+  return found;
+};
+const OTHER = "Other";
+
 // a question without its choices, short enough for the list
 const preview = (say = "") => {
   const text = say.split(" | ")[0];
@@ -128,7 +146,7 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         this.target = this.view;
-        if (this.ask) this.picked = [this.ask.split(" | ")[1]];
+        if (this.ask) this.picked = [parseQuestion(this.ask).choices[0]?.label];
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
       } catch (e) {
         this.note = `Could not read factory/my/floors.json: ${e.message}`;
@@ -801,16 +819,18 @@ export default class Factory extends View {
     return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
-  // every ticked choice, in the order offered, then anything typed
+  // every ticked choice, in the order offered, then "Other" and anything typed
   sendAnswer(cx) {
     const { todo } = this.answering;
     if (todo) {
       if (this.reply.trim()) this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered());
       return;
     }
-    const [, ...choices] = this.answering.q.text.split(" | ");
-    const answer = [...choices.filter((c) => this.picked.includes(c)), this.reply.trim()].filter(Boolean).join("; ");
     const { f, q } = this.answering;
+    const typed = this.reply.trim();
+    const ticked = parseQuestion(q.text).choices.map((c) => c.label).filter((c) => this.picked.includes(c));
+    const other = this.picked.includes(OTHER);
+    const answer = [...ticked, other ? [OTHER, typed].filter(Boolean).join(": ") : typed].filter(Boolean).join("; ");
     if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered());
   }
 
@@ -929,19 +949,29 @@ export default class Factory extends View {
   dialog() {
     const { f, q, todo } = this.answering;
     // a to-do is shown whole, with nothing to tick
-    const [question, ...choices] = todo ? [lines(q.text).join("\n\n")] : q.text.split(" | ");
+    const { question, why, any, choices } = todo ? { question: lines(q.text).join("\n\n"), why: "", any: false, choices: [] } : parseQuestion(q.text);
+    const permit = /\[permit \w+\]$/.test(question); // only its own choices can allow anything
+    const rows = choices.length && !permit ? [...choices, { label: OTHER, consequence: "Say what below" }] : choices;
+    const toggle = (name, on, cx) => {
+      this.picked = on ? this.picked.filter((c) => c !== name) : any ? [...this.picked, name] : [name];
+      cx.notify();
+    };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(todo ? `Message ${f.name} · ${q.from} about your to-do` : `${f.name} · ${q.from} asks`, 13, C.muted).font_semibold())
-        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(label(question, 14, C.ink)))
-        .when(!!choices.length, (e) => e.child(label(/\[permit \w+\]$/.test(question) ? "Allow once, alone, lets that command run once" : "Tick any that apply", 11, C.muted)))
-        .children(choices.map((choice, i) => {
-          const on = this.picked.includes(choice);
-          return div().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
-            .bg(on ? C.pale : C.white).cursor_pointer()
-            .on_click((_e, cx) => { this.picked = on ? this.picked.filter((c) => c !== choice) : [...this.picked, choice]; cx.notify(); })
-            .child(label(`${on ? "☑" : "☐"}  ${choice}`, 13, C.ink));
-        }))
+        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(v_flex().gap(10)
+          .child(label(question, 14, C.ink))
+          .when(!!why, (e) => e.child(label(`Why: ${why}`, 12, C.ink)))
+          .when(!!choices.length, (e) => e.child(label(permit ? "Allow once, alone, lets that command run once" : any ? "Pick any that apply" : "Pick one", 11, C.muted)))
+          .children(rows.map((choice, i) => {
+            const on = this.picked.includes(choice.label);
+            const mark = any ? (on ? "☑" : "☐") : on ? "◉" : "○";
+            return v_flex().id(`choice-${i}`).flex_none().px(10).py(6).rounded(7).border(on ? 2 : 1).border_color(on ? C.gold : C.navy)
+              .bg(on ? C.pale : C.white).cursor_pointer()
+              .on_click((_e, cx) => toggle(choice.label, on, cx))
+              .child(label(`${mark}  ${choice.label}${choice.recommended ? "  ★ recommended" : ""}`, 13, C.ink))
+              .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
+          }))))
         .child(Input.new(this.replyInput).flex_none().h(34).px(8).rounded(7).bg(C.white).border(1).border_color(C.navy).text_size(13).text_color(C.ink))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()

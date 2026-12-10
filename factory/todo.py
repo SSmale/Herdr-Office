@@ -33,14 +33,16 @@ def full_paths(text, factory):
 def is_task(question):
     """Something for the human to do rather than decide: it opens with the doing, or asks only whether it is done."""
     asked, *choices = [p.strip() for p in question.split("|")]
+    choices = [c.split(": ")[0] for c in choices]
     opening = r"(task for you|please |set up |log ?in |sign in |install |run |open (a|an|and|the) |create (a|an|the) )"
     return bool(re.match(opening, asked, re.I)) or {"done", "not yet"} <= {c.lower() for c in choices}
 
 
-def from_question(asker, question, choices):
+def from_question(asker, question, choices, why=""):
     """A parked question as a to-do in the same four parts."""
     pick = f"Choose one of: {' / '.join(choices)}" if choices else "Decide your answer"
-    return (f"{question} | {asker} asked this and has no answer yet | 1) {pick}. 2) Press Message and send your answer. "
+    why = f"{why.rstrip('.')}. " if why else ""
+    return (f"{question} | {why}{asker} asked this and has no answer yet | 1) {pick}. 2) Press Message and send your answer. "
             f"3) Press Done. | {asker} has your answer")
 
 def head(text):

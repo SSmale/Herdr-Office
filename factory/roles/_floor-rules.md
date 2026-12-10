@@ -11,8 +11,11 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   When the report replies to the human's `ANSWER <file>` or `INBOX <file>`, add `--re <file>` (repeatable): it marks
   their message as replied on the panel. Name only what this report really replies to.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
-  Each --ask is one question the human can answer without opening anything else, with any choices after it:
-  `--ask "Which login should operators use? | Email link | Password"`. Never "answer the questions in the ticket".
+  Each --ask is one question the human can decide on their phone without opening anything else: one line on why it
+  matters, then each choice with what follows from it, all short:
+  `--ask "Which login? | why: operators wait on it | Email link (recommended): nothing to remember | Password: works offline"`.
+  Mark one choice "(recommended)" whenever you can judge, else none. Add `| pick: any` if several may be ticked.
+  Never go ahead on an unanswered question, recommended or not. Never "answer the questions in the ticket".
   A file it relies on (a mockup, a draft) is named by its full path, each one, so the panel can open it.
 - Something only the human can do (log in, open or approve something, change a setting, buy, download): not a
   question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
