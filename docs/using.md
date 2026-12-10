@@ -29,6 +29,9 @@ The panel is the whole window: building on the left, the selected floor in the m
   Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
 - **Inbox:** pick a floor, type, press Enter. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
+- **Your messages:** what you answered or sent from the panel. When an agent's report names one (its `--re` option),
+  it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons). Click it to read the
+  reply; it then leaves the list. A report that names no message marks nothing.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
 - **Usage:** under the building: how much of your 5-hour and weekly limits is used, and the work rate (percent of
