@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which l
 import history  # noqa: E402
 import redact  # noqa: E402
 import replies  # noqa: E402
-import say # noqa: E402
+import say  # noqa: E402
 import todo  # noqa: E402
 
 HC = os.path.expanduser("~/.local/bin/hc")

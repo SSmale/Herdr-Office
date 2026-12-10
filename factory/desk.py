@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which l
 import fresh  # noqa: E402
 import permit  # noqa: E402
 import replies  # noqa: E402
-import todo # noqa: E402
+import todo  # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
 HC = os.path.expanduser("~/.local/bin/hc")
@@ -120,8 +120,9 @@ def reply(factory, item, message, tell, now):
     return record(factory, item, message, tell, now, "MESSAGE", None)
 
 
-def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md"):
-    """tell(agent name, message) says whether it arrived. The question stays open if it did not."""
+def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False):
+    """tell(agent name, message) says whether it arrived. The question stays open if it did not.
+    mine: the human's own answer, so it is listed with what they sent."""
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S", time.gmtime(now)) + f"-{q['id']}"
     inbox = factory / "inbox" / q["floor"]
     inbox.mkdir(parents=True, exist_ok=True)
@@ -134,7 +135,7 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
         message += " (the human wrote about your to-do; it stays on their list)"
     if not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
         return False
-    if word == "ANSWER":
+    if mine:
         replies.sent(factory, q["floor"], file.name, q["from"], f"{asked.split(' | ')[0]} → {answer}")
     if list_file:
         tick(factory, q, list_file)
@@ -152,7 +153,7 @@ def answer(factory, q, said, tell, now, panel):
             return False
         else:
             said = f"Not allowed. {said}"
-    return record(factory, q, said, tell, now)
+    return record(factory, q, said, tell, now, mine=True)
 
 
 def dismiss(factory, q, tell, now):

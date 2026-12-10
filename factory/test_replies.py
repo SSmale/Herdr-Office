@@ -1,10 +1,12 @@
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desk
+import health
 import replies
 
 
@@ -26,10 +28,14 @@ class Replies(unittest.TestCase):
         return replies.listing(self.factory, ["lamp", "shop"])
 
     def respond(self, heard=True, word="ANSWER"):
-        q = {"id": "ab12", "floor": "lamp", "from": "dev", "line": "- [ ] dev: which colour? | Navy | Gold"}
+        q = {"id": "ab12", "floor": "lamp", "from": "dev", "question": "which colour? | Navy | Gold", "line": "- [ ] dev: which colour? | Navy | Gold"}
         (self.factory / "state" / "lamp").mkdir(parents=True, exist_ok=True)
         (self.factory / "state" / "lamp" / "questions.md").write_text(q["line"] + "\n")
-        desk.record(self.factory, q, "Gold", lambda name, message: heard, 1000, word)
+        tell = lambda name, message: heard
+        if word == "ANSWER":
+            desk.answer(self.factory, q, "Gold", tell, 1000, panel=False)
+        else:
+            desk.dismiss(self.factory, q, tell, 1000)
 
     def test_a_sent_note_is_listed_without_a_reply(self):
         self.post(heard=False)  # kept even when the manager could not be told
@@ -45,6 +51,15 @@ class Replies(unittest.TestCase):
 
     def test_dismissals_are_not_listed(self):
         self.respond(word="DISMISSED")
+        self.assertEqual(self.listed(), [])
+
+    def test_a_question_the_factory_closed_itself_is_not_listed(self):
+        q = {"id": "cd34", "floor": "lamp", "from": "manager", "question": "Merge !4?", "line": "- [ ] manager: Merge !4?"}
+        (self.factory / "state" / "lamp").mkdir(parents=True)
+        (self.factory / "state" / "lamp" / "questions.md").write_text(q["line"] + "\n")
+        with mock.patch.object(health, "FACTORY", self.factory), mock.patch.object(health.say, "send", return_value=True), \
+             mock.patch.object(health, "request_state", return_value="merged"):
+            self.assertEqual(health.close_settled({"lamp": {"path": "."}}, [q]), [])
         self.assertEqual(self.listed(), [])
 
     def test_a_report_that_names_it_is_its_reply(self):

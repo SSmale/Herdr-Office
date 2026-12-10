@@ -170,6 +170,9 @@ export default class Factory extends View {
       this.error = error;
       cx.notify();
     }
+    // a reply to the message already open is read as it arrives
+    const open = this.order?.sent?.find((x) => x.id === this.opened?.id);
+    if (open?.reply) { this.seen(open); cx.notify(); }
   }
 
   ciRed(floor) {
@@ -254,11 +257,15 @@ export default class Factory extends View {
   // opening one with a reply reads it: desk.py takes it off the list
   read(m, cx) {
     this.opened = this.opened?.id === m.id ? null : m;
-    if (this.opened && m.reply) {
-      if (this.demo) this.order = { ...this.order, sent: this.order.sent.filter((x) => x.id !== m.id) };
-      else this.desk("seen", m.id, "", cx);
-    }
+    if (this.opened && m.reply) this.seen(m);
     cx.notify();
+  }
+
+  // quietly, so the note under the inbox stays
+  seen(m) {
+    this.opened = m;
+    this.order = { ...this.order, sent: this.order.sent.filter((x) => x.id !== m.id) };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
   }
 
   // ---- left: the building from outside -------------------------------------
