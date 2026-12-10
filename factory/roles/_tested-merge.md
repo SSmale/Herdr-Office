@@ -5,7 +5,7 @@ floor the rule above stands.
   UI included. Passes: `python3 -I __REPO__/factory/signoff.py <group/project> <number> <commit tested>` (`git rev-parse HEAD`
   where you ran it), report done.
   Fails or you could not run it: do not sign off; report blocked with why.
-- Manager: a job that failed on a merge request through a runner or network fault may be retried once:
+- Manager: a job that failed on a merge request through a runner or network fault is retried once before it is reported as an error:
   `glab ci retry <job id> -R <group/project>`, a command on its own. Never one on main or a tag.
 - Manager: before merging anything touching login, permissions, CORS, personal data, secrets or dependencies, send
   `SECURITY <repo> <branch>` to sec and wait for its pass.

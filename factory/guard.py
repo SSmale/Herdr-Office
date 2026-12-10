@@ -196,7 +196,14 @@ def job_retryable(job_id, cwd, repo):
         return json.loads(out.stdout) if out.returncode == 0 else None
 
     job = get(f"jobs/{job_id}") or {}
-    return on_a_request(job, lambda ref: bool(get(f"merge_requests?state=opened&source_branch={quote(ref, safe='')}")))
+    if not on_a_request(job, lambda ref: bool(get(f"merge_requests?state=opened&source_branch={quote(ref, safe='')}"))):
+        return False
+    return first_try(job, get(f"pipelines/{job['pipeline']['id']}/jobs?include_retried=true&per_page=100") or [])
+
+
+def first_try(job, jobs):
+    """Whether the pipeline has run a job of this name only once."""
+    return [other["name"] for other in jobs].count(job.get("name")) == 1
 
 
 def passed(mr, none_ok=False):
@@ -242,7 +249,7 @@ def git(args, manager, may_force=False):
     return None
 
 
-def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable):
+def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=()):
     """glab and gh."""
     repo = None
     for i, a in enumerate(args):
@@ -266,7 +273,7 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
         return "nobody changes project settings, releases, schedules or secrets"
     if area in ("ci", "pipe", "pipeline") and verb in ("run", "run-trig", "trigger", "delete", "cancel") or area == "run" and verb in ("rerun", "delete", "cancel"):
         return "nobody starts, cancels or deletes pipelines by hand"
-    again = (area == "ci" and verb == "retry" and manager and repo in merge_tested and len(args) == 3 and args[2].isdigit()
+    again = (area == "ci" and verb == "retry" and manager and repo in (*merge_tested, *retry_jobs) and len(args) == 3 and args[2].isdigit()
              and retryable(args[2], cwd, repo))
     if not (may_merge or named or tested or again) and (area == "ci" and verb == "retry" or area in ("mr", "pr") and verb in ("merge", "accept", "approve")):
         return "on this floor merging deploys to production, so only the human merges, approves or retries"
@@ -313,7 +320,7 @@ def writes_rules(words, cwd):
 
 
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=()):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -329,7 +336,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs)
         if why:
             return why
     try:
@@ -359,12 +366,12 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
                 why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
             elif name in ("glab", "gh"):
-                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable)
+                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs)
             elif name in ("sh", "bash", "zsh", "eval"):
                 for inner in words[i + 1:]:
                     if " " in inner:
                         why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force)
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs)
             if why:
                 return why
     return None
@@ -417,7 +424,7 @@ def run():
     why = refusal(command, name.endswith("-manager"), event.get("cwd", "."), support=name.endswith("-sup"),
                   may_merge=floor.get("merge") is True, caretaker=name == "building-care", may_push=floor.get("push", False),
                   merge_repos=tuple(floor.get("merge_repos", ())),
-                  merge_tested=tuple(floor.get("merge_tested", ())), tester=name.endswith("-qa"),
+                  merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True)
     task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK ", command)
     if not why and task:

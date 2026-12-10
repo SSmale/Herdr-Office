@@ -23,6 +23,7 @@ repos=$(setting repos) # several repositories under the path; empty when the pat
 merge=$(setting merge)
 merge_repos=$(setting merge_repos) # exceptions on a floor where only the human merges
 merge_tested=$(setting merge_tested) # more exceptions, which need the tester's sign-off
+retry_jobs=$(setting retry_jobs) # more repositories where the manager may retry a job
 local=$(setting local) # no remote: start from the local main
 under=$(setting under_building) # the floor that works on the factory, for the building manager
 push=$(setting push)
@@ -80,6 +81,10 @@ $(cat "$factory/roles/_no-merge.md")"
 On this floor the manager may merge there (not deployed code). After your code review:
 \`glab mr merge <number> -R <group/project>\`, a command on its own with -R exactly so. A pipeline must be green if the
 request has one; with none, there is nothing to watch or wait for."
+  [ -z "$retry_jobs" ] || prompt="$prompt
+## Retrying a failed job: $retry_jobs
+The manager may retry a job that failed on a merge request, once, before reporting it as an error:
+\`glab ci retry <job id> -R <group/project>\`, a command on its own. Never one on main or a tag."
   [ -z "$merge_tested" ] || prompt="$prompt
 $(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
   [ "$local" != yes ] || prompt="$prompt
@@ -137,6 +142,7 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   # managers are named in Remote Control, so they can be found in the Claude app
   # the human's permission for managers to merge; guard.py still refuses without a green pipeline
   [ "$role" != MGR ] || { [ "$merge" != yes ] && [ -z "$merge_repos$merge_tested" ]; } || set -- "$@" --allowedTools "Bash(glab mr merge:*)"
+  [ "$role" != MGR ] || [ -z "$merge_tested$retry_jobs" ] || set -- "$@" --allowedTools "Bash(glab ci retry:*)"
   [ "$role" != MGR ] || [ "$push" != branches ] || set -- "$@" --allowedTools "Bash(git push --atomic origin:*)"
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/

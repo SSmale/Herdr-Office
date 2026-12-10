@@ -96,6 +96,20 @@ class Guard(unittest.TestCase):
         self.assertIsNotNone(check("glab ci retry 9 -R g/app", on_request=False))
         self.assertIsNotNone(check("glab ci retry 9 -R g/app", manager=False))
 
+    def test_a_floor_may_name_more_repositories_for_retries_only(self):
+        def check(command, manager=True):
+            return guard.refusal(command, manager, may_merge=False, retry_jobs=("g/infra",), retryable=lambda *a: True)
+        self.assertIsNone(check("glab ci retry 9 -R g/infra"))
+        self.assertIsNotNone(check("glab ci retry 9 -R g/infra", manager=False))
+        self.assertIsNotNone(check("glab ci retry 9 -R g/other"))
+        self.assertIsNotNone(check("glab mr merge 5 -R g/infra"))
+
+    def test_a_job_is_retried_once(self):
+        job = {"name": "test"}
+        self.assertTrue(guard.first_try(job, [job, {"name": "lint"}]))
+        self.assertFalse(guard.first_try(job, [job, {"name": "test"}]))
+        self.assertFalse(guard.first_try(job, []))  # the list could not be read
+
     def test_which_jobs_belong_to_a_merge_request(self):
         opened = lambda branch: branch == "fix-1"
         self.assertTrue(guard.on_a_request({"ref": "refs/merge-requests/7/head", "tag": False}, opened))
