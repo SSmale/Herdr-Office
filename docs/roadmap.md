@@ -1,5 +1,7 @@
 # Roadmap
 
+Updated 2026-12-10
+
 ## Now: write messages and answers over several lines, with a cursor you can see
 Try it (reload the panel first):
 1. Type a long message in the box under SEND TO: it wraps, and the cursor is easy to find.
