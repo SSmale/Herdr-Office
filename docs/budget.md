@@ -21,6 +21,10 @@ The 5-hour figure is also spread evenly over its window (`five_hour_head_start`,
 left for the end of it. This gates only the start of new developer tasks and timer nudges. Every 5-hour figure `budget.py`
 prints carries the weekly one and what the week's pace allows by now, and managers report both.
 
+A fix for red CI does not wait: the manager sends it as `TASK CI <path>` (`budget.py <floor> --ci`). It skips the 5-hour
+spreading, the week's pace and the floor's share. The 5-hour and weekly ceilings still apply, and a floor that is off
+stays off. The guard takes the manager's word that the task is a CI fix.
+
 The percentages are of your Claude plan's own limits, which your own use also counts against. An unanswered nudge is
 repeated half as often each time. Each floor also has a `weight`, which splits the day's tokens once the 5-hour budget
 is half used. Work already started finishes. A floor entry may carry `"then": {"pace": "fast", "at": <epoch seconds>}` to change
