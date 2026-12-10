@@ -38,7 +38,7 @@ Statuses: **working** (green `#3E7A47` window, no mark), **needs** you (gold `#E
 - Polling runs every few seconds in the background; nothing moves otherwise.
 
 ## Built from
-- **Layout** `layouts/factory.json`: `{"id":"factory-root","type":"column","theme":"graphite","children":[{"id":"factory-tower",
+- **Layout** `layouts/factory.json`: `{"id":"factory-root","type":"column","theme":"paper","children":[{"id":"factory-tower",
   "type":"block","size":{"weight":1},"content":{"mod":"factory","props":{...}}}]}`. Props: `root` (a checkout of the factory
   repo; unused in demo), `demo` (true: sample floors and data, no files read, nothing sent), `start` (floor id to open),
   `ask`, `adding`, `history`, `slim`, `closed` (open a view for screenshots).
