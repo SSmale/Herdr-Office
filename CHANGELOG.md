@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3 (2026-12-10)
+
+### Other
+- Merge pull request #17 from SSmale/docs/roadmap-updated-date
+- Merge branch 'main' of github.com:SSmale/Herdr-Office
+- date the roadmap
+
 ## 0.4.2 (2026-12-10)
 
 ### Other
