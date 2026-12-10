@@ -14,7 +14,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-004](UX-004.md) | Remind an agent to name the message it is replying to, before its report goes out | done |
 | [UX-005](UX-005.md) | Questions you can decide from | done |
 | [UX-006](UX-006.md) | Typed text and ticks stay with the question or floor they were written for | done |
-| [UX-007](UX-007.md) | Write messages and answers over several lines, with a cursor you can see | ready |
+| [UX-007](UX-007.md) | Write messages and answers over several lines, with a cursor you can see | review |
 | [UX-008](UX-008.md) | Reply from the message dialog | ready |
 | [UX-009](UX-009.md) | Read an agent's conversation as a chat | ready |
 | [UX-010](UX-010.md) | A Now bar over the chat | ready |
