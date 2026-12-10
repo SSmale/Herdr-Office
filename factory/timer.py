@@ -2,6 +2,7 @@
 """Keeps floors busy: every so often, tells the manager of an idle floor to carry on. Uses no tokens itself.
 Also runs ci.py every two minutes and health.py every half hour, whatever the pace,
 and sends any message say.py kept back.
+triage.py looks for new GitHub issues and pull requests once a day.
 
 Only floors whose pace has nudge_minutes (budget.json), and only when budget.py says go. A nudge that starts no work is not
 repeated as often: the wait doubles each time, up to 16 times. A floor with failing builds is told "CI ..." instead of
@@ -280,6 +281,7 @@ def main():
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
+                (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
                 (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see
                 (minute % 60 == 0, "hourly.py", (), 120),  # the hourly log item: what the building did, and why it is idle
                 (minute % 60 == 30, "audit.py", ("--if-older", "7"), 600)):  # a weekly report of where the tokens went
