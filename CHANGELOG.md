@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 (2026-12-10)
+
+### Other
+- Merge pull request #16 from SSmale/feat/bl-64-doc-drift
+- bring GitHub's main home
+
 ## 0.4.1 (2026-12-10)
 
 ### Other
