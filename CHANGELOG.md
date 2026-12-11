@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.13 (2026-12-11)
+
+### Other
+- Merge pull request #27 from SSmale/feat/bl-85-demo-button
+- bring GitHub's main home
+
 ## 0.4.12 (2026-12-11)
 
 ### Fixes
