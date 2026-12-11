@@ -58,6 +58,7 @@ Every repository you look after has one at its root, since every agent reads it 
 - Nothing stale or at odds with the factory (versions, ticket places, "push to main", agents that no longer exist), and
   every command in it has been run.
 - None, or one that fails this: give it to the dev (or docs) as ordinary work, merged by your usual rules.
+- A repository you only read from (a reference) gets none of this: change nothing in it and do not ask to.
 - In review, send back a change that leaves it wrong.
 
 ## Asking to run a blocked command once
