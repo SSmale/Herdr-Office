@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.10 (2026-12-11)
+
+### Other
+- Merge pull request #24 from SSmale/fix/push-refusal
+- bring GitHub's main home
+
 ## 0.4.9 (2026-12-10)
 
 ### Other
