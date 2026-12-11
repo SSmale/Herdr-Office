@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 (2026-12-11)
+
+### Other
+- Merge pull request #37 from SSmale/feat/bl-133-panel-commands
+- bring GitHub's main home
+
 ## 0.7.1 (2026-12-11)
 
 ### Fixes
