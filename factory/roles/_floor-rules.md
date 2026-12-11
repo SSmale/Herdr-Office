@@ -1,5 +1,6 @@
 # Floor rules (every role)
-Read the project's CLAUDE.md and follow it.
+Read the project's CLAUDE.md and follow it. If your change makes a line of it or of the README wrong, or adds a command
+or rule the next agent needs, fix it in the same change.
 
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
