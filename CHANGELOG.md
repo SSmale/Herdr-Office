@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2026-12-11)
+
+### Features
+- board: the backlog is one ticket per item, shown in priority order
+
+### Other
+- Merge pull request #32 from SSmale/feat/bl-111-file-links
+
 ## 0.4.17 (2026-12-11)
 
 ### Other
