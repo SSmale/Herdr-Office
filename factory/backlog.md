@@ -1,4 +1,3 @@
 # Backlog
 
-| # | Item | Done when | Status |
-|---|---|---|---|
+One ticket per item in `factory/tickets/`.

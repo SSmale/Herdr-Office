@@ -7,12 +7,12 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 | Fact | Lives in |
 |---|---|
 | What the factory does, how to run it | [README.md](../README.md) |
-| What is left to build | [factory/backlog.md](../factory/backlog.md) |
+| What is left to build | [factory/backlog.md](../factory/backlog.md): one ticket per item |
 | Why a choice was made | [adr/](adr/) |
 | Rules for working here | [CLAUDE.md](../CLAUDE.md) |
 | Each role's instructions | `factory/roles/` |
 
-Behaviour, `README.md` and `factory/backlog.md` change in the same commit. There is no separate status document.
+Behaviour, `README.md` and the ticket's `status` change in the same commit. There is no separate status document.
 
 ## The loop for each change
 One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
@@ -32,7 +32,7 @@ Never a `-2` copy: a name says what the branch is for, and a merged branch is de
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
 - [ ] `factory/check.sh` passes
-- [ ] `README.md` and `factory/backlog.md` match the new behaviour
+- [ ] `README.md` and the ticket match the new behaviour
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
 - [ ] Nothing is left behind: everything committed on the work branch and every branch pushed where the floor allows it; anything that cannot be is reported as blocked

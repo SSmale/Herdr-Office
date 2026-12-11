@@ -33,6 +33,9 @@ def reply(factory, floor, names, agent, said):
         file = path(factory, floor, name) if Path(name).stem not in ("", "..") else None
         if file and file.is_file():
             save(file, {**json.loads(file.read_text()), "reply": f"{agent}: {said}"})
+            note = factory / "inbox" / floor / f"{Path(name).stem}.md"
+            if note.is_file():  # so the board stops counting it as something to do
+                note.write_text(note.read_text().replace("\nstatus: new\n", "\nstatus: replied\n", 1))
         else:
             unknown.append(name)
     return unknown

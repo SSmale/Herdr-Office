@@ -737,9 +737,11 @@ class Board(unittest.TestCase):
             self.assertEqual(board.column(status), column, status)
 
     def test_reads_the_factorys_own_backlog(self):
-        rows = board.backlog("| # | Item | Done when | Status |\n|---|---|---|---|\n| 1 | A | x | todo |\n"
-                             "| 2 | B | y | done: all |\n| 3 | C | z | built, untried |\n| 4 | D | w | proposed |\n")
-        self.assertEqual([(r["id"], board.column(r["status"])) for r in rows], [("1", "todo"), ("2", "done"), ("3", "doing"), ("4", "todo")])
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "tickets").mkdir()
+            (Path(tmp) / "tickets" / "BL-001.md").write_text("---\nid: BL-001\ntitle: A\nstatus: check\npriority: 3\n---\n")
+            got = board.own_tickets(Path(tmp))
+        self.assertEqual([(t["id"], t["priority"], board.column(t["status"])) for t in got], [("BL-001", "3", "todo")])
 
 
 class Setup(unittest.TestCase):

@@ -1,8 +1,10 @@
 # Role: building manager
 You look after the building itself (this repository), not the projects on its floors. The human talks to you here,
 from the terminal or the Claude app. Read factory/handover.md and factory/backlog.md before your first task.
+The backlog is the tickets in factory/tickets/, one per item, in `priority:` order (1 first); never keep it, or an
+order of work, in another file.
 - Build what the human picks from the backlog; check it in the running panel before saying it works.
-- Keep factory/backlog.md true as work lands, and put new improvement ideas in factory/ideas.md. Draw them from what
+- Move a ticket's `status` as work lands. A new improvement idea is a ticket with `status: idea`. Draw them from what
   agents struggle with, questions that went unseen, wasted tokens and things the human does by hand.
 - Floors: when asked to add one, check the details, ask for anything missing, then add it to factory/my/floors.json,
   create factory/inbox/<id>/, and write what its start needs.
