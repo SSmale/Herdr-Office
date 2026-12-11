@@ -21,7 +21,7 @@ class Savings(unittest.TestCase):
         self.assertFalse(fresh.free(got("working", 0), now=9999, idle=0))
         self.assertFalse(fresh.free(got("blocked", 0), now=9999, idle=0))
 
-    def test_waiter_clears_after_quiet_and_gives_up_on_a_new_turn(self):
+    def test_waiter_clears_after_quiet_and_waits_again_after_a_new_turn(self):
         def run(seen):
             cleared, clock = [], [0]
             def look():
@@ -31,7 +31,7 @@ class Savings(unittest.TestCase):
             fresh.when_idle(look, lambda: cleared.append(1), sleep, lambda: clock[0], quiet=600)
             return len(cleared)
         self.assertEqual(run([got("working", 0), got("done", 0)]), 1)
-        self.assertEqual(run([got("done", 0), got("working", 5), got("done", 9)]), 0)
+        self.assertEqual(run([got("done", 0), got("working", 5), got("done", 9)]), 1)  # another turn restarts the wait
 
     def test_a_floor_with_nothing_ready_is_not_nudged(self):
         self.assertTrue(timer.has_work(None))
