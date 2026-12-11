@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 (2026-12-11)
+
+### Fixes
+- roles: a read-only reference repository is left alone
+
+### Other
+- Merge pull request #34 from SSmale/feat/bl-133-panel-commands
+
 ## 0.6.0 (2026-12-11)
 
 ### Features
