@@ -201,6 +201,15 @@ class Replies(unittest.TestCase):
     def state_files(self):
         return {p.name: p.read_text() for p in (self.factory / "state" / "lamp").glob("*.md")}
 
+    def test_a_long_reply_in_one_lump_is_refused_and_file_names_are_written_in_full(self):
+        self.respond()
+        [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
+        self.assertIn("one line per point", self.report("done", "word " * 60, "--re", file.name))
+        (self.factory / "ideas.md").write_text("x")
+        self.assertEqual(self.report("done", "- built\n- see factory/ideas.md and factory/gone.md", "--re", file.name), "")
+        [item] = replies.listing(self.factory, ["lamp"])
+        self.assertIn(f"- see {self.factory.resolve()}/ideas.md and factory/gone.md", item["reply"])
+
     def test_a_report_that_leaves_a_message_unnamed_is_refused_once_and_writes_nothing(self):
         self.respond()
         [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")

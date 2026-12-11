@@ -10,7 +10,8 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   `python3 -I __REPO__/factory/report.py done|blocked|needs-you|idle "<result, one line>" [--ask "<question for the human>"] [--note "<useful finding>"]`
   To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
   When the report replies to the human's `ANSWER <file>`, `INBOX <file>` or `MESSAGE <file>`, add `--re <file>` (repeatable): it marks
-  their message as replied on the panel. Name only what this report really replies to.
+  their message as replied on the panel. Name only what this report really replies to. A reply is read as markdown:
+  write it on several lines, one `- ` point each, files as factory/... or docs/... (a long single line is refused).
   A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
   Each --ask is one question the human can decide on their phone without opening anything else: one line on why it
