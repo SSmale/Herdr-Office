@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.11 (2026-12-11)
+
+### Fixes
+- panel: long messages and questions scroll in their dialogs
+
+### Other
+- Merge pull request #25 from SSmale/fix/bl-66-scroll-dialogs
+
 ## 0.4.10 (2026-12-11)
 
 ### Other
