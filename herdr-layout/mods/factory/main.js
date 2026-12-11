@@ -1,7 +1,7 @@
 // The software factory: building overview, selected floor, and inbox with alerts.
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
 import { watch } from "./text.js";
@@ -115,6 +115,12 @@ const textarea = (placeholder, typed, send) => {
   state.set_auto_grow(3, 8);
   return [state, watch(state, typed, send)];
 };
+
+// A dialog's body: as tall as its text up to `max`, then it scrolls, with a bar. The height limit has to be on the
+// element that scrolls: overflow_y_scrollbar inside a box that only has a max height cuts the text off instead
+const scrolls = (id, max, body) => div().relative().flex_none()
+  .child(v_flex().id(id).max_h(max).overflow_y_scroll().child(body))
+  .child(Scrollbar.vertical(id).mode("always").absolute().inset_0());
 
 const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
   .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
@@ -702,7 +708,7 @@ export default class Factory extends View {
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
-        .child(div().id("message").min_h(0).overflow_y_scrollbar().child(v_flex().gap(10)
+        .child(scrolls("message", Math.max(200, this.size.height - 200), v_flex().gap(10).pr(10)
           .child(label("You wrote", 11, C.muted))
           .child(label(m.text, 14, C.ink))
           .child(label("Reply", 11, C.muted))
@@ -1066,7 +1072,7 @@ export default class Factory extends View {
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(todo ? `Message ${f.name} · ${q.from} about your to-do` : `${f.name} · ${q.from} asks`, 13, C.muted).font_semibold())
-        .child(div().id("question").min_h(0).overflow_y_scrollbar().child(v_flex().gap(10)
+        .child(scrolls("question", Math.max(160, this.size.height - 340), v_flex().gap(10).pr(10)
           .child(label(question, 14, C.ink))
           .when(!!why, (e) => e.child(label(`Why: ${why}`, 12, C.ink)))
           .when(!!choices.length, (e) => e.child(label(permit ? "Allow once, alone, lets that command run once" : any ? "Pick any that apply" : "Pick one", 11, C.muted)))
