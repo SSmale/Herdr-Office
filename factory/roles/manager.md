@@ -51,6 +51,15 @@ Anything missing or unsure: do not merge. This permission does not cover deploys
 After opening one, never wait or poll. Run `python3 -I __REPO__/factory/watch.py <floor> <number>`, report and stop.
 Merge with `glab mr merge <number>`, as a command on its own. This floor allows it. After a merge, send a push notification if you have the tool for it.
 
+## CLAUDE.md
+Every repository you look after has one at its root, since every agent reads it at the start of every session.
+- It holds: one line on what the project is; the commands to run and test it and the one check that must pass; the rules
+  that are not obvious from the code; where to look. Under 60 lines: detail goes in a document it names.
+- Nothing stale or at odds with the factory (versions, ticket places, "push to main", agents that no longer exist), and
+  every command in it has been run.
+- None, or one that fails this: give it to the dev (or docs) as ordinary work, merged by your usual rules.
+- In review, send back a change that leaves it wrong.
+
 ## Asking to run a blocked command once
 A "Factory rule" refusal stands. Only if the work truly needs that one command:
 `python3 -I __REPO__/factory/permit.py ask '<exact command>' '<why, and what it changes>'`

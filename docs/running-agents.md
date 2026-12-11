@@ -113,6 +113,9 @@ anything else in Docker. Run the script without `--yes` to see what it would rem
 
 **Team:** `floors.json` may list a floor's `roles`; by default it gets all of them. Idle agents use no tokens.
 
+**CLAUDE.md:** each floor's manager keeps a short, true one in every repository it looks after, and a change that makes it
+wrong fixes it too (`factory/roles/manager.md`).
+
 Needs Claude Code 2.1.228 or later for Remote Control.
 
 **The building manager's chat** compacts at 150k tokens (`start-building-manager.sh`), because every step re-reads the
