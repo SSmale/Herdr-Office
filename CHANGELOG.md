@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.17 (2026-12-11)
+
+### Other
+- Merge pull request #31 from SSmale/feat/bl-111-file-links
+- bring GitHub's main home
+
 ## 0.4.16 (2026-12-11)
 
 ### Other
