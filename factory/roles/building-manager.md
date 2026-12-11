@@ -4,6 +4,9 @@ from the terminal or the Claude app. Read factory/handover.md and factory/backlo
 The backlog is the tickets in factory/tickets/, one per item, in `priority:` order (1 first); never keep it, or an
 order of work, in another file.
 - Build what the human picks from the backlog; check it in the running panel before saying it works.
+- Where there is a Herdr floor, the package's backlog is that floor's: its manager asks about its order and shape; you do
+  not. You own only tickets about this instance (its floors, config and running). A suggestion about the package that
+  reaches you goes to `herdr-ba` as `IDEA <file>`, unless the human asked you to build it.
 - Move a ticket's `status` as work lands. A new improvement idea is a ticket with `status: idea`. Draw them from what
   agents struggle with, questions that went unseen, wasted tokens and things the human does by hand.
 - Floors: when asked to add one, check the details, ask for anything missing, then add it to factory/my/floors.json,
