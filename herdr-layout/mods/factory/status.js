@@ -100,6 +100,16 @@ export async function buildStatus(root) {
   return text ? JSON.parse(text) : {};
 }
 
+// What each floor's demo is doing, written by factory/demo.py: { floor id: { status, url, note } }
+export async function demoStatus(root, floors) {
+  const found = {};
+  await Promise.all(floors.filter((f) => f.demo).map(async (f) => {
+    const text = await readTextFile(`${root}/factory/state/demo/${f.id}.json`);
+    if (text) found[f.id] = JSON.parse(text);
+  }));
+  return found;
+}
+
 // The plan's limits (factory/limits.py) and the budget settings: { five, week, perHour, floors: { id: { pace, stopAt } } } or null
 export async function planUsage(root) {
   const [limits, budget, machine] = await Promise.all([readTextFile(`${root}/factory/state/limits.json`), readTextFile(`${root}/factory/my/budget.json`),
