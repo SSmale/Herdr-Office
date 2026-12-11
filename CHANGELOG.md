@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.15 (2026-12-11)
+
+### Other
+- Merge pull request #29 from SSmale/docs/bl-109-public-claude-md
+- bring GitHub's main home
+
 ## 0.4.14 (2026-12-11)
 
 ### Other
