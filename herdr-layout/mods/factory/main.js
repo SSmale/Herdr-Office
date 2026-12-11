@@ -705,14 +705,15 @@ export default class Factory extends View {
   reader() {
     const m = this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
     const name = [...this.floors, BUILDING].find((f) => f.id === m.floor)?.name ?? m.floor;
+    // TextView scrolls, selects and copies, and lays out lists; a single newline needs two spaces to stay one
+    const text = (say) => say.replace(/\n/g, "  \n");
+    const reply = m.reply.replace(/^([\w-]+): /, "");
+    const body = `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${text(reply || "No reply yet")}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
-      .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+      .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
-        .child(scrolls("message", Math.max(200, this.size.height - 200), v_flex().gap(10).pr(10)
-          .child(label("You wrote", 11, C.muted))
-          .child(label(m.text, 14, C.ink))
-          .child(label("Reply", 11, C.muted))
-          .child(label(m.reply || "No reply yet", 14, m.reply ? C.green : C.muted))))
+        .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
+          .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .when(!!m.reply, (row) => row.child(button("reader-read", "Mark as read", (_e, cx) => this.mark("seen", m, cx))))

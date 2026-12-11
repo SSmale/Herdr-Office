@@ -35,10 +35,10 @@ The panel is the whole window: building on the left, the selected floor in the m
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **Your messages:** what you answered or sent from the panel, listed above your to-do. When an agent's report names one
   (its `--re` option), it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons).
-  Click a message to read it and its reply in full; **Mark as read** (once there is a reply) removes it, **Close** changes
+  Click a message to read it and its reply in full (it scrolls, and the text can be selected and copied); **Mark as read** (once there is a reply) removes it, **Close** changes
   nothing. **Mark all as read** in the list's heading removes every replied message; those still unanswered stay. A report that names no message marks nothing; an agent's report that leaves one of your messages to it
   unnamed is refused once, as a reminder. After 15 minutes with no reply it shows WAITING (`◌` on its
-  floor); **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
+  floor) and the timer tells that agent once to answer; **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
   read it.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
