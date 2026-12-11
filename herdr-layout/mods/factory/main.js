@@ -2,7 +2,7 @@
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
-import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
+import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { watch } from "./text.js";
 
@@ -191,6 +191,27 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
+    cx.spawn(async (cx) => {
+      for (;;) {
+        this.command(await nextCommand(), cx);
+        cx.notify();
+      }
+    });
+  }
+
+  // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
+  // `herdr-app shot` (nothing here sends, answers or changes anything)
+  command(text, cx) {
+    const [, screen, id] = text.match(/^(floor|board|history|ask)-(.+)$/) ?? [];
+    const floor = [...this.floors, BUILDING].find((f) => f.id === id);
+    if (text === "close") { this.answering = this.docs = this.opened = this.history = null; return; }
+    if (!floor) return;
+    this.open(floor.id, cx);
+    this.history = null;
+    if (screen === "board") this.showDocs(floor, cx);
+    if (screen === "history") this.openHistory(floor, cx);
+    const q = screen === "ask" && this.state[floor.id]?.questions[0];
+    if (q) this.show(floor, q);
   }
 
   async refresh(cx) {
@@ -243,14 +264,17 @@ export default class Factory extends View {
       }
       const at = agents.findIndex((a) => a.role === role);
       if (at < 0) return { role, status: "idle", say: "", staffed: false };
-      return { ...agents.splice(at, 1)[0], staffed: true };
+      const agent = agents.splice(at, 1)[0];
+      // an agent that reported a question and stopped has its hand up until the question is closed
+      const asked = agent.status === "idle" && (this.state[floor.id]?.questions ?? []).find((q) => agent.name === `${floor.id}-${q.from}`);
+      return asked ? { ...agent, status: "needs", say: asked.text.split(" | ")[0], asked, staffed: true } : { ...agent, staffed: true };
     });
   }
 
   // Everything on a floor waiting on the human ("needs") or on support ("blocked").
   waiting(f, want) {
     // the front desk's question box only carries questions already listed here to the Claude app
-    const rows = this.seats(f).filter((s) => s.status === want && !(s.name === "front-desk" && s.box)).map((s) => ({ f, s }));
+    const rows = this.seats(f).filter((s) => s.status === want && !s.asked && !(s.name === "front-desk" && s.box)).map((s) => ({ f, s }));
     if (want === "needs") {
       // questions agents reported, or the manager picked out of their output
       for (const q of this.state[f.id]?.questions ?? []) {
@@ -267,6 +291,13 @@ export default class Factory extends View {
   // Shows an agent's terminal over the panel. Closing it leaves the agent running.
   peek(agent) {
     if (agent?.address) run("terminal.peek", { terminal: agent.address });
+  }
+
+  // a click on an agent that wants you: its question if it asked one, else its terminal
+  answerOrPeek(f, s, cx) {
+    if (!s.asked) return this.peek(s);
+    this.show(f, s.asked);
+    cx.notify();
   }
 
   open(id, cx) {
@@ -533,7 +564,7 @@ export default class Factory extends View {
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
       scene.child(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
         .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(s)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, s, cx)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
     }
     // the caretaker has a desk at the side of the same office
     const care = this.seats(BUILDING)[1];
@@ -629,7 +660,7 @@ export default class Factory extends View {
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.say;
       const bubble = div().id(`say-${f.id}-${s.i}`).px(q(8)).py(q(2)).rounded(6).border(2)
         .border_color(loud ? C.ink : BORDER[s.status]).bg(s.status === "needs" ? C.gold : s.status === "blocked" ? C.rose : C.white)
-        .cursor_pointer().on_click(() => this.peek(s))
+        .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(f, s, cx))
         .child(label(text, size, s.status === "blocked" ? C.red : C.ink).font_semibold());
       const holder = div().id(`hold-${f.id}-${s.i}`).absolute().left(q(s.x - 132)).top(q(top)).w(q(200)).flex().justify_center().child(bubble);
       if (s.status === "needs") holder.loop("top", { from: q(top), to: q(top - 10), period: 800 });

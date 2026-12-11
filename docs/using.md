@@ -59,6 +59,12 @@ The panel is the whole window: building on the left, the selected floor in the m
   ends it. The script is yours: it runs in the floor's checkout, as that checkout is now, and stays in the foreground.
   Give each one a port of its own; a database container it starts stays up after Stop. Output goes to
   `factory/state/demo/<id>.log`. Ask the building manager to write one.
+- **Raised hand:** an agent that reported a question and stopped keeps its hand up until the question is closed; clicking its
+  bubble opens the question.
+- **Opening a screen from a terminal** (how an agent looks at a UI change): `herdr-app do factory.<screen>-<floor id>`,
+  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`;
+  `herdr-app do factory.close` closes it. Nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
 - **Questions:** clicking one opens the whole question (a file it names in `factory/`, `docs/` or `design/` shows as a link that opens it); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
