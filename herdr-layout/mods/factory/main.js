@@ -6,7 +6,7 @@ import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } fr
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { watch } from "./text.js";
 
-const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8" };
+const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
@@ -126,6 +126,9 @@ const scrolls = (id, max, body) => div().relative().flex_none()
   .child(v_flex().id(id).max_h(max).overflow_y_scroll().child(body))
   .child(Scrollbar.vertical(id).mode("always").absolute().inset_0());
 
+// every file named on screen opens from this one link: never a button (test_panel.py holds that)
+const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer().on_click(onClick)
+  .child(label(path, 12, C.link).underline());
 const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
   .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
 
@@ -656,12 +659,12 @@ export default class Factory extends View {
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
         // anything else opens the agent's terminal
         .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.peek(s); }))
+        .when(!!q && !!this.file(q.text), (e) => e.child(this.linkTo(`file-${i}`, q.text)))
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
-          .when(!!this.file(q.text), (row) => row.child(button(`file-${i}`, "Open file", (_e, cx) => this.openFile(q.text, cx))))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
@@ -679,11 +682,11 @@ export default class Factory extends View {
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
+        .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
         .child(h_flex().gap(4).flex_wrap()
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.desk("done", t.id, "Ticked off", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
-          .when(!!this.file(t.text), (e) => e.child(button(`todo-file-${i}`, "Open file", (_e, cx) => this.openFile(t.text, cx))))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
       .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
@@ -788,6 +791,11 @@ export default class Factory extends View {
       this.note = "";
       cx.notify();
     });
+  }
+
+  // the link to the file a text names
+  linkTo(id, text) {
+    return fileLink(id, this.file(text).replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx));
   }
 
   file(text) {
@@ -1118,10 +1126,10 @@ export default class Factory extends View {
                 .when(choice.recommended, (r) => r.child(label("recommended ★", 12, C.green).font_semibold())))
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
+        .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
         .child(boxed(Textarea.new(this.replyInput)).text_size(13))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
-          .when(!!this.file(q.text), (row) => row.child(button("dialog-file", "Open file", (_e, cx) => this.openFile(q.text, cx))))
           .child(button("dialog-cancel", "Cancel", (_e, cx) => { this.answering = null; cx.notify(); }))
           .when(!todo, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
           .child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx)))));
