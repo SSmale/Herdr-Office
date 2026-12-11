@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 (2026-12-11)
+
+### Fixes
+- factory: the building manager clears even after another turn, and its role says what it answers for
+
+### Other
+- Merge pull request #36 from SSmale/feat/bl-133-panel-commands
+
 ## 0.7.0 (2026-12-11)
 
 ### Features
