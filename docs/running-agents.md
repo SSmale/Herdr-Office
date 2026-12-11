@@ -19,7 +19,8 @@ Changes to roles or hooks apply when an agent is next started.
 **Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and when a role is missing it asks the building manager, not you. The building manager adds the role and starts it.
 
 **The factory's own floor.** A floor with `"under_building": true` works on this repository. The panel always draws
-it directly below Building, and its agents are told that the building manager gives them their work, they change only
+it directly below Building, and its agents are told that the package's backlog is theirs, that what the building
+manager asks for comes first, that they change only
 their own worktree, they never reload or restart the live building, and guard or permission changes need your OK.
 These are instructions to the agents: the guard does not enforce them.
 
