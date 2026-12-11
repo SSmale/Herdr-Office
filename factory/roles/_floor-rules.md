@@ -2,6 +2,11 @@
 Read the project's CLAUDE.md and follow it. If your change makes a line of it or of the README wrong, or adds a command
 or rule the next agent needs, fix it in the same change.
 
+## One place for work
+A piece of work or an idea is a ticket, one file each; its `priority:` (a number, 1 first) is the order. Never write a
+backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
+ticket's `status` in the same change. A link you write must open: check the file exists.
+
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - No preamble, narration, recaps or tables. Say nothing between tool calls unless something went wrong.

@@ -230,6 +230,11 @@ class Replies(unittest.TestCase):
         self.assertEqual(self.report("done", "built", "--re", str(file)), "")
         self.assertEqual(self.listed()[0]["reply"], "dev: built")
 
+    def test_a_replied_message_is_no_longer_new(self):
+        file = Path(self.post())
+        replies.reply(self.factory, "lamp", [file.name], "manager", "done")
+        self.assertIn("\nstatus: replied\n", file.read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

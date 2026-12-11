@@ -757,14 +757,33 @@ export default class Factory extends View {
     const path = follow(this.docs.at[this.docs.at.length - 1], url);
     if (/^https?:/.test(path)) exec("open", [path]);
     else if (this.docs.files[path] !== undefined) this.docs = { ...this.docs, at: [...this.docs.at, path] };
-    else this.note = `Not one of the documents here: ${url}`;
+    else return this.followFile(path, url, cx);
     cx.notify();
+  }
+
+  // a link out of the gathered documents (a README, a picture): read it off the disk, never run it
+  followFile(path, url, cx) {
+    cx.spawn(async (cx) => {
+      const file = url.split("#")[0].endsWith("/") ? `${path}/README.md` : path;
+      try {
+        if (file.endsWith(".md")) {
+          const text = await readTextFile(file);
+          this.docs = { ...this.docs, files: { ...this.docs.files, [file]: text }, at: [...this.docs.at, file] };
+        } else {
+          const shown = /\.(png|jpe?g|svg|gif)$/.test(file) ? [file] : ["-t", file];
+          if ((await exec("open", shown))?.code) throw new Error("not there");
+        }
+      } catch {
+        this.note = `There is no file there: ${url}`;
+      }
+      cx.notify();
+    });
   }
 
   docsView() {
     const { title, tabs, files, at } = this.docs;
     const path = at[at.length - 1];
-    const name = path.slice(path.lastIndexOf("/") + 1).replace(/^_board$/, "Tickets");
+    const name = tabs.find((t) => t.path === path)?.name ?? path.slice(path.lastIndexOf("/") + 1);
     const to = (paths) => (_e, cx) => { this.docs = { ...this.docs, at: paths }; this.note = ""; cx.notify(); };
     return v_flex().id("docs").flex_1().min_h(0).p(8).bg(C.navy)
       .child(v_flex().flex_1().min_h(0).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
