@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.12 (2026-12-11)
+
+### Fixes
+- panel: chase waiting messages and make replies readable
+
+### Other
+- Merge pull request #26 from SSmale/fix/bl-104-chase-waiting
+
 ## 0.4.11 (2026-12-11)
 
 ### Fixes
