@@ -67,6 +67,10 @@ const follow = (from, url) => {
   return `/${found.join("/")}`;
 };
 
+// the files a reply names, as links the reader opens
+const linkFiles = (text, root) => text.replace(/(^|[\s(])`?((?:\/[\w.-]+)*\/?(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g))\b`?/g,
+  (_all, before, path) => `${before}[${path.replace(`${root}/`, "")}](${path.startsWith("/") ? path : `${root}/${path}`})`);
+
 // the first web address in a text, without the punctuation after it
 const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, "");
 
@@ -711,12 +715,13 @@ export default class Factory extends View {
     // TextView scrolls, selects and copies, and lays out lists; a single newline needs two spaces to stay one
     const text = (say) => say.replace(/\n/g, "  \n");
     const reply = m.reply.replace(/^([\w-]+): /, "");
-    const body = `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${text(reply || "No reply yet")}`;
+    const body = `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
-          .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()))
+          .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()
+          .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .when(!!m.reply, (row) => row.child(button("reader-read", "Mark as read", (_e, cx) => this.mark("seen", m, cx))))
@@ -786,10 +791,10 @@ export default class Factory extends View {
   }
 
   file(text) {
-    const path = text.match(/(?:\/[\w.-]+)*\/?(?:factory|design)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
+    const path = text.match(/(?:\/[\w.-]+)*\/?(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
     if (!path || path.includes("..")) return null;
     const full = path.startsWith("/") ? path : `${this.root}/${path}`;
-    return full.startsWith(`${this.root}/factory/`) || full.startsWith(`${this.root}/design/`) ? full : null;
+    return full.startsWith(`${this.root}/factory/`) || full.startsWith(`${this.root}/design/`) || full.startsWith(`${this.root}/docs/`) ? full : null;
   }
 
   copy(text, cx) {
