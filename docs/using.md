@@ -51,6 +51,13 @@ The panel is the whole window: building on the left, the selected floor in the m
 
 - **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
+- **Demo:** try a floor's app on this machine with made-up data. A floor with
+  `"demo": {"url": "http://localhost:8082", "script": "factory/my/demo/<id>.sh"}` in `my/floors.json` has a **Demo**
+  button: it starts the app, opens it when it answers (the first time can take minutes) and shows the address and
+  anything the script printed as `NOTE: …` (the sign-in, say) above the floor. **Demo** again reopens it, **Stop demo**
+  ends it. The script is yours: it runs in the floor's checkout, as that checkout is now, and stays in the foreground.
+  Give each one a port of its own; a database container it starts stays up after Stop. Output goes to
+  `factory/state/demo/<id>.log`. Ask the building manager to write one.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
 - **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.

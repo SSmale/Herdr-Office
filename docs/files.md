@@ -21,6 +21,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/shots.py` | Retakes the screenshots from sample data |
 | `factory/report.py` | How agents report to the panel |
+| `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |

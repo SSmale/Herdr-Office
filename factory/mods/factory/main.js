@@ -3,7 +3,7 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords } from "./status.js";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8" };
@@ -135,6 +135,7 @@ export default class Factory extends View {
     this.live = {};
     this.state = {};
     this.ci = {};
+    this.apps = {}; // the floors' demos (this.demo is the panel's own sample data)
     this.usage = null;
     this.adding = !!p.adding; // the add-floor form is open
     this.form = { name: "", path: "", note: "" };
@@ -188,13 +189,14 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, error = "";
+    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
       state = await floorState(this.root, [...this.floors, BUILDING]);
       tokens = await tokensToday(this.root);
       ci = await buildStatus(this.root);
+      apps = await demoStatus(this.root, this.floors);
       board = await ticketBoard(this.root);
       usage = await planUsage(this.root);
       order = await questionOrder(this.root);
@@ -204,7 +206,7 @@ export default class Factory extends View {
     }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
-    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps]) || error !== (this.error ?? "")) {
       this.live = live;
       this.state = state;
       this.tokens = tokens;
@@ -213,6 +215,7 @@ export default class Factory extends View {
       this.usage = usage;
       this.order = order;
       this.meetings = meetings;
+      this.apps = apps;
       this.error = error;
       cx.notify();
     }
@@ -955,6 +958,28 @@ export default class Factory extends View {
     return out.stdout.trim();
   }
 
+  // starts the floor's app with made-up data and opens it, or stops it (factory/demo.py)
+  runDemo(floor, command, cx) {
+    if (checking() || this.demo) return;
+    this.note = command === "start" ? `Opening the ${floor.name} demo…` : "";
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/demo.py`, command, floor.id], { cwd: this.root, timeout: 60000 });
+      this.note = out.code !== 0 ? out.stderr.trim() : out.stdout.startsWith("Not started") ? out.stdout.trim() : "";
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  // the line above the floor while its demo is starting, up or broken: address and sign-in
+  demoLine(floor) {
+    const app = this.apps[floor.id];
+    if (!app || app.status === "stopped") return null;
+    const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
+    return div().flex_none().px(10).py(4).bg(app.status === "failed" ? C.rose : C.pale)
+      .child(label([said, app.note].filter(Boolean).join(" · "), 11, C.ink));
+  }
+
   // the interview is held in an agent's terminal, shown over the panel
   interview(cx) {
     if (checking() || this.demo) return;
@@ -1112,8 +1137,12 @@ export default class Factory extends View {
     const grow = button("grow", "›", (_e, cx) => { this.slim = false; cx.notify(); });
     const close = button("close-floor", "✕", (_e, cx) => { this.closed = true; this.slim = false; cx.notify(); });
     const running = !!(floor && this.live[floor.id]?.length);
+    const app = floor && this.demoLine(floor);
+    const appOn = ["starting", "up"].includes(this.apps[floor?.id]?.status);
     const controls = h_flex().gap(4)
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
+      .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
+      .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showDocs(floor, cx))))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
@@ -1141,7 +1170,8 @@ export default class Factory extends View {
       .when(!this.docs && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
-          .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, inner) : div().flex_1().bg(C.navy))))
+          .when(!!app, (c) => c.child(app))
+          .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, app ? inner - 40 : inner) : div().flex_1().bg(C.navy))))
         .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));
   }
 }
