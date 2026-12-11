@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (2026-12-11)
+
+### Features
+- panel: raised hand for open questions, and commands that open screens
+
+### Other
+- Merge pull request #33 from SSmale/feat/bl-133-panel-commands
+
 ## 0.5.0 (2026-12-11)
 
 ### Features
