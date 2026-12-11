@@ -30,6 +30,24 @@ class Replies(unittest.TestCase):
     def listed(self):
         return replies.listing(self.factory, ["lamp", "shop"])
 
+    def test_a_waiting_message_is_chased_once(self):
+        self.post(now=1000)
+        said = []
+        send = lambda name, message: said.append((name, message)) or True
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT - 1)
+        self.assertEqual(said, [])
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
+        self.assertEqual([name for name, _ in said], ["lamp-manager"])
+        self.assertIn("--re", said[0][1])
+
+    def test_a_chase_that_did_not_arrive_is_tried_again(self):
+        self.post(now=1000)
+        replies.chase(self.factory, ["lamp"], lambda *a: False, now=1000 + replies.WAIT)
+        said = []
+        replies.chase(self.factory, ["lamp"], lambda *a: said.append(a) or True, now=1000 + replies.WAIT)
+        self.assertEqual(len(said), 1)
+
     def respond(self, heard=True, word="ANSWER"):
         q = {"id": "ab12", "floor": "lamp", "from": "dev", "question": "which colour? | Navy | Gold", "line": "- [ ] dev: which colour? | Navy | Gold"}
         (self.factory / "state" / "lamp").mkdir(parents=True, exist_ok=True)

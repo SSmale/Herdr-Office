@@ -20,7 +20,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   fault instead: `glab ci retry <job id>`, once, then watch again.
 - `PARKED: ...`: an Opus job held near the 5-hour limit. Run it now, unless it no longer matters.
 - `STALLED: ...`: from the timer. Do what it says, nothing more.
-- `INBOX <file>`: the human wrote this in the panel. Read it.
+- `INBOX <file>`: the human wrote this in the panel. Read it. If it answers a question or to-do still open, close
+  that with `--drop "<words from it>"`. Their reply keeps your line breaks: use short bullet points.
   An idea to refine: `hc send <floor>-ba "IDEA <file>"`. A direction: act on it, or hand it to whoever should.
   A permission given there covers only what it names. Unclear which it is: --ask. Then report.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict

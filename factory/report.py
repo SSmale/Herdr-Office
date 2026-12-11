@@ -128,7 +128,7 @@ def main():
         append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 1500)}")
     for note in a.note:
         append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
-    for sent in replies.reply(factory, floor, a.re, agent, one_line(a.result, 600)):
+    for sent in replies.reply(factory, floor, a.re, agent, a.result.strip()[:2000]):  # its lines are kept, to read
         print(f"no message of the human's is listed as {sent}: no reply marked")
     result = one_line(a.result, 100)
     if a.state in ("done", "blocked"):
