@@ -34,6 +34,14 @@ def js(value):
     return json.dumps(value)
 
 
+class Files(unittest.TestCase):
+    def test_a_file_is_opened_by_a_link_never_a_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertNotIn("Open file", panel)
+        # the link helper and the markdown reader are the only ways in
+        self.assertEqual(panel.count("this.openFile("), 2)
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Enter(unittest.TestCase):
     """Enter sends what the box held, without the break the text area may answer it with."""
