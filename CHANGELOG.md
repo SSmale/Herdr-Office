@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 (2026-12-11)
+
+### Features
+- roles: one ticket flow, and agents test built work instead of the human
+
+### Other
+- Merge pull request #35 from SSmale/feat/bl-133-panel-commands
+
 ## 0.6.1 (2026-12-11)
 
 ### Fixes
