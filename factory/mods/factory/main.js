@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { watch } from "./text.js";
+import { parseCommand, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
@@ -222,9 +222,25 @@ export default class Factory extends View {
   // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
   // `herdr-app shot` (nothing here sends, answers or changes anything)
   command(text, cx) {
-    const [, screen, id] = text.match(/^(floor|board|history|ask)-(.+)$/) ?? [];
+    const cmd = parseCommand(text);
+    if (!cmd) return;
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
+    if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
+      if (!this.chat) return;
+      this.chatDrafts.set(this.chat.name, cmd.send);
+      this.putChat(cmd.send);
+      this.sendChat(cx);
+      return;
+    }
+    const { screen, id } = cmd;
+    if (screen === "chat") { // `chat-<agent>`: that agent's chat, as a click on its desk opens it
+      for (const f of [...this.floors, BUILDING]) {
+        const agent = (this.live[f.id] ?? []).find((a) => a.name === id);
+        if (agent) return this.openChat(agent, cx, f);
+      }
+      return;
+    }
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
-    if (text === "close") { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (!floor) return;
     this.open(floor.id, cx);
     this.history = null;

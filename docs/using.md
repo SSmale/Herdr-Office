@@ -62,8 +62,10 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Raised hand:** an agent that reported a question and stopped keeps its hand up until the question is closed; clicking its
   bubble opens the question.
 - **Opening a screen from a terminal** (how an agent looks at a UI change): `herdr-app do factory.<screen>-<floor id>`,
-  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`;
-  `herdr-app do factory.close` closes it. Nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`.
+  `herdr-app do factory.chat-<agent name>` opens that agent's chat, and `herdr-app do factory.chat-send <text>` types the text
+  into the open chat's box and presses Send (it really types to the agent, so QA uses it only on a test agent);
+  `herdr-app do factory.close` closes it. Apart from `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
   work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.

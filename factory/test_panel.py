@@ -74,5 +74,25 @@ class Enter(unittest.TestCase):
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
+class Commands(unittest.TestCase):
+    def parse(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_screen(self):
+        self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
+
+    def test_an_agents_chat(self):
+        self.assertEqual(self.parse("chat-lamp-dev"), {"screen": "chat", "id": "lamp-dev"})
+
+    def test_send_keeps_the_text_whole(self):
+        self.assertEqual(self.parse("chat-send hello  there: ok"), {"send": "hello  there: ok"})
+
+    def test_close_and_nonsense(self):
+        self.assertEqual(self.parse("close"), {"close": True})
+        self.assertIsNone(self.parse("chat-send"))
+        self.assertIsNone(self.parse("rm -rf"))
+
+
 if __name__ == "__main__":
     unittest.main()
