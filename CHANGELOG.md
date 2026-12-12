@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.2 (2026-12-12)
+
+### Other
+- Merge pull request #49 from SSmale/docs/ba-ux-020-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap numbering
+- UX-020 mailbox ready and first in Now
+
 ## 0.11.1 (2026-12-12)
 
 ### Other
