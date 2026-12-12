@@ -94,6 +94,9 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertIsNone(self.parse("done-x"))
 
+    def test_a_bubble(self):
+        self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
+
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
 

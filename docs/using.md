@@ -61,7 +61,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   Give each one a port of its own; a database container it starts stays up after Stop. Output goes to
   `factory/state/demo/<id>.log`. Ask the building manager to write one.
 - **Raised hand:** an agent that reported a question and stopped keeps its hand up until the question is closed; clicking its
-  bubble opens the question.
+  bubble opens the question in the answer box, also while its desk shows a permission prompt; with no reported question the bubble opens the agent's chat, whose Terminal button opens the terminal. Clicking the desk itself always opens the chat. `herdr-app do factory.bubble-<agent name>` presses that bubble.
 - **Opening a screen from a terminal** (how an agent looks at a UI change): `herdr-app do factory.<screen>-<floor id>`,
   where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`.
   `herdr-app do factory.chat-<agent name>` opens that agent's chat, and `herdr-app do factory.chat-send <text>` types the text

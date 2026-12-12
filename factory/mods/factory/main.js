@@ -243,6 +243,13 @@ export default class Factory extends View {
       return;
     }
     const { screen, id } = cmd;
+    if (screen === "bubble") { // `bubble-<agent>`: a click on that agent's bubble: its question if it asked one, else its chat
+      for (const f of [...this.floors, BUILDING]) {
+        const agent = this.seats(f).find((a) => a.name === id);
+        if (agent) { this.open(f.id, cx); return this.answerOrPeek(f, agent, cx); }
+      }
+      return;
+    }
     if (screen === "chat") { // `chat-<agent>`: that agent's chat, as a click on its desk opens it
       for (const f of [...this.floors, BUILDING]) {
         const agent = (this.live[f.id] ?? []).find((a) => a.name === id);
@@ -449,8 +456,10 @@ export default class Factory extends View {
 
   // a click on an agent that wants you: its question if it asked one, else its chat
   answerOrPeek(f, s, cx) {
-    if (!s.asked) return this.openChat(s, cx, f);
-    this.show(f, s.asked);
+    // the agent's reported question, even when its desk shows a permission prompt; the first listed is the oldest
+    const asked = s.asked ?? (this.state[f.id]?.questions ?? []).find((q) => s.name === `${f.id}-${q.from}`);
+    if (!asked) return this.openChat(s, cx, f);
+    this.show(f, asked);
     cx.notify();
   }
 
