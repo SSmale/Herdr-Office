@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.12.0 (2026-12-12)
+
+### Features
+- panel: chat-copy-<n> command copies a chat message (UX-021)
+- panel: chat text can be selected and copied, file names open, nothing cut off (UX-021)
+
+### Other
+- Merge pull request #51 from SSmale/feat/ux-021-chat-copy
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.11.4 (2026-12-12)
+
+### Other
+- Merge pull request #50 from SSmale/docs/review-command-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- qa reports a missing command as blocked, not to the human
+- criteria must be exercisable by command before qa; no-command blocks go back to dev
+
+## 0.11.3 (2026-12-12)
+
+### Other
+- Merge pull request #48 from SSmale/research/herdr-layout-repos
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- research: compare herdr layout repositories
+
+## 0.11.2 (2026-12-12)
+
+### Other
+- Merge pull request #49 from SSmale/docs/ba-ux-020-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap numbering
+- UX-020 mailbox ready and first in Now
+
 ## 0.11.1 (2026-12-12)
 
 ### Other
