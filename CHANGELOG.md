@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 (2026-12-12)
+
+### Features
+- panel: messages to an off floor or over the usage limit are held and sent later (UX-020)
+
+### Other
+- Merge pull request #52 from SSmale/feat/ux-020-mailbox
+- Merge remote-tracking branch 'origin/main' into HEAD
+
 ## 0.12.0 (2026-12-12)
 
 ### Features
