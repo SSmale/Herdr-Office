@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 (2026-12-12)
+
+### Other
+- Merge pull request #53 from SSmale/docs/ba-ux-056-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-056 the terminal is the last view reached
+
 ## 0.13.0 (2026-12-12)
 
 ### Features
