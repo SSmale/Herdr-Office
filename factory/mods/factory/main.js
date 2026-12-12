@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, parseCommand, signText, chatFollow, watch } from "./text.js";
+import { Pending, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -189,6 +189,7 @@ export default class Factory extends View {
     this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
     this.chatNote = ""; // why the last send did not go
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
+    this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
@@ -239,8 +240,19 @@ export default class Factory extends View {
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
-      if (cmd.chatScroll === "new") this.jumpChat(cx);
+      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${i}`)); cx.notify(); }
+      else if (cmd.chatScroll === "new") this.jumpChat(cx);
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
+      return;
+    }
+    if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
+      const entry = this.chat?.entries[cmd.chatCopy - 1];
+      if (entry?.text) this.copy(entry.text, cx);
+      return;
+    }
+    if (cmd.chatLink) { // `chat-link-<n>`: press the nth file link of the open chat
+      const link = this.chat?.entries.flatMap((e) => e.paths ?? [])[cmd.chatLink - 1];
+      if (link) this.openChatFile(link.path);
       return;
     }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
@@ -385,6 +397,12 @@ export default class Factory extends View {
     }
   }
 
+  // a file a chat message named, opened in the machine's editor (a picture or PDF in its viewer); only one chat.py found
+  openChatFile(path) {
+    if (!this.chat?.entries.some((e) => e.paths?.some((p) => p.path === path))) return;
+    exec("open", /\.(png|jpe?g|gif|pdf)$/i.test(path) ? [path] : ["-t", path]);
+  }
+
   // true while the chat's list shows its end (or has nothing to scroll)
   chatAtBottom() {
     const h = this.chatScroll;
@@ -456,11 +474,25 @@ export default class Factory extends View {
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
-    const rows = [...c.entries.map((e, i) => e.kind === "tool"
-      ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
-      : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
+    // TextView draws in the app theme's text colours, so it gets that theme's background; it is what can be selected
+    const text = (id, body, size, paths, color) => div().w_full().min_w(0).p(5).rounded(5).bg(theme().surface).text_size(size).text_color(color ?? theme().foreground)
+      .child(TextView.markdown(id, body).raw_html(false).selectable()
+        .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
+    const rows = [...c.entries.map((e, i) => {
+      const paths = e.paths ?? [], key = `${c.name}:${i}`;
+      if (e.kind === "tool") {
+        const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
+        return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
+          .child(text(`chat-t-${i}`, `${e.failed ? "✗" : "›"} ${chatMarkdown(e.text, paths)}`, 11, paths, e.failed ? C.red : C.muted))
+          .when(!!fold, (r) => r.child(v_flex().w_full().min_w(0).gap(2).pl(10)
+            .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
+            .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
+              (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); }))))));
+      }
+      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())), ...unseen];
+        .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
+    }), ...unseen];
     if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
     else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
