@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.3 (2026-12-12)
+
+### Other
+- Merge pull request #55 from SSmale/docs/ba-ux-062-063
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-063 records the tool-call fold pattern, ready
+- UX-062 chat history across sessions, UX-063 tool commands collapsed
+
 ## 0.13.2 (2026-12-12)
 
 ### Other
