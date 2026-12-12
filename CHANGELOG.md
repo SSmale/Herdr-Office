@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.6 (2026-12-12)
+
+### Other
+- Merge pull request #58 from SSmale/docs/fa-019-floor-ideas
+- Merge branch 'main' into docs/fa-019-floor-ideas
+- FA-019 scope from the human's answer
+
 ## 0.13.5 (2026-12-12)
 
 ### Other
