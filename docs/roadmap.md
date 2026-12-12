@@ -33,7 +33,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-060](tickets/UX-060.md): comment to the BA from a ticket
 - [UX-061](tickets/UX-061.md): a setting for the desk shuffle
 - [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
-- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (waits for the ux pattern)
+- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (after UX-021)
 - [UX-028](tickets/UX-028.md): ticket list in the panel
 - [UX-046](tickets/UX-046.md): backlog grouped and reordered
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
@@ -41,7 +41,41 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-024](tickets/UX-024.md): long text is never cut off (ready)
 
 ## Future
-The other backlog ideas are written as one-outcome tickets (`UX-025` to `UX-055`, `FA-010` to `FA-018`, status idea): see [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. The full list is [the ticket list](tickets/README.md).
+
+- [FA-011](tickets/FA-011.md): Old history is archived
+- [FA-012](tickets/FA-012.md): Screenshots in release notes
+- [FA-013](tickets/FA-013.md): Videos of finished features
+- [FA-014](tickets/FA-014.md): Sponsor link on the public repository
+- [FA-015](tickets/FA-015.md): Linux
+- [FA-016](tickets/FA-016.md): Reference copy of the app
+- [FA-017](tickets/FA-017.md): Video of the office
+- [UX-026](tickets/UX-026.md): Manager notes you can read back
+- [UX-027](tickets/UX-027.md): Office life and themes
+- [UX-029](tickets/UX-029.md): Counts on History and Meetings
+- [UX-030](tickets/UX-030.md): Floor order shown
+- [UX-031](tickets/UX-031.md): Floor warnings sit on the floor
+- [UX-032](tickets/UX-032.md): History you can follow
+- [UX-033](tickets/UX-033.md): Digests like a newspaper (in progress)
+- [UX-034](tickets/UX-034.md): Charts of work and tokens
+- [UX-036](tickets/UX-036.md): A web app that installs (PWA)
+- [UX-037](tickets/UX-037.md): Notes button
+- [UX-038](tickets/UX-038.md): Light and dark
+- [UX-039](tickets/UX-039.md): Live pill and profile button
+- [UX-040](tickets/UX-040.md): Floor status panel
+- [UX-041](tickets/UX-041.md): Settings page
+- [UX-042](tickets/UX-042.md): Needs you pops out
+- [UX-043](tickets/UX-043.md): History shows what is still open
+- [UX-044](tickets/UX-044.md): Needs you keeps its place
+- [UX-045](tickets/UX-045.md): Feedback on a question
+- [UX-047](tickets/UX-047.md): Send receipts
+- [UX-048](tickets/UX-048.md): Answer permission prompts from the panel
+- [UX-049](tickets/UX-049.md): Sidebar: one line per message, collapsible
+- [UX-050](tickets/UX-050.md): Drop messages with no reply after a day
+- [UX-051](tickets/UX-051.md): Leave your answers out of the message list
+- [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
+- [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
+- [UX-054](tickets/UX-054.md): Single "To: floor" picker
 
 Pick a letter for after this. [What is in each](options.md).
 
