@@ -4,7 +4,8 @@
   chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON,
 with `running`: the tool it is running now ({name, text, since}) or null
 
-Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "failed": bool (tools), "cut": bool}. The transcript holds private
+Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "paths": [{text, path}: existing files the text names],
+"failed": bool, "output": the tool's result (tools), "cut": bool}. Nothing is cut under 20000 characters. The transcript holds private
 text: it is only printed to the caller, never saved anywhere. The format is Claude Code's own: what is not understood is
 skipped. Tool subjects pass through redact.clean.
 """
@@ -19,8 +20,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which l
 import redact  # noqa: E402
 
 LIMIT = 200
-CUT = 1500
-SUBJECT = 100
+CUT = 20000  # a message or a tool result is cut only past this
+SUBJECT = 100  # the running tool's line
+CALL = 2000  # a tool call's line in the chat
+PATH = re.compile(r"(?<![\w/.:~-])(/?(?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z0-9]{1,8})(?![\w/])")
 INJECTED = re.compile(r"^\s*(<(system-reminder|local-command|command-|user-prompt-submit-hook|task-notification)|Caveat:)", re.I)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 HC_TAG = re.compile(r'<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
@@ -28,19 +31,39 @@ KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query"
 HC = os.path.expanduser("~/.local/bin/hc")
 
 
-def subject(args):
+def subject(args, limit=SUBJECT):
     """A short subject for a tool call's input, with any token taken out."""
     if not isinstance(args, dict):
         return ""
     for key in KEYS:
         value = args.get(key)
         if isinstance(value, str) and value.strip():
-            return redact.clean(" ".join(value.split()))[:SUBJECT]
+            return redact.clean(" ".join(value.split()))[:limit]
     return ""
 
 
 def cut(text):
     return (text[:CUT], True) if len(text) > CUT else (text, False)
+
+
+def paths(text, cwd):
+    """The files this text names that exist (absolute, or relative to the agent's folder): [{text, path}], each text once."""
+    found = []
+    for token in PATH.findall(text):
+        if ".." in token.split("/") or len(found) >= 50 or any(f["text"] == token for f in found):
+            continue
+        full = token if token.startswith("/") else os.path.join(cwd, token) if cwd else ""
+        if full and os.path.isfile(full):
+            found.append({"text": token, "path": full})
+    return found
+
+
+def result_text(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(b["text"] for b in content if isinstance(b, dict) and isinstance(b.get("text"), str))
+    return ""
 
 
 def active(rows):
@@ -65,6 +88,7 @@ def entries(lines):
         if isinstance(row, dict):
             rows.append(row)
     live = active(rows)
+    cwd = next((r["cwd"] for r in reversed(rows) if isinstance(r.get("cwd"), str)), "")
     out, calls = [], {}
     for row in rows:
         kind = row.get("type")
@@ -87,14 +111,20 @@ def entries(lines):
                 if not text or INJECTED.match(text):
                     continue
                 text, was_cut = cut(text)
-                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut})
+                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut, "paths": paths(text, cwd)})
             elif btype == "tool_use" and kind == "assistant":
-                entry = {"kind": "tool", "text": f"{block.get('name', 'tool')} {subject(block.get('input'))}".strip(), "failed": False}
+                text = f"{block.get('name', 'tool')} {subject(block.get('input'), CALL)}".strip()
+                entry = {"kind": "tool", "text": text, "failed": False, "paths": paths(text, cwd)}
                 out.append(entry)
                 if isinstance(block.get("id"), str):
                     calls[block["id"]] = entry
-            elif btype == "tool_result" and block.get("is_error") is True and block.get("tool_use_id") in calls:
-                calls[block["tool_use_id"]]["failed"] = True
+            elif btype == "tool_result" and block.get("tool_use_id") in calls:
+                call = calls[block["tool_use_id"]]
+                if block.get("is_error") is True:
+                    call["failed"] = True
+                shown = redact.clean(result_text(block.get("content"))).strip()
+                if shown:
+                    call["output"], call["output_cut"] = cut(shown)
     return out[-LIMIT:]
 
 

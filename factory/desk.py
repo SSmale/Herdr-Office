@@ -13,6 +13,7 @@
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
   desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
+  desk.py release <floor/name>    Send now: delivers a held message (to an off floor, or over the usage limit) at once
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
 
@@ -30,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import fresh  # noqa: E402
+import holding  # noqa: E402
 import permit  # noqa: E402
 import question as asking  # noqa: E402
 import replies  # noqa: E402
@@ -132,7 +134,7 @@ def reply(factory, item, message, tell, now):
     return record(factory, item, message, tell, now, "MESSAGE", None, mine=True)
 
 
-def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False):
+def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False, running=None):
     """tell(agent name, message) says whether it arrived. The question stays open if it did not.
     mine: the human's own answer, so it is listed with what they sent."""
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S", time.gmtime(now)) + f"-{q['id']}"
@@ -145,7 +147,9 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
     message = f"{word} {file}"
     if not list_file:
         message += " (the human wrote about your to-do; it stays on their list)"
-    if not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
+    if mine and running is not None and holding.must_hold(factory, q["floor"], running, now):
+        holding.hold(file, f"{q['floor']}-{q['from']}", message)
+    elif not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
         return False
     if mine:
         replies.sent(factory, q["floor"], file.name, q["from"], f"{asked.split(' | ')[0]} → {answer}", now)
@@ -154,7 +158,7 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
     return True
 
 
-def answer(factory, q, said, tell, now, panel):
+def answer(factory, q, said, tell, now, panel, running=None):
     """The human's answer. A permission is granted here only from the panel; the app's is read from the box itself."""
     if permit.key_of(q):
         if panel:
@@ -165,7 +169,7 @@ def answer(factory, q, said, tell, now, panel):
             return False
         else:
             said = f"Not allowed. {said}"
-    return record(factory, q, said, tell, now, mine=True)
+    return record(factory, q, said, tell, now, mine=True, running=running)
 
 
 def dismiss(factory, q, tell, now):
@@ -179,13 +183,17 @@ def dismiss(factory, q, tell, now):
     return told
 
 
-def post(factory, floor, text, tell, now):
-    """Saves what the human typed and tells the floor's manager. The file is kept either way."""
+def post(factory, floor, text, tell, now, running=None):
+    """Saves what the human typed and tells the floor's manager. The file is kept either way.
+    running: the floors with a manager; a message to another, or sent over the usage limit, is held (holding.py)."""
     inbox = factory / "inbox" / floor
     inbox.mkdir(parents=True, exist_ok=True)
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
     replies.sent(factory, floor, file.name, "manager", text, now)
+    if running is not None and holding.must_hold(factory, floor, running, now):
+        holding.hold(file, f"{floor}-manager", f"INBOX {file}")
+        return True
     return tell(f"{floor}-manager", f"INBOX {file}")
 
 
@@ -267,6 +275,10 @@ def main(args):
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
         print(why)
         return 0 if ok else 1
+    if args[:1] == ["release"]:  # Send now: a held message goes at once
+        ok = holding.release(FACTORY, (args[1:2] or [""])[0], tell)
+        print("sent" if ok else "not sent: nothing held under that id, or the agent is not running or is showing a prompt")
+        return 0 if ok else 1
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
         return 0
@@ -293,7 +305,7 @@ def main(args):
         if floor not in ids or not text:
             print("needs a floor and a message")
             return 1
-        ok = post(FACTORY, floor, text, tell, time.time())
+        ok = post(FACTORY, floor, text, tell, time.time(), running_floors())
         print("sent" if ok else f"saved, but {floor}-manager was not told: it is not running or is showing a prompt")
         return 0 if ok else 1
     if args[:1] in (["reply"], ["give"], ["dismiss"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
@@ -321,7 +333,7 @@ def main(args):
             return 0
         said = " ".join(args[2:]).strip()
         if args[0] == "give" and said:
-            ok = answer(FACTORY, item, said, tell, time.time(), panel=True)
+            ok = answer(FACTORY, item, said, tell, time.time(), panel=True, running=set(running_floors()))
             print("sent" if ok else "not sent: nobody is running or free of a prompt, so the question stays open")
             return 0 if ok else 1
         if args[0] in ("reply", "give") and not said:

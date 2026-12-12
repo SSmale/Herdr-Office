@@ -1,5 +1,77 @@
 # Changelog
 
+## 0.13.3 (2026-12-12)
+
+### Other
+- Merge pull request #55 from SSmale/docs/ba-ux-062-063
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-063 records the tool-call fold pattern, ready
+- UX-062 chat history across sessions, UX-063 tool commands collapsed
+
+## 0.13.2 (2026-12-12)
+
+### Other
+- Merge pull request #54 from SSmale/docs/ba-ux-057-061
+- Merge remote-tracking branch 'origin/main' into HEAD
+- seven panel requests as tickets UX-057 to UX-061, UX-028, UX-046, UX-035 ready
+
+## 0.13.1 (2026-12-12)
+
+### Other
+- Merge pull request #53 from SSmale/docs/ba-ux-056-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-056 the terminal is the last view reached
+
+## 0.13.0 (2026-12-12)
+
+### Features
+- panel: messages to an off floor or over the usage limit are held and sent later (UX-020)
+
+### Other
+- Merge pull request #52 from SSmale/feat/ux-020-mailbox
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.12.0 (2026-12-12)
+
+### Features
+- panel: chat-copy-<n> command copies a chat message (UX-021)
+- panel: chat text can be selected and copied, file names open, nothing cut off (UX-021)
+
+### Other
+- Merge pull request #51 from SSmale/feat/ux-021-chat-copy
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.11.4 (2026-12-12)
+
+### Other
+- Merge pull request #50 from SSmale/docs/review-command-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- qa reports a missing command as blocked, not to the human
+- criteria must be exercisable by command before qa; no-command blocks go back to dev
+
+## 0.11.3 (2026-12-12)
+
+### Other
+- Merge pull request #48 from SSmale/research/herdr-layout-repos
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- research: compare herdr layout repositories
+
+## 0.11.2 (2026-12-12)
+
+### Other
+- Merge pull request #49 from SSmale/docs/ba-ux-020-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap numbering
+- UX-020 mailbox ready and first in Now
+
+## 0.11.1 (2026-12-12)
+
+### Other
+- Merge pull request #46 from SSmale/docs/ba-b-now-tickets
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- package backlog ideas written as tickets (UX-023 to UX-055, FA-010 to FA-018)
+
 ## 0.11.0 (2026-12-12)
 
 ### Features
