@@ -420,7 +420,7 @@ export default class Factory extends View {
       ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
       : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())))];
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()))];
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
