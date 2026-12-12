@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,11 +21,21 @@ import say  # noqa: E402
 import todo  # noqa: E402
 
 HC = os.path.expanduser("~/.local/bin/hc")
+LUMP = 200  # the longest reply that may be a single line
 
 
 def one_line(text, limit):
     text = " ".join(redact.clean(text).split())
     return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def linked(text, factory):
+    """The files a reply names, written in full so the panel can open them; a name that is no file stays as written."""
+    def full(match):
+        top, _, rest = match[0].partition("/")
+        path = (factory if top == "factory" else factory.parent / top) / rest
+        return str(path) if path.is_file() else match[0]
+    return re.sub(r"(?<![\w/.-])(?:factory|docs|design)/[\w./-]+\.\w+", full, text)
 
 
 def append(path, line):
@@ -89,6 +100,11 @@ def main():
     if None in todos:
         args.error(f"a to-do needs four parts: {todo.TEMPLATE}")
 
+    if a.re and len(a.result) > LUMP and "\n" not in a.result.strip():
+        args.error("nothing was reported. The human reads this reply in the panel: send it as markdown, one line per point "
+                   "starting with `- `, and write files as factory/... or docs/... so they open on a click")
+    a.result = linked(a.result, factory)
+
     terminal = os.environ["HC_TERMINAL_ID"]
     got = subprocess.run([HC, "get", terminal, "--json"], capture_output=True, text=True, check=True)
     name = json.loads(got.stdout)["name"]  # <floor>-<agent>
@@ -128,7 +144,7 @@ def main():
         append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 1500)}")
     for note in a.note:
         append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
-    for sent in replies.reply(factory, floor, a.re, agent, one_line(a.result, 600)):
+    for sent in replies.reply(factory, floor, a.re, agent, a.result.strip()[:2000]):  # its lines are kept, to read
         print(f"no message of the human's is listed as {sent}: no reply marked")
     result = one_line(a.result, 100)
     if a.state in ("done", "blocked"):

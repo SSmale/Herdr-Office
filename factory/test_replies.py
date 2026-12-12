@@ -30,6 +30,24 @@ class Replies(unittest.TestCase):
     def listed(self):
         return replies.listing(self.factory, ["lamp", "shop"])
 
+    def test_a_waiting_message_is_chased_once(self):
+        self.post(now=1000)
+        said = []
+        send = lambda name, message: said.append((name, message)) or True
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT - 1)
+        self.assertEqual(said, [])
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
+        self.assertEqual([name for name, _ in said], ["lamp-manager"])
+        self.assertIn("--re", said[0][1])
+
+    def test_a_chase_that_did_not_arrive_is_tried_again(self):
+        self.post(now=1000)
+        replies.chase(self.factory, ["lamp"], lambda *a: False, now=1000 + replies.WAIT)
+        said = []
+        replies.chase(self.factory, ["lamp"], lambda *a: said.append(a) or True, now=1000 + replies.WAIT)
+        self.assertEqual(len(said), 1)
+
     def respond(self, heard=True, word="ANSWER"):
         q = {"id": "ab12", "floor": "lamp", "from": "dev", "question": "which colour? | Navy | Gold", "line": "- [ ] dev: which colour? | Navy | Gold"}
         (self.factory / "state" / "lamp").mkdir(parents=True, exist_ok=True)
@@ -183,6 +201,15 @@ class Replies(unittest.TestCase):
     def state_files(self):
         return {p.name: p.read_text() for p in (self.factory / "state" / "lamp").glob("*.md")}
 
+    def test_a_long_reply_in_one_lump_is_refused_and_file_names_are_written_in_full(self):
+        self.respond()
+        [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
+        self.assertIn("one line per point", self.report("done", "word " * 60, "--re", file.name))
+        (self.factory / "ideas.md").write_text("x")
+        self.assertEqual(self.report("done", "- built\n- see factory/ideas.md and factory/gone.md", "--re", file.name), "")
+        [item] = replies.listing(self.factory, ["lamp"])
+        self.assertIn(f"- see {self.factory.resolve()}/ideas.md and factory/gone.md", item["reply"])
+
     def test_a_report_that_leaves_a_message_unnamed_is_refused_once_and_writes_nothing(self):
         self.respond()
         [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
@@ -202,6 +229,11 @@ class Replies(unittest.TestCase):
         [file] = (self.factory / "inbox" / "lamp").glob("*-answer.md")
         self.assertEqual(self.report("done", "built", "--re", str(file)), "")
         self.assertEqual(self.listed()[0]["reply"], "dev: built")
+
+    def test_a_replied_message_is_no_longer_new(self):
+        file = Path(self.post())
+        replies.reply(self.factory, "lamp", [file.name], "manager", "done")
+        self.assertIn("\nstatus: replied\n", file.read_text())
 
 
 if __name__ == "__main__":

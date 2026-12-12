@@ -2,8 +2,9 @@
 """Todo, doing and done for every floor, into state/board.json (the panel) and state/board.md (any markdown reader).
 
 A floor's tickets are the markdown files with front matter in its "tickets" folder (default docs/tickets), read from
-its main branch as last fetched. What you sent a floor that is not yet refined counts as todo. The building's own
-items come from backlog.md. Costs no tokens.
+its main branch as last fetched. A message of yours that nobody has replied to counts as todo. The factory's own
+backlog is the private tickets in factory/tickets/, shown on the Building floor and on a floor with "backlog": true,
+in `priority` order. Costs no tokens.
 """
 import json
 import re
@@ -20,7 +21,7 @@ def column(status):
         return "done"
     if word in ("cancelled", "dropped", "superseded", "wontfix"):
         return None
-    if word in ("todo", "idea", "new", "refine", "ready", "blocked", "proposed", "queued", "later", "backlog", "human", ""):
+    if word in ("todo", "idea", "new", "refine", "ready", "blocked", "proposed", "queued", "later", "backlog", "human", "check", ""):
         return "todo"
     return "doing"
 
@@ -33,12 +34,14 @@ def ticket(text):
     fields = dict(re.findall(r"^(\w+):[ \t]*(.*)$", head.group(1), re.M))
     if "status" not in fields or "id" not in fields:
         return None
-    return {key: fields.get(key, "").strip().strip("\"'") for key in ("id", "title", "status")}
+    got = {key: fields.get(key, "").strip().strip("\"'") for key in ("id", "title", "status")}
+    return {**got, "priority": fields["priority"].strip()} if fields.get("priority", "").strip().isdigit() else got
 
 
-def backlog(text):
-    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in text.splitlines() if re.match(r"\| *\d+ *\|", line)]
-    return [{"id": r[0], "title": r[1], "status": r[-1]} for r in rows]
+def own_tickets(root=FACTORY):
+    """The factory's backlog: private tickets, read as they are on disk."""
+    found = ((ticket(p.read_text()), p) for p in sorted((root / "tickets").glob("*.md")))
+    return [{**got, "file": str(p)} for got, p in found if got]
 
 
 def git(folder, *args):
@@ -59,10 +62,13 @@ def committed(folder):
     return [(n, git(folder, "show", f"{ref}:./{n}")) for n in names if n.endswith(".md")]
 
 
-def sent(floor):
-    """What the human sent this floor that nobody has refined or finished yet."""
+def sent(floor, root=None):
+    """What the human sent this floor that nobody has replied to."""
+    root = root or FACTORY
     found = []
-    for path in sorted((FACTORY / "inbox" / floor).glob("[0-9]*T*.md")):  # your messages; answers are named otherwise
+    for path in sorted((root / "inbox" / floor).glob("[0-9]*T*.md")):
+        if path.stem.endswith(("-answer", "-done", "-message", "-dismissed")):  # replies to questions and to-dos
+            continue
         head = re.match(r"---\n(.*?)\n---\s*(.*)", path.read_text(), re.S)
         if head and re.search(r"^status: new$", head.group(1), re.M) and head.group(2).strip():
             found.append({"id": "sent", "title": head.group(2).strip().splitlines()[0][:100], "status": "idea", "file": str(path)})
@@ -78,6 +84,10 @@ def floor_items(floor):
             if got:
                 items.append({**got, "file": str(folder / name)})
     return items + sent(floor["id"])
+
+
+def backlog_of(floor):
+    return own_tickets() if floor.get("backlog") else []
 
 
 def ready(items):
@@ -105,7 +115,7 @@ def floor_increment(floor, items):
 
 
 TABS = (("Roadmap", "roadmap.md"), ("Options", "options.md"), ("Product", "product.md"), ("Operations", "operations.md"))
-OWN = (("Backlog", "backlog.md"), ("Ideas", "ideas.md"), ("Documents", "my/documents-proposal.md"), ("Planning", "my/planning-proposal.md"))
+OWN = (("Ideas", "ideas.md"), ("Documents", "my/documents-proposal.md"), ("Planning", "my/planning-proposal.md"))
 
 
 def readable(text):
@@ -130,7 +140,10 @@ def documents(floor, tickets_page):
                 files[str(FACTORY / name)] = (FACTORY / name).read_text()
         page = str(FACTORY / "_board")
     files[page] = tickets_page  # its links are full paths, so they open in the panel too
-    return {"tabs": [*tabs, {"name": "Tickets", "path": page}], "files": files}
+    if not floor.get("path") or floor.get("backlog"):
+        files.update({i["file"]: readable(Path(i["file"]).read_text()) for i in own_tickets()})
+    board = {"name": "Backlog" if not floor.get("path") or floor.get("backlog") else "Tickets", "path": page}
+    return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
 def columns(items):
@@ -139,6 +152,8 @@ def columns(items):
         where = column(item["status"])
         if where:
             found[where].append(item)
+    for c in ("doing", "todo"):  # no priority (your messages, the floor's own tickets) comes first
+        found[c].sort(key=lambda i: int(i.get("priority", 0)))
     found["done"].reverse()  # newest first
     return found
 
@@ -173,16 +188,17 @@ def main():
     boards = []
     for f in floors:
         items = floor_items(f)
-        boards.append({"id": f["id"], "name": f["name"], "now": floor_increment(f, items), **columns(items)})
-    own = FACTORY / "backlog.md"
-    rows = [{**r, "file": str(own)} for r in backlog(own.read_text())] if own.exists() else []
-    boards.append({"id": "building", "name": "Building", **columns(rows + sent("building"))})
+        everything = items + backlog_of(f)
+        # what a floor can start on is its own tickets; the backlog is the building manager's to hand out
+        boards.append({"id": f["id"], "name": f["name"], "now": floor_increment(f, items), "ready": ready(items), **columns(everything)})
+    own = own_tickets() + sent("building")
+    boards.append({"id": "building", "name": "Building", "ready": ready(own), **columns(own)})
     write_markdown(boards, FACTORY / "state")
     for floor, found in zip([*floors, {"id": "building"}], boards):
         (FACTORY / "state" / f"docs-{floor['id']}.json").write_text(json.dumps(documents(floor, markdown([found]))))
     (FACTORY / "state" / "board.json").write_text(json.dumps({
         b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
-                  "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": ready([*b["todo"], *b["doing"]])} for b in boards}))
+                  "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": b.get("ready", 0)} for b in boards}))
 
 
 if __name__ == "__main__":

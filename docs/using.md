@@ -30,15 +30,16 @@ The panel is the whole window: building on the left, the selected floor in the m
   rather than left to disagree with it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
-  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard, and **Open file** opens a text file or picture it names (in `factory/` or `design/`).
+  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard. A text file or picture it names (in `factory/`, `docs/` or `design/`) shows as a link: click it to open it.
 - **Inbox:** pick a floor, type, press Enter. This box and the answer box wrap and grow to 8 lines; Shift+Enter starts a new line, and line breaks reach the agent as typed. While the box holds text, clicking a floor shows it but does not change who you are writing to; the floor buttons above the box do. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **Your messages:** what you answered or sent from the panel, listed above your to-do. When an agent's report names one
   (its `--re` option), it is marked REPLIED and its floor carries a count (sign, side list and the inbox's floor buttons).
-  Click a message to read it and its reply in full; **Mark as read** (once there is a reply) removes it, **Close** changes
+  Click a message to read it and its reply in full (markdown; it scrolls, the text can be selected and copied, and a file
+  the reply names under `factory/`, `docs/` or `design/` opens on a click; a long single-line reply is refused by `report.py`); **Mark as read** (once there is a reply) removes it, **Close** changes
   nothing. **Mark all as read** in the list's heading removes every replied message; those still unanswered stay. A report that names no message marks nothing; an agent's report that leaves one of your messages to it
   unnamed is refused once, as a reminder. After 15 minutes with no reply it shows WAITING (`◌` on its
-  floor); **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
+  floor) and the timer tells that agent once to answer; **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
   read it.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
@@ -51,9 +52,22 @@ The panel is the whole window: building on the left, the selected floor in the m
 
 - **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
+- **Demo:** try a floor's app on this machine with made-up data. A floor with
+  `"demo": {"url": "http://localhost:8082", "script": "factory/my/demo/<id>.sh"}` in `my/floors.json` has a **Demo**
+  button: it starts the app, opens it when it answers (the first time can take minutes) and shows the address and
+  anything the script printed as `NOTE: …` (the sign-in, say) above the floor. **Demo** again reopens it, **Stop demo**
+  ends it. The script is yours: it runs in the floor's checkout, as that checkout is now, and stays in the foreground.
+  Give each one a port of its own; a database container it starts stays up after Stop. Output goes to
+  `factory/state/demo/<id>.log`. Ask the building manager to write one.
+- **Raised hand:** an agent that reported a question and stopped keeps its hand up until the question is closed; clicking its
+  bubble opens the question.
+- **Opening a screen from a terminal** (how an agent looks at a UI change): `herdr-app do factory.<screen>-<floor id>`,
+  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`;
+  `herdr-app do factory.close` closes it. Nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
-- **Questions:** clicking one opens the whole question ("Open file" opens a text file or picture in factory/ or design/ that it names); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+- **Questions:** clicking one opens the whole question (a file it names in `factory/`, `docs/` or `design/` shows as a link that opens it); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
   Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.
@@ -65,8 +79,8 @@ Floors keep one markdown file per ticket in `docs/tickets/` (front matter `id`, 
 (VS Code may need a Mermaid preview extension).
 
 Every five minutes the timer runs `factory/board.py`, which uses no tokens. The **Tickets** box in the inbox column
-shows the floor you are looking at: doing, todo and done, and what is in hand and next. The **Board** button in the floor's header shows that floor's documents in the panel: roadmap, options, product, operations (those it has) and its tickets; the building shows its backlog, ideas and proposals. Links between them open there with **‹ Back**, web links in the browser. Documents and tickets are read from the main branch as last fetched (updated every five minutes); messages you
-sent a floor that are still `new` count as todo; the Building floor reads `factory/backlog.md`. A floor that keeps
+shows the floor you are looking at: doing, todo and done, and what is in hand and next. The **Board** button in the floor's header shows that floor's documents in the panel: roadmap, options, product, operations (those it has) and its tickets; the building shows its backlog, ideas and proposals. The **Backlog** tab lists tickets in `priority:` order (a front matter number, 1 first). Links between them open there with **‹ Back**, web links in the browser. Documents and tickets are read from the main branch as last fetched (updated every five minutes); messages you
+sent a floor that are still `new` count as todo (a reply marks yours `replied`); the Building floor reads `factory/tickets/`, and so does a floor with `"backlog": true` in `my/floors.json` besides its own tickets. A floor that keeps
 tickets elsewhere sets `"tickets": "<folder>"` in `my/floors.json`.
 
 A floor with `"increments": true` in `my/floors.json` delivers one thing you can try at a time

@@ -19,7 +19,8 @@ Changes to roles or hooks apply when an agent is next started.
 **Managers know their staff.** A floor's manager is told which agents are on its floor (`<floor>-<role>`), so it asks for a UI audit from `-ux` when there is one and when a role is missing it asks the building manager, not you. The building manager adds the role and starts it.
 
 **The factory's own floor.** A floor with `"under_building": true` works on this repository. The panel always draws
-it directly below Building, and its agents are told that the building manager gives them their work, they change only
+it directly below Building, and its agents are told that the package's backlog is theirs, that what the building
+manager asks for comes first, that they change only
 their own worktree, they never reload or restart the live building, and guard or permission changes need your OK.
 These are instructions to the agents: the guard does not enforce them.
 
@@ -112,6 +113,9 @@ over twice the cores, or the Go build cache passes 15 GB (Go only drops entries 
 anything else in Docker. Run the script without `--yes` to see what it would remove.
 
 **Team:** `floors.json` may list a floor's `roles`; by default it gets all of them. Idle agents use no tokens.
+
+**CLAUDE.md:** each floor's manager keeps a short, true one in every repository it looks after, and a change that makes it
+wrong fixes it too (`factory/roles/manager.md`).
 
 Needs Claude Code 2.1.228 or later for Remote Control.
 

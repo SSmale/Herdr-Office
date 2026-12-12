@@ -250,7 +250,7 @@ def git(args, manager, may_force=False):
     flags = [a for a in args[1:] if a.startswith("-")]
     if any(f not in ("-u", "--set-upstream", "-q", "--quiet", "--atomic")
            and not (may_force and re.fullmatch(r"--force-with-lease(=.+)?", f)) for f in flags):
-        return "push without force, delete, all, tags or mirror options"
+        return "push without force, delete, all, tags or mirror options: to update a pushed branch, merge main into it, do not rebase"
     refs = [a for a in args[1:] if not a.startswith("-")][1:]
     if not refs:
         return "name the branch: git push -u origin <branch>"

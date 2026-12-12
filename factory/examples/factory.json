@@ -1,5 +1,5 @@
 {
-  "id": "factory-root", "type": "column", "theme": "graphite",
+  "id": "factory-root", "type": "column", "theme": "paper",
   "children": [
     { "id": "factory-tower", "type": "block", "size": { "weight": 1 }, "content": { "mod": "factory", "props": { "root": "__REPO__" } } }
   ]

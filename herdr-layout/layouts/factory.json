@@ -1,7 +1,7 @@
 {
   "id": "factory-root",
   "type": "column",
-  "theme": "graphite",
+  "theme": "paper",
   "children": [
     {
       "id": "factory-tower",

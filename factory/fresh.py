@@ -5,7 +5,7 @@ Typed as keys: a message sent with `hc send` arrives as text, not as the /clear 
 its whole history on every reply, which was the largest part of what managers and developers used.
 
 `fresh.py <name> --when-idle` is for an agent clearing itself: it returns at once, and clears once the agent has
-finished and sat quiet for ten minutes. A new turn in that time means the human came back, so nothing is cleared.
+finished and sat quiet for ten minutes. A new turn in that time starts the ten minutes again.
 """
 import json
 import os
@@ -41,15 +41,12 @@ def when_idle(look, clear, sleep, now, quiet=600, limit=12 * 3600):
         got = look()
         if not got:
             return
-        if free(got, now()):
-            if since is None:
-                since = (got.get("status_ms"), now())
-            if got.get("status_ms") != since[0]:
-                return  # another turn came and went
-            if now() - since[1] >= quiet:
-                return clear()
-        elif since is not None and (got.get("status") or {}).get("state") == "working":
-            return
+        if not free(got, now()):
+            since = None
+        elif since is None or got.get("status_ms") != since[0]:
+            since = (got.get("status_ms"), now())  # another turn came and went: wait again
+        elif now() - since[1] >= quiet:
+            return clear()
         sleep(30)
 
 

@@ -1,5 +1,11 @@
 # Floor rules (every role)
-Read the project's CLAUDE.md and follow it.
+Read the project's CLAUDE.md and follow it. If your change makes a line of it or of the README wrong, or adds a command
+or rule the next agent needs, fix it in the same change.
+
+## One place for work
+A piece of work or an idea is a ticket, one file each; its `priority:` (a number, 1 first) is the order. Never write a
+backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
+ticket's `status` in the same change. A link you write must open: check the file exists.
 
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
@@ -9,7 +15,8 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   `python3 -I __REPO__/factory/report.py done|blocked|needs-you|idle "<result, one line>" [--ask "<question for the human>"] [--note "<useful finding>"]`
   To reword or combine what you already asked, add `--drop "<words from the old one>"` and ask it again.
   When the report replies to the human's `ANSWER <file>`, `INBOX <file>` or `MESSAGE <file>`, add `--re <file>` (repeatable): it marks
-  their message as replied on the panel. Name only what this report really replies to.
+  their message as replied on the panel. Name only what this report really replies to. A reply is read as markdown:
+  write it on several lines, one `- ` point each, files as factory/... or docs/... (a long single line is refused).
   A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
   Each --ask is one question the human can decide on their phone without opening anything else: one line on why it

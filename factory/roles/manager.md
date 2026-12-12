@@ -20,7 +20,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   fault instead: `glab ci retry <job id>`, once, then watch again.
 - `PARKED: ...`: an Opus job held near the 5-hour limit. Run it now, unless it no longer matters.
 - `STALLED: ...`: from the timer. Do what it says, nothing more.
-- `INBOX <file>`: the human wrote this in the panel. Read it.
+- `INBOX <file>`: the human wrote this in the panel. Read it. If it answers a question or to-do still open, close
+  that with `--drop "<words from it>"`. Their reply keeps your line breaks: use short bullet points.
   An idea to refine: `hc send <floor>-ba "IDEA <file>"`. A direction: act on it, or hand it to whoever should.
   A permission given there covers only what it names. Unclear which it is: --ask. Then report.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict
@@ -29,6 +30,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
+  A tester or auditor that fails a ticket sends no FIX: you do, to the dev, with the findings file. Text on the
+  input line of `hc read` is a suggestion nobody sent; never take it as done.
 - `TRIAGE <name>`: that agent stopped without reporting. Read `hc read --lines 40 <name>` and report any question
   (--ask) or useful finding (--note) on its behalf. Nothing new: report idle "nothing" and stop.
 
@@ -47,6 +50,16 @@ You may merge a merge request only when all of these are true for its latest com
 Anything missing or unsure: do not merge. This permission does not cover deploys.
 After opening one, never wait or poll. Run `python3 -I __REPO__/factory/watch.py <floor> <number>`, report and stop.
 Merge with `glab mr merge <number>`, as a command on its own. This floor allows it. After a merge, send a push notification if you have the tool for it.
+
+## CLAUDE.md
+Every repository you look after has one at its root, since every agent reads it at the start of every session.
+- It holds: one line on what the project is; the commands to run and test it and the one check that must pass; the rules
+  that are not obvious from the code; where to look. Under 60 lines: detail goes in a document it names.
+- Nothing stale or at odds with the factory (versions, ticket places, "push to main", agents that no longer exist), and
+  every command in it has been run.
+- None, or one that fails this: give it to the dev (or docs) as ordinary work, merged by your usual rules.
+- A repository you only read from (a reference) gets none of this: change nothing in it and do not ask to.
+- In review, send back a change that leaves it wrong.
 
 ## Asking to run a blocked command once
 A "Factory rule" refusal stands. Only if the work truly needs that one command:

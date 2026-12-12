@@ -1,5 +1,121 @@
 # Changelog
 
+## 0.7.2 (2026-12-11)
+
+### Other
+- Merge pull request #37 from SSmale/feat/bl-133-panel-commands
+- bring GitHub's main home
+
+## 0.7.1 (2026-12-11)
+
+### Fixes
+- factory: the building manager clears even after another turn, and its role says what it answers for
+
+### Other
+- Merge pull request #36 from SSmale/feat/bl-133-panel-commands
+
+## 0.7.0 (2026-12-11)
+
+### Features
+- roles: one ticket flow, and agents test built work instead of the human
+
+### Other
+- Merge pull request #35 from SSmale/feat/bl-133-panel-commands
+
+## 0.6.1 (2026-12-11)
+
+### Fixes
+- roles: a read-only reference repository is left alone
+
+### Other
+- Merge pull request #34 from SSmale/feat/bl-133-panel-commands
+
+## 0.6.0 (2026-12-11)
+
+### Features
+- panel: raised hand for open questions, and commands that open screens
+
+### Other
+- Merge pull request #33 from SSmale/feat/bl-133-panel-commands
+
+## 0.5.0 (2026-12-11)
+
+### Features
+- board: the backlog is one ticket per item, shown in priority order
+
+### Other
+- Merge pull request #32 from SSmale/feat/bl-111-file-links
+
+## 0.4.17 (2026-12-11)
+
+### Other
+- Merge pull request #31 from SSmale/feat/bl-111-file-links
+- bring GitHub's main home
+
+## 0.4.16 (2026-12-11)
+
+### Other
+- Merge pull request #30 from SSmale/feat/bl-110-reply-format
+- bring GitHub's main home
+
+## 0.4.15 (2026-12-11)
+
+### Other
+- Merge pull request #29 from SSmale/docs/bl-109-public-claude-md
+- bring GitHub's main home
+
+## 0.4.14 (2026-12-11)
+
+### Other
+- Merge pull request #28 from SSmale/feat/bl-109-claude-md
+- bring GitHub's main home
+
+## 0.4.13 (2026-12-11)
+
+### Other
+- Merge pull request #27 from SSmale/feat/bl-85-demo-button
+- bring GitHub's main home
+
+## 0.4.12 (2026-12-11)
+
+### Fixes
+- panel: chase waiting messages and make replies readable
+
+### Other
+- Merge pull request #26 from SSmale/fix/bl-104-chase-waiting
+
+## 0.4.11 (2026-12-11)
+
+### Fixes
+- panel: long messages and questions scroll in their dialogs
+
+### Other
+- Merge pull request #25 from SSmale/fix/bl-66-scroll-dialogs
+
+## 0.4.10 (2026-12-11)
+
+### Other
+- Merge pull request #24 from SSmale/fix/push-refusal
+- bring GitHub's main home
+
+## 0.4.9 (2026-12-10)
+
+### Other
+- Merge pull request #23 from SSmale/feat/light-boxes
+- bring GitHub's main home
+
+## 0.4.8 (2026-12-10)
+
+### Other
+- Merge pull request #22 from SSmale/feat/ux-007-multiline-answers-home
+- bring GitHub's main home
+
+## 0.4.7 (2026-12-10)
+
+### Other
+- Merge pull request #21 from SSmale/fix/manager-sends-fix
+- bring GitHub's main home
+
 ## 0.4.6 (2026-12-10)
 
 ### Other
