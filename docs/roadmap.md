@@ -23,9 +23,13 @@ Not in it: ageing of questions, undo after 10 seconds.
 
 ## Next: chat clarity and the mailbox
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
+- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear (ready)
+- [UX-024](tickets/UX-024.md): long text is never cut off (ready)
 - [UX-020](tickets/UX-020.md): messages to an off floor wait in the mailbox (not ready: opus design)
 
 ## Future
+The other backlog ideas are written as one-outcome tickets (`UX-025` to `UX-055`, `FA-010` to `FA-018`, status idea): see [the ticket list](tickets/README.md).
+
 Pick a letter for after this. [What is in each](options.md).
 
 | | You will be able to | Size |
