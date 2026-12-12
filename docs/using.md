@@ -30,7 +30,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   rather than left to disagree with it);
   **Later** on a question (or "Later (my to-do)" in the Claude app) parks it there with steps and a "done when", and a question that is plainly a
   task ("Set up …", "Open a PR …", "Done / Not yet") is sent back to be written up as one. Questions have **Copy** and **Copy link** too. Nothing listed is asked again.
-  Click an item to read it, **Done** tells whoever left it, **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard. A text file or picture it names (in `factory/`, `docs/` or `design/`) shows as a link: click it to open it.
+  Click an item to read it, **Done** tells whoever left it (see Undo below), **Message** writes to them and keeps it listed, **Copy** and **Copy link** put its text or first link on the clipboard. A text file or picture it names (in `factory/`, `docs/` or `design/`) shows as a link: click it to open it.
 - **Inbox:** pick a floor, type, press Enter. This box and the answer box wrap and grow to 8 lines; Shift+Enter starts a new line, and line breaks reach the agent as typed. While the box holds text, clicking a floor shows it but does not change who you are writing to; the floor buttons above the box do. Saved to `factory/inbox/<floor>/`; a running manager is told. It passes
   ideas to the analyst, who drafts a ticket beside them, and acts on directions.
 - **Your messages:** what you answered or sent from the panel, or typed straight into a manager in the Claude app or a terminal (the `factory/note.sh` hook saves it like an inbox note and lists the floor's open questions and to-dos, so the manager closes the ones you answered), listed above your to-do. When an agent's report names one
@@ -65,11 +65,12 @@ The panel is the whole window: building on the left, the selected floor in the m
   where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`.
   `herdr-app do factory.chat-<agent name>` opens that agent's chat, and `herdr-app do factory.chat-send <text>` types the text
   into the open chat's box and presses Send (it really types to the agent, so QA uses it only on a test agent);
-  `herdr-app do factory.close` closes it. Apart from `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  `herdr-app do factory.close` closes it. `factory.dismiss-<n>` and `factory.done-<n>` press Dismiss on the nth card of NEEDS YOU or Done on the nth of YOUR TO-DO, and `factory.undo` undoes the latest; apart from these and `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
   work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.
 - **Questions:** clicking one opens the whole question (a file it names in `factory/`, `docs/` or `design/` shows as a link that opens it); it shows why it matters, what follows from each choice and the one the asker recommends (green, with "recommended ★" on the right). Pick one, or several where it says so, or "Other" (which needs your words); add your own words; "Send answer" sends it to whoever asked and closes the question; "Dismiss" closes it and tells the asker no answer is coming.
+  **Undo:** Dismiss and Done hide the card at once and show "Dismissed. 10s" (or "Done.") with an **Undo** button under the message box. Undo inside 10 seconds brings the card back with its typed text and ticks and the asker is never told; otherwise it is applied after the 10 seconds. Several can wait at once, each with its own Undo. Restarting the panel inside the window loses the pending action (the card is back, nothing was sent). Close, Skip and Later are not undoable.
   Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
   The front desk's box is closed when a question in it is answered somewhere else.

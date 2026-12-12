@@ -7,6 +7,7 @@ import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsag
 import { parseCommand, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
+const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
@@ -179,6 +180,7 @@ export default class Factory extends View {
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.picked = []; // the choices ticked in it
+    this.pending = new Map(); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
@@ -210,7 +212,7 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { if (this.chat?.running) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.pending.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -224,6 +226,13 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    if (cmd.undo) { this.undo([...this.pending.keys()].pop(), cx); return; }
+    if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
+      if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
+      const row = this.visible(this.askRows())[cmd.n - 1];
+      if (row?.q) this.dismiss(row.f, row.q, cx);
+      return;
+    }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
@@ -498,7 +507,56 @@ export default class Factory extends View {
   }
 
   dismiss(f, q, cx) {
-    this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered({ f, q }));
+    const id = this.idOf(f, q);
+    if (!id) return this.desk("dismiss", id, "Dismissed", cx);
+    this.hold("dismiss", id, "Dismissed", cx, () => this.answered({ f, q }));
+    if (this.answering && this.draftKey(this.answering) === this.draftKey({ f, q })) this.answering = null; // its draft stays for Undo
+  }
+
+  // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
+  // and the agent is told only when the time is up
+  hold(verb, id, said, cx, then) {
+    this.pending.set(`${verb} ${id}`, { verb, id, said, then, due: Date.now() + UNDO_MS });
+    cx.notify();
+  }
+
+  undo(key, cx) {
+    if (this.pending.delete(key)) cx.notify();
+  }
+
+  // applies what has waited out its time (all of it, when asked)
+  flush(cx, all) {
+    for (const [key, p] of [...this.pending]) {
+      if (!all && p.due > Date.now()) continue;
+      this.pending.delete(key);
+      this.desk(p.verb, p.id, p.said, cx, "", p.then);
+    }
+  }
+
+  held(id) {
+    return [...this.pending.values()].some((p) => p.id === id);
+  }
+
+  askRows() {
+    const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, "needs"));
+    const ranked = this.order?.questions ?? [];
+    const rank = ({ f, q }) => (q ? ranked.findIndex((r) => r.floor === f.id && r.from === q.from && r.text === q.text) : -1);
+    return rows.sort((a, b) => rank(a) - rank(b));
+  }
+
+  visible(rows) {
+    return rows.filter(({ f, q }) => !(q && this.held(this.idOf(f, q))));
+  }
+
+  visibleTodos() {
+    return (this.order?.todos ?? []).filter((t) => !this.held(t.id));
+  }
+
+  // one bar per Dismiss or Done that can still be undone
+  undoBars() {
+    return [...this.pending].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
+      .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
+      .child(button(`undo-${key}`, "Undo", (_e, cx) => this.undo(key, cx))));
   }
 
   // sent messages on one floor with a reply not marked as read
@@ -817,11 +875,8 @@ export default class Factory extends View {
 
   // cap: the height its cards may take before they scroll under the header
   alerts(title, want, head, body, cap) {
-    const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     // prompts first (that agent has stopped), then questions as the front desk would ask them
-    const ranked = this.order?.questions ?? [];
-    const rank = ({ f, q }) => (q ? ranked.findIndex((r) => r.floor === f.id && r.from === q.from && r.text === q.text) : -1);
-    if (want === "needs") rows.sort((a, b) => rank(a) - rank(b));
+    const rows = want === "needs" ? this.visible(this.askRows()) : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
       .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
@@ -846,7 +901,7 @@ export default class Factory extends View {
 
   // the human's to-do list: parked questions and what agents need done by hand; click one to read it all
   todo() {
-    const rows = this.order?.todos ?? [];
+    const rows = this.visibleTodos();
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
@@ -859,7 +914,7 @@ export default class Factory extends View {
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
         .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
         .child(h_flex().gap(4).flex_wrap()
-          .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.desk("done", t.id, "Ticked off", cx)))
+          .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
@@ -1126,6 +1181,7 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+      .children(this.undoBars())
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .child(this.messages())

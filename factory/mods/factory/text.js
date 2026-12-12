@@ -37,6 +37,9 @@ export function watch(state, typed, send) {
 // `herdr-app do factory.<text>`: which screen to open, or what to press. Nothing else is accepted.
 export function parseCommand(text) {
   if (text === "close") return { close: true };
+  if (text === "undo") return { undo: true };
+  const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
+  if (act) return { act: act[1], n: Number(act[2]) };
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
     return send ? { send: send[1] } : null;

@@ -88,6 +88,12 @@ class Commands(unittest.TestCase):
     def test_send_keeps_the_text_whole(self):
         self.assertEqual(self.parse("chat-send hello  there: ok"), {"send": "hello  there: ok"})
 
+    def test_undo_dismiss_and_done(self):
+        self.assertEqual(self.parse("undo"), {"undo": True})
+        self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
+        self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
+        self.assertIsNone(self.parse("done-x"))
+
     def test_close_and_nonsense(self):
         self.assertEqual(self.parse("close"), {"close": True})
         self.assertIsNone(self.parse("chat-send"))
