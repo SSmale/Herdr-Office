@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4 (2026-12-12)
+
+### Other
+- Merge pull request #45 from SSmale/docs/ux-009-011-done
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
 ## 0.10.3 (2026-12-12)
 
 ### Other
