@@ -7,6 +7,8 @@ import json
 import time
 from pathlib import Path
 
+import holding
+
 WAIT = 15 * 60  # seconds without a reply before an item shows as waiting
 
 
@@ -62,7 +64,8 @@ def listing(factory, floors, now=None):
     items = [{"id": f"{floor}/{stem}", "floor": floor, **json.loads(file.read_text())} for stem, floor, file in sorted(found, reverse=True)]
     for item in items:
         # one stored before send times were kept has no `at`, and never waits
-        item["waiting"] = not item["reply"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
+        item["held"] = holding.is_held(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
+        item["waiting"] = not item["reply"] and not item["held"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
     return items
 
 

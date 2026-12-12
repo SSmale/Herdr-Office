@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import desk
 import history
+import holding
 import hourly
 import replies  # noqa: E402
 import say
@@ -297,6 +298,7 @@ def main():
         minute += 1
         try:
             say.flush()
+            holding.sweep(FACTORY, set(desk.running_floors()), desk.tell)
             send_scheduled()
             send_digest()
             replies.chase(FACTORY, desk.running_floors(), desk.tell)

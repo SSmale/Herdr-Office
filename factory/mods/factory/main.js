@@ -45,7 +45,8 @@ const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Which data
   { floor: "lamp", date: "2026-12-08", topic: "Which colour for the sign?", members: ["manager", "ux"], options: ["Navy", "Gold"], decision: "" }];
 const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
-  { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true }];
+  { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true },
+  { id: "c", floor: "dairy", to: "manager", text: "Try the new banner", reply: "", held: true }];
 const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
@@ -236,6 +237,7 @@ export default class Factory extends View {
       if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
+    if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
@@ -962,6 +964,12 @@ export default class Factory extends View {
       .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
 
+  // Send now: a held message goes at once, through desk.py
+  releaseHeld(m, cx) {
+    if (checking() || this.demo) return;
+    this.desk("release", m.id, "Sent", cx);
+  }
+
   // what you answered or sent, until you mark its reply as read
   messages() {
     const rows = this.order?.sent ?? [];
@@ -977,7 +985,9 @@ export default class Factory extends View {
         .child(h_flex().gap(6).items_center()
           .child(label(`${name(m.floor)} · ${m.to}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
-          .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink))))
+          .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
+          .when(!!m.held, (e) => e.child(tag("HELD", C.gold, C.ink))
+            .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))))
         .child(label(preview(m.text), 12, C.ink))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
   }
