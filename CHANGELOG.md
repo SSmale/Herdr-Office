@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.3 (2026-12-12)
+
+### Other
+- Merge pull request #48 from SSmale/research/herdr-layout-repos
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- research: compare herdr layout repositories
+
 ## 0.11.2 (2026-12-12)
 
 ### Other
