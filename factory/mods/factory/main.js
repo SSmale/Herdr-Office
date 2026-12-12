@@ -345,7 +345,8 @@ export default class Factory extends View {
   sendChat(cx) {
     const c = this.chat;
     const text = (this.chatDrafts.get(c?.name) ?? "").trim();
-    if (!text || this.demo || checking()) return;
+    if (!text || this.demo || checking() || this.sending) return;
+    this.sending = true; // a second Enter or click while it goes would type it twice
     const name = c.name;
     cx.spawn(async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
@@ -356,6 +357,7 @@ export default class Factory extends View {
       } else if (this.chat?.name === name) {
         this.chatNote = (out.stdout || out.stderr).trim() || "not sent";
       }
+      this.sending = false;
       cx.notify();
     });
   }
