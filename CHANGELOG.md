@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.2 (2026-12-12)
+
+### Other
+- Merge pull request #54 from SSmale/docs/ba-ux-057-061
+- Merge remote-tracking branch 'origin/main' into HEAD
+- seven panel requests as tickets UX-057 to UX-061, UX-028, UX-046, UX-035 ready
+
 ## 0.13.1 (2026-12-12)
 
 ### Other
