@@ -1,10 +1,10 @@
 // The software factory: building overview, selected floor, and inbox with alerts.
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, parseCommand, signText, watch } from "./text.js";
+import { Pending, parseCommand, signText, chatFollow, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -188,6 +188,8 @@ export default class Factory extends View {
     this.chatDrafts = new Map(); // what is typed under each agent's chat, until sent
     this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
     this.chatNote = ""; // why the last send did not go
+    this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
+    this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
@@ -212,7 +214,7 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -235,6 +237,12 @@ export default class Factory extends View {
       return;
     }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
+    if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
+      if (!this.chat) return;
+      if (cmd.chatScroll === "new") this.jumpChat(cx);
+      else { this.chatScroll.scroll_to_item(0); cx.notify(); }
+      return;
+    }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
@@ -351,7 +359,7 @@ export default class Factory extends View {
   openChat(agent, cx, floor) {
     if (!agent?.address) return;
     if (agent.status === "needs" && !agent.asked) return this.peek(agent);
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -368,10 +376,25 @@ export default class Factory extends View {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
     }
     if (this.chat?.name !== open.name) return;
-    if (JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running })) {
-      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null };
+    const changed = JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running });
+    if (changed) {
+      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: (data.entries ?? []).length > this.chat.entries.length, newBelow: this.chat.newBelow });
+      this.chatJump = f.jump;
+      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
+  }
+
+  // true while the chat's list shows its end (or has nothing to scroll)
+  chatAtBottom() {
+    const h = this.chatScroll;
+    return h.offset().y + h.viewport_size().height >= h.content_size().height - 1;
+  }
+
+  jumpChat(cx) {
+    if (this.chat) this.chat.newBelow = false;
+    this.chatJump = true;
+    cx.notify();
   }
 
   // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
@@ -386,7 +409,7 @@ export default class Factory extends View {
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
         this.chatDrafts.delete(name);
-        if (this.chat?.name === name) { this.putChat(""); this.chatNote = ""; }
+        if (this.chat?.name === name) { this.chatJump = true; this.putChat(""); this.chatNote = ""; }
       } else if (this.chat?.name === name) {
         this.chatNote = (out.stdout || out.stderr).trim() || "not sent";
       }
@@ -433,11 +456,13 @@ export default class Factory extends View {
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
-    const rows = [...unseen.reverse(), ...[...c.entries].reverse().map((e, i) => e.kind === "tool"
+    const rows = [...c.entries.map((e, i) => e.kind === "tool"
       ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
       : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()))];
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())), ...unseen];
+    if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
+    else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -446,9 +471,10 @@ export default class Factory extends View {
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
         .child(this.nowBar())
-        .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
+        .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.chatScroll).overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
+        .when(c.newBelow, (e) => e.child(h_flex().flex_none().child(button("chat-new", "New messages ↓", (_e, cx) => this.jumpChat(cx)))))
         .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
         .child(boxed(Textarea.new(this.chatInput)).text_size(13))
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));

@@ -97,6 +97,10 @@ class Commands(unittest.TestCase):
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
+    def test_chat_scroll_commands(self):
+        self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
+        self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
 
@@ -104,6 +108,24 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("close"), {"close": True})
         self.assertIsNone(self.parse("chat-send"))
         self.assertIsNone(self.parse("rm -rf"))
+
+
+class ChatFollow(unittest.TestCase):
+    def follow(self, **kw):
+        a = {"first": False, "atBottom": False, "grew": False, "newBelow": False} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatFollow({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_opening_goes_to_the_newest(self):
+        self.assertEqual(self.follow(first=True), {"jump": True, "newBelow": False})
+
+    def test_at_the_bottom_a_new_message_stays_in_view(self):
+        self.assertEqual(self.follow(atBottom=True, grew=True), {"jump": True, "newBelow": False})
+
+    def test_scrolled_up_the_view_stays_and_the_button_shows(self):
+        self.assertEqual(self.follow(grew=True), {"jump": False, "newBelow": True})
+        self.assertEqual(self.follow(), {"jump": False, "newBelow": False})
+        self.assertEqual(self.follow(newBelow=True), {"jump": False, "newBelow": True})
 
 
 class UndoWindow(unittest.TestCase):

@@ -38,6 +38,8 @@ export function watch(state, typed, send) {
 export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
+  if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
+  if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
@@ -74,4 +76,12 @@ export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staff
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
   return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
+}
+
+// An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view
+// was at the newest message, `grew` whether there are more messages than before. The view jumps down on the first
+// read, or while at the bottom; scrolled up it stays and "New messages" shows. `newBelow` is that button's state so far.
+export function chatFollow({ first, atBottom, grew, newBelow }) {
+  if (first || atBottom) return { jump: true, newBelow: false };
+  return { jump: false, newBelow: newBelow || grew };
 }
