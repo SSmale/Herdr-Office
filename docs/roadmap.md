@@ -78,6 +78,7 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-054](tickets/UX-054.md): Single "To: floor" picker
 - [UX-064](tickets/UX-064.md): send snailmail at any time, with a clear mark
 - [UX-065](tickets/UX-065.md): mark a question out of date and record why it lingered
+- [UX-066](tickets/UX-066.md): a break room for reference and pinned answers
 - [FA-019](tickets/FA-019.md): every floor suggests its own next ideas
 - [FA-020](tickets/FA-020.md): a community manager for public repositories
 
