@@ -100,6 +100,8 @@ class Commands(unittest.TestCase):
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+        self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
+        self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
 
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
@@ -126,6 +128,24 @@ class ChatFollow(unittest.TestCase):
         self.assertEqual(self.follow(grew=True), {"jump": False, "newBelow": True})
         self.assertEqual(self.follow(), {"jump": False, "newBelow": False})
         self.assertEqual(self.follow(newBelow=True), {"jump": False, "newBelow": True})
+
+
+class ChatText(unittest.TestCase):
+    def md(self, text, paths=()):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatMarkdown({js(text)}, {json.dumps(list(paths))})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_marks_show_as_written_and_a_line_break_stays_one(self):
+        self.assertEqual(self.md("a *b* `c`\n- d\n1. e"), "a \\*b\\* \\`c\\`  \n\\- d  \n1\\. e")
+
+    def test_an_existing_file_is_a_link_to_its_full_path(self):
+        out = self.md("see docs/a_b.md, and docs/a_b.md.old", [{"text": "docs/a_b.md", "path": "/w/docs/a_b.md"}])
+        self.assertEqual(out, "see [docs/a\\_b.md](/w/docs/a_b.md), and docs/a\\_b.md.old")
+
+    def test_long_results_fold(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(foldLines('a\\nb\\nc\\nd', 2)));"
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {"shown": "a\nb", "more": 2})
 
 
 class UndoWindow(unittest.TestCase):

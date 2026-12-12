@@ -39,6 +39,9 @@ export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
+  if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
+  const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
+  if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
@@ -84,4 +87,28 @@ export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staff
 export function chatFollow({ first, atBottom, grew, newBelow }) {
   if (first || atBottom) return { jump: true, newBelow: false };
   return { jump: false, newBelow: newBelow || grew };
+}
+
+// A chat message as markdown for a TextView, which is the only text that can be selected and copied. Markdown marks in
+// it are escaped so the text shows as written (rendering it is not the aim); a line break stays one. A file the text
+// names (`paths`: [{text, path}], those that exist) becomes a link to its full path.
+const escapeMark = (s) => s.replace(/[\\`*_{}\[\]<>#|~&]/g, "\\$&");
+export function chatMarkdown(text, paths = []) {
+  const lines = (t) => escapeMark(t).replace(/^(\s*)(\d+)([.)])/gm, "$1$2\\$3").replace(/^(\s*)([-+=])(?=[\s=-]|$)/gm, "$1\\$2").replace(/\n/g, "  \n");
+  const known = new Map(paths.map((p) => [p.text, p.path]));
+  if (!known.size) return lines(text);
+  const names = [...known.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\w/.:~-])(${names.join("|")})(?![\\w/]|\\.\\w)`, "g");
+  let out = "", at = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    out += lines(text.slice(at, m.index)) + `[${escapeMark(m[1])}](${encodeURI(known.get(m[1]))})`;
+    at = m.index + m[1].length;
+  }
+  return out + lines(text.slice(at));
+}
+
+// A tool's result folded to its first `n` lines: { shown, more } where `more` is how many lines are hidden
+export function foldLines(text, n) {
+  const all = text.split("\n");
+  return { shown: all.slice(0, n).join("\n"), more: Math.max(0, all.length - n) };
 }

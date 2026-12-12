@@ -34,7 +34,7 @@ class Chat(unittest.TestCase):
         ])
         self.assertEqual([(e["kind"], e["text"]) for e in out], [("said", "do it"), ("wrote", "ok"), ("tool", "Bash ls -la")])
         self.assertTrue(out[2]["failed"])
-        self.assertNotIn("x" * 50, json.dumps(out))
+        self.assertEqual(out[2]["output"], "x" * 5000)
 
     def test_leaves_out_injected_sidechain_and_rewound(self):
         out = chat.entries([
@@ -66,11 +66,34 @@ class Chat(unittest.TestCase):
         self.assertNotIn(TOKEN, out[0]["text"])
 
     def test_long_message_is_cut_with_a_note_and_only_the_last_200_stay(self):
-        out = chat.entries([user("y" * 5000, "0")] + [assistant([{"type": "text", "text": str(i)}], str(i + 1), str(i)) for i in range(250)])
+        out = chat.entries([user("y" * (chat.CUT + 5), "0")] + [assistant([{"type": "text", "text": str(i)}], str(i + 1), str(i)) for i in range(250)])
         self.assertEqual(len(out), 200)
-        long = chat.entries([user("y" * 5000, "0")])[0]
+        long = chat.entries([user("y" * (chat.CUT + 5), "0")])[0]
         self.assertTrue(long["cut"])
         self.assertLessEqual(len(long["text"]), chat.CUT)
+
+    def test_a_300_character_line_and_a_200_line_result_come_whole(self):
+        long = "x" * 300
+        out = chat.entries([user(long, "0"), assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": long}}], "1", "0"),
+                            user([{"type": "tool_result", "tool_use_id": "a", "content": [{"type": "text", "text": "\n".join(f"line {i}" for i in range(200))}]}], "2", "1")])
+        self.assertEqual(out[0]["text"], long)
+        self.assertEqual(out[1]["text"], "Bash " + long)
+        self.assertEqual(len(out[1]["output"].splitlines()), 200)
+        self.assertNotIn("output", chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Read", "input": {}}], "1")])[0])
+
+    def test_a_result_loses_its_tokens(self):
+        out = chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {}}], "1"),
+                            user([{"type": "tool_result", "tool_use_id": "a", "content": f"got {TOKEN}"}], "2", "1")])
+        self.assertNotIn(TOKEN, out[0]["output"])
+
+    def test_paths_are_those_of_files_that_exist(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "docs").mkdir()
+            full = str(Path(d, "docs", "a.md"))
+            Path(full).write_text("x")
+            out = chat.entries([user("see docs/a.md, docs/nope.md, docs/a.md, " + full + " and e.g. 1.5", "1", cwd=d)])
+            self.assertEqual(out[0]["paths"], [{"text": "docs/a.md", "path": full}, {"text": full, "path": full}])
+            self.assertEqual(chat.entries([user("docs/a.md", "1")])[0]["paths"], [])
 
     def test_bad_lines_are_skipped(self):
         out = chat.entries(["{half", "[]", "null", json.dumps({"type": "user", "message": 5}),
