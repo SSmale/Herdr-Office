@@ -33,7 +33,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-060](tickets/UX-060.md): comment to the BA from a ticket
 - [UX-061](tickets/UX-061.md): a setting for the desk shuffle
 - [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
-- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (waits for the ux pattern)
+- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (after UX-021)
 - [UX-028](tickets/UX-028.md): ticket list in the panel
 - [UX-046](tickets/UX-046.md): backlog grouped and reordered
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
