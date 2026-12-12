@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.4 (2026-12-12)
+
+### Other
+- Merge pull request #50 from SSmale/docs/review-command-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- qa reports a missing command as blocked, not to the human
+- criteria must be exercisable by command before qa; no-command blocks go back to dev
+
 ## 0.11.3 (2026-12-12)
 
 ### Other
