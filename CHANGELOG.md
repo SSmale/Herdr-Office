@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 (2026-12-12)
+
+### Features
+- panel: a Now bar over the chat (UX-010)
+- a Now bar over the chat (UX-010)
+
+### Fixes
+- panel: Now bar finds the open question, hides a stale tool, readable Idle chip (UX-010)
+
+### Other
+- Merge pull request #39 from SSmale/feat/bl-133-panel-commands
+- Merge branch 'feat/ux-010-audit'
+- roadmap Now is the chat increment
+
 ## 0.8.0 (2026-12-12)
 
 ### Features
