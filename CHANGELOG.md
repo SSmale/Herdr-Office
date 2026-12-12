@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 (2026-12-12)
+
+### Features
+- panel: chat-copy-<n> command copies a chat message (UX-021)
+- panel: chat text can be selected and copied, file names open, nothing cut off (UX-021)
+
+### Other
+- Merge pull request #51 from SSmale/feat/ux-021-chat-copy
+- Merge remote-tracking branch 'origin/main' into HEAD
+
 ## 0.11.4 (2026-12-12)
 
 ### Other
