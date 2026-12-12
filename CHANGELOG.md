@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.3 (2026-12-12)
+
+### Other
+- Merge pull request #44 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
 ## 0.10.2 (2026-12-12)
 
 ### Other
