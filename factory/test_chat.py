@@ -19,6 +19,11 @@ def assistant(blocks, uuid, parent=None, **more):
 
 
 class Chat(unittest.TestCase):
+    def test_hc_tags_become_a_from_line(self):
+        out = chat.entries([user('<hc from="t15q herdr-manager">HERDR MERGED UX-011</hc>', "1"),
+                            user('<hc from="t160 building-care">a</hc>\n<hc from="x y">b</hc>', "2", "1")])
+        self.assertEqual([e["text"] for e in out], ["From herdr-manager: HERDR MERGED UX-011", "From building-care: a\nFrom y: b"])
+
     def test_says_writes_and_tool_lines(self):
         out = chat.entries([
             user("do it", "1"),
