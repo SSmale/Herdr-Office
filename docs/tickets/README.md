@@ -75,3 +75,5 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-059](UX-059.md) | The panel shows its version and links to the changelog | ready |
 | [UX-060](UX-060.md) | Send a comment to the business analyst from a ticket | ready |
 | [UX-061](UX-061.md) | A setting for the desk shuffle | ready |
+| [UX-062](UX-062.md) | The chat shows every session of an agent, in one history | ready |
+| [UX-063](UX-063.md) | Tool commands are hidden in the chat, expandable | refine |
