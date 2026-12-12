@@ -1,21 +1,22 @@
 # Roadmap
 
-Updated 2026-12-10
+Updated 2026-12-12
 
-## Now: write messages and answers over several lines, with a cursor you can see
-Try it (reload the panel first):
-1. Type a long message in the box under SEND TO: it wraps, and the cursor is easy to find.
-2. Do the same in the box of an open question. Shift+Enter starts a new line, Enter sends.
+## Now: follow and talk to an agent as a chat
+About 3 days. Reload the panel first.
+Try it:
+1. Click an agent's desk: its conversation opens as a chat, newest at the bottom. **Terminal** opens the terminal as before. (UX-009, built)
+2. A bar over the chat shows its status, task and the tool it is running. (UX-010)
+3. Type to the agent in the box under the chat and press Send. (UX-011)
 
-Not in it: replying from the message dialog, keeping typed drafts across a panel restart, alerts for replies.
+Not in it: markdown rendering, history beyond the current session, answering permission prompts from the panel.
 
-- [UX-007](tickets/UX-007.md): both boxes over several lines, with a visible cursor
-
-## Next: follow and talk to an agent as a chat
-About 3 days.
 - [UX-009](tickets/UX-009.md): a chat view in place of the terminal view
 - [UX-010](tickets/UX-010.md): a Now bar with status and the running tool
 - [UX-011](tickets/UX-011.md): type to the agent from its chat
+
+## Next: not picked
+Option B (no slips, no missed waiting floor) is the proposed one; it is not ready, as 4 questions to the human are open.
 
 ## Future
 Pick a letter for after this. [What is in each](options.md).
