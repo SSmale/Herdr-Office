@@ -67,14 +67,17 @@ def listing(factory, floors, now=None):
 
 
 def chase(factory, floors, send, now=None):
-    """Tells the agent about each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
+    """Asks the floor manager to review each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
     for item in listing(factory, floors, now):
         floor, _, stem = item["id"].partition("/")
         if not item["waiting"] or item.get("chased"):
             continue
         report = f"python3 -I {factory}/report.py done \"<your answer>\" --re {stem}.md"
-        if send(f"{floor}-{item['to']}", f"INBOX {factory}/inbox/{floor}/{stem}.md has had no reply for {WAIT // 60} minutes. "
-                f"Answer it, or say where it has got to: {report}"):
+        who = f" to {item['to']}" if item["to"] != "manager" else ""
+        if send(f"{floor}-manager", f"REVIEW {factory}/inbox/{floor}/{stem}.md: the human's message{who} has had no reply for "
+                f"{WAIT // 60} minutes. Read it and what has happened since. If it still needs an answer, get it: "
+                f"answer it yourself, or tell the agent it was sent to. If nothing more is needed, close it: {report} "
+                "(say 'no answer needed' and why)."):
             file = path(factory, floor, stem)
             save(file, {**json.loads(file.read_text()), "chased": True})
 

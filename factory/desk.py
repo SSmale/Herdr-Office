@@ -11,6 +11,7 @@
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+  desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
 
@@ -210,6 +211,22 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+def type_to(name, text):
+    """Types text to one agent's terminal. Returns (sent, why not). Never at a prompt: the Enter would answer it."""
+    text = " ".join(text.split())  # a line break would send early
+    if not text:
+        return False, "nothing to send"
+    got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+    if got.returncode:
+        return False, f"not sent: {name} is not running"
+    if (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+        return False, f"not sent: {name} is showing a prompt, and Enter would answer it. Use its terminal"
+    fresh.clear(name, idle=3600)
+    if subprocess.run([HC, "send", name, text], capture_output=True, timeout=30).returncode:
+        return False, f"not sent: hc could not reach {name}"
+    return True, "sent"
+
+
 def running_floors():
     out = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     names = [t.get("name") or "" for t in json.loads(out.stdout).get("terminals", [])]
@@ -228,6 +245,10 @@ def main(args):
         print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
                           "sent": replies.listing(FACTORY, ids)}))
         return 0
+    if args[:1] == ["type"]:
+        ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
+        print(why)
+        return 0 if ok else 1
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
         return 0

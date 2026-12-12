@@ -497,7 +497,7 @@ def run():
         why = None  # the human allowed this exact command, once
     if why:
         if name and not why.startswith("budget:"):
-            permit.note_refusal(permit.FACTORY, name, why, time.time())
+            permit.note_refusal(permit.FACTORY, name, why, time.time(), command)
         if manages:
             why += f". If you truly need it: python3 -I {permit.SCRIPT} ask '<exact command>' '<why>'"
         print(f"Factory rule: {why}.", file=sys.stderr)

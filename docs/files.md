@@ -12,6 +12,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`) |
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
+| `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
 | `factory/chat.py` | An agent's session transcript as chat entries (`chat.py json <agent>`), for the panel; nothing it reads is saved |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
@@ -33,4 +34,5 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/backlog.md`, `factory/handover.md` | Where the backlog is, and notes for the building manager |
 | `factory/ideas.md` | Notes behind the ideas |
 | `factory/share/RECIPE.md` | The brief for the shareable layout; `export.py` puts it in `herdr-layout/` of the public copy with the layout (demo props), the mod and `preview.png`, the folder herdr.dev/layouts lists by the repo topic `herdr-layout` |
+| `factory/land.py` | lands a Herdr floor branch: fast-forwards the public repo's main to it, pulls it here, gates, reloads the panel, commits |
 | `private/` | Not committed |
