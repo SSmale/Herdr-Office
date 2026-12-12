@@ -78,7 +78,7 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-054](tickets/UX-054.md): Single "To: floor" picker
 - [UX-064](tickets/UX-064.md): send snailmail at any time, with a clear mark
 - [UX-065](tickets/UX-065.md): mark a question out of date and record why it lingered
-- [FA-019](tickets/FA-019.md): every floor offers ideas (waiting on one question)
+- [FA-019](tickets/FA-019.md): every floor suggests its own next ideas
 
 Pick a letter for after this. [What is in each](options.md).
 
