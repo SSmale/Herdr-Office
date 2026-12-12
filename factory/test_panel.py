@@ -94,6 +94,9 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertIsNone(self.parse("done-x"))
 
+    def test_top(self):
+        self.assertEqual(self.parse("top"), {"top": True})
+
     def test_close_and_nonsense(self):
         self.assertEqual(self.parse("close"), {"close": True})
         self.assertIsNone(self.parse("chat-send"))
@@ -123,3 +126,23 @@ class UndoWindow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Sign(unittest.TestCase):
+    def sign(self, counts):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(signText({json.dumps(counts)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_for_you_comes_first(self):
+        self.assertEqual(self.sign({"asks": 2, "blocked": 1}), "2 for you · 1 blocked")
+
+    def test_only_blocked(self):
+        self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
+
+    def test_order_and_zero_counts_hidden(self):
+        self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
+        self.assertEqual(self.sign({"working": 2}), "2 working")
+
+    def test_idle_and_empty(self):
+        self.assertEqual(self.sign({"staffed": True}), "idle")
+        self.assertEqual(self.sign({}), "empty")

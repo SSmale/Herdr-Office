@@ -45,6 +45,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
 - **Usage:** under the building: how much of your 5-hour and weekly limits is used, and the work rate (percent of
   the 5-hour limit per hour, over the last half hour).
+- **Floor signs and the header:** a floor's sign (and its button in the narrow rail) lists every state that applies, "for you" first, then blocked, CI failing, then working, and leaves out any with a count of 0, for example `2 for you · 1 blocked`; an idle floor says `idle`. The sign's text colour follows the most urgent state. The header shows the total of "for you" over all floors (`3 for you`, or `none for you`); pressing it opens the question at the top of NEEDS YOU in the answer box.
 - **Windows** light by agent state (green working, amber `!` needs you, red `✕` blocked, grey-blue idle). Name tags on a
   floor show while you point at a desk.
 - **Stuck agents:** one retrying its connection shows under "Needs support".
@@ -65,7 +66,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`.
   `herdr-app do factory.chat-<agent name>` opens that agent's chat, and `herdr-app do factory.chat-send <text>` types the text
   into the open chat's box and presses Send (it really types to the agent, so QA uses it only on a test agent);
-  `herdr-app do factory.close` closes it. `factory.dismiss-<n>` and `factory.done-<n>` press Dismiss on the nth card of NEEDS YOU or Done on the nth of YOUR TO-DO, and `factory.undo` undoes the latest; apart from these and `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  `herdr-app do factory.close` closes it. `factory.dismiss-<n>` and `factory.done-<n>` press Dismiss on the nth card of NEEDS YOU or Done on the nth of YOUR TO-DO, `factory.undo` undoes the latest and `factory.top` presses the header's "for you" total; apart from these and `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
   work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.

@@ -38,6 +38,7 @@ export function watch(state, typed, send) {
 export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
+  if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
   if (text.startsWith("chat-send")) {
@@ -63,4 +64,14 @@ export class Pending {
     }
     return out;
   }
+}
+
+// A floor sign's text: every state that applies, "for you" first, none with a count of 0.
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
+  const parts = [];
+  if (asks) parts.push(`${asks} for you`);
+  if (blocked) parts.push(`${blocked} blocked`);
+  if (ci) parts.push("CI failing");
+  if (working) parts.push(`${working} working`);
+  return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
 }

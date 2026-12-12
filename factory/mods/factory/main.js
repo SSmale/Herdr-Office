@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, parseCommand, watch } from "./text.js";
+import { Pending, parseCommand, signText, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -226,6 +226,7 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    if (cmd.top) { this.openTop(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
@@ -540,6 +541,14 @@ export default class Factory extends View {
     return rows.sort((a, b) => rank(a) - rank(b));
   }
 
+  // the header's total: questions waiting for you over every floor, ; pressing it opens the one at the top of NEEDS YOU
+  openTop(cx) {
+    const row = this.visible(this.askRows())[0];
+    if (!row?.q) return;
+    this.open(row.f.id, cx);
+    this.show(row.f, row.q);
+  }
+
   visible(rows) {
     return rows.filter(({ f, q }) => !(q && this.held(this.idOf(f, q))));
   }
@@ -591,15 +600,15 @@ export default class Factory extends View {
   // ---- left: the building from outside -------------------------------------
 
   summary(f) {
-    if (this.ciRed(f)) return { text: "CI FAILING", color: C.red };
     const seats = this.seats(f);
     const working = seats.filter((s) => s.status === "working").length;
-    const blocked = this.waiting(f, "blocked").length;
+    const ci = this.ciRed(f);
+    const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    if (blocked) return { text: `${blocked} blocked`, color: C.red };
-    if (asks) return { text: `${asks} for you`, color: "#8A5A00" };
-    if (working) return { text: `${working} working`, color: C.green };
-    return { text: seats.some((s) => s.staffed) ? "idle" : "empty", color: C.muted };
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed) });
+    // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
+    const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
+    return { text, color };
   }
 
   // the meeting room's one-line state: how many meetings are on now, and what about
@@ -1419,6 +1428,10 @@ export default class Factory extends View {
           .child(label("SOFTWARE FACTORY — Agent HQ", 17, C.cream).font_semibold())
           .child(label(meeting ? "Building  ›  Meeting room" : floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
         .child(div().flex_1())
+        .child((() => { const n = this.visible(this.askRows()).length;
+          return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
+            .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
+            .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
