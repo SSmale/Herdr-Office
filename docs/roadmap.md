@@ -3,17 +3,19 @@
 Updated 2026-12-12
 
 ## Now: not slip up or miss a waiting floor
-About 2 days. Reload the panel first.
+About 2 to 3 days. Reload the panel first.
 Try it:
-1. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
-2. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
-3. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
-4. The answer box button reads Close. (UX-018)
-5. The chat opens at the newest message. (UX-022)
-6. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
+1. Write to a floor that is off: the message waits in the mailbox, Send now delivers it. (UX-020)
+2. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
+3. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
+4. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
+5. The answer box button reads Close. (UX-018)
+6. The chat opens at the newest message. (UX-022)
+7. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
 
 Not in it: ageing of questions, undo after 10 seconds.
 
+- [UX-020](tickets/UX-020.md): messages to an off floor or over the limit wait in the mailbox (first: the weekly limit is near)
 - [UX-015](tickets/UX-015.md): undo for Dismiss and Done
 - [UX-016](tickets/UX-016.md): the sign shows "for you" first
 - [UX-017](tickets/UX-017.md): the bubble opens the question
@@ -23,9 +25,12 @@ Not in it: ageing of questions, undo after 10 seconds.
 
 ## Next: chat clarity and the mailbox
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
-- [UX-020](tickets/UX-020.md): messages to an off floor wait in the mailbox (not ready: opus design)
+- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear (ready)
+- [UX-024](tickets/UX-024.md): long text is never cut off (ready)
 
 ## Future
+The other backlog ideas are written as one-outcome tickets (`UX-025` to `UX-055`, `FA-010` to `FA-018`, status idea): see [the ticket list](tickets/README.md).
+
 Pick a letter for after this. [What is in each](options.md).
 
 | | You will be able to | Size |

@@ -28,12 +28,17 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   answer it, or `hc send` the agent it went to. Nothing needed: `report.py done "no answer needed: <why>" --re <file>`.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict
   (done = review passed, so push it and open its merge request; blocked = send back, with `hc send <floor>-dev "FIX <ticket>: <what>"`).
+  Part of the review, before `TEST` goes to qa: for each acceptance criterion, name the `herdr-app do ...` command (or test) that
+  exercises it. A criterion with none goes back to the dev as a FIX to add one; qa never receives it. Only a gesture no
+  command can make (a mouse selection) is marked `human` with `## How to test`, and the dev still adds what can be commanded.
 - `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. Answer with
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
   A tester or auditor that fails a ticket sends no FIX: you do, to the dev, with the findings file. Text on the
   input line of `hc read` is a suggestion nobody sent; never take it as done.
+- `BLOCKED <ticket>: no command` from qa: yours, not the human's. Send the dev `FIX <ticket>: add a herdr-app do command for <step>`,
+  then `TEST` to qa again when it is back. Never turn it into a question or to-do for the human.
 - `TRIAGE <name>`: that agent stopped without reporting. Read `hc read --lines 40 <name>` and report any question
   (--ask) or useful finding (--note) on its behalf. Nothing new: report idle "nothing" and stop.
 

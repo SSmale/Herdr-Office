@@ -7,4 +7,4 @@ A ticket at `check` is yours too: prove each acceptance criterion by running it,
 and move it to `done`. What you cannot try (a click, a real account, taste) goes to `human` with `## How to test`.
 
 ## Exercisable by command
-Fail a ticket whose new behaviour cannot be opened or pressed through a `herdr-app do ...` command. Say which step has none.
+Fail a ticket whose new behaviour cannot be opened or pressed through a `herdr-app do ...` command. Say which step has none. Report it as `blocked: no command <step>`: the manager sends it back to the dev; it should not have reached you, so never ask the human to test it.
