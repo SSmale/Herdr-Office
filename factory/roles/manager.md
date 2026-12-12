@@ -24,6 +24,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   that with `--drop "<words from it>"`. Their reply keeps your line breaks: use short bullet points.
   An idea to refine: `hc send <floor>-ba "IDEA <file>"`. A direction: act on it, or hand it to whoever should.
   A permission given there covers only what it names. Unclear which it is: --ask. Then report.
+- `REVIEW <file>`: the human's message has had no reply for 15 minutes. Check what was done about it. Needs an answer:
+  answer it, or `hc send` the agent it went to. Nothing needed: `report.py done "no answer needed: <why>" --re <file>`.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict
   (done = review passed, so push it and open its merge request; blocked = send back, with `hc send <floor>-dev "FIX <ticket>: <what>"`).
 - `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. Answer with

@@ -437,9 +437,9 @@ export default class Factory extends View {
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
-  // a click on an agent that wants you: its question if it asked one, else its terminal
+  // a click on an agent that wants you: its question if it asked one, else its chat
   answerOrPeek(f, s, cx) {
-    if (!s.asked) return this.peek(s);
+    if (!s.asked) return this.openChat(s, cx, f);
     this.show(f, s.asked);
     cx.notify();
   }
@@ -716,7 +716,7 @@ export default class Factory extends View {
       scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
       scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(care))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the front desk, who asks you the floors' questions in the Claude app
@@ -725,7 +725,7 @@ export default class Factory extends View {
       scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
       scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(desk))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
@@ -1369,7 +1369,13 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
-      .when(!!this.chat, (e) => e.child(this.chatView()))
+      .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
+        const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
+        return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
+          .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
+            .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
+          .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
+      })
       .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
       .when(!this.chat && !this.docs && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))

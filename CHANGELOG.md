@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.10.4 (2026-12-12)
+
+### Other
+- Merge pull request #45 from SSmale/docs/ux-009-011-done
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
+## 0.10.3 (2026-12-12)
+
+### Other
+- Merge pull request #44 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.2 (2026-12-12)
+
+### Other
+- Merge pull request #43 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.1 (2026-12-12)
+
+### Other
+- Merge pull request #42 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.0 (2026-12-12)
+
+### Features
+- type to an agent from its chat (UX-011)
+
+### Fixes
+- panel: an extra paren in the chat rows (UX-011)
+- panel: chat-<agent> and chat-send panel commands for QA (UX-011)
+- panel: a second Send while one goes no longer types twice (UX-011)
+
+### Other
+- Merge pull request #41 from SSmale/sync/2026-12-12
+- pull Herdr 76f7eda (UX-011 evidence docs)
+- UX-011 live evidence, chat-send is one quoted argument
+- QA evidence for UX-009, UX-010, UX-011; live checks wait for merge
+- Merge branch 'feat/ux-011-audit'
+
 ## 0.9.1 (2026-12-12)
 
 ### Other

@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { watch } from "./text.js";
+import { parseCommand, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
@@ -183,6 +183,10 @@ export default class Factory extends View {
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
     this.chat = null; // the full-screen chat of one agent: { name, address, role, found, entries }
+    this.chatDrafts = new Map(); // what is typed under each agent's chat, until sent
+    this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
+    this.chatNote = ""; // why the last send did not go
+    [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
@@ -218,9 +222,25 @@ export default class Factory extends View {
   // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
   // `herdr-app shot` (nothing here sends, answers or changes anything)
   command(text, cx) {
-    const [, screen, id] = text.match(/^(floor|board|history|ask)-(.+)$/) ?? [];
+    const cmd = parseCommand(text);
+    if (!cmd) return;
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
+    if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
+      if (!this.chat) return;
+      this.chatDrafts.set(this.chat.name, cmd.send);
+      this.putChat(cmd.send);
+      this.sendChat(cx);
+      return;
+    }
+    const { screen, id } = cmd;
+    if (screen === "chat") { // `chat-<agent>`: that agent's chat, as a click on its desk opens it
+      for (const f of [...this.floors, BUILDING]) {
+        const agent = (this.live[f.id] ?? []).find((a) => a.name === id);
+        if (agent) return this.openChat(agent, cx, f);
+      }
+      return;
+    }
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
-    if (text === "close") { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (!floor) return;
     this.open(floor.id, cx);
     this.history = null;
@@ -315,6 +335,8 @@ export default class Factory extends View {
     if (!agent?.address) return;
     if (agent.status === "needs" && !agent.asked) return this.peek(agent);
     this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null };
+    this.chatNote = "";
+    this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
     cx.notify();
   }
@@ -333,6 +355,35 @@ export default class Factory extends View {
       this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null };
       cx.notify();
     }
+  }
+
+  // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
+  sendChat(cx) {
+    const c = this.chat;
+    const text = (this.chatDrafts.get(c?.name) ?? "").trim();
+    if (!text || this.demo || checking() || this.sending) return;
+    this.sending = true; // a second Enter or click while it goes would type it twice
+    const name = c.name;
+    cx.spawn(async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
+      if (out.code === 0) {
+        this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
+        this.chatDrafts.delete(name);
+        if (this.chat?.name === name) { this.putChat(""); this.chatNote = ""; }
+      } else if (this.chat?.name === name) {
+        this.chatNote = (out.stdout || out.stderr).trim() || "not sent";
+      }
+      this.sending = false;
+      cx.notify();
+    });
+  }
+
+  // what was sent from here and the transcript does not have yet
+  unseen(c) {
+    const said = c.entries.filter((e) => e.kind === "said").map((e) => e.text.split(/\s+/).join(" "));
+    const left = (this.chatSent.get(c.name) ?? []).filter((m) => !said.some((t) => t.startsWith(m.text.slice(0, 200))));
+    this.chatSent.set(c.name, left);
+    return left;
   }
 
   // the bar over a chat: who, status, task, the tool running now, and what it waits for. Status is the desk's own.
@@ -362,11 +413,14 @@ export default class Factory extends View {
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
-    const rows = [...c.entries].reverse().map((e, i) => e.kind === "tool"
+    const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
+      .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
+      .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    const rows = [...unseen.reverse(), ...[...c.entries].reverse().map((e, i) => e.kind === "tool"
       ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
       : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()))];
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -377,12 +431,15 @@ export default class Factory extends View {
         .child(this.nowBar())
         .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
-            : c.found === null ? [label("Loading…", 12, C.muted)] : rows)));
+            : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
+        .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
+        .child(boxed(Textarea.new(this.chatInput)).text_size(13))
+        .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
-  // a click on an agent that wants you: its question if it asked one, else its terminal
+  // a click on an agent that wants you: its question if it asked one, else its chat
   answerOrPeek(f, s, cx) {
-    if (!s.asked) return this.peek(s);
+    if (!s.asked) return this.openChat(s, cx, f);
     this.show(f, s.asked);
     cx.notify();
   }
@@ -659,7 +716,7 @@ export default class Factory extends View {
       scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
       scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(care))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the front desk, who asks you the floors' questions in the Claude app
@@ -668,7 +725,7 @@ export default class Factory extends View {
       scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
       scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(desk))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
@@ -1312,7 +1369,13 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
-      .when(!!this.chat, (e) => e.child(this.chatView()))
+      .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
+        const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
+        return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
+          .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
+            .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
+          .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
+      })
       .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
       .when(!this.chat && !this.docs && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
