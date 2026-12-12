@@ -344,12 +344,12 @@ export default class Factory extends View {
     const [colour, mark] = LIT[status] ?? LIT.idle;
     const word = { working: "Working", idle: "Idle", needs: "Needs you", blocked: "Blocked" }[status];
     const task = s?.task ?? (status === "working" ? s?.say : "");
-    const tool = c.running ? `${c.running.name}${c.running.text ? ` ${c.running.text}` : ""}` : "";
-    const waiting = status === "needs" || status === "blocked";
-    const asked = s?.asked;
+    const tool = c.running && status !== "idle" ? `${c.running.name}${c.running.text ? ` ${c.running.text}` : ""}` : "";
+    const asked = (this.state[f?.id]?.questions ?? []).find((q) => `${f.id}-${q.from}` === c.name);
+    const waiting = status === "needs" || status === "blocked" || !!asked;
     return v_flex().flex_none().gap(3).px(8).py(5).rounded(7).bg(C.white).border(1).border_color(waiting ? C.ink : C.navy)
       .child(h_flex().gap(8).items_center()
-        .child(div().flex_none().px(6).rounded(6).bg(colour).child(label(`${mark} ${word}`.trim(), 11, status === "idle" || status === "blocked" || status === "working" ? C.white : C.ink).font_semibold()))
+        .child(div().flex_none().px(6).rounded(6).bg(colour).child(label(`${mark} ${word}`.trim(), 11, status === "blocked" || status === "working" ? C.white : C.ink).font_semibold()))
         .child(label(`${c.role} · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
         .child(label(task ?? "", 12, C.muted).flex_1().min_w(0).whitespace_normal()))
       .when(!!tool, (e) => e.child(label(`› ${tool} · ${elapsed(c.running.since)}`, 11, C.muted).w_full().min_w(0).whitespace_normal()))
