@@ -40,6 +40,8 @@ export function parseCommand(text) {
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
   if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
+  const cp = text.match(/^chat-copy-(\d+)$/); // copy the nth message of the open chat to the clipboard, counting from 1
+  if (cp) return { chatCopy: Number(cp[1]) };
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button

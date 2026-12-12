@@ -245,6 +245,11 @@ export default class Factory extends View {
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
+      const entry = this.chat?.entries[cmd.chatCopy - 1];
+      if (entry?.text) this.copy(entry.text, cx);
+      return;
+    }
     if (cmd.chatLink) { // `chat-link-<n>`: press the nth file link of the open chat
       const link = this.chat?.entries.flatMap((e) => e.paths ?? [])[cmd.chatLink - 1];
       if (link) this.openChatFile(link.path);

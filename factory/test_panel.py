@@ -102,6 +102,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
+        self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
 
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
