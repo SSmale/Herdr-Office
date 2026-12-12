@@ -16,7 +16,7 @@ function read(t) {
   const say = status === "working" ? labels.task ?? "Working"
     : status === "needs" ? labels.ask ?? "Waiting for your approval"
     : status === "blocked" ? labels.task ?? "Blocked" : "";
-  return { address: t.address, name: t.name, role: labels.role, status, say: short(say), box: t.status?.kind === "question" };
+  return { address: t.address, name: t.name, role: labels.role, task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
 }
 
 // Claude Code's own spinner line while it cannot reach the API. Only a line that starts with a spinner counts,
