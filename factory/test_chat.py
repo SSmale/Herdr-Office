@@ -44,6 +44,18 @@ class Chat(unittest.TestCase):
         ])
         self.assertEqual([e["text"] for e in out], ["first", "kept", "Real text"])
 
+    def test_running_tool_is_the_last_call_without_a_result(self):
+        call = lambda i, name, **more: assistant([{"type": "tool_use", "id": i, "name": name, "input": {"command": "make check " + TOKEN}}], "u" + i, **more)
+        result = lambda i: json.dumps({"type": "user", "uuid": "r" + i, "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": "ok"}]}})
+        lines = [user("go", "0"), call("a", "Read", timestamp="2026-01-01T10:00:00.000Z"), result("a"),
+                 call("b", "Bash", timestamp="2026-01-01T10:00:05.000Z")]
+        running = chat.running(lines)
+        self.assertEqual((running["name"], running["since"]), ("Bash", "2026-01-01T10:00:05.000Z"))
+        self.assertNotIn(TOKEN, running["text"])
+        self.assertIsNone(chat.running(lines + [result("b")]))  # the result arrived: it clears
+        self.assertIsNone(chat.running([user("go", "0")]))
+        self.assertIsNone(chat.running(["{half"]))
+
     def test_tokens_in_a_subject_go(self):
         out = chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": f"curl {TOKEN}"}}], "1")])
         self.assertNotIn(TOKEN, out[0]["text"])
@@ -73,6 +85,7 @@ class Chat(unittest.TestCase):
             os.utime(folder / "other.jsonl", (9e8, 9e8))
             self.assertEqual(chat.transcript("lamp-dev", "/work/a.b", home).name, "new.jsonl")
             self.assertEqual(chat.chat("lamp-dev", "/work/a.b", home)["entries"][0]["text"], "lamp-dev")
+            self.assertIsNone(chat.chat("lamp-dev", "/work/a.b", home)["running"])
             self.assertEqual(chat.chat("nobody", "/work/a.b", home), {"found": False, "entries": []})
 
 
