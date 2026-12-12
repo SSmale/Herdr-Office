@@ -437,7 +437,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
-  // a click on an agent that wants you: its question if it asked one, else its terminal
+  // a click on an agent that wants you: its question if it asked one, else its chat
   answerOrPeek(f, s, cx) {
     if (!s.asked) return this.openChat(s, cx, f);
     this.show(f, s.asked);
@@ -1369,7 +1369,13 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
-      .when(!!this.chat, (e) => e.child(this.chatView()))
+      .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
+        const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
+        return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
+          .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
+            .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
+          .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
+      })
       .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
       .when(!this.chat && !this.docs && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
