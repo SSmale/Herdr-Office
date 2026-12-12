@@ -69,3 +69,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-054](UX-054.md) | Single "To: floor" picker | idea |
 | [FA-018](FA-018.md) | Ways of working are the same on every floor | idea |
 | [UX-055](UX-055.md) | Caretaker desk shows the metrics graphs | idea |
+| [UX-056](UX-056.md) | The terminal is opened only by its button or a permission prompt | ready |
