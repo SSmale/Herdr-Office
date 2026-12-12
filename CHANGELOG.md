@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 (2026-12-12)
+
+### Other
+- Merge pull request #40 from SSmale/sync/2026-12-12
+- bring GitHub's main home (v0.9.0) and the floor sign decision
+- record the floor sign decision (for you first)
+
 ## 0.9.0 (2026-12-12)
 
 ### Features
