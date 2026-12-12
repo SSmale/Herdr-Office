@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.0 (2026-12-12)
+
+### Features
+- panel: chat view of an agent's conversation, multi-line answers (UX-007, UX-009)
+- read an agent's conversation as a chat (UX-009)
+- panel: write messages and answers over several lines (UX-007)
+
+### Fixes
+- panel: Enter adds no stray line in indented text or a restored draft (UX-007)
+
+### Other
+- Merge pull request #38 from SSmale/feat/bl-133-panel-commands
+- Merge branch 'chore/ux-007-done'
+- UX-007 done
+- merge main into feat/ux-007-multiline-answers
+- Merge branch 'main' into feat/ux-007-multiline-answers
+
 ## 0.7.2 (2026-12-11)
 
 ### Other
