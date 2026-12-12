@@ -12,6 +12,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`) |
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
+| `factory/chat.py` | An agent's session transcript as chat entries (`chat.py json <agent>`), for the panel; nothing it reads is saved |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |

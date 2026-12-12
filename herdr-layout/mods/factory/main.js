@@ -18,6 +18,12 @@ const DESK = [146, 139]; // drawn size of a desk
 const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
 // the building manager: the top floor, with one agent and an office of their own
+const SAMPLE_CHAT = [
+  { kind: "said", text: "TASK docs/tickets/EXAMPLE-001.md", cut: false },
+  { kind: "tool", text: "Read docs/tickets/EXAMPLE-001.md", failed: false },
+  { kind: "wrote", text: "Starting with a failing test.", cut: false },
+  { kind: "tool", text: "Bash make check", failed: true },
+];
 const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
   { time: "16:00", who: "manager", kind: "done", text: "DS-153 merged as !94; the pipeline is green." },
   { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
@@ -168,6 +174,7 @@ export default class Factory extends View {
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
+    this.chat = null; // the full-screen chat of one agent: { name, address, role, found, entries }
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
@@ -204,7 +211,7 @@ export default class Factory extends View {
   command(text, cx) {
     const [, screen, id] = text.match(/^(floor|board|history|ask)-(.+)$/) ?? [];
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
-    if (text === "close") { this.answering = this.docs = this.opened = this.history = null; return; }
+    if (text === "close") { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
     if (!floor) return;
     this.open(floor.id, cx);
     this.history = null;
@@ -234,6 +241,7 @@ export default class Factory extends View {
     }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
+    await this.loadChat(cx); // and so does an open chat
     if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps]) || error !== (this.error ?? "")) {
       this.live = live;
       this.state = state;
@@ -291,6 +299,51 @@ export default class Factory extends View {
   // Shows an agent's terminal over the panel. Closing it leaves the agent running.
   peek(agent) {
     if (agent?.address) run("terminal.peek", { terminal: agent.address });
+  }
+
+  // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
+  openChat(agent, cx) {
+    if (!agent?.address) return;
+    if (agent.status === "needs" && !agent.asked) return this.peek(agent);
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, found: null, entries: [] };
+    cx.spawn((cx) => this.loadChat(cx));
+    cx.notify();
+  }
+
+  // chat.py reads the transcript; nothing it returns is kept anywhere but on screen
+  async loadChat(cx) {
+    const open = this.chat;
+    if (!open) return;
+    const out = this.demo ? { found: true, entries: SAMPLE_CHAT } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name], { cwd: this.root, timeout: 20000 });
+    let data = out;
+    if (!this.demo) {
+      try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
+    }
+    if (this.chat?.name !== open.name) return;
+    if (JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries })) {
+      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [] };
+      cx.notify();
+    }
+  }
+
+  chatView() {
+    const c = this.chat;
+    const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
+    const rows = [...c.entries].reverse().map((e, i) => e.kind === "tool"
+      ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
+      : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
+        .child(label(said[e.kind][0], 11, C.muted).font_semibold())
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label(`Chat · ${c.role} (${c.name})`, 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("chat-terminal", "Terminal", () => this.peek(c)))
+          .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
+        .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
+          .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
+            : c.found === null ? [label("Loading…", 12, C.muted)] : rows)));
   }
 
   // a click on an agent that wants you: its question if it asked one, else its terminal
@@ -646,12 +699,12 @@ export default class Factory extends View {
         .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
           .child(label(name(s), size, C.ink).font_semibold())));
     }
-    // click a desk (screen or person) to see that agent's terminal
+    // click a desk (screen or person) to read that agent's chat; Terminal there opens the terminal
     for (const s of seats.filter((s) => s.staffed)) {
       const key = `${f.id}-${s.i}`;
       scene.child(div().id(`desk-${key}`).absolute().left(q(s.x - 56)).top(q(s.y - 40)).w(q(120)).h(q(105))
         .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
-        .cursor_pointer().on_click(() => this.peek(s)));
+        .cursor_pointer().on_click((_e, cx) => this.openChat(s, cx)));
     }
     // bubbles last, so no desk covers them
     for (const s of seats.filter((s) => s.staffed && (s.say || s.status === "needs" || s.status === "blocked"))) {
@@ -1225,12 +1278,13 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
-      .when(!!this.docs, (e) => e.child(this.docsView()))
-      .when(!this.docs && !!this.answering, (e) => e.child(this.dialog()))
-      .when(!this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
-      .when(!this.docs && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
-      .when(!this.docs && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.docs && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!!this.chat, (e) => e.child(this.chatView()))
+      .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
+      .when(!this.chat && !this.docs && !!this.answering, (e) => e.child(this.dialog()))
+      .when(!this.chat && !this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
+      .when(!this.chat && !this.docs && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.chat && !this.docs && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
+      .when(!this.chat && !this.docs && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
           .when(!!app, (c) => c.child(app))

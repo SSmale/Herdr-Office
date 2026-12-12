@@ -1,0 +1,80 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chat
+
+TOKEN = "ghp_" + "A" * 30
+
+
+def user(text, uuid, parent=None, **more):
+    return json.dumps({"type": "user", "uuid": uuid, "parentUuid": parent, "message": {"content": text}, **more})
+
+
+def assistant(blocks, uuid, parent=None, **more):
+    return json.dumps({"type": "assistant", "uuid": uuid, "parentUuid": parent, "message": {"content": blocks}, **more})
+
+
+class Chat(unittest.TestCase):
+    def test_says_writes_and_tool_lines(self):
+        out = chat.entries([
+            user("do it", "1"),
+            assistant([{"type": "thinking", "thinking": "hmm"}, {"type": "text", "text": "ok"},
+                       {"type": "tool_use", "id": "t", "name": "Bash", "input": {"command": "ls\n  -la"}}], "2", "1"),
+            json.dumps({"type": "user", "uuid": "3", "parentUuid": "2", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "t", "is_error": True, "content": "x" * 5000}]}}),
+        ])
+        self.assertEqual([(e["kind"], e["text"]) for e in out], [("said", "do it"), ("wrote", "ok"), ("tool", "Bash ls -la")])
+        self.assertTrue(out[2]["failed"])
+        self.assertNotIn("x" * 50, json.dumps(out))
+
+    def test_leaves_out_injected_sidechain_and_rewound(self):
+        out = chat.entries([
+            user("first", "1"),
+            user("<system-reminder>secret</system-reminder>", "2", "1"),
+            user("meta", "3", "1", isMeta=True),
+            assistant([{"type": "text", "text": "side"}], "4", "1", isSidechain=True),
+            user("rewound", "5", "1"),
+            user("kept", "6", "1"),
+            user("<local-command-caveat>c</local-command-caveat>", "7", "6"),
+            user("Real<system-reminder>hidden</system-reminder> text", "8", "7"),
+        ])
+        self.assertEqual([e["text"] for e in out], ["first", "kept", "Real text"])
+
+    def test_tokens_in_a_subject_go(self):
+        out = chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": f"curl {TOKEN}"}}], "1")])
+        self.assertNotIn(TOKEN, out[0]["text"])
+
+    def test_long_message_is_cut_with_a_note_and_only_the_last_200_stay(self):
+        out = chat.entries([user("y" * 5000, "0")] + [assistant([{"type": "text", "text": str(i)}], str(i + 1), str(i)) for i in range(250)])
+        self.assertEqual(len(out), 200)
+        long = chat.entries([user("y" * 5000, "0")])[0]
+        self.assertTrue(long["cut"])
+        self.assertLessEqual(len(long["text"]), chat.CUT)
+
+    def test_bad_lines_are_skipped(self):
+        out = chat.entries(["{half", "[]", "null", json.dumps({"type": "user", "message": 5}),
+                            assistant([{"type": "tool_use"}, "x", {"type": "text", "text": 4}], "1"), user("fine", "2", "1")])
+        self.assertEqual([e["text"] for e in out], ["tool", "fine"])
+
+    def test_finds_the_newest_transcript_naming_the_agent(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = chat.project_dir("/work/a.b", home)
+            folder.mkdir(parents=True)
+            named = lambda n: json.dumps({"type": "agent-name", "agentName": n}) + "\n" + user(n, "1") + "\n"
+            (folder / "old.jsonl").write_text(named("lamp-dev"))
+            (folder / "other.jsonl").write_text(named("lamp-qa"))
+            (folder / "new.jsonl").write_text(named("lamp-dev"))
+            import os
+            os.utime(folder / "old.jsonl", (1, 1))
+            os.utime(folder / "other.jsonl", (9e8, 9e8))
+            self.assertEqual(chat.transcript("lamp-dev", "/work/a.b", home).name, "new.jsonl")
+            self.assertEqual(chat.chat("lamp-dev", "/work/a.b", home)["entries"][0]["text"], "lamp-dev")
+            self.assertEqual(chat.chat("nobody", "/work/a.b", home), {"found": False, "entries": []})
+
+
+if __name__ == "__main__":
+    unittest.main()

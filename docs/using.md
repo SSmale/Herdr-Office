@@ -19,8 +19,8 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Space:** `‹` shrinks the building to a list of floors (`›` brings it back); `✕` closes the floor panel, and
   clicking any floor reopens it. To start that way, add `"slim": true` or `"closed": true` to the layout's props.
 - **Tokens today:** per floor, input plus output of that floor's factory agents; cache reads are totalled apart.
-- **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk or bubble to open that agent's terminal over the panel (✕ closes it; the agent keeps
-  running). "Keep" turns it into a tab, and closing that tab ends the agent.
+- **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk to read that agent's conversation as a chat over the panel: what was said to it, what it wrote and one line per tool call (✗ marks a failed one), newest at the bottom, the last 200 entries of its current session, updating while open. Long messages are cut; thinking and tool output are not shown. **Terminal** there opens its terminal, and so does a desk showing a permission prompt, which can only be answered there. Click a bubble to open the terminal directly (✕ closes it; the agent keeps
+  running). The chat is read from Claude Code's own session file and only shown on screen, never saved. "Keep" turns it into a tab, and closing that tab ends the agent.
 - **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
   Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
   your to-do, your messages, tickets, notes, tokens) scrolls on its own.

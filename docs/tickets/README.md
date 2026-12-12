@@ -16,6 +16,6 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-006](UX-006.md) | Typed text and ticks stay with the question or floor they were written for | done |
 | [UX-007](UX-007.md) | Write messages and answers over several lines, with a cursor you can see | review |
 | [UX-008](UX-008.md) | Reply from the message dialog | ready |
-| [UX-009](UX-009.md) | Read an agent's conversation as a chat | ready |
+| [UX-009](UX-009.md) | Read an agent's conversation as a chat | review |
 | [UX-010](UX-010.md) | A Now bar over the chat | ready |
 | [UX-011](UX-011.md) | Type to an agent from its chat | ready |

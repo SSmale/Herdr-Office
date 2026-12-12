@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""An agent's Claude Code conversation as a chat, for the panel.
+
+  chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON
+
+Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "failed": bool (tools), "cut": bool}. The transcript holds private
+text: it is only printed to the caller, never saved anywhere. The format is Claude Code's own: what is not understood is
+skipped. Tool subjects pass through redact.clean.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import redact  # noqa: E402
+
+LIMIT = 200
+CUT = 1500
+SUBJECT = 100
+INJECTED = re.compile(r"^\s*(<(system-reminder|local-command|command-|user-prompt-submit-hook|task-notification)|Caveat:)", re.I)
+REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query", "prompt")
+HC = os.path.expanduser("~/.local/bin/hc")
+
+
+def subject(args):
+    """A short subject for a tool call's input, with any token taken out."""
+    if not isinstance(args, dict):
+        return ""
+    for key in KEYS:
+        value = args.get(key)
+        if isinstance(value, str) and value.strip():
+            return redact.clean(" ".join(value.split()))[:SUBJECT]
+    return ""
+
+
+def cut(text):
+    return (text[:CUT], True) if len(text) > CUT else (text, False)
+
+
+def active(rows):
+    """Uuids on the live branch: from the last row back through parents, so rewound prompts drop out."""
+    parent = {r["uuid"]: r.get("parentUuid") for r in rows if isinstance(r.get("uuid"), str)}
+    last = next((r["uuid"] for r in reversed(rows) if r.get("type") in ("user", "assistant") and isinstance(r.get("uuid"), str)), None)
+    keep = set()
+    while last and last not in keep:
+        keep.add(last)
+        last = parent.get(last)
+    return keep
+
+
+def entries(lines):
+    """Chat entries from transcript lines, oldest first."""
+    rows = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    live = active(rows)
+    out, calls = [], {}
+    for row in rows:
+        kind = row.get("type")
+        message = row.get("message")
+        if kind not in ("user", "assistant") or row.get("isSidechain") or row.get("isMeta") or not isinstance(message, dict):
+            continue
+        if isinstance(row.get("uuid"), str) and live and row["uuid"] not in live:
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            content = [{"type": "text", "text": content}]
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            btype = block.get("type")
+            if btype == "text" and isinstance(block.get("text"), str):
+                text = REMINDER.sub("", block["text"]).strip()
+                if not text or INJECTED.match(text):
+                    continue
+                text, was_cut = cut(text)
+                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut})
+            elif btype == "tool_use" and kind == "assistant":
+                entry = {"kind": "tool", "text": f"{block.get('name', 'tool')} {subject(block.get('input'))}".strip(), "failed": False}
+                out.append(entry)
+                if isinstance(block.get("id"), str):
+                    calls[block["id"]] = entry
+            elif btype == "tool_result" and block.get("is_error") is True and block.get("tool_use_id") in calls:
+                calls[block["tool_use_id"]]["failed"] = True
+    return out[-LIMIT:]
+
+
+def project_dir(cwd, home=None):
+    """Where Claude Code keeps transcripts for a working folder."""
+    return Path(home or Path.home()) / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", cwd)
+
+
+def names(path, agent):
+    """True if the transcript names this agent (its name is recorded near the start)."""
+    try:
+        with open(path, errors="replace") as f:
+            for i, line in enumerate(f):
+                if i > 400:
+                    break
+                if '"agentName"' in line or '"customTitle"' in line:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if agent in (row.get("agentName"), row.get("customTitle")):
+                        return True
+    except OSError:
+        pass
+    return False
+
+
+def transcript(agent, cwd, home=None):
+    """The newest transcript of the agent's working folder that names it, or None."""
+    folder = project_dir(cwd, home)
+    try:
+        files = sorted(folder.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return None
+    return next((p for p in files if names(p, agent)), None)
+
+
+def chat(agent, cwd, home=None):
+    path = transcript(agent, cwd, home)
+    if not path:
+        return {"found": False, "entries": []}
+    with open(path, errors="replace") as f:
+        return {"found": True, "entries": entries(f)}
+
+
+def folder_of(agent):
+    out = subprocess.run([HC, "get", agent], capture_output=True, text=True, timeout=10)
+    return json.loads(out.stdout).get("cwd") or ""
+
+
+def main(argv):
+    if len(argv) != 3 or argv[1] != "json":
+        print(__doc__)
+        return 2
+    try:
+        result = chat(argv[2], folder_of(argv[2]))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        result = {"found": False, "entries": []}
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
