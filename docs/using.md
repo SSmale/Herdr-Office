@@ -20,7 +20,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   clicking any floor reopens it. To start that way, add `"slim": true` or `"closed": true` to the layout's props.
 - **Tokens today:** per floor, input plus output of that floor's factory agents; cache reads are totalled apart.
 - **Floor:** desks are shuffled each time the panel starts, and a small team sits in tidy rows and columns spread over the room. Only desks with an agent are labelled. Click a desk to read that agent's conversation as a chat over the panel: what was said to it, what it wrote and one line per tool call (✗ marks a failed one), newest at the bottom, the last 200 entries of its current session, updating while open. A **Now bar** at the top shows the agent and floor, its status (the same as its desk), its task label and the tool it is running with the time it has run, counting up until the result arrives. A waiting agent's bar says what for: **Answer** opens a reported question, **Terminal** a permission prompt. Long messages are cut; thinking and tool output are not shown. **Terminal** there opens its terminal, and so does a desk showing a permission prompt, which can only be answered there. Click a bubble to open the terminal directly (✕ closes it; the agent keeps
-  running). The chat is read from Claude Code's own session file and only shown on screen, never saved. "Keep" turns it into a tab, and closing that tab ends the agent.
+  running). The chat is read from Claude Code's own session file and only shown on screen, never saved. Under the chat, a box and **Send** type to that agent (through `factory/desk.py type`; line breaks become spaces). Nothing is sent while the agent shows a permission prompt or other dialog, because the Enter would answer it: the text stays and the chat says why. A failed send keeps the text too. Each agent keeps its own draft until sent. What was sent shows as "sent, not yet seen" until the transcript has it; nothing is resent by itself. These messages are not listed under YOUR MESSAGES. "Keep" turns it into a tab, and closing that tab ends the agent.
 - **Needs you:** permission prompts first, then questions agents reported, ranked as the front desk asks them (switched-on floors, then most critical). **Needs support:** agents that reported blocked. The front desk's open question box is not listed: its questions are already there.
   Needs you stays in place under the message box, with a long list scrolling inside it; everything below it (needs support,
   your to-do, your messages, tickets, notes, tokens) scrolls on its own.
@@ -62,8 +62,10 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Raised hand:** an agent that reported a question and stopped keeps its hand up until the question is closed; clicking its
   bubble opens the question.
 - **Opening a screen from a terminal** (how an agent looks at a UI change): `herdr-app do factory.<screen>-<floor id>`,
-  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`;
-  `herdr-app do factory.close` closes it. Nothing is sent or changed. The panel runs your own checkout, so this shows merged
+  where screen is `floor`, `board`, `history` or `ask` (the floor's first question), then `herdr-app shot x.png`.
+  `herdr-app do factory.chat-<agent name>` opens that agent's chat, and `herdr-app do factory.chat-send <text>` types the text
+  into the open chat's box and presses Send (it really types to the agent, so QA uses it only on a test agent);
+  `herdr-app do factory.close` closes it. Apart from `chat-send`, nothing is sent or changed. The panel runs your own checkout, so this shows merged
   work, not another branch.
 - **Top floor:** the building manager's office, showing whether it is working or needs you.
 - **Building** (in the same picker) messages the building manager: set up a floor, or send an idea or improvement.

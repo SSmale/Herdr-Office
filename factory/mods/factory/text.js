@@ -33,3 +33,14 @@ export function watch(state, typed, send) {
   });
   return (text) => { state.set_value(text); was = last = text; };
 }
+
+// `herdr-app do factory.<text>`: which screen to open, or what to press. Nothing else is accepted.
+export function parseCommand(text) {
+  if (text === "close") return { close: true };
+  if (text.startsWith("chat-send")) {
+    const send = text.match(/^chat-send ([\s\S]+)$/);
+    return send ? { send: send[1] } : null;
+  }
+  const m = text.match(/^(floor|board|history|ask|chat)-(.+)$/);
+  return m ? { screen: m[1], id: m[2] } : null;
+}
