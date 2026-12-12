@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.1 (2026-12-12)
+
+### Other
+- Merge pull request #46 from SSmale/docs/ba-b-now-tickets
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- package backlog ideas written as tickets (UX-023 to UX-055, FA-010 to FA-018)
+
 ## 0.11.0 (2026-12-12)
 
 ### Features
