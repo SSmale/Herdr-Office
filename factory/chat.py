@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """An agent's Claude Code conversation as a chat, for the panel.
 
-  chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON
+  chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON,
+with `running`: the tool it is running now ({name, text, since}) or null
 
 Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "failed": bool (tools), "cut": bool}. The transcript holds private
 text: it is only printed to the caller, never saved anywhere. The format is Claude Code's own: what is not understood is
@@ -96,6 +97,31 @@ def entries(lines):
     return out[-LIMIT:]
 
 
+def running(lines):
+    """The tool the agent is running now: {name, text, since}, the last tool call with no result yet, else None."""
+    last, done = None, set()
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        message = row.get("message") if isinstance(row, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, list) or row.get("isSidechain"):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and row.get("type") == "assistant" and isinstance(block.get("id"), str):
+                name = block.get("name") if isinstance(block.get("name"), str) else "tool"
+                last = {"id": block["id"], "name": name, "text": subject(block.get("input")), "since": row.get("timestamp")}
+            elif block.get("type") == "tool_result" and isinstance(block.get("tool_use_id"), str):
+                done.add(block["tool_use_id"])
+    if not last or last.pop("id") in done or not isinstance(last["since"], str):
+        return None
+    return last
+
+
 def project_dir(cwd, home=None):
     """Where Claude Code keeps transcripts for a working folder."""
     return Path(home or Path.home()) / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", cwd)
@@ -135,7 +161,8 @@ def chat(agent, cwd, home=None):
     if not path:
         return {"found": False, "entries": []}
     with open(path, errors="replace") as f:
-        return {"found": True, "entries": entries(f)}
+        lines = f.readlines()
+    return {"found": True, "entries": entries(lines), "running": running(lines)}
 
 
 def folder_of(agent):
