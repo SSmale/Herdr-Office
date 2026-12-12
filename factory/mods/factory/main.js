@@ -541,7 +541,7 @@ export default class Factory extends View {
     return rows.sort((a, b) => rank(a) - rank(b));
   }
 
-  // the header's total: questions waiting for you over every floor, ; pressing it opens the one at the top of NEEDS YOU
+  // the header's total: questions waiting for you over every floor; pressing it opens the one at the top of NEEDS YOU
   openTop(cx) {
     const row = this.visible(this.askRows())[0];
     if (!row?.q) return;

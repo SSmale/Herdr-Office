@@ -124,10 +124,6 @@ class UndoWindow(unittest.TestCase):
         self.assertEqual(self.run_js(body), ["a", "b"])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Sign(unittest.TestCase):
     def sign(self, counts):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(signText({json.dumps(counts)})));"
@@ -146,3 +142,7 @@ class Sign(unittest.TestCase):
     def test_idle_and_empty(self):
         self.assertEqual(self.sign({"staffed": True}), "idle")
         self.assertEqual(self.sign({}), "empty")
+
+
+if __name__ == "__main__":
+    unittest.main()
