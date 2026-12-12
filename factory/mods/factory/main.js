@@ -556,7 +556,8 @@ export default class Factory extends View {
   undoBars() {
     return [...this.pending].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
       .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
-      .child(button(`undo-${key}`, "Undo", (_e, cx) => this.undo(key, cx))));
+      .child(div().id(`undo-${key}`).flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold())));
   }
 
   // sent messages on one floor with a reply not marked as read
