@@ -100,5 +100,26 @@ class Commands(unittest.TestCase):
         self.assertIsNone(self.parse("rm -rf"))
 
 
+class UndoWindow(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst p = new Pending(10000), applied = [];\n{body}\nconsole.log(JSON.stringify(applied));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_applied_once_after_the_window(self):
+        body = 'p.hold("dismiss q1", {id: "q1"}, 1000); for (const t of [5000, 10999, 11000, 11001, 30000]) applied.push(...p.expired(t).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["q1"])
+
+    def test_nothing_before_the_window_ends(self):
+        self.assertEqual(self.run_js('p.hold("done t1", {id: "t1"}, 0); applied.push(...p.expired(9999).map((x) => x.id));'), [])
+
+    def test_undo_before_it_applies_nothing(self):
+        body = 'p.hold("done t1", {id: "t1"}, 0); applied.push(p.undo("done t1")); applied.push(...p.expired(60000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), [True])
+
+    def test_each_has_its_own_window(self):
+        body = 'p.hold("done a", {id: "a"}, 0); p.hold("done b", {id: "b"}, 5000); applied.push(...p.expired(10000).map((x) => x.id)); applied.push(...p.expired(15000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["a", "b"])
+
+
 if __name__ == "__main__":
     unittest.main()

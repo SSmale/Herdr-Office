@@ -47,3 +47,20 @@ export function parseCommand(text) {
   const m = text.match(/^(floor|board|history|ask|chat)-(.+)$/);
   return m ? { screen: m[1], id: m[2] } : null;
 }
+
+// Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
+// hands back (and forgets) each that has run out, once: those are the ones to apply.
+export class Pending {
+  constructor(ms) { this.ms = ms; this.items = new Map(); }
+  hold(key, item, now) { this.items.set(key, { ...item, due: now + this.ms }); }
+  undo(key) { return this.items.delete(key); }
+  expired(now, all = false) {
+    const out = [];
+    for (const [key, p] of [...this.items]) {
+      if (!all && p.due > now) continue;
+      this.items.delete(key);
+      out.push(p);
+    }
+    return out;
+  }
+}

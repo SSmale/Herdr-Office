@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { parseCommand, watch } from "./text.js";
+import { Pending, parseCommand, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -180,7 +180,7 @@ export default class Factory extends View {
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.picked = []; // the choices ticked in it
-    this.pending = new Map(); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
+    this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
@@ -212,7 +212,7 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.pending.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -226,7 +226,7 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
-    if (cmd.undo) { this.undo([...this.pending.keys()].pop(), cx); return; }
+    if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
       const row = this.visible(this.askRows())[cmd.n - 1];
@@ -516,25 +516,21 @@ export default class Factory extends View {
   // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
   // and the agent is told only when the time is up
   hold(verb, id, said, cx, then) {
-    this.pending.set(`${verb} ${id}`, { verb, id, said, then, due: Date.now() + UNDO_MS });
+    this.pending.hold(`${verb} ${id}`, { verb, id, said, then }, Date.now());
     cx.notify();
   }
 
   undo(key, cx) {
-    if (this.pending.delete(key)) cx.notify();
+    if (this.pending.undo(key)) cx.notify();
   }
 
   // applies what has waited out its time (all of it, when asked)
   flush(cx, all) {
-    for (const [key, p] of [...this.pending]) {
-      if (!all && p.due > Date.now()) continue;
-      this.pending.delete(key);
-      this.desk(p.verb, p.id, p.said, cx, "", p.then);
-    }
+    for (const p of this.pending.expired(Date.now(), all)) this.desk(p.verb, p.id, p.said, cx, "", p.then);
   }
 
   held(id) {
-    return [...this.pending.values()].some((p) => p.id === id);
+    return [...this.pending.items.values()].some((p) => p.id === id);
   }
 
   askRows() {
@@ -554,7 +550,7 @@ export default class Factory extends View {
 
   // one bar per Dismiss or Done that can still be undone
   undoBars() {
-    return [...this.pending].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
+    return [...this.pending.items].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
       .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
       .child(div().id(`undo-${key}`).flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
         .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold())));
