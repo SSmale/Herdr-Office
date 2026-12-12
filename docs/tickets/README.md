@@ -32,14 +32,14 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-025](UX-025.md) | Merge queue count per floor | idea |
 | [UX-026](UX-026.md) | Manager notes you can read back | idea |
 | [UX-027](UX-027.md) | Office life and themes | idea |
-| [UX-028](UX-028.md) | Ticket list in the panel | idea |
+| [UX-028](UX-028.md) | Ticket list in the panel | ready |
 | [UX-029](UX-029.md) | Counts on History and Meetings | idea |
 | [UX-030](UX-030.md) | Floor order shown | idea |
 | [UX-031](UX-031.md) | Floor warnings sit on the floor | idea |
 | [UX-032](UX-032.md) | History you can follow | idea |
 | [UX-033](UX-033.md) | Digests like a newspaper | doing |
 | [UX-034](UX-034.md) | Charts of work and tokens | idea |
-| [UX-035](UX-035.md) | Art fixes | idea |
+| [UX-035](UX-035.md) | Art fixes | ready |
 | [FA-010](FA-010.md) | Time estimates from real durations | idea |
 | [FA-011](FA-011.md) | Old history is archived | idea |
 | [FA-012](FA-012.md) | Screenshots in release notes | idea |
@@ -58,7 +58,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-017](FA-017.md) | Video of the office | idea |
 | [UX-044](UX-044.md) | Needs you keeps its place | idea |
 | [UX-045](UX-045.md) | Feedback on a question | idea |
-| [UX-046](UX-046.md) | Backlog grouped and reordered | idea |
+| [UX-046](UX-046.md) | Backlog grouped and reordered | ready |
 | [UX-047](UX-047.md) | Send receipts | idea |
 | [UX-048](UX-048.md) | Answer permission prompts from the panel | idea |
 | [UX-049](UX-049.md) | Sidebar: one line per message, collapsible | idea |
@@ -70,3 +70,8 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-018](FA-018.md) | Ways of working are the same on every floor | idea |
 | [UX-055](UX-055.md) | Caretaker desk shows the metrics graphs | idea |
 | [UX-056](UX-056.md) | The terminal is opened only by its button or a permission prompt | ready |
+| [UX-057](UX-057.md) | A panel refresh is announced, can be refused, and loses no typed text | ready |
+| [UX-058](UX-058.md) | Desks and bubbles have one hit area each, the same on every floor | ready |
+| [UX-059](UX-059.md) | The panel shows its version and links to the changelog | ready |
+| [UX-060](UX-060.md) | Send a comment to the business analyst from a ticket | ready |
+| [UX-061](UX-061.md) | A setting for the desk shuffle | ready |
