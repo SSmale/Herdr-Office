@@ -25,7 +25,15 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
 - [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
-## Next: chat clarity and the mailbox
+## Next: see tickets, fix the desks, keep what you type
+- [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
+- [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
+- [UX-035](tickets/UX-035.md): the manager floor's labels and sprites like the others
+- [UX-059](tickets/UX-059.md): version and changelog link
+- [UX-060](tickets/UX-060.md): comment to the BA from a ticket
+- [UX-061](tickets/UX-061.md): a setting for the desk shuffle
+- [UX-028](tickets/UX-028.md): ticket list in the panel
+- [UX-046](tickets/UX-046.md): backlog grouped and reordered
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
 - [UX-023](tickets/UX-023.md): keep an agent's chat after /clear (ready)
 - [UX-024](tickets/UX-024.md): long text is never cut off (ready)
