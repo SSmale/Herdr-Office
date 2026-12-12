@@ -183,6 +183,10 @@ export default class Factory extends View {
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
     this.chat = null; // the full-screen chat of one agent: { name, address, role, found, entries }
+    this.chatDrafts = new Map(); // what is typed under each agent's chat, until sent
+    this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
+    this.chatNote = ""; // why the last send did not go
+    [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
@@ -315,6 +319,8 @@ export default class Factory extends View {
     if (!agent?.address) return;
     if (agent.status === "needs" && !agent.asked) return this.peek(agent);
     this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null };
+    this.chatNote = "";
+    this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
     cx.notify();
   }
@@ -333,6 +339,33 @@ export default class Factory extends View {
       this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null };
       cx.notify();
     }
+  }
+
+  // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
+  sendChat(cx) {
+    const c = this.chat;
+    const text = (this.chatDrafts.get(c?.name) ?? "").trim();
+    if (!text || this.demo || checking()) return;
+    const name = c.name;
+    cx.spawn(async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
+      if (out.code === 0) {
+        this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
+        this.chatDrafts.delete(name);
+        if (this.chat?.name === name) { this.putChat(""); this.chatNote = ""; }
+      } else if (this.chat?.name === name) {
+        this.chatNote = (out.stdout || out.stderr).trim() || "not sent";
+      }
+      cx.notify();
+    });
+  }
+
+  // what was sent from here and the transcript does not have yet
+  unseen(c) {
+    const said = c.entries.filter((e) => e.kind === "said").map((e) => e.text.split(/\s+/).join(" "));
+    const left = (this.chatSent.get(c.name) ?? []).filter((m) => !said.some((t) => t.startsWith(m.text.slice(0, 200))));
+    this.chatSent.set(c.name, left);
+    return left;
   }
 
   // the bar over a chat: who, status, task, the tool running now, and what it waits for. Status is the desk's own.
@@ -362,11 +395,14 @@ export default class Factory extends View {
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
-    const rows = [...c.entries].reverse().map((e, i) => e.kind === "tool"
+    const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
+      .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
+      .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    const rows = [...unseen.reverse(), ...[...c.entries].reverse().map((e, i) => e.kind === "tool"
       ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
       : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())))];
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -377,7 +413,10 @@ export default class Factory extends View {
         .child(this.nowBar())
         .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
-            : c.found === null ? [label("Loading…", 12, C.muted)] : rows)));
+            : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
+        .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
+        .child(boxed(Textarea.new(this.chatInput)).text_size(13))
+        .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
   // a click on an agent that wants you: its question if it asked one, else its terminal
