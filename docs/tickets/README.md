@@ -19,3 +19,11 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-009](UX-009.md) | Read an agent's conversation as a chat | done |
 | [UX-010](UX-010.md) | A Now bar over the chat | done |
 | [UX-011](UX-011.md) | Type to an agent from its chat | done |
+| [UX-015](UX-015.md) | Dismiss and Done can be undone for a few seconds | ready |
+| [UX-016](UX-016.md) | A floor's sign shows "for you" first, then the rest | ready |
+| [UX-017](UX-017.md) | A desk's NEEDS YOU bubble opens the question | ready |
+| [UX-018](UX-018.md) | The answer box's Cancel is called Close | ready |
+| [UX-019](UX-019.md) | Chat messages show who sent them and when | refine |
+| [UX-020](UX-020.md) | Messages to an off floor wait in the mailbox | refine |
+| [UX-021](UX-021.md) | Select, copy and open links in the chat, nothing cut off | ready |
+| [UX-022](UX-022.md) | The chat opens scrolled to the newest message | ready |
