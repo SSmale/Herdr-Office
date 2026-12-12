@@ -59,7 +59,7 @@ plan only where design or security choices are still open. Wide searches and lon
 task, the tester, designer, writer, security and researcher before each new check, and a manager before each `NEXT`.
 A check for a checker that is still busy is kept and delivered, on a fresh context, when it is free. An agent idle for
 over an hour is also cleared before your answer or message reaches it. The building manager clears itself ten quiet
-minutes after finishing a request (`factory/fresh.py building-manager --when-idle`); say something and it keeps its context.
+minutes after finishing a request (`factory/fresh.py building-manager --when-idle`); say something and the ten minutes start again.
 
 **Opus:** a manager uses an Opus reviewer when `factory/review_model.py` says so: 400 lines or
 15 files of code, or 20 lines in sensitive files (login, personal data, migrations, security, CI, deployment); tests,

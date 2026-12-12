@@ -16,7 +16,7 @@ function read(t) {
   const say = status === "working" ? labels.task ?? "Working"
     : status === "needs" ? labels.ask ?? "Waiting for your approval"
     : status === "blocked" ? labels.task ?? "Blocked" : "";
-  return { address: t.address, name: t.name, role: labels.role, status, say: short(say), box: t.status?.kind === "question" };
+  return { address: t.address, name: t.name, role: labels.role, task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
 }
 
 // Claude Code's own spinner line while it cannot reach the API. Only a line that starts with a spinner counts,
@@ -98,6 +98,16 @@ export async function ticketBoard(root) {
 export async function buildStatus(root) {
   const text = await readTextFile(`${root}/factory/state/ci.json`);
   return text ? JSON.parse(text) : {};
+}
+
+// What each floor's demo is doing, written by factory/demo.py: { floor id: { status, url, note } }
+export async function demoStatus(root, floors) {
+  const found = {};
+  await Promise.all(floors.filter((f) => f.demo).map(async (f) => {
+    const text = await readTextFile(`${root}/factory/state/demo/${f.id}.json`);
+    if (text) found[f.id] = JSON.parse(text);
+  }));
+  return found;
 }
 
 // The plan's limits (factory/limits.py) and the budget settings: { five, week, perHour, floors: { id: { pace, stopAt } } } or null

@@ -1,5 +1,225 @@
 # Changelog
 
+## 0.11.1 (2026-12-12)
+
+### Other
+- Merge pull request #46 from SSmale/docs/ba-b-now-tickets
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- package backlog ideas written as tickets (UX-023 to UX-055, FA-010 to FA-018)
+
+## 0.11.0 (2026-12-12)
+
+### Features
+- panel: chat opens at the newest message; New messages button when scrolled up (UX-022)
+- panel: answer box Cancel is called Close (UX-018)
+- panel: a desk's bubble opens its reported question, also at a permission prompt (UX-017)
+- panel: floor sign lists every state, for you first; header total opens the top question (UX-016)
+- panel: Dismiss and Done can be undone for 10 seconds (UX-015)
+
+### Fixes
+- panel: readable Undo button on the undo bar (UX-015)
+
+### Other
+- Merge pull request #47 from SSmale/feat/ux-015-022-panel-chain
+- tidy UX-016 comment and test order
+- merge ba/b-now
+- roadmap Now is B plus chat polish
+- UX-022 chat opens at the newest message
+- panel: undo window applies once after 10s, nothing after Undo (UX-015)
+- a restart inside the undo window drops the action (UX-015)
+- UX-021 select, copy and links in the chat
+- roadmap wording
+- B tickets follow the human's answers (undo toast, header total, bubble to answer box)
+- roadmap Now is option B; tickets UX-015 to UX-020
+- UX-009, UX-010, UX-011 all criteria proven live by command
+- UX-011 re-test after prompt fix
+- tick UX-009 Terminal and UX-011 draft criteria
+- UX-009, UX-011 live evidence for Terminal button and drafts
+- live evidence and ticked criteria for UX-009, UX-010, UX-011
+- Merge branch 'main' into merge/ux-011
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
+## 0.10.4 (2026-12-12)
+
+### Other
+- Merge pull request #45 from SSmale/docs/ux-009-011-done
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
+## 0.10.3 (2026-12-12)
+
+### Other
+- Merge pull request #44 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.2 (2026-12-12)
+
+### Other
+- Merge pull request #43 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.1 (2026-12-12)
+
+### Other
+- Merge pull request #42 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.0 (2026-12-12)
+
+### Features
+- type to an agent from its chat (UX-011)
+
+### Fixes
+- panel: an extra paren in the chat rows (UX-011)
+- panel: chat-<agent> and chat-send panel commands for QA (UX-011)
+- panel: a second Send while one goes no longer types twice (UX-011)
+
+### Other
+- Merge pull request #41 from SSmale/sync/2026-12-12
+- pull Herdr 76f7eda (UX-011 evidence docs)
+- UX-011 live evidence, chat-send is one quoted argument
+- QA evidence for UX-009, UX-010, UX-011; live checks wait for merge
+- Merge branch 'feat/ux-011-audit'
+
+## 0.9.1 (2026-12-12)
+
+### Other
+- Merge pull request #40 from SSmale/sync/2026-12-12
+- bring GitHub's main home (v0.9.0) and the floor sign decision
+- record the floor sign decision (for you first)
+
+## 0.9.0 (2026-12-12)
+
+### Features
+- panel: a Now bar over the chat (UX-010)
+- a Now bar over the chat (UX-010)
+
+### Fixes
+- panel: Now bar finds the open question, hides a stale tool, readable Idle chip (UX-010)
+
+### Other
+- Merge pull request #39 from SSmale/feat/bl-133-panel-commands
+- Merge branch 'feat/ux-010-audit'
+- roadmap Now is the chat increment
+
+## 0.8.0 (2026-12-12)
+
+### Features
+- panel: chat view of an agent's conversation, multi-line answers (UX-007, UX-009)
+- read an agent's conversation as a chat (UX-009)
+- panel: write messages and answers over several lines (UX-007)
+
+### Fixes
+- panel: Enter adds no stray line in indented text or a restored draft (UX-007)
+
+### Other
+- Merge pull request #38 from SSmale/feat/bl-133-panel-commands
+- Merge branch 'chore/ux-007-done'
+- UX-007 done
+- merge main into feat/ux-007-multiline-answers
+- Merge branch 'main' into feat/ux-007-multiline-answers
+
+## 0.7.2 (2026-12-11)
+
+### Other
+- Merge pull request #37 from SSmale/feat/bl-133-panel-commands
+- bring GitHub's main home
+
+## 0.7.1 (2026-12-11)
+
+### Fixes
+- factory: the building manager clears even after another turn, and its role says what it answers for
+
+### Other
+- Merge pull request #36 from SSmale/feat/bl-133-panel-commands
+
+## 0.7.0 (2026-12-11)
+
+### Features
+- roles: one ticket flow, and agents test built work instead of the human
+
+### Other
+- Merge pull request #35 from SSmale/feat/bl-133-panel-commands
+
+## 0.6.1 (2026-12-11)
+
+### Fixes
+- roles: a read-only reference repository is left alone
+
+### Other
+- Merge pull request #34 from SSmale/feat/bl-133-panel-commands
+
+## 0.6.0 (2026-12-11)
+
+### Features
+- panel: raised hand for open questions, and commands that open screens
+
+### Other
+- Merge pull request #33 from SSmale/feat/bl-133-panel-commands
+
+## 0.5.0 (2026-12-11)
+
+### Features
+- board: the backlog is one ticket per item, shown in priority order
+
+### Other
+- Merge pull request #32 from SSmale/feat/bl-111-file-links
+
+## 0.4.17 (2026-12-11)
+
+### Other
+- Merge pull request #31 from SSmale/feat/bl-111-file-links
+- bring GitHub's main home
+
+## 0.4.16 (2026-12-11)
+
+### Other
+- Merge pull request #30 from SSmale/feat/bl-110-reply-format
+- bring GitHub's main home
+
+## 0.4.15 (2026-12-11)
+
+### Other
+- Merge pull request #29 from SSmale/docs/bl-109-public-claude-md
+- bring GitHub's main home
+
+## 0.4.14 (2026-12-11)
+
+### Other
+- Merge pull request #28 from SSmale/feat/bl-109-claude-md
+- bring GitHub's main home
+
+## 0.4.13 (2026-12-11)
+
+### Other
+- Merge pull request #27 from SSmale/feat/bl-85-demo-button
+- bring GitHub's main home
+
+## 0.4.12 (2026-12-11)
+
+### Fixes
+- panel: chase waiting messages and make replies readable
+
+### Other
+- Merge pull request #26 from SSmale/fix/bl-104-chase-waiting
+
+## 0.4.11 (2026-12-11)
+
+### Fixes
+- panel: long messages and questions scroll in their dialogs
+
+### Other
+- Merge pull request #25 from SSmale/fix/bl-66-scroll-dialogs
+
+## 0.4.10 (2026-12-11)
+
+### Other
+- Merge pull request #24 from SSmale/fix/push-refusal
+- bring GitHub's main home
+
 ## 0.4.9 (2026-12-10)
 
 ### Other

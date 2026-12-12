@@ -16,6 +16,56 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-006](UX-006.md) | Typed text and ticks stay with the question or floor they were written for | done |
 | [UX-007](UX-007.md) | Write messages and answers over several lines, with a cursor you can see | review |
 | [UX-008](UX-008.md) | Reply from the message dialog | ready |
-| [UX-009](UX-009.md) | Read an agent's conversation as a chat | ready |
-| [UX-010](UX-010.md) | A Now bar over the chat | ready |
-| [UX-011](UX-011.md) | Type to an agent from its chat | ready |
+| [UX-009](UX-009.md) | Read an agent's conversation as a chat | done |
+| [UX-010](UX-010.md) | A Now bar over the chat | done |
+| [UX-011](UX-011.md) | Type to an agent from its chat | done |
+| [UX-015](UX-015.md) | Dismiss and Done can be undone for a few seconds | ready |
+| [UX-016](UX-016.md) | A floor's sign shows "for you" first, then the rest | ready |
+| [UX-017](UX-017.md) | A desk's NEEDS YOU bubble opens the question | ready |
+| [UX-018](UX-018.md) | The answer box's Cancel is called Close | ready |
+| [UX-019](UX-019.md) | Chat messages show who sent them and when | refine |
+| [UX-020](UX-020.md) | Messages to an off floor wait in the mailbox | refine |
+| [UX-021](UX-021.md) | Select, copy and open links in the chat, nothing cut off | ready |
+| [UX-022](UX-022.md) | The chat opens scrolled to the newest message | ready |
+| [UX-023](UX-023.md) | Keep an agent's chat after /clear | ready |
+| [UX-024](UX-024.md) | Long text is never cut off | ready |
+| [UX-025](UX-025.md) | Merge queue count per floor | idea |
+| [UX-026](UX-026.md) | Manager notes you can read back | idea |
+| [UX-027](UX-027.md) | Office life and themes | idea |
+| [UX-028](UX-028.md) | Ticket list in the panel | idea |
+| [UX-029](UX-029.md) | Counts on History and Meetings | idea |
+| [UX-030](UX-030.md) | Floor order shown | idea |
+| [UX-031](UX-031.md) | Floor warnings sit on the floor | idea |
+| [UX-032](UX-032.md) | History you can follow | idea |
+| [UX-033](UX-033.md) | Digests like a newspaper | doing |
+| [UX-034](UX-034.md) | Charts of work and tokens | idea |
+| [UX-035](UX-035.md) | Art fixes | idea |
+| [FA-010](FA-010.md) | Time estimates from real durations | idea |
+| [FA-011](FA-011.md) | Old history is archived | idea |
+| [FA-012](FA-012.md) | Screenshots in release notes | idea |
+| [FA-013](FA-013.md) | Videos of finished features | idea |
+| [FA-014](FA-014.md) | Sponsor link on the public repository | idea |
+| [UX-036](UX-036.md) | A web app that installs (PWA) | refine |
+| [FA-015](FA-015.md) | Linux | idea |
+| [UX-037](UX-037.md) | Notes button | idea |
+| [UX-038](UX-038.md) | Light and dark | idea |
+| [UX-039](UX-039.md) | Live pill and profile button | idea |
+| [UX-040](UX-040.md) | Floor status panel | idea |
+| [UX-041](UX-041.md) | Settings page | idea |
+| [UX-042](UX-042.md) | Needs you pops out | idea |
+| [UX-043](UX-043.md) | History shows what is still open | idea |
+| [FA-016](FA-016.md) | Reference copy of the app | idea |
+| [FA-017](FA-017.md) | Video of the office | idea |
+| [UX-044](UX-044.md) | Needs you keeps its place | idea |
+| [UX-045](UX-045.md) | Feedback on a question | idea |
+| [UX-046](UX-046.md) | Backlog grouped and reordered | idea |
+| [UX-047](UX-047.md) | Send receipts | idea |
+| [UX-048](UX-048.md) | Answer permission prompts from the panel | idea |
+| [UX-049](UX-049.md) | Sidebar: one line per message, collapsible | idea |
+| [UX-050](UX-050.md) | Drop messages with no reply after a day | idea |
+| [UX-051](UX-051.md) | Leave your answers out of the message list | idea |
+| [UX-052](UX-052.md) | Move tickets, notes and tokens out of the inbox | idea |
+| [UX-053](UX-053.md) | Triage columns: needs you, to review, in flight | idea |
+| [UX-054](UX-054.md) | Single "To: floor" picker | idea |
+| [FA-018](FA-018.md) | Ways of working are the same on every floor | idea |
+| [UX-055](UX-055.md) | Caretaker desk shows the metrics graphs | idea |

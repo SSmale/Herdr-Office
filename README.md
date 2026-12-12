@@ -58,7 +58,7 @@ Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode
 Branches, definition of done and the gate: [docs/how-we-work.md](docs/how-we-work.md).
 Why things are the way they are: [docs/adr/](docs/adr/README.md).
 
-Still to build: [factory/backlog.md](factory/backlog.md).
+Still to build: [factory/backlog.md](factory/backlog.md), one ticket per item.
 
 ## Licence
 Code: Apache-2.0 (`LICENSE`). Images: CC0 1.0, generated with Google Gemini and ChatGPT (`LICENSE-ART`).

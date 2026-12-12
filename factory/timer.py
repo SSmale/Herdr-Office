@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import desk
 import history
 import hourly
+import replies  # noqa: E402
 import say
 
 FACTORY = Path(__file__).resolve().parent
@@ -298,6 +299,7 @@ def main():
             say.flush()
             send_scheduled()
             send_digest()
+            replies.chase(FACTORY, desk.running_floors(), desk.tell)
             tick(histories)
             if minute % 5 == 1:
                 ask_at_the_desk()

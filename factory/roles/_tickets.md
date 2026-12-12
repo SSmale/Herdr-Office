@@ -1,9 +1,18 @@
 ## Tickets and roadmap
 If the project already has a ticket format, keep it. Otherwise, and in any new project:
 - One markdown file per ticket, `docs/tickets/<ID>.md` (ID like `AB-012`), starting with front matter:
-  `id`, `title`, `status` (idea, refine, ready, doing, review, done), and when known `epic`, `depends: [..]`, `model`.
+  `id`, `title`, `status` (idea, refine, ready, doing, review, check, human, done, later), and when known `priority` (1 to 5, 1 highest, the
+  first rating), `order` (the order it is wanted done in), `category` (safety, ui, flow, cost, docs, fix), `group`,
+  `epic`, `depends: [..]`, `model`, `agents`, `reviewers`, `reporter`, `source` (the review or research it came from), `release`.
   Then `## Why`, `## Scope`, `## Acceptance criteria` (checkboxes), `## Out of scope`.
 - Only a `ready` ticket is built. Move `status` in the same commit as the work.
+- Before writing a ticket, search for a similar one (merge into it) or a conflicting one (settle it first; ask the
+  human only if the conflict is with them).
+- Refine only what is in progress and the next few. A small fix needs only its ask and how to test.
+- `agents` and `reviewers` are filled by the manager when the work is picked up, from the category.
+- Built work is `check`: the tester proves each acceptance criterion by running it (tests, commands, screenshots, real
+  use), writes the evidence under `## Checked` and moves it to `done` with its `release` (or merged request). The human
+  is not the tester. Only what no agent can try goes to `human`, with `## How to test`; at 10 of those, start nothing new.
 - `docs/roadmap.md` has Now, Next and Later, listing ticket links. Status lives only in the ticket.
 - Diagrams are `mermaid` blocks in markdown (flowchart, sequenceDiagram, erDiagram), beside what they explain, so
   GitHub, GitLab, Obsidian and VS Code can show them. Relative links only.

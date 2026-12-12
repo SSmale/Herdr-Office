@@ -11,6 +11,8 @@
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+  desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
+  desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
 
@@ -187,6 +189,23 @@ def post(factory, floor, text, tell, now):
     return tell(f"{floor}-manager", f"INBOX {file}")
 
 
+MACHINE = re.compile(r"^\s*(<|[A-Z]{3,}( |:|$)|\[)")  # INBOX, ANSWER, HEALTH, DIGEST, TRIAGE, STAFF, IDEA, an <hc> tag
+
+
+def note(factory, floor, text, now):
+    """A message the human typed straight into a manager (Claude app or terminal), put through the panel's inbox flow:
+    saved, listed under Your messages, and answered by `report.py --re`. Returns the file, or None for machine text."""
+    text = text.strip()
+    if not text or MACHINE.match(text) or text.startswith("/"):
+        return None
+    inbox = factory / "inbox" / floor
+    inbox.mkdir(parents=True, exist_ok=True)
+    file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
+    file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
+    replies.sent(factory, floor, file.name, "manager", text, now)
+    return file
+
+
 def asked(factory, ids):
     """Remembers what is in the front desk's box."""
     path = factory / "state" / "asked.json"
@@ -210,6 +229,22 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+def type_to(name, text):
+    """Types text to one agent's terminal. Returns (sent, why not). Never at a prompt: the Enter would answer it."""
+    text = " ".join(text.split())  # a line break would send early
+    if not text:
+        return False, "nothing to send"
+    got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+    if got.returncode:
+        return False, f"not sent: {name} is not running"
+    if (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+        return False, f"not sent: {name} is showing a prompt, and Enter would answer it. Use its terminal"
+    fresh.clear(name, idle=3600)
+    if subprocess.run([HC, "send", name, text], capture_output=True, timeout=30).returncode:
+        return False, f"not sent: hc could not reach {name}"
+    return True, "sent"
+
+
 def running_floors():
     out = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     names = [t.get("name") or "" for t in json.loads(out.stdout).get("terminals", [])]
@@ -228,6 +263,10 @@ def main(args):
         print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
                           "sent": replies.listing(FACTORY, ids)}))
         return 0
+    if args[:1] == ["type"]:
+        ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
+        print(why)
+        return 0 if ok else 1
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
         return 0
@@ -236,6 +275,18 @@ def main(args):
         return 0
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])
+        return 0
+    if args[:1] == ["note"]:  # the UserPromptSubmit hook of a manager: prints what the agent needs to know
+        floor, text = (args[1:2] or [""])[0], sys.stdin.read() if len(args) < 3 else " ".join(args[2:])
+        file = note(FACTORY, floor, text, time.time()) if floor in ids else None
+        if file:
+            print(f"Tracked in the panel as {file}. When you have answered, finish with report.py done|needs-you ... --re {file}")
+            open_items = [line[6:].strip()[:140] for name in ("questions.md", "todos.md")
+                          for line in (FACTORY / "state" / floor / name).read_text().splitlines() if line.startswith("- [ ] ")
+                          ] if (FACTORY / "state" / floor).is_dir() else []
+            if open_items:
+                print("Open on this floor. If the message answers or finishes any, close it in that report with --drop \"<words from it>\":")
+                print("\n".join(f"- {item}" for item in open_items if item))
         return 0
     if args[:1] == ["post"]:
         floor, text = (args[1:2] or [""])[0], " ".join(args[2:]).strip()

@@ -33,6 +33,9 @@ def reply(factory, floor, names, agent, said):
         file = path(factory, floor, name) if Path(name).stem not in ("", "..") else None
         if file and file.is_file():
             save(file, {**json.loads(file.read_text()), "reply": f"{agent}: {said}"})
+            note = factory / "inbox" / floor / f"{Path(name).stem}.md"
+            if note.is_file():  # so the board stops counting it as something to do
+                note.write_text(note.read_text().replace("\nstatus: new\n", "\nstatus: replied\n", 1))
         else:
             unknown.append(name)
     return unknown
@@ -61,6 +64,22 @@ def listing(factory, floors, now=None):
         # one stored before send times were kept has no `at`, and never waits
         item["waiting"] = not item["reply"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
     return items
+
+
+def chase(factory, floors, send, now=None):
+    """Asks the floor manager to review each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
+    for item in listing(factory, floors, now):
+        floor, _, stem = item["id"].partition("/")
+        if not item["waiting"] or item.get("chased"):
+            continue
+        report = f"python3 -I {factory}/report.py done \"<your answer>\" --re {stem}.md"
+        who = f" to {item['to']}" if item["to"] != "manager" else ""
+        if send(f"{floor}-manager", f"REVIEW {factory}/inbox/{floor}/{stem}.md: the human's message{who} has had no reply for "
+                f"{WAIT // 60} minutes. Read it and what has happened since. If it still needs an answer, get it: "
+                f"answer it yourself, or tell the agent it was sent to. If nothing more is needed, close it: {report} "
+                "(say 'no answer needed' and why)."):
+            file = path(factory, floor, stem)
+            save(file, {**json.loads(file.read_text()), "chased": True})
 
 
 def stop(factory, item):

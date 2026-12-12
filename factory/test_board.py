@@ -77,5 +77,26 @@ class Documents(unittest.TestCase):
         self.assertEqual(dict(board.committed(root / "docs"))["roadmap.md"], "new, not pushed")
 
 
+def note(root, name, status="new"):
+    (root / name).parent.mkdir(parents=True, exist_ok=True)
+    (root / name).write_text(f"---\nfloor: x\nstatus: {status}\n---\n\nDo the thing\n")
+
+
+class Open(unittest.TestCase):
+    def test_only_a_message_nobody_has_replied_to_is_something_to_do(self):
+        root = repo(self)
+        note(root, "inbox/x/2026-12-11T01-00-00.md")
+        note(root, "inbox/x/2026-12-11T02-00-00.md", "replied")
+        note(root, "inbox/x/2026-12-11T03-00-00-ab12-answer.md")
+        note(root, "inbox/x/2026-12-11T04-00-00-ab12-done.md")
+        note(root, "inbox/x/2026-12-11T05-00-00-ab12-message.md")
+        self.assertEqual([Path(i["file"]).name for i in board.sent("x", root)], ["2026-12-11T01-00-00.md"])
+
+    def test_tickets_come_in_priority_order_and_the_floors_own_first(self):
+        found = board.columns([{"id": "BL-2", "status": "todo", "priority": "7"}, {"id": "BL-1", "status": "check", "priority": "2"},
+                               {"id": "UX-1", "status": "ready"}])
+        self.assertEqual([i["id"] for i in found["todo"]], ["UX-1", "BL-1", "BL-2"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,29 +1,41 @@
 # Roadmap
 
-Updated 2026-12-10
+Updated 2026-12-12
 
-## Now: write messages and answers over several lines, with a cursor you can see
-Try it (reload the panel first):
-1. Type a long message in the box under SEND TO: it wraps, and the cursor is easy to find.
-2. Do the same in the box of an open question. Shift+Enter starts a new line, Enter sends.
+## Now: not slip up or miss a waiting floor
+About 2 days. Reload the panel first.
+Try it:
+1. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
+2. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
+3. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
+4. The answer box button reads Close. (UX-018)
+5. The chat opens at the newest message. (UX-022)
+6. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
 
-Not in it: replying from the message dialog, keeping typed drafts across a panel restart, alerts for replies.
+Not in it: ageing of questions, undo after 10 seconds.
 
-- [UX-007](tickets/UX-007.md): both boxes over several lines, with a visible cursor
+- [UX-015](tickets/UX-015.md): undo for Dismiss and Done
+- [UX-016](tickets/UX-016.md): the sign shows "for you" first
+- [UX-017](tickets/UX-017.md): the bubble opens the question
+- [UX-018](tickets/UX-018.md): Cancel is called Close
+- [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
+- [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
-## Next: follow and talk to an agent as a chat
-About 3 days.
-- [UX-009](tickets/UX-009.md): a chat view in place of the terminal view
-- [UX-010](tickets/UX-010.md): a Now bar with status and the running tool
-- [UX-011](tickets/UX-011.md): type to the agent from its chat
+## Next: chat clarity and the mailbox
+- [UX-019](tickets/UX-019.md): who sent a chat message, and when
+- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear (ready)
+- [UX-024](tickets/UX-024.md): long text is never cut off (ready)
+- [UX-020](tickets/UX-020.md): messages to an off floor wait in the mailbox (not ready: opus design)
 
 ## Future
+The other backlog ideas are written as one-outcome tickets (`UX-025` to `UX-055`, `FA-010` to `FA-018`, status idea): see [the ticket list](tickets/README.md).
+
 Pick a letter for after this. [What is in each](options.md).
 
 | | You will be able to | Size |
 |---|---|---|
 | **A** | Reply where you read a message | small |
-| **B** | Not slip up or miss that a floor is waiting | small |
+| **B** | Not slip up or miss that a floor is waiting | small (now) |
 | **C** | Clear all your questions in one sitting | big |
 | **D** | See what needs you without scrolling past clutter | big |
 | **E** | Not lose or miss things: drafts, alerts, age, errors | big |

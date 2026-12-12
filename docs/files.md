@@ -12,6 +12,8 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`) |
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
+| `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
+| `factory/chat.py` | An agent's session transcript as chat entries (`chat.py json <agent>`), for the panel; nothing it reads is saved |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |
@@ -21,13 +23,16 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/shots.py` | Retakes the screenshots from sample data |
 | `factory/report.py` | How agents report to the panel |
+| `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
-| `factory/backlog.md`, `factory/handover.md` | What is left of the original ask, and notes for the building manager |
-| `factory/ideas.md` | New ideas not yet in the backlog |
+| `factory/tickets/` | The building's backlog and ideas, one ticket per file, ordered by `priority:` (private: not in the public copy) |
+| `factory/backlog.md`, `factory/handover.md` | Where the backlog is, and notes for the building manager |
+| `factory/ideas.md` | Notes behind the ideas |
 | `factory/share/RECIPE.md` | The brief for the shareable layout; `export.py` puts it in `herdr-layout/` of the public copy with the layout (demo props), the mod and `preview.png`, the folder herdr.dev/layouts lists by the repo topic `herdr-layout` |
+| `factory/land.py` | lands a Herdr floor branch: fast-forwards the public repo's main to it, pulls it here, gates, reloads the panel, commits |
 | `private/` | Not committed |

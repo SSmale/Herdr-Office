@@ -34,6 +34,14 @@ def js(value):
     return json.dumps(value)
 
 
+class Files(unittest.TestCase):
+    def test_a_file_is_opened_by_a_link_never_a_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertNotIn("Open file", panel)
+        # the link helper and the markdown reader are the only ways in
+        self.assertEqual(panel.count("this.openFile("), 2)
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Enter(unittest.TestCase):
     """Enter sends what the box held, without the break the text area may answer it with."""
@@ -64,6 +72,101 @@ class Enter(unittest.TestCase):
     def test_shift_enter_sends_nothing_and_keeps_its_break(self):
         self.assertEqual(run('type("ab"); enter(2, "", true);'), [])
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
+
+
+class Commands(unittest.TestCase):
+    def parse(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_screen(self):
+        self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
+
+    def test_an_agents_chat(self):
+        self.assertEqual(self.parse("chat-lamp-dev"), {"screen": "chat", "id": "lamp-dev"})
+
+    def test_send_keeps_the_text_whole(self):
+        self.assertEqual(self.parse("chat-send hello  there: ok"), {"send": "hello  there: ok"})
+
+    def test_undo_dismiss_and_done(self):
+        self.assertEqual(self.parse("undo"), {"undo": True})
+        self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
+        self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
+        self.assertIsNone(self.parse("done-x"))
+
+    def test_a_bubble(self):
+        self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
+
+    def test_chat_scroll_commands(self):
+        self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
+        self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+
+    def test_top(self):
+        self.assertEqual(self.parse("top"), {"top": True})
+
+    def test_close_and_nonsense(self):
+        self.assertEqual(self.parse("close"), {"close": True})
+        self.assertIsNone(self.parse("chat-send"))
+        self.assertIsNone(self.parse("rm -rf"))
+
+
+class ChatFollow(unittest.TestCase):
+    def follow(self, **kw):
+        a = {"first": False, "atBottom": False, "grew": False, "newBelow": False} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatFollow({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_opening_goes_to_the_newest(self):
+        self.assertEqual(self.follow(first=True), {"jump": True, "newBelow": False})
+
+    def test_at_the_bottom_a_new_message_stays_in_view(self):
+        self.assertEqual(self.follow(atBottom=True, grew=True), {"jump": True, "newBelow": False})
+
+    def test_scrolled_up_the_view_stays_and_the_button_shows(self):
+        self.assertEqual(self.follow(grew=True), {"jump": False, "newBelow": True})
+        self.assertEqual(self.follow(), {"jump": False, "newBelow": False})
+        self.assertEqual(self.follow(newBelow=True), {"jump": False, "newBelow": True})
+
+
+class UndoWindow(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst p = new Pending(10000), applied = [];\n{body}\nconsole.log(JSON.stringify(applied));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_applied_once_after_the_window(self):
+        body = 'p.hold("dismiss q1", {id: "q1"}, 1000); for (const t of [5000, 10999, 11000, 11001, 30000]) applied.push(...p.expired(t).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["q1"])
+
+    def test_nothing_before_the_window_ends(self):
+        self.assertEqual(self.run_js('p.hold("done t1", {id: "t1"}, 0); applied.push(...p.expired(9999).map((x) => x.id));'), [])
+
+    def test_undo_before_it_applies_nothing(self):
+        body = 'p.hold("done t1", {id: "t1"}, 0); applied.push(p.undo("done t1")); applied.push(...p.expired(60000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), [True])
+
+    def test_each_has_its_own_window(self):
+        body = 'p.hold("done a", {id: "a"}, 0); p.hold("done b", {id: "b"}, 5000); applied.push(...p.expired(10000).map((x) => x.id)); applied.push(...p.expired(15000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["a", "b"])
+
+
+class Sign(unittest.TestCase):
+    def sign(self, counts):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(signText({json.dumps(counts)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_for_you_comes_first(self):
+        self.assertEqual(self.sign({"asks": 2, "blocked": 1}), "2 for you · 1 blocked")
+
+    def test_only_blocked(self):
+        self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
+
+    def test_order_and_zero_counts_hidden(self):
+        self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
+        self.assertEqual(self.sign({"working": 2}), "2 working")
+
+    def test_idle_and_empty(self):
+        self.assertEqual(self.sign({"staffed": True}), "idle")
+        self.assertEqual(self.sign({}), "empty")
 
 
 if __name__ == "__main__":

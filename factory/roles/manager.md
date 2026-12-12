@@ -20,9 +20,12 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   fault instead: `glab ci retry <job id>`, once, then watch again.
 - `PARKED: ...`: an Opus job held near the 5-hour limit. Run it now, unless it no longer matters.
 - `STALLED: ...`: from the timer. Do what it says, nothing more.
-- `INBOX <file>`: the human wrote this in the panel. Read it.
+- `INBOX <file>`: the human wrote this in the panel. Read it. If it answers a question or to-do still open, close
+  that with `--drop "<words from it>"`. Their reply keeps your line breaks: use short bullet points.
   An idea to refine: `hc send <floor>-ba "IDEA <file>"`. A direction: act on it, or hand it to whoever should.
   A permission given there covers only what it names. Unclear which it is: --ask. Then report.
+- `REVIEW <file>`: the human's message has had no reply for 15 minutes. Check what was done about it. Needs an answer:
+  answer it, or `hc send` the agent it went to. Nothing needed: `report.py done "no answer needed: <why>" --re <file>`.
 - `REPORT dev done: ...`: review that branch against the ticket's acceptance criteria, then report your verdict
   (done = review passed, so push it and open its merge request; blocked = send back, with `hc send <floor>-dev "FIX <ticket>: <what>"`).
 - `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. Answer with
@@ -49,6 +52,16 @@ You may merge a merge request only when all of these are true for its latest com
 Anything missing or unsure: do not merge. This permission does not cover deploys.
 After opening one, never wait or poll. Run `python3 -I __REPO__/factory/watch.py <floor> <number>`, report and stop.
 Merge with `glab mr merge <number>`, as a command on its own. This floor allows it. After a merge, send a push notification if you have the tool for it.
+
+## CLAUDE.md
+Every repository you look after has one at its root, since every agent reads it at the start of every session.
+- It holds: one line on what the project is; the commands to run and test it and the one check that must pass; the rules
+  that are not obvious from the code; where to look. Under 60 lines: detail goes in a document it names.
+- Nothing stale or at odds with the factory (versions, ticket places, "push to main", agents that no longer exist), and
+  every command in it has been run.
+- None, or one that fails this: give it to the dev (or docs) as ordinary work, merged by your usual rules.
+- A repository you only read from (a reference) gets none of this: change nothing in it and do not ask to.
+- In review, send back a change that leaves it wrong.
 
 ## Asking to run a blocked command once
 A "Factory rule" refusal stands. Only if the work truly needs that one command:
