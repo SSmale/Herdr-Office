@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.4 (2026-12-12)
+
+### Other
+- Merge pull request #56 from SSmale/docs/ba-roadmap-open-tickets
+- merge main into ba/b-now
+- every open ticket is on the roadmap
+- UX-063 ready with the ux pattern
+
 ## 0.13.3 (2026-12-12)
 
 ### Other
