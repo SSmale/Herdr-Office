@@ -1,12 +1,13 @@
 // The software factory: building overview, selected floor, and inbox with alerts.
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar } from "gpui-base";
+import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { parseCommand, watch } from "./text.js";
+import { Pending, parseCommand, signText, chatFollow, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
+const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
@@ -179,6 +180,7 @@ export default class Factory extends View {
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.picked = []; // the choices ticked in it
+    this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
     [this.input, this.putDraft] = textarea("Idea or direction", (text, cx) => { this.draft = text; cx.notify(); }, (cx) => this.send(cx));
@@ -186,6 +188,8 @@ export default class Factory extends View {
     this.chatDrafts = new Map(); // what is typed under each agent's chat, until sent
     this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
     this.chatNote = ""; // why the last send did not go
+    this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
+    this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
     this.search = "";
@@ -210,7 +214,7 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { if (this.chat?.running) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -224,7 +228,21 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
+    if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
+      if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
+      const row = this.visible(this.askRows())[cmd.n - 1];
+      if (row?.q) this.dismiss(row.f, row.q, cx);
+      return;
+    }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
+    if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
+      if (!this.chat) return;
+      if (cmd.chatScroll === "new") this.jumpChat(cx);
+      else { this.chatScroll.scroll_to_item(0); cx.notify(); }
+      return;
+    }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
@@ -233,6 +251,13 @@ export default class Factory extends View {
       return;
     }
     const { screen, id } = cmd;
+    if (screen === "bubble") { // `bubble-<agent>`: a click on that agent's bubble: its question if it asked one, else its chat
+      for (const f of [...this.floors, BUILDING]) {
+        const agent = this.seats(f).find((a) => a.name === id);
+        if (agent) { this.open(f.id, cx); return this.answerOrPeek(f, agent, cx); }
+      }
+      return;
+    }
     if (screen === "chat") { // `chat-<agent>`: that agent's chat, as a click on its desk opens it
       for (const f of [...this.floors, BUILDING]) {
         const agent = (this.live[f.id] ?? []).find((a) => a.name === id);
@@ -334,7 +359,7 @@ export default class Factory extends View {
   openChat(agent, cx, floor) {
     if (!agent?.address) return;
     if (agent.status === "needs" && !agent.asked) return this.peek(agent);
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -351,10 +376,25 @@ export default class Factory extends View {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
     }
     if (this.chat?.name !== open.name) return;
-    if (JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running })) {
-      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null };
+    const changed = JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running });
+    if (changed) {
+      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: (data.entries ?? []).length > this.chat.entries.length, newBelow: this.chat.newBelow });
+      this.chatJump = f.jump;
+      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
+  }
+
+  // true while the chat's list shows its end (or has nothing to scroll)
+  chatAtBottom() {
+    const h = this.chatScroll;
+    return h.offset().y + h.viewport_size().height >= h.content_size().height - 1;
+  }
+
+  jumpChat(cx) {
+    if (this.chat) this.chat.newBelow = false;
+    this.chatJump = true;
+    cx.notify();
   }
 
   // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
@@ -369,7 +409,7 @@ export default class Factory extends View {
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
         this.chatDrafts.delete(name);
-        if (this.chat?.name === name) { this.putChat(""); this.chatNote = ""; }
+        if (this.chat?.name === name) { this.chatJump = true; this.putChat(""); this.chatNote = ""; }
       } else if (this.chat?.name === name) {
         this.chatNote = (out.stdout || out.stderr).trim() || "not sent";
       }
@@ -416,11 +456,13 @@ export default class Factory extends View {
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
-    const rows = [...unseen.reverse(), ...[...c.entries].reverse().map((e, i) => e.kind === "tool"
+    const rows = [...c.entries.map((e, i) => e.kind === "tool"
       ? label(`${e.failed ? "✗" : "›"} ${e.text}`, 11, e.failed ? C.red : C.muted).w_full().min_w(0).whitespace_normal()
       : v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
-        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal()))];
+        .child(label(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())), ...unseen];
+    if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
+    else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -429,9 +471,10 @@ export default class Factory extends View {
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
         .child(this.nowBar())
-        .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
+        .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.chatScroll).overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
+        .when(c.newBelow, (e) => e.child(h_flex().flex_none().child(button("chat-new", "New messages ↓", (_e, cx) => this.jumpChat(cx)))))
         .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
         .child(boxed(Textarea.new(this.chatInput)).text_size(13))
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
@@ -439,8 +482,10 @@ export default class Factory extends View {
 
   // a click on an agent that wants you: its question if it asked one, else its chat
   answerOrPeek(f, s, cx) {
-    if (!s.asked) return this.openChat(s, cx, f);
-    this.show(f, s.asked);
+    // the agent's reported question, even when its desk shows a permission prompt; the first listed is the oldest
+    const asked = s.asked ?? (this.state[f.id]?.questions ?? []).find((q) => s.name === `${f.id}-${q.from}`);
+    if (!asked) return this.openChat(s, cx, f);
+    this.show(f, asked);
     cx.notify();
   }
 
@@ -498,7 +543,61 @@ export default class Factory extends View {
   }
 
   dismiss(f, q, cx) {
-    this.desk("dismiss", this.idOf(f, q), "Dismissed", cx, "", () => this.answered({ f, q }));
+    const id = this.idOf(f, q);
+    if (!id) return this.desk("dismiss", id, "Dismissed", cx);
+    this.hold("dismiss", id, "Dismissed", cx, () => this.answered({ f, q }));
+    if (this.answering && this.draftKey(this.answering) === this.draftKey({ f, q })) this.answering = null; // its draft stays for Undo
+  }
+
+  // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
+  // and the agent is told only when the time is up
+  hold(verb, id, said, cx, then) {
+    this.pending.hold(`${verb} ${id}`, { verb, id, said, then }, Date.now());
+    cx.notify();
+  }
+
+  undo(key, cx) {
+    if (this.pending.undo(key)) cx.notify();
+  }
+
+  // applies what has waited out its time (all of it, when asked)
+  flush(cx, all) {
+    for (const p of this.pending.expired(Date.now(), all)) this.desk(p.verb, p.id, p.said, cx, "", p.then);
+  }
+
+  held(id) {
+    return [...this.pending.items.values()].some((p) => p.id === id);
+  }
+
+  askRows() {
+    const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, "needs"));
+    const ranked = this.order?.questions ?? [];
+    const rank = ({ f, q }) => (q ? ranked.findIndex((r) => r.floor === f.id && r.from === q.from && r.text === q.text) : -1);
+    return rows.sort((a, b) => rank(a) - rank(b));
+  }
+
+  // the header's total: questions waiting for you over every floor; pressing it opens the one at the top of NEEDS YOU
+  openTop(cx) {
+    const row = this.visible(this.askRows())[0];
+    if (!row?.q) return;
+    this.open(row.f.id, cx);
+    this.show(row.f, row.q);
+  }
+
+  visible(rows) {
+    return rows.filter(({ f, q }) => !(q && this.held(this.idOf(f, q))));
+  }
+
+  visibleTodos() {
+    return (this.order?.todos ?? []).filter((t) => !this.held(t.id));
+  }
+
+  // one bar per Dismiss or Done that can still be undone
+  undoBars() {
+    return [...this.pending.items].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
+      .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
+      .child(div().id(`undo-${key}`).flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold())));
   }
 
   // sent messages on one floor with a reply not marked as read
@@ -536,15 +635,15 @@ export default class Factory extends View {
   // ---- left: the building from outside -------------------------------------
 
   summary(f) {
-    if (this.ciRed(f)) return { text: "CI FAILING", color: C.red };
     const seats = this.seats(f);
     const working = seats.filter((s) => s.status === "working").length;
-    const blocked = this.waiting(f, "blocked").length;
+    const ci = this.ciRed(f);
+    const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    if (blocked) return { text: `${blocked} blocked`, color: C.red };
-    if (asks) return { text: `${asks} for you`, color: "#8A5A00" };
-    if (working) return { text: `${working} working`, color: C.green };
-    return { text: seats.some((s) => s.staffed) ? "idle" : "empty", color: C.muted };
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed) });
+    // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
+    const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
+    return { text, color };
   }
 
   // the meeting room's one-line state: how many meetings are on now, and what about
@@ -817,11 +916,8 @@ export default class Factory extends View {
 
   // cap: the height its cards may take before they scroll under the header
   alerts(title, want, head, body, cap) {
-    const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     // prompts first (that agent has stopped), then questions as the front desk would ask them
-    const ranked = this.order?.questions ?? [];
-    const rank = ({ f, q }) => (q ? ranked.findIndex((r) => r.floor === f.id && r.from === q.from && r.text === q.text) : -1);
-    if (want === "needs") rows.sort((a, b) => rank(a) - rank(b));
+    const rows = want === "needs" ? this.visible(this.askRows()) : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
       .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
@@ -846,7 +942,7 @@ export default class Factory extends View {
 
   // the human's to-do list: parked questions and what agents need done by hand; click one to read it all
   todo() {
-    const rows = this.order?.todos ?? [];
+    const rows = this.visibleTodos();
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
@@ -859,7 +955,7 @@ export default class Factory extends View {
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
         .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
         .child(h_flex().gap(4).flex_wrap()
-          .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.desk("done", t.id, "Ticked off", cx)))
+          .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
@@ -1126,6 +1222,7 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
+      .children(this.undoBars())
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .child(this.messages())
@@ -1324,7 +1421,7 @@ export default class Factory extends View {
         .child(boxed(Textarea.new(this.replyInput)).text_size(13))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
-          .child(button("dialog-cancel", "Cancel", (_e, cx) => { this.answering = null; cx.notify(); }))
+          .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; cx.notify(); }))
           .when(!todo, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
           .child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx)))));
   }
@@ -1366,6 +1463,10 @@ export default class Factory extends View {
           .child(label("SOFTWARE FACTORY — Agent HQ", 17, C.cream).font_semibold())
           .child(label(meeting ? "Building  ›  Meeting room" : floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
         .child(div().flex_1())
+        .child((() => { const n = this.visible(this.askRows()).length;
+          return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
+            .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
+            .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       // the dialog takes the place of the panels, so nothing behind it can be clicked

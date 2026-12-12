@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.11.3 (2026-12-12)
+
+### Other
+- Merge pull request #48 from SSmale/research/herdr-layout-repos
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- research: compare herdr layout repositories
+
+## 0.11.2 (2026-12-12)
+
+### Other
+- Merge pull request #49 from SSmale/docs/ba-ux-020-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap numbering
+- UX-020 mailbox ready and first in Now
+
+## 0.11.1 (2026-12-12)
+
+### Other
+- Merge pull request #46 from SSmale/docs/ba-b-now-tickets
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- package backlog ideas written as tickets (UX-023 to UX-055, FA-010 to FA-018)
+
+## 0.11.0 (2026-12-12)
+
+### Features
+- panel: chat opens at the newest message; New messages button when scrolled up (UX-022)
+- panel: answer box Cancel is called Close (UX-018)
+- panel: a desk's bubble opens its reported question, also at a permission prompt (UX-017)
+- panel: floor sign lists every state, for you first; header total opens the top question (UX-016)
+- panel: Dismiss and Done can be undone for 10 seconds (UX-015)
+
+### Fixes
+- panel: readable Undo button on the undo bar (UX-015)
+
+### Other
+- Merge pull request #47 from SSmale/feat/ux-015-022-panel-chain
+- tidy UX-016 comment and test order
+- merge ba/b-now
+- roadmap Now is B plus chat polish
+- UX-022 chat opens at the newest message
+- panel: undo window applies once after 10s, nothing after Undo (UX-015)
+- a restart inside the undo window drops the action (UX-015)
+- UX-021 select, copy and links in the chat
+- roadmap wording
+- B tickets follow the human's answers (undo toast, header total, bubble to answer box)
+- roadmap Now is option B; tickets UX-015 to UX-020
+- UX-009, UX-010, UX-011 all criteria proven live by command
+- UX-011 re-test after prompt fix
+- tick UX-009 Terminal and UX-011 draft criteria
+- UX-009, UX-011 live evidence for Terminal button and drafts
+- live evidence and ticked criteria for UX-009, UX-010, UX-011
+- Merge branch 'main' into merge/ux-011
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
 ## 0.10.4 (2026-12-12)
 
 ### Other
