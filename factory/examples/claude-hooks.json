@@ -6,6 +6,10 @@
           {
             "type": "command",
             "command": "[ -z \"$HC_TERMINAL_ID\" ] || \"$HOME/.local/bin/hc\" label \"$HC_TERMINAL_ID\" status=working ask= reported= state= >/dev/null 2>&1 || true"
+          },
+          {
+            "type": "command",
+            "command": "sh \"__REPO__/factory/note.sh\""
           }
         ]
       }
