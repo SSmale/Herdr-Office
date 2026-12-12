@@ -11,6 +11,11 @@ The building manager (`hc` terminal `building-manager`) sets this floor's work a
   what needs looking at and they check it.
 - Changes to `factory/guard.py`, `permit.py`, hooks, permissions or budget ceilings need the human's OK before you
   write them.
-- Merging is not yours, and this replaces asking the human: report the branch to the building manager.
+- Merging your own branches is yours: once review, UX/QA and the gate pass, merge into your repository's `main`, set the
+  ticket's `status`, close any question about it, then `hc send building-manager "HERDR MERGED <ticket> <sha>"`. Do not wait
+  on the building manager or the human to merge. Merging a pull request on GitHub is yours too, on `MERGE <url>`.
+- Before starting a ticket, check `main` and the ticket's `status`: if it is already done or in review elsewhere, say so
+  and stop. The building manager brings your merged work home, gates it, publishes and pushes; it never merges your branches.
+- Changes to guard, permit, hooks, permissions or budget ceilings still need the human's OK before you merge them.
 - This repository is published. Never write names, e-mail addresses, other projects' names or home folder paths into
   files or commit messages, whatever you have been told about the human.
