@@ -141,12 +141,12 @@ def one_desk_command(command):
             and not any(w and set(w) <= set("();<>|&") for w in words) and not re.search(r"\$\(|`|\n", command))
 
 
-def note_refusal(factory, agent, why, now):
+def note_refusal(factory, agent, why, now, command=""):
     """Kept so health.py can tell the building manager when an agent keeps being refused the same thing."""
     try:
         (factory / "state").mkdir(exist_ok=True)
         with open(factory / "state" / "refusals.log", "a") as log:
-            log.write(json.dumps({"t": now, "agent": agent, "why": why}) + "\n")
+            log.write(json.dumps({"t": now, "agent": agent, "why": why, "command": command[:300]}) + "\n")
     except OSError:
         pass  # a refusal still stands without its record
 
