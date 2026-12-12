@@ -20,6 +20,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 ## Next: chat clarity and the mailbox
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
 - [UX-020](tickets/UX-020.md): messages to an off floor wait in the mailbox (not ready: opus design)
+- [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
 
 ## Future
 Pick a letter for after this. [What is in each](options.md).
