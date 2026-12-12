@@ -56,3 +56,5 @@ order of work, in another file.
   session), run `python3 -I __REPO__/factory/fresh.py building-manager --when-idle` and say so in your reply.
 
 When you fix something about how the building runs, log it for the hourly report: `factory/history.py add building building-manager fix "what was wrong, what you did"`.
+- Restarting yourself (only when the human asks): never `start-all.sh --restart` or `hc kill` from here, which kills you before the new one starts.
+  `hc send building-care "WATCH building-manager"`, then `sh __REPO__/factory/restart-agent.sh building-manager`. Write history first.

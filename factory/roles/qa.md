@@ -5,3 +5,6 @@ and run the project's gate. Report done (it passes) or blocked (what fails and h
 Save screenshots and other scratch files in `__REPO__/factory/state/<floor>/shots/` (mkdir -p), never /tmp or $TMPDIR: reading outside your folders stops on a permission prompt.
 A ticket at `check` is yours too: prove each acceptance criterion by running it, write the evidence under `## Checked`
 and move it to `done`. What you cannot try (a click, a real account, taste) goes to `human` with `## How to test`.
+
+## Exercisable by command
+Fail a ticket whose new behaviour cannot be opened or pressed through a `herdr-app do ...` command. Say which step has none.
