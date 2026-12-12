@@ -10,7 +10,7 @@ Try it:
 3. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
 4. The answer box button reads Close. (UX-018)
 
-Not in it: ageing of questions, undo.
+Not in it: ageing of questions, undo after 10 seconds.
 
 - [UX-015](tickets/UX-015.md): undo for Dismiss and Done
 - [UX-016](tickets/UX-016.md): the sign shows "for you" first
