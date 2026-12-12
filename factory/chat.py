@@ -23,6 +23,7 @@ CUT = 1500
 SUBJECT = 100
 INJECTED = re.compile(r"^\s*(<(system-reminder|local-command|command-|user-prompt-submit-hook|task-notification)|Caveat:)", re.I)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+HC_TAG = re.compile(r'<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
 KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query", "prompt")
 HC = os.path.expanduser("~/.local/bin/hc")
 
@@ -82,7 +83,7 @@ def entries(lines):
                 continue
             btype = block.get("type")
             if btype == "text" and isinstance(block.get("text"), str):
-                text = REMINDER.sub("", block["text"]).strip()
+                text = HC_TAG.sub(lambda m: f"From {m.group(1).split()[-1] if m.group(1).split() else 'agent'}: {m.group(2).strip()}", REMINDER.sub("", block["text"])).strip()
                 if not text or INJECTED.match(text):
                     continue
                 text, was_cut = cut(text)

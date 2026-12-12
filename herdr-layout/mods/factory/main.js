@@ -439,7 +439,7 @@ export default class Factory extends View {
 
   // a click on an agent that wants you: its question if it asked one, else its terminal
   answerOrPeek(f, s, cx) {
-    if (!s.asked) return this.peek(s);
+    if (!s.asked) return this.openChat(s, cx, f);
     this.show(f, s.asked);
     cx.notify();
   }
@@ -716,7 +716,7 @@ export default class Factory extends View {
       scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
       scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(care))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the front desk, who asks you the floors' questions in the Claude app
@@ -725,7 +725,7 @@ export default class Factory extends View {
       scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
       scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click(() => this.peek(desk))
+          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
     }
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
