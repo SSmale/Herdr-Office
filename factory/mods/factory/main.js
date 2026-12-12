@@ -24,6 +24,14 @@ const SAMPLE_CHAT = [
   { kind: "wrote", text: "Starting with a failing test.", cut: false },
   { kind: "tool", text: "Bash make check", failed: true },
 ];
+const SAMPLE_RUNNING = { name: "Bash", text: "make check", since: new Date(Date.now() - 42000).toISOString() };
+// how long something has run: 42s, 3m 05s, 1h 02m
+const elapsed = (since, now = Date.now()) => {
+  const t = Date.parse(since);
+  if (Number.isNaN(t)) return "";
+  const n = Math.max(0, Math.floor((now - t) / 1000)), two = (v) => String(v).padStart(2, "0");
+  return n < 60 ? `${n}s` : n < 3600 ? `${Math.floor(n / 60)}m ${two(n % 60)}s` : `${Math.floor(n / 3600)}h ${two(Math.floor(n / 60) % 60)}m`;
+};
 const SAMPLE_DAYS = [{ day: "2026-12-09", entries: [
   { time: "16:00", who: "manager", kind: "done", text: "DS-153 merged as !94; the pipeline is green." },
   { time: "11:40", who: "manager", kind: "needs-you", text: "Which colour for the sign? Asked at the front desk." },
@@ -198,6 +206,7 @@ export default class Factory extends View {
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
+    cx.timer.every(1000, (cx) => { if (this.chat?.running) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -302,10 +311,10 @@ export default class Factory extends View {
   }
 
   // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
-  openChat(agent, cx) {
+  openChat(agent, cx, floor) {
     if (!agent?.address) return;
     if (agent.status === "needs" && !agent.asked) return this.peek(agent);
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, found: null, entries: [] };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null };
     cx.spawn((cx) => this.loadChat(cx));
     cx.notify();
   }
@@ -314,16 +323,40 @@ export default class Factory extends View {
   async loadChat(cx) {
     const open = this.chat;
     if (!open) return;
-    const out = this.demo ? { found: true, entries: SAMPLE_CHAT } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name], { cwd: this.root, timeout: 20000 });
+    const out = this.demo ? { found: true, entries: SAMPLE_CHAT, running: SAMPLE_RUNNING } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name], { cwd: this.root, timeout: 20000 });
     let data = out;
     if (!this.demo) {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
     }
     if (this.chat?.name !== open.name) return;
-    if (JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries })) {
-      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [] };
+    if (JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running })) {
+      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null };
       cx.notify();
     }
+  }
+
+  // the bar over a chat: who, status, task, the tool running now, and what it waits for. Status is the desk's own.
+  nowBar() {
+    const c = this.chat;
+    const seat = [...this.floors, BUILDING].flatMap((f) => this.seats(f).map((s) => ({ f, s }))).find(({ s }) => s.name && s.name === c.name);
+    const s = seat?.s ?? c.seat, f = seat?.f ?? c.floor;
+    const status = s?.status ?? "idle";
+    const [colour, mark] = LIT[status] ?? LIT.idle;
+    const word = { working: "Working", idle: "Idle", needs: "Needs you", blocked: "Blocked" }[status];
+    const task = s?.task ?? (status === "working" ? s?.say : "");
+    const tool = c.running && status !== "idle" ? `${c.running.name}${c.running.text ? ` ${c.running.text}` : ""}` : "";
+    const asked = (this.state[f?.id]?.questions ?? []).find((q) => `${f.id}-${q.from}` === c.name);
+    const waiting = status === "needs" || status === "blocked" || !!asked;
+    return v_flex().flex_none().gap(3).px(8).py(5).rounded(7).bg(C.white).border(1).border_color(waiting ? C.ink : C.navy)
+      .child(h_flex().gap(8).items_center()
+        .child(div().flex_none().px(6).rounded(6).bg(colour).child(label(`${mark} ${word}`.trim(), 11, status === "blocked" || status === "working" ? C.white : C.ink).font_semibold()))
+        .child(label(`${c.role} · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
+        .child(label(task ?? "", 12, C.muted).flex_1().min_w(0).whitespace_normal()))
+      .when(!!tool, (e) => e.child(label(`› ${tool} · ${elapsed(c.running.since)}`, 11, C.muted).w_full().min_w(0).whitespace_normal()))
+      .when(waiting, (e) => e.child(h_flex().gap(6).items_center()
+        .child(label(asked ? asked.text.split(" | ")[0] : status === "needs" ? "Waiting for your approval in the terminal" : (s?.say ?? "Blocked"), 12, C.ink).flex_1().min_w(0).whitespace_normal())
+        .child(asked ? button("now-answer", "Answer", (_e, cx) => { this.chat = null; this.show(f, asked); cx.notify(); })
+          : button("now-terminal", "Terminal", () => this.peek(c)))));
   }
 
   chatView() {
@@ -341,6 +374,7 @@ export default class Factory extends View {
           .child(div().flex_1())
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
+        .child(this.nowBar())
         .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).flex_col_reverse().overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows)));
@@ -704,7 +738,7 @@ export default class Factory extends View {
       const key = `${f.id}-${s.i}`;
       scene.child(div().id(`desk-${key}`).absolute().left(q(s.x - 56)).top(q(s.y - 40)).w(q(120)).h(q(105))
         .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
-        .cursor_pointer().on_click((_e, cx) => this.openChat(s, cx)));
+        .cursor_pointer().on_click((_e, cx) => this.openChat(s, cx, f)));
     }
     // bubbles last, so no desk covers them
     for (const s of seats.filter((s) => s.staffed && (s.say || s.status === "needs" || s.status === "blocked"))) {
