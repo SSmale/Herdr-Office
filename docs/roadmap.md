@@ -3,12 +3,14 @@
 Updated 2026-12-12
 
 ## Now: not slip up or miss a waiting floor
-About 1 day. Reload the panel first.
+About 2 days. Reload the panel first.
 Try it:
 1. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
 2. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
 3. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
 4. The answer box button reads Close. (UX-018)
+5. The chat opens at the newest message. (UX-022)
+6. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
 
 Not in it: ageing of questions, undo after 10 seconds.
 
@@ -16,12 +18,12 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-016](tickets/UX-016.md): the sign shows "for you" first
 - [UX-017](tickets/UX-017.md): the bubble opens the question
 - [UX-018](tickets/UX-018.md): Cancel is called Close
+- [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
 - [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
 ## Next: chat clarity and the mailbox
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
 - [UX-020](tickets/UX-020.md): messages to an off floor wait in the mailbox (not ready: opus design)
-- [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
 
 ## Future
 Pick a letter for after this. [What is in each](options.md).
