@@ -5,13 +5,13 @@ Updated 2026-12-12
 ## Now: not slip up or miss a waiting floor
 About 2 to 3 days. Reload the panel first.
 Try it:
-1. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
-2. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
-3. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
-4. The answer box button reads Close. (UX-018)
-0. Write to a floor that is off: the message waits in the mailbox, Send now delivers it. (UX-020)
-5. The chat opens at the newest message. (UX-022)
-6. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
+1. Write to a floor that is off: the message waits in the mailbox, Send now delivers it. (UX-020)
+2. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
+3. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
+4. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
+5. The answer box button reads Close. (UX-018)
+6. The chat opens at the newest message. (UX-022)
+7. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
 
 Not in it: ageing of questions, undo after 10 seconds.
 
