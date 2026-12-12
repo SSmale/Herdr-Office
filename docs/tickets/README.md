@@ -26,3 +26,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-019](UX-019.md) | Chat messages show who sent them and when | refine |
 | [UX-020](UX-020.md) | Messages to an off floor wait in the mailbox | refine |
 | [UX-021](UX-021.md) | Select, copy and open links in the chat, nothing cut off | refine |
+| [UX-022](UX-022.md) | The chat opens scrolled to the newest message | ready |

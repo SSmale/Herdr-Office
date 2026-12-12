@@ -16,6 +16,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-016](tickets/UX-016.md): the sign shows "for you" first
 - [UX-017](tickets/UX-017.md): the bubble opens the question
 - [UX-018](tickets/UX-018.md): Cancel is called Close
+- [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
 ## Next: chat clarity and the mailbox
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
