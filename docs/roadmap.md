@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-12
+Updated 2026-12-13
 
 ## Now: not slip up or miss a waiting floor
 About 2 to 3 days. Reload the panel first.
@@ -26,6 +26,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
 ## Next: see tickets, fix the desks, keep what you type
+- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; needs the human's OK for a hook change before it is built)
 - [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
 - [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
 - [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
@@ -86,7 +87,6 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-066](tickets/UX-066.md): a break room for reference and pinned answers
 - [FA-019](tickets/FA-019.md): every floor suggests its own next ideas
 - [FA-020](tickets/FA-020.md): a community manager for public repositories
-- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too
 
 Pick a letter for after this. [What is in each](options.md).
 
