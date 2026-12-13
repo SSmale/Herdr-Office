@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 (2026-12-13)
+
+### Features
+- panel: a Tickets list of every floor's tickets in foldable sections (UX-028)
+
+### Fixes
+- panel: balance the parentheses after merging the ux fixes (UX-028)
+- panel: the ticket list no longer shadows the tickets() method; a test catches such clashes (UX-028)
+- panel: ticket list caps a long status and says when a section is empty (UX-028)
+
+### Other
+- Merge pull request #64 from SSmale/feat/ux-028-ticket-list
+- Merge origin/main into feat/ux-028-ticket-list
+- Merge branch 'ux/ux-028-audit' into feat/ux-028-ticket-list
+- tickets list
+
 ## 0.14.2 (2026-12-13)
 
 ### Other
