@@ -113,6 +113,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
+        self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
+        self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
+        self.assertEqual(self.parse("tickets-down-FA-3"), {"tickets": "down", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-up-FA-3"), {"tickets": "up", "id": "FA-3"})
 
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})

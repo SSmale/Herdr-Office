@@ -46,6 +46,7 @@ export function parseCommand(text) {
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
+  if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
   const tk = text.match(/^tickets-(fold|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
