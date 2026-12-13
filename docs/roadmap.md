@@ -2,36 +2,30 @@
 
 Updated 2026-12-13
 
-## Now: see all your tickets and order the backlog
-About 2 days. Reload the panel first.
+## Now: trust, the panel never loses your work or surprises you (1 of 4)
+About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work.
 Try it:
-1. Open the Tickets view in the panel: every floor's tickets in one list, by status, done folded. (UX-028)
-2. Press a ticket number: its file opens.
-3. In Backlog, tickets are grouped by deliverable; press Up or Down on one and its `order` line changes in the file. (UX-046)
+1. Refresh the panel while typing: it announces itself, can be refused, and your text is kept. (UX-057)
+2. Click any desk or bubble: one hit area, the same on every floor. (UX-058)
+3. Open a long message or answer: nothing is cut off. (UX-024)
+4. Answer a message the manager already took: it is not shown as held. (UX-067)
 
-Not in it: editing a ticket in the panel, drag and drop, other fields than `order`.
+Not in it: Undo placement, button states, preselected answers (the next increment).
 
-- [UX-046](tickets/UX-046.md): backlog grouped and reordered (built on UX-028)
-- [UX-028](tickets/UX-028.md): ticket list in the panel (first)
-
-## Next: keep what you type, fix the desks, one chat history
-- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; the guard change is approved)
-- [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
-- [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
-- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable
-- [UX-033](tickets/UX-033.md): digests like a newspaper (in progress)
 - [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
 - [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
-- [UX-035](tickets/UX-035.md): the manager floor's labels and sprites like the others
-- [UX-059](tickets/UX-059.md): version and changelog link
-- [UX-060](tickets/UX-060.md): comment to the BA from a ticket
-- [UX-061](tickets/UX-061.md): a setting for the desk shuffle
-- [UX-019](tickets/UX-019.md): who sent a chat message, and when
-- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear
 - [UX-024](tickets/UX-024.md): long text is never cut off
+- [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
+
+## Next: trust, finished (2 of 4), then fewer interruptions
+- [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons
+- [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
+- [UX-071](tickets/UX-071.md): the recommended answer is selected already
+
+Then, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), UX-048 answer permission prompts from the panel, UX-050 drop stale messages; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
 ## Future
-Not refined, nothing asked about them. The full list is [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, time savers (UX-062, UX-063, UX-033, community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
@@ -85,6 +79,14 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [FA-023](tickets/FA-023.md): One name for the caretaker and for the building manager
 - [FA-024](tickets/FA-024.md): A message tells the manager its text, not just a file path
 - [FA-025](tickets/FA-025.md): a monthly release-notes summary in the newspaper (after UX-033)
+
+- [UX-023](tickets/UX-023.md): Keep an agent's chat after /clear
+- [UX-019](tickets/UX-019.md): Chat messages show who sent them and when
+- [UX-008](tickets/UX-008.md): Reply from the message dialog
+- [UX-060](tickets/UX-060.md): Send a comment to the business analyst from a ticket
+- [UX-059](tickets/UX-059.md): The panel shows its version and links to the changelog
+- [UX-061](tickets/UX-061.md): A setting for the desk shuffle
+- [UX-035](tickets/UX-035.md): Art fixes
 
 Pick a letter for after this. [What is in each](options.md).
 

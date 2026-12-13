@@ -1,5 +1,103 @@
 # Changelog
 
+## 0.18.1 (2026-12-13)
+
+### Other
+- Merge pull request #72 from SSmale/ba/b-now
+- order every open ticket by the human's priorities; Now is trust 1 of 4
+
+## 0.18.0 (2026-12-13)
+
+### Features
+- FA-017 demo timelapse video of the office from building history
+
+### Other
+- Merge pull request #71 from SSmale/feat/fa-017-demo
+- Merge remote-tracking branch 'origin/main' into mgr/fa-017-sync
+
+## 0.17.3 (2026-12-13)
+
+### Other
+- Merge pull request #70 from SSmale/ba/b-now
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync2
+- UX-077 inline undo, UX-078 title case labels
+
+## 0.17.2 (2026-12-13)
+
+### Other
+- Merge pull request #69 from SSmale/ba/b-now
+- Merge branch 'ba/b-now' into mgr/b-now-sync
+- UX-076 batches queued messages per agent
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync
+- UX-076 panel messages queued by default
+
+## 0.17.1 (2026-12-13)
+
+### Other
+- Merge pull request #68 from SSmale/ba/b-now
+- UX-075 one tickets screen per floor with a workflow view
+
+## 0.17.0 (2026-12-13)
+
+### Features
+- guard: a floor may open pull requests on its own repository (open_pr), clearer merge refusal
+
+### Other
+- Merge pull request #67 from SSmale/feat/guard-open-pr
+
+## 0.16.0 (2026-12-13)
+
+### Features
+- guard: an agent's hc send is held while usage is over the setting (FA-021)
+
+### Fixes
+- guard: restore the space in the TASK budget pattern and test it (FA-021)
+
+### Other
+- Merge pull request #66 from SSmale/feat/fa-021-agent-holds
+- guard: held agent sends, mailbox part and tests; guard.py rule still to add (FA-021)
+
+## 0.15.1 (2026-12-13)
+
+### Fixes
+- test: the ticket list test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #65 from SSmale/fix/ticket-list-hermetic
+
+## 0.15.0 (2026-12-13)
+
+### Features
+- panel: a Tickets list of every floor's tickets in foldable sections (UX-028)
+
+### Fixes
+- panel: balance the parentheses after merging the ux fixes (UX-028)
+- panel: the ticket list no longer shadows the tickets() method; a test catches such clashes (UX-028)
+- panel: ticket list caps a long status and says when a section is empty (UX-028)
+
+### Other
+- Merge pull request #64 from SSmale/feat/ux-028-ticket-list
+- Merge origin/main into feat/ux-028-ticket-list
+- Merge branch 'ux/ux-028-audit' into feat/ux-028-ticket-list
+- tickets list
+
+## 0.14.2 (2026-12-13)
+
+### Other
+- Merge pull request #62 from SSmale/docs/ba-roadmap-now
+- Now is the ticket list and backlog order
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- FA-021 ready, guard change approved
+- FA-021 plan, one rule in the guard
+- FA-025 release-notes digest in the newspaper
+- nine ideas from the inbox as tickets, Next in the human's order
+- FA-021 priority 1, first in Next
+- UX-067 answered message shown as held
+- FA-021 hold agent messages to a held floor
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- UX-066 break room idea
+- FA-020 community manager idea
+
 ## 0.14.1 (2026-12-13)
 
 ### Other

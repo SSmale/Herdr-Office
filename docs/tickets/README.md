@@ -95,3 +95,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-019](FA-019.md) | Every floor suggests its own next ideas | idea |
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
 | [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | ready |
+| [UX-075](UX-075.md) | One tickets screen per floor, merged with the Board tab, with a workflow view | ready |
+| [UX-076](UX-076.md) | Panel messages are queued by default and delivered in one batch per agent | ready |
+| [UX-077](UX-077.md) | Undo replaces the pressed buttons, inline on the card | ready |
+| [UX-078](UX-078.md) | Tickets view section names all in Title Case | ready |
