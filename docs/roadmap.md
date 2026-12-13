@@ -5,7 +5,7 @@ Updated 2026-12-13
 ## Now: see all your tickets and order the backlog
 About 2 days. Reload the panel first.
 Try it:
-1. Open the Tickets view in the panel: every floor's tickets in one list, by status, done folded. (UX-028)
+1. Open a floor's Board: its tickets by workflow lane, done folded; no ticket or document twice. (UX-028, UX-075)
 2. Press a ticket number: its file opens.
 3. In Backlog, tickets are grouped by deliverable; press Up or Down on one and its `order` line changes in the file. (UX-046)
 
@@ -13,6 +13,7 @@ Not in it: editing a ticket in the panel, drag and drop, other fields than `orde
 
 - [UX-046](tickets/UX-046.md): backlog grouped and reordered (built on UX-028)
 - [UX-028](tickets/UX-028.md): ticket list in the panel (first)
+- [UX-075](tickets/UX-075.md): one tickets screen per floor, merged with the Board tab, with a workflow view (last; reshapes UX-028 and UX-046)
 
 ## Next: keep what you type, fix the desks, one chat history
 - [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; the guard change is approved)
