@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.3 (2026-12-13)
+
+### Other
+- Merge pull request #70 from SSmale/ba/b-now
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync2
+- UX-077 inline undo, UX-078 title case labels
+
 ## 0.17.2 (2026-12-13)
 
 ### Other
