@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.1 (2026-12-13)
+
+### Fixes
+- UX-046 list-order test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #74 from SSmale/fix/ux-046-hermetic
+
 ## 0.19.0 (2026-12-13)
 
 ### Features

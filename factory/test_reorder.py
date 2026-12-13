@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import board
 import reorder
@@ -53,7 +54,8 @@ class Reorder(unittest.TestCase):
         self.assertEqual(reorder.move(sections, "A-2", "down"), [])
         self.assertEqual(reorder.move(sections, "Z-9", "down"), [])
 
-    def test_the_list_orders_a_group_by_order_puts_ungrouped_last_and_shows_a_new_order_from_disk(self):
+    @mock.patch.object(board, "own_tickets", return_value=[])  # the building's own tickets must not leak in
+    def test_the_list_orders_a_group_by_order_puts_ungrouped_last_and_shows_a_new_order_from_disk(self, _own):
         root = repo(self)
         for i, extra in (("A-1", "epic: e\norder: 2\n"), ("A-2", "epic: e\norder: 1\n"), ("A-3", "")):
             put(root, f"docs/tickets/{i}.md", TEXT.format(i=i, extra=extra))
