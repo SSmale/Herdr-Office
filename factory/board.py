@@ -185,14 +185,18 @@ def section(item, listed):
     return word.title() if word in ("doing", "review") else "Backlog" if where == "todo" or word == "ready" else "Doing"
 
 
-def on_disk_order(item):
-    """The ticket's `order`, from the file in the floor's working checkout when it is there (the panel writes it
-    there), else from the committed copy; 999 when it has none."""
+def on_disk(item, key):
+    """The ticket's `order` or `priority`, from the file in the floor's working checkout when it is there (the panel
+    writes it there), else from the committed copy; 999 when it has none."""
     try:
         got = ticket(Path(item["file"]).read_text()) or {}
     except OSError:
         got = {}
-    return int(got.get("order", item.get("order", 999)))
+    return int(got.get(key, item.get(key, 999)))
+
+
+def on_disk_order(item):
+    return on_disk(item, "order")
 
 
 def write_ticket_list(floors=None):
@@ -212,7 +216,7 @@ def ticket_list(floors):
             where = section(item, listed)
             if where:
                 found[where].append({"id": item["id"], "title": item["title"], "summary": summary(text), "status": item["status"],
-                                     "file": item["file"], "text": readable(text), "priority": int(item.get("priority", 999)),
+                                     "file": item["file"], "text": readable(text), "priority": on_disk(item, "priority"),
                                      "group": item.get("group", ""), "order": on_disk_order(item)})
     for name, items in found.items():
         items.sort(key=(lambda i: (not i["group"], i["group"], i["order"], i["priority"], i["id"])) if name == "Backlog"

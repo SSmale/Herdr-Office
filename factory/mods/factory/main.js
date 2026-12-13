@@ -1111,14 +1111,15 @@ export default class Factory extends View {
     this.showAll.has(name) ? this.showAll.delete(name) : this.showAll.add(name);
   }
 
-  // Up/Down on a Backlog ticket: a script rewrites the `order` line of the files that change (no agent), then the list is read again
+  // Up/Down on a ticket (not Done): a script rewrites the `order` line (Backlog) or `priority` line (the rest) of the files that change (no agent), then the list is read again
   moveTicket(way, id, cx) {
     if (this.moving) return; // one move at a time: a second press would rewrite the same files
     this.moving = true;
     cx.spawn(async (cx) => {
       try {
-        await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
-        this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
+        const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
+        if (out.code) this.note = (out.stdout || out.stderr).trim().split("\n").pop() || `Could not move ${id}`; // never a silent ok
+        else { this.note = ""; this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`)); }
       } catch (e) {
         this.note = `Could not move ${id}: ${e.message ?? e}`;
       }
@@ -1152,7 +1153,7 @@ export default class Factory extends View {
               .child(v_flex().flex_1().min_w(0)
                 .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
                 .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
-              .when(s.name === "Backlog", (r) => r
+              .when(s.name !== "Done", (r) => r
                 .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
                 .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
               .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal())])))
