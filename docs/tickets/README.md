@@ -94,4 +94,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-025](FA-025.md) | A monthly summary of a dependency's release notes, in the newspaper | idea |
 | [FA-019](FA-019.md) | Every floor suggests its own next ideas | idea |
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
-| [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | refine |
+| [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | ready |

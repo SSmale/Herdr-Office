@@ -26,7 +26,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
 ## Next: see tickets, fix the desks, keep what you type
-- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; needs the human's OK for a hook change before it is built)
+- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; the guard change is approved)
 - [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
 - [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
 - [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (after UX-021)
