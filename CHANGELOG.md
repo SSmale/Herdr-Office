@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0 (2026-12-13)
+
+### Features
+- guard: an agent's hc send is held while usage is over the setting (FA-021)
+
+### Fixes
+- guard: restore the space in the TASK budget pattern and test it (FA-021)
+
+### Other
+- Merge pull request #66 from SSmale/feat/fa-021-agent-holds
+- guard: held agent sends, mailbox part and tests; guard.py rule still to add (FA-021)
+
 ## 0.15.1 (2026-12-13)
 
 ### Fixes
