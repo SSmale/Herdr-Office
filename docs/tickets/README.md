@@ -96,3 +96,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
 | [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | ready |
 | [UX-075](UX-075.md) | One tickets screen per floor, merged with the Board tab, with a workflow view | ready |
+| [UX-076](UX-076.md) | Panel messages are queued by default | ready |

@@ -17,6 +17,7 @@ Not in it: editing a ticket in the panel, drag and drop, other fields than `orde
 
 ## Next: keep what you type, fix the desks, one chat history
 - [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; the guard change is approved)
+- [UX-076](tickets/UX-076.md): panel messages are queued by default (the human assumed they were)
 - [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
 - [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
 - [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable
