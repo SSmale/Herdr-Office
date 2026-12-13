@@ -2,6 +2,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import board
 
@@ -119,7 +120,8 @@ class TicketList(unittest.TestCase):
         put(root, "docs/tickets/MV-1.md", self.TEXT.replace("---\n## Why", "priority: 2\n---\n## Why"))
         put(root, "docs/tickets/MV-2.md", self.TEXT.replace("MV-1", "MV-2").replace("ready", "done"))
         put(root, "docs/roadmap.md", "# Roadmap\n## Now: a\n- MV-1\n")
-        got = {s["name"]: s["tickets"] for s in board.ticket_list([{"id": "mv", "path": str(root)}])}
+        with mock.patch.object(board, "own_tickets", return_value=[]):  # the building's own tickets must not leak in
+            got = {s["name"]: s["tickets"] for s in board.ticket_list([{"id": "mv", "path": str(root)}])}
         self.assertEqual([t["id"] for t in got["Now"]], ["MV-1"])
         self.assertEqual([t["id"] for t in got["done"]], ["MV-2"])
         self.assertEqual(got["Now"][0]["file"], str(root / "docs/tickets/MV-1.md"))
