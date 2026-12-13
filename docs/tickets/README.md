@@ -82,3 +82,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
 | [FA-019](FA-019.md) | Every floor suggests its own next ideas | idea |
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
+| [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | idea |

@@ -85,6 +85,7 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-066](tickets/UX-066.md): a break room for reference and pinned answers
 - [FA-019](tickets/FA-019.md): every floor suggests its own next ideas
 - [FA-020](tickets/FA-020.md): a community manager for public repositories
+- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too
 
 Pick a letter for after this. [What is in each](options.md).
 
