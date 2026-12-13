@@ -878,6 +878,14 @@ class Permit(unittest.TestCase):
             self.assertIsNotNone(guard.refusal(command, True), command)
 
 
+class TaskSend(unittest.TestCase):
+    def test_a_task_message_is_matched_so_the_budget_can_refuse_it(self):
+        found = guard.TASK_SEND.search('hc send bakery-dev "TASK x"')
+        self.assertEqual(found.groups(), ("bakery", "dev", None))
+        self.assertEqual(guard.TASK_SEND.search("hc send bakery-infra 'TASK CI y'").group(3), "CI ")
+        self.assertIsNone(guard.TASK_SEND.search('hc send bakery-dev "FIX x"'))
+
+
 class AgentSendHeld(unittest.TestCase):
     """An agent's `hc send` while usage is over the setting is kept in the mailbox (FA-021)."""
     def setUp(self):

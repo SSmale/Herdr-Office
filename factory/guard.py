@@ -436,7 +436,8 @@ def check_message(command):
     return words[2], words[3]
 
 
-NEVER_HELD = re.compile(r"TASK CI\b|FIX\b|HUMAN DIRECTION\b")
+TASK_SEND = re.compile(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK (CI )?")  # the budget decides whether a TASK may start
+NEVER_HELD =re.compile(r"TASK CI\b|FIX\b|HUMAN DIRECTION\b")
 
 
 def held_send(command, name, factory, now):
@@ -505,7 +506,7 @@ def run():
     if kept:
         print(kept, file=sys.stderr)
         sys.exit(2)
-    task = re.search(r"\bhc send ([\w-]+)-(dev|infra)[\"']TASK (CI )?", command)
+    task = TASK_SEND.search(command)
     if not why and task:
         asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1), *(["--ci"] if task.group(3) else [])], capture_output=True, text=True)
         if asked.returncode:
