@@ -244,6 +244,7 @@ export default class Factory extends View {
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
+      else if (cmd.tickets === "backlog") this.showTickets(cx, "Backlog");
       else if (cmd.tickets === "fold") this.foldTickets(cmd.id);
       else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
       else if (this.ticketList) { const t = this.ticketList.flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.openTicket(t, cx); }
@@ -1081,11 +1082,12 @@ export default class Factory extends View {
   }
 
   // every floor's tickets in sections, as board.py last gathered them; the list is read-only
-  showTickets(cx) {
+  showTickets(cx, open) { // `open`: a section to leave unfolded
     cx.spawn(async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
         this.folded ??= new Set(["Done"]);
+        if (open) this.folded.delete(open);
       } catch (e) {
         this.note = `No ticket list gathered yet: ${e.message ?? e}`;
       }
