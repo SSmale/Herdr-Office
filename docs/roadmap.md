@@ -1,44 +1,34 @@
 # Roadmap
 
-Updated 2026-12-12
+Updated 2026-12-13
 
-## Now: not slip up or miss a waiting floor
-About 2 to 3 days. Reload the panel first.
+## Now: see all your tickets and order the backlog
+About 2 days. Reload the panel first.
 Try it:
-1. Write to a floor that is off: the message waits in the mailbox, Send now delivers it. (UX-020)
-2. Click a blocked agent's bubble or a row in the side list: the chat opens, not the terminal. (UX-056)
-3. Press Dismiss or Done on a question: a toast offers Undo for 10 seconds. (UX-015)
-4. A floor with questions and a blocked agent shows `2 for you · 1 blocked`. (UX-016)
-5. Click the NEEDS YOU bubble on a desk: the answer box opens; the header total opens the top question. (UX-017)
-6. The answer box button reads Close. (UX-018)
-7. The chat opens at the newest message. (UX-022)
-8. In the chat, select and copy text, press a file path to open it, nothing is cut off. (UX-021)
+1. Open the Tickets view in the panel: every floor's tickets in one list, by status, done folded. (UX-028)
+2. Press a ticket number: its file opens.
+3. In Backlog, tickets are grouped by deliverable; press Up or Down on one and its `order` line changes in the file. (UX-046)
 
-Not in it: ageing of questions, undo after 10 seconds.
+Not in it: editing a ticket in the panel, drag and drop, other fields than `order`.
 
-- [UX-020](tickets/UX-020.md): messages to an off floor or over the limit wait in the mailbox (first: the weekly limit is near)
-- [UX-056](tickets/UX-056.md): the terminal only by its button or a permission prompt
-- [UX-015](tickets/UX-015.md): undo for Dismiss and Done
-- [UX-016](tickets/UX-016.md): the sign shows "for you" first
-- [UX-017](tickets/UX-017.md): the bubble opens the question
-- [UX-018](tickets/UX-018.md): Cancel is called Close
-- [UX-021](tickets/UX-021.md): select, copy and open links in the chat, nothing cut off
-- [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
+- [UX-046](tickets/UX-046.md): backlog grouped and reordered (built on UX-028)
+- [UX-028](tickets/UX-028.md): ticket list in the panel (first)
 
-## Next: see tickets, fix the desks, keep what you type
+## Next: keep what you type, fix the desks, one chat history
+- [FA-021](tickets/FA-021.md): agent messages to a held floor are held too (high priority; the guard change is approved)
+- [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
+- [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
+- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable
+- [UX-033](tickets/UX-033.md): digests like a newspaper (in progress)
 - [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
 - [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
 - [UX-035](tickets/UX-035.md): the manager floor's labels and sprites like the others
 - [UX-059](tickets/UX-059.md): version and changelog link
 - [UX-060](tickets/UX-060.md): comment to the BA from a ticket
 - [UX-061](tickets/UX-061.md): a setting for the desk shuffle
-- [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
-- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable
-- [UX-028](tickets/UX-028.md): ticket list in the panel
-- [UX-046](tickets/UX-046.md): backlog grouped and reordered
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
-- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear (ready)
-- [UX-024](tickets/UX-024.md): long text is never cut off (ready)
+- [UX-023](tickets/UX-023.md): keep an agent's chat after /clear
+- [UX-024](tickets/UX-024.md): long text is never cut off
 
 ## Future
 Not refined, nothing asked about them. The full list is [the ticket list](tickets/README.md).
@@ -60,7 +50,6 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-030](tickets/UX-030.md): Floor order shown
 - [UX-031](tickets/UX-031.md): Floor warnings sit on the floor
 - [UX-032](tickets/UX-032.md): History you can follow
-- [UX-033](tickets/UX-033.md): Digests like a newspaper (in progress)
 - [UX-034](tickets/UX-034.md): Charts of work and tokens
 - [UX-036](tickets/UX-036.md): A web app that installs (PWA)
 - [UX-037](tickets/UX-037.md): Notes button
@@ -82,7 +71,20 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [UX-054](tickets/UX-054.md): Single "To: floor" picker
 - [UX-064](tickets/UX-064.md): send snailmail at any time, with a clear mark
 - [UX-065](tickets/UX-065.md): mark a question out of date and record why it lingered
+- [UX-066](tickets/UX-066.md): a break room for reference and pinned answers
 - [FA-019](tickets/FA-019.md): every floor suggests its own next ideas
+- [FA-020](tickets/FA-020.md): a community manager for public repositories
+- [UX-068](tickets/UX-068.md): Follow up on, or cancel, a held message
+- [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack with previous and next
+- [UX-070](tickets/UX-070.md): Every button shows a pressed and a working state
+- [UX-071](tickets/UX-071.md): The recommended answer is selected already
+- [UX-072](tickets/UX-072.md): Full role names, and read a role's text and the project's CLAUDE.md in the panel
+- [UX-073](tickets/UX-073.md): Open in Finder on a file shown in the panel
+- [UX-074](tickets/UX-074.md): Herdr over more than one window
+- [FA-022](tickets/FA-022.md): Sprites for the community manager role
+- [FA-023](tickets/FA-023.md): One name for the caretaker and for the building manager
+- [FA-024](tickets/FA-024.md): A message tells the manager its text, not just a file path
+- [FA-025](tickets/FA-025.md): a monthly release-notes summary in the newspaper (after UX-033)
 
 Pick a letter for after this. [What is in each](options.md).
 
