@@ -146,6 +146,66 @@ def documents(floor, tickets_page):
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
+SECTIONS = ("Now", "Next", "ready", "doing", "review", "done")
+
+
+def summary(text):
+    """The first line of a ticket's Why, or of its first section."""
+    body = re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S)
+    why = re.search(r"^## Why[ \t]*\n+(.*?)(?=^## |\Z)", body, re.S | re.M)
+    for line in (why.group(1) if why else body).splitlines():
+        if line.strip() and not line.startswith("#"):
+            return line.strip()[:160]
+    return ""
+
+
+def roadmap_ids(roadmap):
+    """The ticket ids listed under Now and under Next in a roadmap."""
+    found = {}
+    for name in ("Now", "Next"):
+        part = re.search(rf"^## {name}:.*$((?:\n(?!## ).*)*)", roadmap, re.M)
+        for i in re.findall(r"[A-Z][A-Z0-9]*-\d+", part.group(1) if part else ""):
+            found.setdefault(i, name)
+    return found
+
+
+def section(item, listed):
+    word = re.split(r"[\s:,;]", item["status"].strip().lower())[0]
+    where = column(item["status"])
+    if where is None:
+        return None
+    if where == "done":
+        return "done"
+    if item["id"] in listed:
+        return listed[item["id"]]
+    return word if word in ("ready", "doing", "review") else "ready" if where == "todo" and word in ("todo", "") else "doing" if where == "doing" else "ready"
+
+
+def ticket_list(floors):
+    """Every floor's tickets in sections, each {id, title, summary, status, file}, by priority then number."""
+    found = {s: [] for s in SECTIONS}
+    sources = [(f, floor_tickets(f)) for f in floors]
+    sources.append(({}, [(i, Path(i["file"]).read_text()) for i in own_tickets()]))
+    for floor, pairs in sources:
+        folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets") if floor.get("path") else None
+        listed = roadmap_ids(dict(committed(folder.parent)).get("roadmap.md", "")) if folder else {}
+        for item, text in pairs:
+            where = section(item, listed)
+            if where:
+                found[where].append({"id": item["id"], "title": item["title"], "summary": summary(text), "status": item["status"],
+                                     "file": item["file"], "text": readable(text), "priority": int(item.get("priority", 999))})
+    for items in found.values():
+        items.sort(key=lambda i: (i["priority"], i["id"]))
+    return [{"name": s, "tickets": found[s]} for s in SECTIONS]
+
+
+def floor_tickets(floor):
+    if not floor.get("path"):
+        return []
+    folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+    return [({**got, "file": str(folder / name)}, text) for name, text in committed(folder) if (got := ticket(text))]
+
+
 def columns(items):
     found = {c: [] for c in COLUMNS}
     for item in items:
@@ -194,6 +254,7 @@ def main():
     own = own_tickets() + sent("building")
     boards.append({"id": "building", "name": "Building", "ready": ready(own), **columns(own)})
     write_markdown(boards, FACTORY / "state")
+    (FACTORY / "state" / "tickets.json").write_text(json.dumps(ticket_list(floors)))
     for floor, found in zip([*floors, {"id": "building"}], boards):
         (FACTORY / "state" / f"docs-{floor['id']}.json").write_text(json.dumps(documents(floor, markdown([found]))))
     (FACTORY / "state" / "board.json").write_text(json.dumps({

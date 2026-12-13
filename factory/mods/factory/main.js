@@ -239,7 +239,13 @@ export default class Factory extends View {
       return;
     }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.tickets = null; return; }
+    if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
+      if (cmd.tickets === "open") this.showTickets(cx);
+      else if (cmd.tickets === "fold") this.foldTickets(cmd.id);
+      else if (this.tickets) { const t = this.tickets.flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.openTicket(t, cx); }
+      return;
+    }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
       if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${i}`)); cx.notify(); }
@@ -529,6 +535,7 @@ export default class Factory extends View {
 
   open(id, cx) {
     this.docs = null;
+    this.tickets = null;
     this.answering = null;
     this.opened = null;
     this.view = id;
@@ -1070,6 +1077,50 @@ export default class Factory extends View {
     });
   }
 
+  // every floor's tickets in sections, as board.py last gathered them; the list is read-only
+  showTickets(cx) {
+    cx.spawn(async (cx) => {
+      try {
+        this.tickets = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
+        this.folded ??= new Set(["done"]);
+      } catch (e) {
+        this.note = `No ticket list gathered yet: ${e.message ?? e}`;
+      }
+      cx.notify();
+    });
+  }
+
+  foldTickets(name) {
+    this.folded ??= new Set(["done"]);
+    this.folded.has(name) ? this.folded.delete(name) : this.folded.add(name);
+  }
+
+  openTicket(t, cx) {
+    this.docs = { title: "Ticket", tabs: [], files: { [t.file]: t.text }, at: [t.file] };
+    this.note = "";
+    cx.notify();
+  }
+
+  ticketsView() {
+    const folded = this.folded ?? new Set(["done"]);
+    return div().id("tickets").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label("Tickets · every floor", 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("tickets-close", "Close", (_e, cx) => { this.tickets = null; this.note = ""; cx.notify(); })))
+        .when(!!this.note, (e) => e.child(label(this.note, 11, C.red)))
+        .child(v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+          .children(this.tickets.map((s) => v_flex().w_full().min_w(0).gap(4)
+            .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
+            .when(!folded.has(s.name), (e) => e.children(s.tickets.map((t) => h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
+              .child(div().id(`ticket-${t.id}`).flex_none().cursor_pointer().on_click((_e, cx) => this.openTicket(t, cx)).child(label(t.id, 13, C.ink).font_semibold().underline()))
+              .child(v_flex().flex_1().min_w(0)
+                .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
+                .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
+              .child(label(t.status, 11, C.muted).flex_none()))))))));
+  }
+
   follow(url, cx) {
     const path = follow(this.docs.at[this.docs.at.length - 1], url);
     if (/^https?:/.test(path)) exec("open", [path]);
@@ -1494,6 +1545,7 @@ export default class Factory extends View {
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showDocs(floor, cx))))
+      .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
       .child(close);
@@ -1524,11 +1576,12 @@ export default class Factory extends View {
           .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
       })
       .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
-      .when(!this.chat && !this.docs && !!this.answering, (e) => e.child(this.dialog()))
-      .when(!this.chat && !this.docs && !this.answering && !!this.opened, (e) => e.child(this.reader()))
-      .when(!this.chat && !this.docs && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
-      .when(!this.chat && !this.docs && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.chat && !this.docs && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.chat && !this.docs && !!this.tickets, (e) => e.child(this.ticketsView()))
+      .when(!this.chat && !this.docs && !this.tickets && !!this.answering, (e) => e.child(this.dialog()))
+      .when(!this.chat && !this.docs && !this.tickets && !this.answering && !!this.opened, (e) => e.child(this.reader()))
+      .when(!this.chat && !this.docs && !this.tickets && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.chat && !this.docs && !this.tickets && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
+      .when(!this.chat && !this.docs && !this.tickets && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
           .when(!!app, (c) => c.child(app))
