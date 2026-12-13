@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 (2026-12-13)
+
+### Other
+- Merge pull request #72 from SSmale/ba/b-now
+- order every open ticket by the human's priorities; Now is trust 1 of 4
+
 ## 0.18.0 (2026-12-13)
 
 ### Features
