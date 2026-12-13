@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.17.0 (2026-12-13)
+
+### Features
+- guard: a floor may open pull requests on its own repository (open_pr), clearer merge refusal
+
+### Other
+- Merge pull request #67 from SSmale/feat/guard-open-pr
+
 ## 0.16.0 (2026-12-13)
 
 ### Features
