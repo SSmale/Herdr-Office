@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.6 (2026-12-13)
+
+### Fixes
+- UX-046 Up/Down work in Now, Next, Doing and Review by swapping priority; a press that cannot move says why
+
+### Other
+- Merge pull request #79 from SSmale/fix/ux-046-now-next
+
 ## 0.19.5 (2026-12-13)
 
 ### Fixes
