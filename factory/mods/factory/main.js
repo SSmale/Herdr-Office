@@ -372,7 +372,11 @@ export default class Factory extends View {
   // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
   openChat(agent, cx, floor) {
     if (!agent?.address) return;
-    if (agent.status === "needs" && !agent.asked) return this.peek(agent);
+    if (agent.status === "needs" && !agent.asked) {
+      this.note = `${agent.name} is waiting at a permission prompt: it can only be answered in its terminal`;
+      cx.notify();
+      return this.peek(agent); // peek-allowed: permission prompt
+    }
     this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
@@ -962,8 +966,8 @@ export default class Factory extends View {
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
-        // anything else opens the agent's terminal
-        .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.peek(s); }))
+        // anything else opens the agent's chat (its terminal only at a permission prompt)
+        .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.openChat(s, cx, f); }))
         .when(!!q && !!this.file(q.text), (e) => e.child(this.linkTo(`file-${i}`, q.text)))
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
