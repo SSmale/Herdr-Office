@@ -35,7 +35,11 @@ def ticket(text):
     if "status" not in fields or "id" not in fields:
         return None
     got = {key: fields.get(key, "").strip().strip("\"'") for key in ("id", "title", "status")}
-    return {**got, "priority": fields["priority"].strip()} if fields.get("priority", "").strip().isdigit() else got
+    for key in ("priority", "order"):
+        if fields.get(key, "").strip().isdigit():
+            got[key] = fields[key].strip()
+    group = (fields.get("epic") or fields.get("group") or "").strip().strip("\"'")
+    return {**got, "group": group} if group else got
 
 
 def own_tickets(root=FACTORY):
@@ -146,7 +150,7 @@ def documents(floor, tickets_page):
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
-SECTIONS = ("Now", "Next", "ready", "doing", "review", "done")
+SECTIONS = ("Now", "Next", "Backlog", "doing", "review", "done")
 
 
 def summary(text):
@@ -178,7 +182,22 @@ def section(item, listed):
         return "done"
     if item["id"] in listed:
         return listed[item["id"]]
-    return word if word in ("ready", "doing", "review") else "ready" if where == "todo" and word in ("todo", "") else "doing" if where == "doing" else "ready"
+    return word if word in ("doing", "review") else "Backlog" if where == "todo" or word == "ready" else "doing"
+
+
+def on_disk_order(item):
+    """The ticket's `order`, from the file in the floor's working checkout when it is there (the panel writes it
+    there), else from the committed copy; 999 when it has none."""
+    try:
+        got = ticket(Path(item["file"]).read_text()) or {}
+    except OSError:
+        got = {}
+    return int(got.get("order", item.get("order", 999)))
+
+
+def write_ticket_list(floors=None):
+    floors = floors if floors is not None else json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+    (FACTORY / "state" / "tickets.json").write_text(json.dumps(ticket_list(floors)))
 
 
 def ticket_list(floors):
@@ -193,9 +212,11 @@ def ticket_list(floors):
             where = section(item, listed)
             if where:
                 found[where].append({"id": item["id"], "title": item["title"], "summary": summary(text), "status": item["status"],
-                                     "file": item["file"], "text": readable(text), "priority": int(item.get("priority", 999))})
-    for items in found.values():
-        items.sort(key=lambda i: (i["priority"], i["id"]))
+                                     "file": item["file"], "text": readable(text), "priority": int(item.get("priority", 999)),
+                                     "group": item.get("group", ""), "order": on_disk_order(item)})
+    for name, items in found.items():
+        items.sort(key=(lambda i: (not i["group"], i["group"], i["order"], i["priority"], i["id"])) if name == "Backlog"
+                   else (lambda i: (i["priority"], i["id"])))
     return [{"name": s, "tickets": found[s]} for s in SECTIONS]
 
 
@@ -254,7 +275,7 @@ def main():
     own = own_tickets() + sent("building")
     boards.append({"id": "building", "name": "Building", "ready": ready(own), **columns(own)})
     write_markdown(boards, FACTORY / "state")
-    (FACTORY / "state" / "tickets.json").write_text(json.dumps(ticket_list(floors)))
+    write_ticket_list(floors)
     for floor, found in zip([*floors, {"id": "building"}], boards):
         (FACTORY / "state" / f"docs-{floor['id']}.json").write_text(json.dumps(documents(floor, markdown([found]))))
     (FACTORY / "state" / "board.json").write_text(json.dumps({
