@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.2 (2026-12-13)
+
+### Other
+- Merge pull request #62 from SSmale/docs/ba-roadmap-now
+- Now is the ticket list and backlog order
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- FA-021 ready, guard change approved
+- FA-021 plan, one rule in the guard
+- FA-025 release-notes digest in the newspaper
+- nine ideas from the inbox as tickets, Next in the human's order
+- FA-021 priority 1, first in Next
+- UX-067 answered message shown as held
+- FA-021 hold agent messages to a held floor
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- UX-066 break room idea
+- FA-020 community manager idea
+
 ## 0.14.1 (2026-12-13)
 
 ### Other
