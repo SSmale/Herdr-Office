@@ -203,6 +203,18 @@ class Guard(unittest.TestCase):
             self.assertIsNotNone(check(command), command)
         self.assertIsNotNone(check("git push origin a:b", manager=False))
 
+    def test_the_herdr_floor_opens_pull_requests_on_its_repository_only(self):
+        def check(command, manager=True):
+            return guard.refusal(command, manager, may_merge=False, may_push="branches", open_pr="o/app", gh_merge="o/app", mergeable=lambda *a: True)
+        self.assertIsNone(check("git push -u origin docs/ux-056-x"))
+        self.assertIsNone(check('gh pr create -R o/app --base main --head docs/ux-056-x --title "docs: x" --body "y"'))
+        for command in ("git push origin main", "gh pr create -R o/other --base main --head a --title t --body b",
+                        "gh pr create -R o/app --base release --head a --title t --body b", "gh pr create -R o/app --base main --head main --title t --body b",
+                        "gh pr create --base main --head a --title t --body b", "gh pr comment 5 -b hi"):
+            self.assertIsNotNone(check(command), command)
+        self.assertIsNotNone(check('gh pr create -R o/app --base main --head a --title t --body b', manager=False))
+
+
     def test_a_new_check_starts_with_a_fresh_context(self):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")
         self.assertEqual(guard.new_check("hc send shop-ux 'AUDIT mv-1'"), "shop-ux")
