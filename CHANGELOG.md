@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1 (2026-12-13)
+
+### Other
+- Merge pull request #61 from SSmale/qa/ux-015-020-checked
+- QA checked UX-015, 016, 017, 018, 020, now done
+
 ## 0.14.0 (2026-12-13)
 
 ### Features
