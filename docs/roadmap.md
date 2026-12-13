@@ -74,6 +74,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-071](tickets/UX-071.md): The recommended answer is selected already
 - [UX-072](tickets/UX-072.md): Full role names, and read a role's text and the project's CLAUDE.md in the panel
 - [UX-073](tickets/UX-073.md): Open in Finder on a file shown in the panel
+- [UX-079](tickets/UX-079.md): A file room for groups of notes that belong to no floor (batch with UX-026, UX-073)
 - [UX-074](tickets/UX-074.md): Herdr over more than one window
 - [FA-022](tickets/FA-022.md): Sprites for the community manager role
 - [FA-023](tickets/FA-023.md): One name for the caretaker and for the building manager
