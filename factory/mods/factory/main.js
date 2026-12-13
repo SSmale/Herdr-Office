@@ -1131,7 +1131,7 @@ export default class Factory extends View {
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.red)))
         .child(v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
           .children(this.ticketList.map((s) => v_flex().w_full().min_w(0).gap(4)
-            .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
+            .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name[0].toUpperCase()}${s.name.slice(1)} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
             .when(!folded.has(s.name), (e) => e.children(s.tickets.flatMap((t, n) => [
               ...(s.name === "Backlog" && (n === 0 || s.tickets[n - 1].group !== t.group) ? [label(t.group || "No group", 12, C.ink).font_semibold().px(6)] : []),
               h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
