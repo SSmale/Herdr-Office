@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import budget
+import holding
 import permit
 import say  # noqa: E402
 import signoff
@@ -435,6 +436,29 @@ def check_message(command):
     return words[2], words[3]
 
 
+NEVER_HELD = re.compile(r"TASK CI\b|FIX\b|HUMAN DIRECTION\b")
+
+
+def held_send(command, name, factory, now):
+    """An agent's `hc send` while usage is at or over the hold setting is kept in the mailbox (holding.py) and delivered
+    by the timer in send order. Returns the refusal text, or None when the message goes through now."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if not name or len(words) != 4 or words[:2] != ["hc", "send"] or re.search(r"[$`]", command):
+        return None
+    to, text = words[2], words[3]
+    if to in ("building-manager", "building-care") or NEVER_HELD.match(text) or "-" not in to:
+        return None
+    floor = to.rpartition("-")[0]
+    if not holding.must_hold(factory, floor, {floor}, now):
+        return None
+    holding.hold_agent(factory, name, to, text, now)
+    return (f"Not an error: usage is at or over {holding.limit(factory)}%, so your message to {to} is held and will be "
+            "delivered when usage is under that. Do not send it again.")
+
+
 def run():
     event = json.load(sys.stdin)
     call = event.get("tool_input", {})
@@ -477,7 +501,11 @@ def run():
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
                   gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "")
-    task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK (CI )?", command)
+    kept = None if why else held_send(command, name, permit.FACTORY, time.time())
+    if kept:
+        print(kept, file=sys.stderr)
+        sys.exit(2)
+    task = re.search(r"\bhc send ([\w-]+)-(dev|infra)[\"']TASK (CI )?", command)
     if not why and task:
         asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1), *(["--ci"] if task.group(3) else [])], capture_output=True, text=True)
         if asked.returncode:
