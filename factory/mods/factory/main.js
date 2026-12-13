@@ -1120,7 +1120,8 @@ export default class Factory extends View {
               .child(v_flex().flex_1().min_w(0)
                 .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
                 .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
-              .child(label(t.status, 11, C.muted).flex_none()))))))));
+              .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal()))))
+            .when(!folded.has(s.name) && !s.tickets.length, (e) => e.child(label("No tickets", 12, C.muted).px(6))))))));
   }
 
   follow(url, cx) {
