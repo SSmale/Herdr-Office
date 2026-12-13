@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.19.4 (2026-12-13)
+
+### Fixes
+- UX-046 herdr-app do factory.backlog opens the ticket list at Backlog
+
+### Other
+- Merge pull request #76 from SSmale/fix/ux-046-commands
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge origin/main into fix/ux-046-commands
+
 ## 0.19.3 (2026-12-13)
 
 ### Fixes
