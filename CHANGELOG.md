@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.3 (2026-12-13)
+
+### Fixes
+- desk: a held message the manager already received or answered is no longer held (UX-067)
+
+### Other
+- Merge pull request #77 from SSmale/fix/ux-067-held-replied
+- Merge origin/main into UX-067
+
 ## 0.19.2 (2026-12-13)
 
 ### Fixes
