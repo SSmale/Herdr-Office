@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.1 (2026-12-13)
+
+### Other
+- Merge pull request #61 from SSmale/qa/ux-015-020-checked
+- QA checked UX-015, 016, 017, 018, 020, now done
+
+## 0.14.0 (2026-12-13)
+
+### Features
+- panel: the terminal opens only by its button, a permission prompt or the interview (UX-056)
+
+### Other
+- Merge pull request #60 from SSmale/merge/ux-056
+- UX-056 done
+- Merge feat/ux-056-terminal-last (UX-056)
+
 ## 0.13.7 (2026-12-13)
 
 ### Other
