@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.19.0 (2026-12-13)
+
+### Features
+- panel: Backlog section grouped by epic with Up/Down that rewrite the order line (UX-046)
+
+### Fixes
+- panel: Up/Down in the ticket list ignores a press while a move runs (UX-046)
+
+### Other
+- Merge pull request #73 from SSmale/feat/ux-046-backlog-order
+- Merge origin/main into UX-046
+
 ## 0.18.1 (2026-12-13)
 
 ### Other
