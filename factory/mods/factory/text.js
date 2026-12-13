@@ -47,7 +47,7 @@ export function parseCommand(text) {
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
-  const tk = text.match(/^tickets-(fold|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
+  const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1

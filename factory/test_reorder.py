@@ -65,6 +65,24 @@ class Reorder(unittest.TestCase):
         reorder.set_order(root / "docs/tickets/A-2.md", 5)  # the working file, not yet committed
         self.assertEqual(ids(), ["A-1", "A-2", "A-3"])
 
+    @mock.patch.object(board, "own_tickets", return_value=[])
+    def test_moving_a_ticket_changes_only_its_order_lines_end_to_end(self, _own):
+        root = repo(self)
+        for i, order in (("A-1", 1), ("A-2", 2), ("A-3", 3)):
+            put(root, f"docs/tickets/{i}.md", TEXT.format(i=i, extra=f"epic: e\norder: {order}\n"))
+        floors = [{"id": "a", "path": str(root)}]
+        before = {i: (root / f"docs/tickets/{i}.md").read_text() for i in ("A-1", "A-2", "A-3")}
+        changes = reorder.move(board.ticket_list(floors), "A-1", "down")
+        self.assertEqual([n for _, n in changes], [1, 2])
+        for path, number in changes:
+            reorder.set_order(path, number)
+        after = {i: (root / f"docs/tickets/{i}.md").read_text() for i in before}
+        self.assertEqual(after["A-3"], before["A-3"])
+        for i, order in (("A-1", 2), ("A-2", 1)):
+            self.assertEqual(after[i], before[i].replace(f"order: {before[i].split('order: ')[1].split()[0]}", f"order: {order}"))
+        ids = [t["id"] for s in board.ticket_list(floors) if s["name"] == "Backlog" for t in s["tickets"]]
+        self.assertEqual(ids, ["A-2", "A-1", "A-3"])
+
 
 if __name__ == "__main__":
     unittest.main()

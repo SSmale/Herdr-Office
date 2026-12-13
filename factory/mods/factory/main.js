@@ -148,6 +148,8 @@ const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer(
 const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
   .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
 
+const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
+
 export default class Factory extends View {
   init(_p, cx) {
     const p = props() ?? {};
@@ -245,7 +247,8 @@ export default class Factory extends View {
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
       else if (cmd.tickets === "backlog") this.showTickets(cx, "Backlog");
-      else if (cmd.tickets === "fold") this.foldTickets(cmd.id);
+      else if (cmd.tickets === "fold") { this.foldTickets(cmd.id); cx.notify(); }
+      else if (cmd.tickets === "more") { this.moreTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
       else if (this.ticketList) { const t = this.ticketList.flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.openTicket(t, cx); }
       return;
@@ -1101,6 +1104,13 @@ export default class Factory extends View {
     this.folded.has(name) ? this.folded.delete(name) : this.folded.add(name);
   }
 
+  // a section draws at most TICKET_ROWS rows until its "Show all" is pressed: hundreds of rows made the render run out of time
+  moreTickets(id) {
+    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id;
+    this.showAll ??= new Set();
+    this.showAll.has(name) ? this.showAll.delete(name) : this.showAll.add(name);
+  }
+
   // Up/Down on a Backlog ticket: a script rewrites the `order` line of the files that change (no agent), then the list is read again
   moveTicket(way, id, cx) {
     if (this.moving) return; // one move at a time: a second press would rewrite the same files
@@ -1135,7 +1145,7 @@ export default class Factory extends View {
         .child(v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
           .children(this.ticketList.map((s) => v_flex().w_full().min_w(0).gap(4)
             .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
-            .when(!folded.has(s.name), (e) => e.children(s.tickets.flatMap((t, n) => [
+            .when(!folded.has(s.name), (e) => e.children(s.tickets.slice(0, this.showAll?.has(s.name) ? undefined : TICKET_ROWS).flatMap((t, n) => [
               ...(s.name === "Backlog" && (n === 0 || s.tickets[n - 1].group !== t.group) ? [label(t.group || "No group", 12, C.ink).font_semibold().px(6)] : []),
               h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
               .child(div().id(`ticket-${t.id}`).flex_none().cursor_pointer().on_click((_e, cx) => this.openTicket(t, cx)).child(label(t.id, 13, C.ink).font_semibold().underline()))
@@ -1146,6 +1156,7 @@ export default class Factory extends View {
                 .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
                 .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
               .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal())])))
+            .when(!folded.has(s.name) && s.tickets.length > TICKET_ROWS, (e) => e.child(button(`tickets-more-${s.name}`, this.showAll?.has(s.name) ? "Show fewer" : `Show all ${s.tickets.length}`, (_e, cx) => { this.moreTickets(s.name); cx.notify(); })))
             .when(!folded.has(s.name) && !s.tickets.length, (e) => e.child(label("No tickets", 12, C.muted).px(6)))))));
   }
 
