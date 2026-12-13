@@ -180,6 +180,8 @@ export default class Factory extends View {
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
+    this.tickets = null; // the all-floors ticket list on show: [{ name, tickets }]
+    this.folded = new Set(["done"]); // sections folded away
     this.picked = []; // the choices ticked in it
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
