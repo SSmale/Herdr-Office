@@ -4,6 +4,7 @@ One file each, state/<floor>/sent/<name of the inbox file>.json, so a report and
 other's items. It goes when the human marks its reply as read.
 """
 import json
+import re
 import time
 from pathlib import Path
 
@@ -37,7 +38,8 @@ def reply(factory, floor, names, agent, said):
             save(file, {**json.loads(file.read_text()), "reply": f"{agent}: {said}"})
             note = factory / "inbox" / floor / f"{Path(name).stem}.md"
             if note.is_file():  # so the board stops counting it as something to do
-                note.write_text(note.read_text().replace("\nstatus: new\n", "\nstatus: replied\n", 1))
+                # a held copy was delivered by another way: it leaves held, so Send now and the timer skip it (UX-067)
+                note.write_text(re.sub(r"\nstatus: (new|held)\n", "\nstatus: replied\n", note.read_text(), count=1))
         else:
             unknown.append(name)
     return unknown

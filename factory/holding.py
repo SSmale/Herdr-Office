@@ -54,6 +54,13 @@ def is_held(file):
         return False
 
 
+def delivered(factory, floor, text):
+    """The manager received this text another way: a held copy of it is done, so it is marked replied (UX-067)."""
+    for file in sorted((factory / "inbox" / floor).glob("*.md")):
+        if is_held(file) and file.read_text().partition("\n---\n")[2].strip() == text.strip():
+            file.write_text(file.read_text().replace("\nstatus: held\n", "\nstatus: replied\n", 1))
+
+
 def listing(factory, floors):
     return [{"id": f"{floor}/{file.stem}", "floor": floor, "age": file.stat().st_mtime}
             for floor in floors for file in sorted((factory / "inbox" / floor).glob("*.md")) if is_held(file)]
