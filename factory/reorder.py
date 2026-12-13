@@ -9,7 +9,9 @@ import re
 import sys
 from pathlib import Path
 
-import board
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the panel runs this with -I, which leaves it out
+
+import board  # noqa: E402
 
 
 def set_order(path, number, field="order"):

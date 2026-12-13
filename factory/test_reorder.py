@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -140,6 +142,25 @@ class Reorder(unittest.TestCase):
         self.assertEqual(ids(), ["A-1", "A-2"])
         reorder.set_order(root / "docs/tickets/A-1.md", 5, "priority")
         self.assertEqual(ids(), ["A-2", "A-1"])
+
+
+    def test_it_runs_the_way_the_panel_runs_it_with_python_dash_i_from_another_folder(self):
+        """`python3 -I` leaves the script's folder off sys.path, so `import board` must not depend on it."""
+        root = Path(self.dir.name) / "factory"
+        for name in ("reorder.py", "board.py"):
+            (root).mkdir(exist_ok=True)
+            (root / name).write_text((Path(__file__).parent / name).read_text())
+        (root / "state").mkdir()
+        (root / "my").mkdir()
+        (root / "my" / "floors.json").write_text('{"floors": []}')
+        tickets = self.listed("Now", ("N-1", 1), ("N-2", 2))
+        (root / "state" / "tickets.json").write_text(__import__("json").dumps(tickets))
+        first = tickets[0]["tickets"][0]["file"]
+        elsewhere = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(elsewhere, ignore_errors=True))
+        out = subprocess.run([sys.executable, "-I", str(root / "reorder.py"), "down", "N-1"], cwd=elsewhere, capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stderr), (0, ""))
+        self.assertIn("priority: 2", Path(first).read_text())
 
 
 if __name__ == "__main__":
