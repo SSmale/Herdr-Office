@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.1 (2026-12-13)
+
+### Fixes
+- test: the ticket list test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #65 from SSmale/fix/ticket-list-hermetic
+
 ## 0.15.0 (2026-12-13)
 
 ### Features
