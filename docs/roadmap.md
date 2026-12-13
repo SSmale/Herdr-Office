@@ -33,7 +33,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-060](tickets/UX-060.md): comment to the BA from a ticket
 - [UX-061](tickets/UX-061.md): a setting for the desk shuffle
 - [UX-062](tickets/UX-062.md): one chat history across sessions and handovers
-- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable (after UX-021)
+- [UX-063](tickets/UX-063.md): tool commands hidden in the chat, expandable
 - [UX-028](tickets/UX-028.md): ticket list in the panel
 - [UX-046](tickets/UX-046.md): backlog grouped and reordered
 - [UX-019](tickets/UX-019.md): who sent a chat message, and when
@@ -48,6 +48,10 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [FA-013](tickets/FA-013.md): Videos of finished features
 - [FA-014](tickets/FA-014.md): Sponsor link on the public repository
 - [FA-015](tickets/FA-015.md): Linux
+- [FA-010](tickets/FA-010.md): Time estimates from real durations
+- [FA-018](tickets/FA-018.md): Ways of working are the same on every floor
+- [UX-025](tickets/UX-025.md): Merge queue count per floor
+- [UX-055](tickets/UX-055.md): Caretaker desk shows the metrics graphs
 - [FA-016](tickets/FA-016.md): Reference copy of the app
 - [FA-017](tickets/FA-017.md): Video of the office
 - [UX-026](tickets/UX-026.md): Manager notes you can read back

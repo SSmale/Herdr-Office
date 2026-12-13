@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.13.7 (2026-12-13)
+
+### Other
+- Merge pull request #59 from SSmale/docs/roadmap-drift
+- roadmap lists four idea tickets, drops done UX-021 from Next
+
+## 0.13.6 (2026-12-12)
+
+### Other
+- Merge pull request #58 from SSmale/docs/fa-019-floor-ideas
+- Merge branch 'main' into docs/fa-019-floor-ideas
+- FA-019 scope from the human's answer
+
+## 0.13.5 (2026-12-12)
+
+### Other
+- Merge pull request #57 from SSmale/docs/b-now-roadmap-ideas
+- Merge remote-tracking branch 'origin/docs/b-now-roadmap-ideas' into ba/b-now
+- merge main into ba/b-now
+- panel design for UX-064 and UX-065
+- Merge branch 'main' into docs/b-now-roadmap-ideas
+- UX-064, UX-065, FA-019 as Future ideas
+
 ## 0.13.4 (2026-12-12)
 
 ### Other
