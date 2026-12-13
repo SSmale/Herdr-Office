@@ -98,6 +98,7 @@ Not refined, nothing asked about them. The full list is [the ticket list](ticket
 - [FA-022](tickets/FA-022.md): Sprites for the community manager role
 - [FA-023](tickets/FA-023.md): One name for the caretaker and for the building manager
 - [FA-024](tickets/FA-024.md): A message tells the manager its text, not just a file path
+- [FA-025](tickets/FA-025.md): a monthly release-notes summary in the newspaper (after UX-033)
 
 Pick a letter for after this. [What is in each](options.md).
 
