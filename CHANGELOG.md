@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.2 (2026-12-13)
+
+### Other
+- Merge pull request #69 from SSmale/ba/b-now
+- Merge branch 'ba/b-now' into mgr/b-now-sync
+- UX-076 batches queued messages per agent
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync
+- UX-076 panel messages queued by default
+
+## 0.17.1 (2026-12-13)
+
+### Other
+- Merge pull request #68 from SSmale/ba/b-now
+- UX-075 one tickets screen per floor with a workflow view
+
 ## 0.17.0 (2026-12-13)
 
 ### Features
