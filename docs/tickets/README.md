@@ -81,6 +81,16 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | idea |
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
 | [UX-067](UX-067.md) | A message the manager already answered is no longer shown as held | ready |
+| [UX-068](UX-068.md) | Follow up on, or cancel, a held message | idea |
+| [UX-069](UX-069.md) | NEEDS YOU opens as a stack with previous and next | idea |
+| [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
+| [UX-071](UX-071.md) | The recommended answer is selected already | idea |
+| [UX-072](UX-072.md) | Full role names, and read a role's text and the project's CLAUDE.md in the panel | idea |
+| [UX-073](UX-073.md) | Open in Finder on a file shown in the panel | idea |
+| [UX-074](UX-074.md) | Herdr over more than one window | idea |
+| [FA-022](FA-022.md) | Sprites for the community manager role | idea |
+| [FA-023](FA-023.md) | One name for the caretaker and for the building manager | refine |
+| [FA-024](FA-024.md) | A message tells the manager its text, not just a file path | idea |
 | [FA-019](FA-019.md) | Every floor suggests its own next ideas | idea |
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
 | [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | refine |
