@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.7 (2026-12-13)
+
+### Fixes
+- UX-046 reorder.py finds board.py when run with python3 -I from another folder, as the panel runs it
+
+### Other
+- Merge pull request #80 from SSmale/fix/ux-046-path
+
 ## 0.19.6 (2026-12-13)
 
 ### Fixes
