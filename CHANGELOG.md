@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.7 (2026-12-13)
+
+### Other
+- Merge pull request #59 from SSmale/docs/roadmap-drift
+- roadmap lists four idea tickets, drops done UX-021 from Next
+
 ## 0.13.6 (2026-12-12)
 
 ### Other
