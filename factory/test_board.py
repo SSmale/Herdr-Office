@@ -109,7 +109,7 @@ class TicketList(unittest.TestCase):
         self.assertEqual(listed, {"MV-1": "Now", "MV-2": "Next", "MV-3": "Next"})
         self.assertEqual(board.section({"id": "MV-1", "status": "ready"}, listed), "Now")
         self.assertEqual(board.section({"id": "MV-1", "status": "done"}, listed), "done")
-        self.assertEqual(board.section({"id": "MV-9", "status": "ready"}, listed), "ready")
+        self.assertEqual(board.section({"id": "MV-9", "status": "ready"}, listed), "Backlog")
         self.assertEqual(board.section({"id": "MV-9", "status": "review"}, listed), "review")
         self.assertEqual(board.section({"id": "MV-9", "status": "in progress"}, listed), "doing")
         self.assertIsNone(board.section({"id": "MV-9", "status": "dropped"}, listed))

@@ -6,6 +6,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 |---|---|
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
+| `factory/reorder.py` | Up/Down on a Backlog ticket in the panel: rewrites the `order:` line of the files that change (no agent) |
 | `factory/board.py`, `my/schedule.json` | The ticket board and the documents the **Board** button shows (`state/docs-<floor>.json`), and messages set for later |
 | `factory/doccheck.py` | Tells a floor's manager when its roadmap has drifted from its tickets |
 | `factory/triage.py` | Once a day, lists new issues and pull requests on each floor's GitHub repository, read-only |
