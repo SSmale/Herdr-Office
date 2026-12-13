@@ -109,10 +109,10 @@ class TicketList(unittest.TestCase):
         listed = board.roadmap_ids("# Roadmap\n## Now: a\n- [MV-1](t/MV-1.md)\n## Next: b\n- MV-2\n- MV-3\n## Future\n- MV-4\n")
         self.assertEqual(listed, {"MV-1": "Now", "MV-2": "Next", "MV-3": "Next"})
         self.assertEqual(board.section({"id": "MV-1", "status": "ready"}, listed), "Now")
-        self.assertEqual(board.section({"id": "MV-1", "status": "done"}, listed), "done")
-        self.assertEqual(board.section({"id": "MV-9", "status": "ready"}, listed), "ready")
-        self.assertEqual(board.section({"id": "MV-9", "status": "review"}, listed), "review")
-        self.assertEqual(board.section({"id": "MV-9", "status": "in progress"}, listed), "doing")
+        self.assertEqual(board.section({"id": "MV-1", "status": "done"}, listed), "Done")
+        self.assertEqual(board.section({"id": "MV-9", "status": "ready"}, listed), "Ready")
+        self.assertEqual(board.section({"id": "MV-9", "status": "review"}, listed), "Review")
+        self.assertEqual(board.section({"id": "MV-9", "status": "in progress"}, listed), "Doing")
         self.assertIsNone(board.section({"id": "MV-9", "status": "dropped"}, listed))
 
     def test_every_floors_tickets_are_listed_by_priority_with_a_link_to_the_file(self):
@@ -123,7 +123,7 @@ class TicketList(unittest.TestCase):
         with mock.patch.object(board, "own_tickets", return_value=[]):  # the building's own tickets must not leak in
             got = {s["name"]: s["tickets"] for s in board.ticket_list([{"id": "mv", "path": str(root)}])}
         self.assertEqual([t["id"] for t in got["Now"]], ["MV-1"])
-        self.assertEqual([t["id"] for t in got["done"]], ["MV-2"])
+        self.assertEqual([t["id"] for t in got["Done"]], ["MV-2"])
         self.assertEqual(got["Now"][0]["file"], str(root / "docs/tickets/MV-1.md"))
         self.assertEqual(got["Now"][0]["summary"], "People need to find a machine.")
 
