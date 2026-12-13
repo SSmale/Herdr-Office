@@ -1100,6 +1100,8 @@ export default class Factory extends View {
 
   // Up/Down on a Backlog ticket: a script rewrites the `order` line of the files that change (no agent), then the list is read again
   moveTicket(way, id, cx) {
+    if (this.moving) return; // one move at a time: a second press would rewrite the same files
+    this.moving = true;
     cx.spawn(async (cx) => {
       try {
         await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
@@ -1107,6 +1109,7 @@ export default class Factory extends View {
       } catch (e) {
         this.note = `Could not move ${id}: ${e.message ?? e}`;
       }
+      this.moving = false;
       cx.notify();
     });
   }
