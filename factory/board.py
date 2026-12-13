@@ -150,7 +150,7 @@ def documents(floor, tickets_page):
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
-SECTIONS = ("Now", "Next", "Backlog", "doing", "review", "done")
+SECTIONS = ("Now", "Next", "Backlog", "Doing", "Review", "Done")
 
 
 def summary(text):
@@ -179,10 +179,10 @@ def section(item, listed):
     if where is None:
         return None
     if where == "done":
-        return "done"
+        return "Done"
     if item["id"] in listed:
         return listed[item["id"]]
-    return word if word in ("doing", "review") else "Backlog" if where == "todo" or word == "ready" else "doing"
+    return word.title() if word in ("doing", "review") else "Backlog" if where == "todo" or word == "ready" else "Doing"
 
 
 def on_disk_order(item):
