@@ -181,7 +181,7 @@ export default class Factory extends View {
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.ticketList = null; // the all-floors ticket list on show: [{ name, tickets }]
-    this.folded = new Set(["done"]); // sections folded away
+    this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
@@ -1085,7 +1085,7 @@ export default class Factory extends View {
     cx.spawn(async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
-        this.folded ??= new Set(["done"]);
+        this.folded ??= new Set(["Done"]);
       } catch (e) {
         this.note = `No ticket list gathered yet: ${e.message ?? e}`;
       }
@@ -1093,8 +1093,9 @@ export default class Factory extends View {
     });
   }
 
-  foldTickets(name) {
-    this.folded ??= new Set(["done"]);
+  foldTickets(id) {
+    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id; // `done` or `Done`
+    this.folded ??= new Set(["Done"]);
     this.folded.has(name) ? this.folded.delete(name) : this.folded.add(name);
   }
 
@@ -1121,7 +1122,7 @@ export default class Factory extends View {
   }
 
   ticketsView() {
-    const folded = this.folded ?? new Set(["done"]);
+    const folded = this.folded ?? new Set(["Done"]);
     return div().id("tickets").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
