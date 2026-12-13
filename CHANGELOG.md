@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.5 (2026-12-13)
+
+### Fixes
+- UX-046 ticket list draws 25 rows a section until Show all, so the render no longer runs out of time
+
+### Other
+- Merge pull request #78 from SSmale/fix/ux-046-render
+
 ## 0.19.4 (2026-12-13)
 
 ### Fixes
