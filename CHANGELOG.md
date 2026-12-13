@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0 (2026-12-13)
+
+### Features
+- FA-017 demo timelapse video of the office from building history
+
+### Other
+- Merge pull request #71 from SSmale/feat/fa-017-demo
+- Merge remote-tracking branch 'origin/main' into mgr/fa-017-sync
+
 ## 0.17.3 (2026-12-13)
 
 ### Other
