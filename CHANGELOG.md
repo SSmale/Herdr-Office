@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.19.2 (2026-12-13)
+
+### Fixes
+- panel: ticket list section names are title case: Backlog, Doing, Review, Done (UX-028)
+
+### Other
+- Merge pull request #75 from SSmale/fix/ux-028-title-case
+- Merge remote-tracking branch 'origin/main' into mgr/tc-sync
+
 ## 0.19.1 (2026-12-13)
 
 ### Fixes
