@@ -6,6 +6,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 |---|---|
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
+| `factory/reorder.py` | Up/Down on a Backlog ticket in the panel: rewrites the `order:` line of the files that change (no agent) |
 | `factory/board.py`, `my/schedule.json` | The ticket board and the documents the **Board** button shows (`state/docs-<floor>.json`), and messages set for later |
 | `factory/doccheck.py` | Tells a floor's manager when its roadmap has drifted from its tickets |
 | `factory/triage.py` | Once a day, lists new issues and pull requests on each floor's GitHub repository, read-only |
@@ -22,6 +23,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/roles/` | Instructions for each role |
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/shots.py` | Retakes the screenshots from sample data |
+| `factory/demo_video.py`, `demo_video.swift` | FA-017 demo: a timelapse mp4 of the office from building history ([note](demo-fa-017.md)) |
 | `factory/report.py` | How agents report to the panel |
 | `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |

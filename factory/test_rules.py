@@ -16,6 +16,8 @@ import health
 import say
 import todo
 import guard
+import holding
+import replies
 import limits
 import machine
 import permit
@@ -200,6 +202,18 @@ class Guard(unittest.TestCase):
                         "git push origin +a:b", "git push origin :b", "gh pr comment 5 -b hi", "gh pr create --fill", "gh pr merge 5"):
             self.assertIsNotNone(check(command), command)
         self.assertIsNotNone(check("git push origin a:b", manager=False))
+
+    def test_the_herdr_floor_opens_pull_requests_on_its_repository_only(self):
+        def check(command, manager=True):
+            return guard.refusal(command, manager, may_merge=False, may_push="branches", open_pr="o/app", gh_merge="o/app", mergeable=lambda *a: True)
+        self.assertIsNone(check("git push -u origin docs/ux-056-x"))
+        self.assertIsNone(check('gh pr create -R o/app --base main --head docs/ux-056-x --title "docs: x" --body "y"'))
+        for command in ("git push origin main", "gh pr create -R o/other --base main --head a --title t --body b",
+                        "gh pr create -R o/app --base release --head a --title t --body b", "gh pr create -R o/app --base main --head main --title t --body b",
+                        "gh pr create --base main --head a --title t --body b", "gh pr comment 5 -b hi"):
+            self.assertIsNotNone(check(command), command)
+        self.assertIsNotNone(check('gh pr create -R o/app --base main --head a --title t --body b', manager=False))
+
 
     def test_a_new_check_starts_with_a_fresh_context(self):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")
@@ -874,3 +888,62 @@ class Permit(unittest.TestCase):
                         "python3 -I factory/desk.py answer ab 'Allow once'", "echo {} > factory/state/permits.json",
                         "python3 -c 'import permit'"):
             self.assertIsNotNone(guard.refusal(command, True), command)
+
+
+class TaskSend(unittest.TestCase):
+    def test_a_task_message_is_matched_so_the_budget_can_refuse_it(self):
+        found = guard.TASK_SEND.search('hc send bakery-dev "TASK x"')
+        self.assertEqual(found.groups(), ("bakery", "dev", None))
+        self.assertEqual(guard.TASK_SEND.search("hc send bakery-infra 'TASK CI y'").group(3), "CI ")
+        self.assertIsNone(guard.TASK_SEND.search('hc send bakery-dev "FIX x"'))
+
+
+class AgentSendHeld(unittest.TestCase):
+    """An agent's `hc send` while usage is over the setting is kept in the mailbox (FA-021)."""
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.f = Path(d.name)
+        (self.f / "state").mkdir()
+        self.told = []
+
+    def usage(self, pct):
+        (self.f / "state" / "limits.json").write_text(json.dumps({"five_hour": {"used_percentage": pct}}))
+
+    def send(self, to, text, now=1):
+        return guard.held_send(f'hc send {to} "{text}"', "a-dev", self.f, now)
+
+    def test_over_the_limit_a_send_is_stored_and_refused_with_the_not_an_error_text(self):
+        self.usage(80)
+        said = self.send("a-qa", "REVIEW x")
+        self.assertIn("Not an error", said)
+        self.assertIn("Do not send it again", said)
+        held = holding.listing(self.f, ["a"])
+        self.assertEqual(len(held), 1)
+        self.assertEqual(self.told, [])
+
+    def test_exempt_kinds_and_supervisors_go_through(self):
+        self.usage(80)
+        for to, text in (("a-dev", "TASK CI x"), ("a-dev", "FIX x: red"), ("a-manager", "HUMAN DIRECTION x"),
+                         ("building-manager", "REPORT"), ("building-care", "x")):
+            self.assertIsNone(self.send(to, text), (to, text))
+        self.assertEqual(holding.listing(self.f, ["a"]), [])
+
+    def test_under_the_limit_and_non_sends_are_untouched(self):
+        self.usage(50)
+        self.assertIsNone(self.send("a-qa", "REVIEW x"))
+        self.usage(80)
+        self.assertIsNone(guard.held_send("ls", "a-dev", self.f, 1))
+        self.assertIsNone(guard.held_send('hc send a-qa "x"', "", self.f, 1))  # not an agent
+
+    def test_release_follows_send_order_and_the_panel_lists_it(self):
+        self.usage(80)
+        for i, now in enumerate((5, 5, 6)):  # two in the same second
+            self.send("a-qa", f"M{i}", now)
+        self.assertEqual(len(replies.listing(self.f, ["a"])), 3)
+        self.assertTrue(all(i["held"] for i in replies.listing(self.f, ["a"])))
+        tell = lambda to, message: self.told.append((to, message)) or True
+        self.assertEqual(holding.sweep(self.f, {"a"}, tell), [])
+        self.usage(10)
+        self.assertEqual(len(holding.sweep(self.f, {"a"}, tell)), 3)
+        self.assertEqual(self.told, [("a-qa", "M0"), ("a-qa", "M1"), ("a-qa", "M2")])

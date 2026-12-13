@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.19.2 (2026-12-13)
+
+### Fixes
+- panel: ticket list section names are title case: Backlog, Doing, Review, Done (UX-028)
+
+### Other
+- Merge pull request #75 from SSmale/fix/ux-028-title-case
+- Merge remote-tracking branch 'origin/main' into mgr/tc-sync
+
+## 0.19.1 (2026-12-13)
+
+### Fixes
+- UX-046 list-order test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #74 from SSmale/fix/ux-046-hermetic
+
+## 0.19.0 (2026-12-13)
+
+### Features
+- panel: Backlog section grouped by epic with Up/Down that rewrite the order line (UX-046)
+
+### Fixes
+- panel: Up/Down in the ticket list ignores a press while a move runs (UX-046)
+
+### Other
+- Merge pull request #73 from SSmale/feat/ux-046-backlog-order
+- Merge origin/main into UX-046
+
+## 0.18.1 (2026-12-13)
+
+### Other
+- Merge pull request #72 from SSmale/ba/b-now
+- order every open ticket by the human's priorities; Now is trust 1 of 4
+
+## 0.18.0 (2026-12-13)
+
+### Features
+- FA-017 demo timelapse video of the office from building history
+
+### Other
+- Merge pull request #71 from SSmale/feat/fa-017-demo
+- Merge remote-tracking branch 'origin/main' into mgr/fa-017-sync
+
+## 0.17.3 (2026-12-13)
+
+### Other
+- Merge pull request #70 from SSmale/ba/b-now
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync2
+- UX-077 inline undo, UX-078 title case labels
+
+## 0.17.2 (2026-12-13)
+
+### Other
+- Merge pull request #69 from SSmale/ba/b-now
+- Merge branch 'ba/b-now' into mgr/b-now-sync
+- UX-076 batches queued messages per agent
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync
+- UX-076 panel messages queued by default
+
+## 0.17.1 (2026-12-13)
+
+### Other
+- Merge pull request #68 from SSmale/ba/b-now
+- UX-075 one tickets screen per floor with a workflow view
+
+## 0.17.0 (2026-12-13)
+
+### Features
+- guard: a floor may open pull requests on its own repository (open_pr), clearer merge refusal
+
+### Other
+- Merge pull request #67 from SSmale/feat/guard-open-pr
+
+## 0.16.0 (2026-12-13)
+
+### Features
+- guard: an agent's hc send is held while usage is over the setting (FA-021)
+
+### Fixes
+- guard: restore the space in the TASK budget pattern and test it (FA-021)
+
+### Other
+- Merge pull request #66 from SSmale/feat/fa-021-agent-holds
+- guard: held agent sends, mailbox part and tests; guard.py rule still to add (FA-021)
+
 ## 0.15.1 (2026-12-13)
 
 ### Fixes

@@ -79,6 +79,23 @@ def release(factory, item, tell):
     return True
 
 
+def hold_agent(factory, sender, to, text, now):
+    """An agent's `hc send` kept for later (FA-021): one held inbox file on the target's floor, named so that the
+    sweep releases them in send order. The panel lists it with the human's held messages."""
+    floor = to.rpartition("-")[0]
+    inbox = factory / "inbox" / floor
+    inbox.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y-%m-%dT%H-%M-%S", time.gmtime(now))
+    count = len(list(inbox.glob(f"{stamp}-agent-*.md")))
+    file = inbox / f"{stamp}-agent-{count:03d}.md"
+    file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{sender} to {to}: {text}\n")
+    hold(file, to, text)
+    sent = factory / "state" / floor / "sent"
+    sent.mkdir(parents=True, exist_ok=True)
+    item = {"to": to.rpartition("-")[2], "text": f"{sender}: {text}", "reply": "", "at": now, "quiet": True}
+    (sent / f"{file.stem}.json").write_text(json.dumps(item))
+
+
 def sweep(factory, running, tell, now=None):
     """The timer's turn: release what may go. Returns the ids sent."""
     sent = []
