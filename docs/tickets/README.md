@@ -80,6 +80,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-064](UX-064.md) | Send a message as snailmail at any time, and see that it is | idea |
 | [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | idea |
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
+| [UX-067](UX-067.md) | A message the manager already answered is no longer shown as held | ready |
 | [FA-019](FA-019.md) | Every floor suggests its own next ideas | idea |
 | [FA-020](FA-020.md) | A community manager for public repositories | idea |
 | [FA-021](FA-021.md) | Agent-to-agent messages are held too, when the target is held | idea |

@@ -26,6 +26,7 @@ Not in it: ageing of questions, undo after 10 seconds.
 - [UX-022](tickets/UX-022.md): the chat opens at the newest message (fix to the last increment, put first)
 
 ## Next: see tickets, fix the desks, keep what you type
+- [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
 - [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
 - [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
 - [UX-035](tickets/UX-035.md): the manager floor's labels and sprites like the others
