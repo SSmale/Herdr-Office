@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.1 (2026-12-14)
+
+### Other
+- Merge pull request #84 from SSmale/docs/ux-077-checked
+- UX-077 checked, live click-through left to a person
+
 ## 0.21.0 (2026-12-14)
 
 ### Features
