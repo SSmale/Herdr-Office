@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.21.0 (2026-12-14)
+
+### Features
+- UX-077 Undo replaces the pressed buttons, inline on the card
+
+### Fixes
+- UX-077 dismiss-n, done-n, read-todo-n count cards as drawn, held ones included
+
+### Other
+- Merge pull request #82 from SSmale/feat/ux-077-undo-inline
+- Merge remote-tracking branch 'origin/main' into feat/ux-077-undo-inline
+- UX-077 status check
+
 ## 0.20.1 (2026-12-14)
 
 ### Other
