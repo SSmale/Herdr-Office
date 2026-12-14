@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
+import { Pending, ReloadAsk, draftsOf, hasDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -202,6 +202,8 @@ export default class Factory extends View {
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
     this.reply = ""; // what is typed in the answer dialog
+    this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
+    this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
@@ -217,10 +219,12 @@ export default class Factory extends View {
         this.note = `Could not read factory/my/floors.json: ${e.message}`;
       }
       cx.notify();
+      await this.restore(cx);
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(3000, (cx) => this.saveDrafts(cx));
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -235,6 +239,8 @@ export default class Factory extends View {
     const cmd = parseCommand(text);
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.reload) { this.askReload(cx); return; }
+    if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
@@ -576,6 +582,85 @@ export default class Factory extends View {
     this.reply = reply;
     this.picked = picked;
     this.putReply(reply);
+  }
+
+  // what is typed and not sent: saved under factory/state (gitignored, never leaves this machine) every few seconds,
+  // when a reload countdown ends, and put back when the panel starts
+  typed() {
+    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts] });
+  }
+
+  async saveDrafts(cx) {
+    if (this.demo || checking() || !this.root) return;
+    const text = `${JSON.stringify(this.typed())}\n`;
+    if (text === this.onDisk.drafts) return;
+    try {
+      await writeTextFile(`${this.root}/factory/state/drafts.json`, text, this.onDisk.drafts);
+      this.onDisk.drafts = text;
+    } catch (e) {
+      try { this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`); } catch { /* next time */ }
+    }
+  }
+
+  async restore(cx) {
+    if (this.demo || checking() || !this.root) return;
+    try {
+      this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`);
+      if (!this.onDisk.drafts) return;
+      const d = JSON.parse(this.onDisk.drafts);
+      if (d.message && !this.draft) { this.draft = d.message; this.putDraft(d.message); }
+      for (const [k, v] of d.answers ?? []) if (!this.drafts.has(k)) this.drafts.set(k, v);
+      for (const [k, v] of d.chats ?? []) if (!this.chatDrafts.has(k)) this.chatDrafts.set(k, v);
+      cx.notify();
+    } catch (e) {
+      this.note = `Saved drafts not read: ${e.message ?? e}`;
+    }
+  }
+
+  // `herdr-app do factory.reload` (the building manager asking): with nothing typed it may go at once; else a countdown
+  // with Not now. The answer is in factory/state/reload.json: { answer: go | counting | refused | later | never, at, again_after }
+  askReload(cx) {
+    const now = Date.now();
+    const answer = this.reloadAsk.request(now, hasDrafts(this.typed()));
+    if (answer === "go") this.reloadAsk.done();
+    this.answerReload(answer, cx);
+  }
+
+  countdown(cx) {
+    if (this.reloadAsk.due === null) return;
+    if (this.reloadAsk.tick(Date.now())) {
+      this.reloadAsk.done();
+      this.saveDrafts(cx).then(() => this.answerReload("go", cx));
+    }
+    cx.notify();
+  }
+
+  notNow(cx) {
+    this.reloadAsk.notNow(Date.now());
+    this.answerReload("refused", cx);
+    cx.notify();
+  }
+
+  async answerReload(answer, cx) {
+    if (this.demo || checking() || !this.root) return;
+    const now = Math.floor(Date.now() / 1000);
+    const text = `${JSON.stringify({ answer, at: now, refused: this.reloadAsk.refused, again_after: answer === "refused" || answer === "later" ? Math.ceil(this.reloadAsk.notBefore / 1000) : null })}\n`;
+    const path = `${this.root}/factory/state/reload.json`;
+    try {
+      this.onDisk.reload = await readTextFile(path);
+      await writeTextFile(path, text, this.onDisk.reload);
+      this.onDisk.reload = text;
+    } catch (e) {
+      this.note = `Reload answer not written: ${e.message ?? e}`;
+    }
+  }
+
+  reloadBar() {
+    const left = this.reloadAsk.left(Date.now());
+    return h_flex().id("reload-popup").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
+      .child(label(`The panel reloads in ${left} seconds. What you have typed is saved and comes back.`, 12, C.ink).font_semibold())
+      .child(div().flex_1())
+      .child(button("reload-not-now", "Not now", (_e, cx) => this.notNow(cx)).bg(C.cream));
   }
 
   keep() {
@@ -1607,6 +1692,7 @@ export default class Factory extends View {
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
+      .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar()))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
         const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);

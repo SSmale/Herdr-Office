@@ -49,6 +49,8 @@ export function parseCommand(text) {
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
   const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
+  if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
@@ -119,4 +121,35 @@ export function chatMarkdown(text, paths = []) {
 export function foldLines(text, n) {
   const all = text.split("\n");
   return { shown: all.slice(0, n).join("\n"), more: Math.max(0, all.length - n) };
+}
+
+// What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and
+// `chats` are lists of [key, value]. Empty things are left out, so a file with nothing in it means nothing to lose.
+export function draftsOf({ message = "", answers = [], chats = [] }) {
+  return {
+    message: message.trim() ? message : "",
+    answers: answers.filter(([, d]) => d && ((d.reply || "").trim() || (d.picked || []).length)),
+    chats: chats.filter(([, t]) => (t || "").trim()),
+  };
+}
+export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length);
+
+// A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
+// Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
+export class ReloadAsk {
+  constructor(countMs = 30000, waitMs = 600000, max = 3) { Object.assign(this, { countMs, waitMs, max, refused: 0, due: null, notBefore: 0 }); }
+  // "go" (reload now), "counting" (popup on), "later" (refused lately: ask after notBefore) or "never" (waits for Reload)
+  request(now, typed) {
+    if (this.due !== null) return "counting";
+    if (!typed) return "go";
+    if (this.refused >= this.max) return "never";
+    if (now < this.notBefore) return "later";
+    this.due = now + this.countMs;
+    return "counting";
+  }
+  left(now) { return this.due === null ? null : Math.max(0, Math.ceil((this.due - now) / 1000)); }
+  tick(now) { return this.due !== null && now >= this.due ? "go" : null; }
+  notNow(now) { this.due = null; this.refused += 1; this.notBefore = now + this.waitMs; }
+  pressed() { this.due = null; this.refused = 0; this.notBefore = 0; } // the Reload button: go ahead, forget refusals
+  done() { this.due = null; }
 }

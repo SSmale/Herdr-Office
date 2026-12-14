@@ -207,3 +207,35 @@ class Sign(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReloadPopup(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_empty_boxes_reload_at_once(self):
+        self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
+
+    def test_typed_text_starts_a_30_second_countdown(self):
+        body = 'const r = new ReloadAsk(); out.push(r.request(1000, true), r.left(1000), r.left(20500), r.tick(30999), r.tick(31000));'
+        self.assertEqual(self.run_js(body), ["counting", 30, 11, None, "go"])
+
+    def test_not_now_cancels_and_the_ask_waits_ten_minutes_at_most_three_times(self):
+        body = '''const r = new ReloadAsk();
+        for (let i = 0; i < 3; i++) { const t = i * 700000; out.push(r.request(t, true)); r.notNow(t + 1); out.push(r.request(t + 2, true)); }
+        out.push(r.request(5000000, true));'''
+        self.assertEqual(self.run_js(body), ["counting", "later", "counting", "later", "counting", "never", "never"])
+
+    def test_the_reload_button_forgets_refusals(self):
+        body = 'const r = new ReloadAsk(); r.request(0, true); r.notNow(1); r.pressed(); out.push(r.request(2, true));'
+        self.assertEqual(self.run_js(body), ["counting"])
+
+    def test_only_text_not_yet_sent_counts_as_typed(self):
+        body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
+        out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+
+    def test_commands(self):
+        body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
+        self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
