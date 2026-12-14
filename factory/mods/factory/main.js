@@ -4,6 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
+import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
 import { Pending, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
@@ -13,8 +14,6 @@ const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "S
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
 const CUT = "mods/factory/assets/cut14";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
-const UX = 64, UY = 32, VX = -64, VY = 32;
-const DESK = [146, 139]; // drawn size of a desk
 // where the windows are on the storey picture, front face then side face
 const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
@@ -946,11 +945,13 @@ export default class Factory extends View {
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const s = this.seats(BUILDING)[0];
+    const bubbles = [], desks = [];
     const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
     if (s.staffed) {
       scene.child(img(`BOSS-${s.status}`, 205, 326, 165, 157));
+      desks.push({ key: "building-0", box: { left: 205, top: 326, w: 165, h: 157 }, seat: s });
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
-      scene.child(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
+      bubbles.push(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
         .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, s, cx)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
     }
@@ -958,7 +959,8 @@ export default class Factory extends View {
     const care = this.seats(BUILDING)[1];
     if (care.staffed) {
       scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
-      scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
+      desks.push({ key: "building-1", box: { left: 395, top: 235, w: 130, h: 124 }, seat: care });
+      bubbles.push(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
@@ -967,7 +969,8 @@ export default class Factory extends View {
     const desk = this.seats(BUILDING)[2];
     if (desk.staffed) {
       scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
-      scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
+      desks.push({ key: "building-2", box: { left: 560, top: 305, w: 130, h: 124 }, seat: desk });
+      bubbles.push(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
@@ -980,6 +983,8 @@ export default class Factory extends View {
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
     }
+    this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
+    for (const b of bubbles) scene.child(b);
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
@@ -990,14 +995,7 @@ export default class Factory extends View {
     this.slotCache ??= {};
     const key = `${id}:${n}`;
     if (!this.slotCache[key]) {
-      const rows = Math.ceil(n / 4), cols = Math.ceil(n / rows), places = [];
-      for (let r = 0; r < rows; r++) {
-        const row = rows === 1 ? 1 : (r * 2) / (rows - 1);
-        for (let k = 0; k < cols && places.length < n; k++) { // the same columns in every row; the last row may stop short
-          const col = cols === 1 ? 1.5 : (k * 3) / (cols - 1);
-          places.push([0.2 + col * 1.5, 0.85 + row * 1.9]);
-        }
-      }
+      const places = slotPlaces(n);
       for (let i = places.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [places[i], places[j]] = [places[j], places[i]];
@@ -1005,6 +1003,16 @@ export default class Factory extends View {
       this.slotCache[key] = places;
     }
     return this.slotCache[key];
+  }
+
+  // the click area of each desk in `desks` ({ key, box, seat }), on the floor view and the building manager's office alike
+  deskAreas(scene, q, desks, f) {
+    hitAreas(desks.map((d) => d.box)).forEach((r, i) => {
+      const { key, seat } = desks[i], right = q(r.left + r.w), bottom = q(r.top + r.h);
+      scene.child(div().id(`desk-${key}`).absolute().left(q(r.left)).top(q(r.top)).w(right - q(r.left)).h(bottom - q(r.top))
+        .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
+        .cursor_pointer().on_click((_e, cx) => this.openChat(seat, cx, f)));
+    });
   }
 
   floorView(f, w, h) {
@@ -1016,8 +1024,7 @@ export default class Factory extends View {
     const seats = all.map((s, i) => {
       // four across, three deep; each row is set back a little so name tags stay clear. The floor is 6.2 steps
       // each way and a desk with its chair covers 1.4, so neither may pass 4.7.
-      const [u, v] = slots[i];
-      return { ...s, i, x: 396 + u * UX + v * VX, y: 175 + u * UY + v * VY };
+      return { ...s, i, ...seatAt(slots[i]) };
     });
     const devs = seats.filter((s) => s.role === "DEV").map((s) => s.i);
     const name = (s) => (s.role === "DEV" && devs.length > 1 ? `DEV ${devs.indexOf(s.i) + 1}` : s.role);
@@ -1034,16 +1041,13 @@ export default class Factory extends View {
         .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
           .child(label(name(s), size, C.ink).font_semibold())));
     }
-    // click a desk (screen or person) to read that agent's chat; Terminal there opens the terminal
-    for (const s of seats.filter((s) => s.staffed)) {
-      const key = `${f.id}-${s.i}`;
-      scene.child(div().id(`desk-${key}`).absolute().left(q(s.x - 56)).top(q(s.y - 40)).w(q(120)).h(q(105))
-        .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
-        .cursor_pointer().on_click((_e, cx) => this.openChat(s, cx, f)));
-    }
-    // bubbles last, so no desk covers them
-    for (const s of seats.filter((s) => s.staffed && (s.say || s.status === "needs" || s.status === "blocked"))) {
-      const top = s.y - 98;
+    // click a desk (screen or person) to read that agent's chat; Terminal there opens the terminal. One area per desk, as
+    // big as its picture but never over another desk's: where two meet, the nearer desk centre wins (hit.js)
+    const staffed = seats.filter((s) => s.staffed);
+    this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
+    // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
+    for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
+      const top = bubbleBox(s.x, s.y).top;
       const loud = s.status === "needs" || s.status === "blocked";
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.say;
       const bubble = div().id(`say-${f.id}-${s.i}`).px(q(8)).py(q(2)).rounded(6).border(2)
