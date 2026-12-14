@@ -22,10 +22,10 @@ Not in it: Undo placement, button states, preselected answers (the next incremen
 - [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
 - [UX-071](tickets/UX-071.md): the recommended answer is selected already
 
-Then, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), [UX-080](tickets/UX-080.md) count permission-prompt stops, then UX-048 answer permission prompts from the panel (if still wanted), UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
+Then the time savers, in the human's order (2026-12-14): [UX-062](tickets/UX-062.md) one chat history per agent, [UX-063](tickets/UX-063.md) tool commands hidden in the chat, [UX-033](tickets/UX-033.md) newspaper digests (all ready). Also, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), [UX-080](tickets/UX-080.md) count permission-prompt stops, then UX-048 answer permission prompts from the panel (if still wanted), UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
 ## Future
-Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, time savers (UX-062, UX-063, UX-033, community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
