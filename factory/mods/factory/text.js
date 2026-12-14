@@ -84,6 +84,13 @@ export class Pending {
   }
 }
 
+// The nth card (1-based) counted over every card as drawn, held ones too, so a command's number is the button's
+// number; a held card (its Undo row stands there) cannot be pressed.
+export function nth(rows, n, isHeld) {
+  const row = rows[n - 1];
+  return row && !isHeld(row) ? row : undefined;
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
 export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
   const parts = [];

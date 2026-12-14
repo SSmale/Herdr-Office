@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -243,12 +243,12 @@ export default class Factory extends View {
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
-      if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
-      const row = this.visible(this.askRows())[cmd.n - 1];
+      if (cmd.act === "done") { const t = nth(this.order?.todos ?? [], cmd.n, (x) => this.held(x.id)); if (t) this.hold("done", t.id, "Done", cx); return; }
+      const row = nth(this.askRows(), cmd.n, ({ f, q }) => q && this.held(this.idOf(f, q)));
       if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
-    if (cmd.readTodo) { const t = this.visibleTodos()[cmd.readTodo - 1]; if (t) this.readTodo(t, cx); return; }
+    if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
