@@ -737,12 +737,15 @@ export default class Factory extends View {
     return (this.order?.todos ?? []).filter((t) => !this.held(t.id));
   }
 
-  // one bar per Dismiss or Done that can still be undone
-  undoBars() {
-    return [...this.pending.items].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
+  // the slim row that stands where a Dismiss or Done card was, until its undo window ends
+  undoRow(id, name) {
+    const entry = [...this.pending.items].find(([, p]) => p.id === id);
+    if (!entry) return null;
+    const [key, p] = entry;
+    return h_flex().id(`${name}-held`).flex_none().gap(8).items_center().px(8).py(5).bg(C.navy)
       .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
       .child(div().id(`undo-${key}`).flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
-        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold())));
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
   // sent messages on one floor with a reply not marked as read
@@ -1073,11 +1076,12 @@ export default class Factory extends View {
   // cap: the height its cards may take before they scroll under the header
   alerts(title, want, head, body, cap) {
     // prompts first (that agent has stopped), then questions as the front desk would ask them
-    const rows = want === "needs" ? this.visible(this.askRows()) : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
+    const all = want === "needs" ? this.askRows() : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
+    const rows = want === "needs" ? this.visible(all) : all; // held cards stay in place as an Undo row
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
       .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
-        .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
+        .children(all.map(({ f, s, q }, i) => (q && this.undoRow(this.idOf(f, q), `${want}-${i}`)) || v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
           .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
@@ -1093,18 +1097,19 @@ export default class Factory extends View {
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
-      .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
+      .when(!all.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
 
   // the human's to-do list: parked questions and what agents need done by hand; click one to read it all
   todo() {
     const rows = this.visibleTodos();
+    const all = this.order?.todos ?? [];
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
-      .children((this.todoShut ? [] : rows).map((t, i) => v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
+      .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
         .child(label(`${name(t.floor)} · ${t.from}`, 12, C.ink).font_semibold())
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
@@ -1116,7 +1121,7 @@ export default class Factory extends View {
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
-      .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
+      .when(!all.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
 
   // Send now: a held message goes at once, through desk.py
@@ -1466,7 +1471,6 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
-      .children(this.undoBars())
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .child(this.messages())
