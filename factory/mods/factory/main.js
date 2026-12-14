@@ -658,7 +658,7 @@ export default class Factory extends View {
   reloadBar() {
     const left = this.reloadAsk.left(Date.now());
     return h_flex().id("reload-popup").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
-      .child(label(`The panel reloads in ${left} seconds. What you have typed is saved and comes back.`, 12, C.ink).font_semibold())
+      .child(label(`The panel reloads in ${left} ${left === 1 ? "second" : "seconds"}. What you have typed is saved and comes back.`, 12, C.ink).font_semibold())
       .child(div().flex_1())
       .child(button("reload-not-now", "Not now", (_e, cx) => this.notNow(cx)).bg(C.cream));
   }
