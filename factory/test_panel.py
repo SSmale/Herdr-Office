@@ -42,6 +42,13 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class TodoReading(unittest.TestCase):
+    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
+
+
 class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -103,6 +110,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertIsNone(self.parse("done-x"))
+
+    def test_read_a_todo_in_the_reading_window(self):
+        self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
+        self.assertIsNone(self.parse("read-todo-x"))
 
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
@@ -207,3 +218,51 @@ class Sign(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReloadPopup(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_empty_boxes_reload_at_once(self):
+        self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
+
+    def test_typed_text_starts_a_30_second_countdown(self):
+        body = 'const r = new ReloadAsk(); out.push(r.request(1000, true), r.left(1000), r.left(20500), r.tick(30999), r.tick(31000));'
+        self.assertEqual(self.run_js(body), ["counting", 30, 11, None, "go"])
+
+    def test_not_now_cancels_and_the_ask_waits_ten_minutes_at_most_three_times(self):
+        body = '''const r = new ReloadAsk();
+        for (let i = 0; i < 3; i++) { const t = i * 700000; out.push(r.request(t, true)); r.notNow(t + 1); out.push(r.request(t + 2, true)); }
+        out.push(r.request(5000000, true));'''
+        self.assertEqual(self.run_js(body), ["counting", "later", "counting", "later", "counting", "never", "never"])
+
+    def test_the_reload_button_forgets_refusals(self):
+        body = 'const r = new ReloadAsk(); r.request(0, true); r.notNow(1); r.pressed(); out.push(r.request(2, true));'
+        self.assertEqual(self.run_js(body), ["counting"])
+
+    def test_only_text_not_yet_sent_counts_as_typed(self):
+        body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
+        out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+
+    def test_commands(self):
+        body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
+        self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
+
+    def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
+        body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
+        const text = draftsText(typed);
+        // q2 was sent: the next save no longer holds it
+        const later = draftsText(draftsOf({ message: "", answers: [["q1", { reply: "yes", picked: ["A"] }]], chats: [["a", "hi"]] }));
+        const back = restoredDrafts(later);
+        out.push(back.message, [...back.answers], [...back.chats]);
+        const over = restoredDrafts(text, { message: "new", answers: new Map([["q1", { reply: "newer", picked: [] }]]) });
+        out.push(over.message, over.answers.get("q1").reply);'''
+        self.assertEqual(self.run_js(body), ["", [["q1", {"reply": "yes", "picked": ["A"]}]], [["a", "hi"]], "new", "newer"])
+
+    def test_reload_now_command_and_button_leave_never(self):
+        self.assertEqual(self.run_js('out.push(parseCommand("reload-now")); const r = new ReloadAsk(); for (let i = 0; i < 3; i++) { r.request(i * 1e6, true); r.notNow(i * 1e6); } out.push(r.request(9e6, true)); r.pressed(); out.push(r.request(9e6, true));'),
+                         [{"reloadNow": True}, "never", "counting"])
+        self.assertIn('button("reload-now"', (SOURCE.parent / "main.js").read_text())
