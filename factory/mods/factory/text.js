@@ -50,6 +50,7 @@ export function parseCommand(text) {
   const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
@@ -152,4 +153,15 @@ export class ReloadAsk {
   notNow(now) { this.due = null; this.refused += 1; this.notBefore = now + this.waitMs; }
   pressed() { this.due = null; this.refused = 0; this.notBefore = 0; } // the Reload button: go ahead, forget refusals
   done() { this.due = null; }
+}
+
+// The saved file's text for what is typed, and what a saved text puts back (never over what is already typed)
+export const draftsText = (typed) => `${JSON.stringify(typed)}\n`;
+export function restoredDrafts(text, { message = "", answers = new Map(), chats = new Map() } = {}) {
+  const d = JSON.parse(text);
+  return {
+    message: message || d.message || "",
+    answers: new Map([...(d.answers || []), ...answers]),
+    chats: new Map([...(d.chats || []), ...chats]),
+  };
 }

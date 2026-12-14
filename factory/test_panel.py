@@ -239,3 +239,19 @@ class ReloadPopup(unittest.TestCase):
     def test_commands(self):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
         self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
+
+    def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
+        body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
+        const text = draftsText(typed);
+        // q2 was sent: the next save no longer holds it
+        const later = draftsText(draftsOf({ message: "", answers: [["q1", { reply: "yes", picked: ["A"] }]], chats: [["a", "hi"]] }));
+        const back = restoredDrafts(later);
+        out.push(back.message, [...back.answers], [...back.chats]);
+        const over = restoredDrafts(text, { message: "new", answers: new Map([["q1", { reply: "newer", picked: [] }]]) });
+        out.push(over.message, over.answers.get("q1").reply);'''
+        self.assertEqual(self.run_js(body), ["", [["q1", {"reply": "yes", "picked": ["A"]}]], [["a", "hi"]], "new", "newer"])
+
+    def test_reload_now_command_and_button_leave_never(self):
+        self.assertEqual(self.run_js('out.push(parseCommand("reload-now")); const r = new ReloadAsk(); for (let i = 0; i < 3; i++) { r.request(i * 1e6, true); r.notNow(i * 1e6); } out.push(r.request(9e6, true)); r.pressed(); out.push(r.request(9e6, true));'),
+                         [{"reloadNow": True}, "never", "counting"])
+        self.assertIn('button("reload-now"', (SOURCE.parent / "main.js").read_text())

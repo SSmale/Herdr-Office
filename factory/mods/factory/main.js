@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, ReloadAsk, draftsOf, hasDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
+import { Pending, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -240,6 +240,7 @@ export default class Factory extends View {
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
+    if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
@@ -592,7 +593,7 @@ export default class Factory extends View {
 
   async saveDrafts(cx) {
     if (this.demo || checking() || !this.root) return;
-    const text = `${JSON.stringify(this.typed())}\n`;
+    const text = draftsText(this.typed());
     if (text === this.onDisk.drafts) return;
     try {
       await writeTextFile(`${this.root}/factory/state/drafts.json`, text, this.onDisk.drafts);
@@ -607,10 +608,10 @@ export default class Factory extends View {
     try {
       this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`);
       if (!this.onDisk.drafts) return;
-      const d = JSON.parse(this.onDisk.drafts);
-      if (d.message && !this.draft) { this.draft = d.message; this.putDraft(d.message); }
-      for (const [k, v] of d.answers ?? []) if (!this.drafts.has(k)) this.drafts.set(k, v);
-      for (const [k, v] of d.chats ?? []) if (!this.chatDrafts.has(k)) this.chatDrafts.set(k, v);
+      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts });
+      if (d.message && d.message !== this.draft) { this.draft = d.message; this.putDraft(d.message); }
+      this.drafts = d.answers;
+      this.chatDrafts = d.chats;
       cx.notify();
     } catch (e) {
       this.note = `Saved drafts not read: ${e.message ?? e}`;
@@ -632,6 +633,13 @@ export default class Factory extends View {
       this.reloadAsk.done();
       this.saveDrafts(cx).then(() => this.answerReload("go", cx));
     }
+    cx.notify();
+  }
+
+  // the Reload button: go ahead now, whatever was refused before (the way out of "never")
+  reloadNow(cx) {
+    this.reloadAsk.pressed();
+    this.saveDrafts(cx).then(() => this.answerReload("go", cx));
     cx.notify();
   }
 
@@ -1690,6 +1698,7 @@ export default class Factory extends View {
           return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
+        .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar()))
