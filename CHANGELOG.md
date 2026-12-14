@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.1 (2026-12-14)
+
+### Other
+- Merge pull request #86 from SSmale/docs/ba-fewer-questions
+- Merge origin/main into docs/ba-fewer-questions
+- BA asks at most 2 questions per sitting; add UX-079 read-on-open
+
 ## 0.22.0 (2026-12-14)
 
 ### Features
