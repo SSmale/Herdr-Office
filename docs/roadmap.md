@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-13
+Updated 2026-12-14
 
 ## Now: trust, the panel never loses your work or surprises you (1 of 4)
 About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work.
@@ -21,6 +21,7 @@ Not in it: Undo placement, button states, preselected answers (the next incremen
 - [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons
 - [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
 - [UX-071](tickets/UX-071.md): the recommended answer is selected already
+- [UX-079](tickets/UX-079.md): opening a reply marks it read, no button
 
 Then, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), UX-048 answer permission prompts from the panel, UX-050 drop stale messages; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
