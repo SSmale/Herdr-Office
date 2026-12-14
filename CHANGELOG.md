@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.1 (2026-12-14)
+
+### Other
+- Merge pull request #83 from SSmale/docs/pr-per-ticket
+- one pull request per ticket by default
+
 ## 0.20.0 (2026-12-14)
 
 ### Features
