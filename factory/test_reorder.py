@@ -131,6 +131,13 @@ class Reorder(unittest.TestCase):
         with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch("builtins.print") as out:
             self.assertEqual(reorder.main(["up", "N-1"]), 1)
         self.assertIn("already first in Now", out.call_args[0][0])
+        result = __import__("json").loads((state / "ticket-move.json").read_text())
+        self.assertEqual((result["ok"], result["id"], result["way"]), (False, "N-1", "up"))
+        self.assertIn("already first in Now", result["error"])
+        with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch.object(board, "write_ticket_list"):
+            self.assertEqual(reorder.main(["down", "N-1"]), 0)
+        result = __import__("json").loads((state / "ticket-move.json").read_text())
+        self.assertEqual((result["ok"], result["error"]), (True, ""))
 
     @mock.patch.object(board, "own_tickets", return_value=[])
     def test_the_list_shows_a_changed_priority_from_the_working_file(self, _own):
