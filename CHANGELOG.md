@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.20.1 (2026-12-14)
+
+### Other
+- Merge pull request #83 from SSmale/docs/pr-per-ticket
+- one pull request per ticket by default
+
+## 0.20.0 (2026-12-14)
+
+### Features
+- UX-024 a to-do opens whole in the reading window (Read button, read-todo-<n> command)
+- UX-058 one click area per desk, never over another's, the same code on every floor
+- UX-057 Reload button and reload-now command, drafts round-trip test
+- UX-057 panel reload is announced with a countdown, can be refused, and keeps typed drafts
+
+### Fixes
+- UX-024 to-do reader text gets a todo- id, test for the Read button
+- panel: the reload countdown can be skipped with Reload now (UX-057)
+- panel: reload popup says '1 second' not '1 seconds' (UX-057)
+
+### Other
+- Merge pull request #81 from SSmale/merge/ux-057-058
+- Merge branch 'feat/ux-024-long-text-in-full' into merge/ux-057-058
+- UX-024 ticket done
+- UX-058 done after qa and ux audit
+- Merge branch 'fix/ux-058-hit-areas' into merge/ux-057-058
+- UX-057 recheck after Reload now, UX-067 done
+- Merge branch 'ux/ux-057-audit' into qa/ux-057
+- UX-057 checked, live drive left to a person
+
 ## 0.19.7 (2026-12-13)
 
 ### Fixes
