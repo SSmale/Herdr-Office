@@ -175,6 +175,15 @@ class ChatText(unittest.TestCase):
         self.assertEqual(out, {"shown": "a\nb", "more": 2})
 
 
+class CardNumbers(unittest.TestCase):
+    def test_number_counts_held_cards_but_cannot_press_them(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const cards = [{id: "a"}, {id: "b"}, {id: "c"}], isA = (r) => r.id === "a";
+console.log(JSON.stringify([nth(cards, 1, isA), (nth(cards, 2, isA) || {}).id, (nth(cards, 3, isA) || {}).id, nth(cards, 4, isA)]));"""
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [None, "b", "c", None])
+
+
 class UndoWindow(unittest.TestCase):
     def run_js(self, body):
         script = SOURCE.read_text().replace("export ", "") + f"\nconst p = new Pending(10000), applied = [];\n{body}\nconsole.log(JSON.stringify(applied));"
