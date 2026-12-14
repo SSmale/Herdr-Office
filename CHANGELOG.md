@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 (2026-12-14)
+
+### Features
+- UX-046 Up/Down leaves its outcome in state/ticket-move.json for herdr-app do callers
+
+### Other
+- Merge pull request #85 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- files.md lists ticket-move.json and docs/issues
+
 ## 0.21.1 (2026-12-14)
 
 ### Other
