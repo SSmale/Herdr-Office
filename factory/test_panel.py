@@ -42,6 +42,13 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class TodoReading(unittest.TestCase):
+    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
+
+
 class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -103,6 +110,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertIsNone(self.parse("done-x"))
+
+    def test_read_a_todo_in_the_reading_window(self):
+        self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
+        self.assertIsNone(self.parse("read-todo-x"))
 
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})

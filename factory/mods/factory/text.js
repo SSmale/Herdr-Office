@@ -55,6 +55,8 @@ export function parseCommand(text) {
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
+  const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
+  if (rt) return { readTodo: Number(rt[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
   if (text.startsWith("chat-send")) {
