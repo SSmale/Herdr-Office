@@ -42,6 +42,13 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class TodoReading(unittest.TestCase):
+    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
+
+
 class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()

@@ -1161,7 +1161,7 @@ export default class Factory extends View {
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(todo ? `${name} · ${m.to} · to-do` : `${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
-          .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()
+          .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
