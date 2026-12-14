@@ -83,21 +83,42 @@ def why_not(sections, which, direction):
     return got if isinstance(got, str) else ""
 
 
-def main(args):
+def run(args, say=print):
     if len(args) != 2 or args[0] not in ("up", "down"):
-        print(__doc__)
+        say(__doc__)
         return 2
     sections = json.loads((board.FACTORY / "state" / "tickets.json").read_text())
     changes = move(sections, args[1], args[0])
     if not changes:
-        print(why_not(sections, args[1], args[0]) or f"{args[1]} did not move: its neighbour has the same number")
+        say(why_not(sections, args[1], args[0]) or f"{args[1]} did not move: its neighbour has the same number")
         return 1
     field = field_of(find(sections, args[1])[0])
     for path, number in changes:
         set_order(path, number, field)
     board.write_ticket_list()
-    print(f"{len(changes)} ticket(s) changed")
+    say(f"{len(changes)} ticket(s) changed")
     return 0
+
+
+def main(args):
+    """Run, and leave the outcome in state/ticket-move.json ({ok, id, way, error}) for `herdr-app do` callers, which the
+    mod API gives no other way to tell (the command answers ok once delivered)."""
+    said = []
+    try:
+        code = run(args, said.append)
+    except Exception as e:  # a missing list or an unwritable file is a failed move, not a crash with no trace
+        code = 1
+        said.append(f"{type(e).__name__}: {e}")
+    text = "\n".join(said).strip()
+    print(text)
+    result = {"ok": code == 0, "way": args[0] if args else "", "id": args[1] if len(args) > 1 else "",
+              "error": "" if code == 0 else text}
+    try:
+        (board.FACTORY / "state").mkdir(exist_ok=True)
+        (board.FACTORY / "state" / "ticket-move.json").write_text(json.dumps(result) + "\n")
+    except OSError:
+        pass
+    return code
 
 
 if __name__ == "__main__":
