@@ -248,6 +248,7 @@ export default class Factory extends View {
       if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
+    if (cmd.readTodo) { const t = this.visibleTodos()[cmd.readTodo - 1]; if (t) this.readTodo(t, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
@@ -760,6 +761,12 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // a to-do in the same reading window, whole: it scrolls, selects and copies, and its files are links
+  readTodo(t, cx) {
+    this.opened = { todo: true, id: t.id, floor: t.floor, to: t.from, text: t.text };
+    cx.notify();
+  }
+
   // Mark as read and Stop waiting. Quietly, so the note under the inbox stays
   mark(command, m, cx) {
     const sent = command === "seen" ? this.order.sent.filter((x) => x.id !== m.id)
@@ -1105,6 +1112,7 @@ export default class Factory extends View {
         .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
         .child(h_flex().gap(4).flex_wrap()
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
+          .child(button(`todo-read-${i}`, "Read", (_e, cx) => this.readTodo(t, cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
@@ -1141,15 +1149,17 @@ export default class Factory extends View {
 
   // one message and its reply, whole
   reader() {
-    const m = this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
+    const todo = !!this.opened.todo;
+    const m = todo ? { ...this.opened, reply: "" } : this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
     const name = [...this.floors, BUILDING].find((f) => f.id === m.floor)?.name ?? m.floor;
     // TextView scrolls, selects and copies, and lays out lists; a single newline needs two spaces to stay one
     const text = (say) => say.replace(/\n/g, "  \n");
     const reply = m.reply.replace(/^([\w-]+): /, "");
-    const body = `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
+    const body = todo ? linkFiles(text(lines(m.text).join("\n")), this.root)
+      : `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
+        .child(label(todo ? `${name} · ${m.to} · to-do` : `${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
