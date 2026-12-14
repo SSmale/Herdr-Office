@@ -22,7 +22,7 @@ Not in it: Undo placement, button states, preselected answers (the next incremen
 - [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
 - [UX-071](tickets/UX-071.md): the recommended answer is selected already
 
-Then, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), UX-048 answer permission prompts from the panel, UX-050 drop stale messages; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
+Then, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), UX-048 answer permission prompts from the panel, UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, time savers (UX-062, UX-063, UX-033, community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
@@ -58,7 +58,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-047](tickets/UX-047.md): Send receipts
 - [UX-048](tickets/UX-048.md): Answer permission prompts from the panel
 - [UX-049](tickets/UX-049.md): Sidebar: one line per message, collapsible
-- [UX-050](tickets/UX-050.md): Drop messages with no reply after a day
+- [UX-050](tickets/UX-050.md): Flag messages with no reply after a day to the floor manager
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
