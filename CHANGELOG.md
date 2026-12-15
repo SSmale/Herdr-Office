@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.24.0 (2026-12-15)
+
+### Features
+- UX-071 the recommended answer is ticked when a question opens
+
+### Other
+- Merge pull request #89 from SSmale/feat/ux-071-recommended-preselected
+
 ## 0.23.0 (2026-12-15)
 
 ### Features
