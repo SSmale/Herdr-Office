@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.26.0 (2026-12-15)
+
+### Features
+- ticket list sections read Doing, Now, Next, Backlog, Review, Done
+
+### Other
+- Merge pull request #93 from SSmale/work/tickets-order
+
 ## 0.25.1 (2026-12-15)
 
 ### Other
