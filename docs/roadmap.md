@@ -10,7 +10,7 @@ Try it:
 2. Press any panel button: it changes look at once, shows `Sending…` while it works, and failures show in red. (UX-070)
 3. Open a question with a recommended choice: it is ticked, and Send is ready at once. (UX-071)
 
-Not in it: auto-sending the recommended answer, an animated spinner, the file room (UX-079 is merged into BL-092 and is not in this increment).
+Not in it: auto-sending the recommended answer, an animated spinner, the file room (BL-092).
 
 - [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons (the human tries it before it is done)
 - [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
