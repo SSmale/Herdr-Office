@@ -1212,7 +1212,7 @@ export default class Factory extends View {
   // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
   // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
   showDocs(floor, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
         this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
@@ -1225,7 +1225,7 @@ export default class Factory extends View {
 
   // every floor's tickets in sections, as board.py last gathered them; the list is read-only
   showTickets(cx, open) { // `open`: a section to leave unfolded
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
         this.folded ??= new Set(["Done"]);
@@ -1311,7 +1311,7 @@ export default class Factory extends View {
 
   // a link out of the gathered documents (a README, a picture): read it off the disk, never run it
   followFile(path, url, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const file = url.split("#")[0].endsWith("/") ? `${path}/README.md` : path;
       try {
         if (file.endsWith(".md")) {
@@ -1353,7 +1353,7 @@ export default class Factory extends View {
   openFile(text, cx) {
     const path = this.file(text);
     if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
       this.note = "";
       cx.notify();
@@ -1408,8 +1408,9 @@ export default class Factory extends View {
     this.history = { floor: floor.id, tab, days: [] };
     this.search = "";
     this.searchInput.set_value("");
-    cx.spawn((cx) => this.loadHistory(cx));
+    const job = tracked(cx, (cx) => this.loadHistory(cx));
     cx.notify();
+    return job;
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
@@ -1418,7 +1419,7 @@ export default class Factory extends View {
     const f = all.find((x) => x.id === this.history.floor);
     const days = this.history.days;
     const meet = this.history.tab === "meetings";
-    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); };
+    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; };
     const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
       .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
@@ -1435,7 +1436,7 @@ export default class Factory extends View {
           .child(button("tab-meetings", "Meetings", show("meetings")).when(meet, (b) => b.bg(C.pale).border(2)))
           .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
         .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; })
             .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
         .child(boxed(Input.new(this.searchInput)).h(30).text_size(13))
         .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
