@@ -166,7 +166,7 @@ const button = (id, text, onClick, dark = false) => {
   const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
-  return face.border_color(job?.failed ? C.red : C.navy).opacity(working ? 0.5 : 1).on_click(press)
+  return face.border_color(job?.failed ? C.red : C.navy).when(dark && !!job?.failed, (e) => e.bg(C.red)).opacity(working ? 0.5 : 1).on_click(press)
     .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink));
 };
 // runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
