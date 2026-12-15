@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.1 (2026-12-15)
+
+### Other
+- Merge pull request #92 from SSmale/qa/ux-071-079
+- UX-071 and UX-079 checked, done
+
 ## 0.25.0 (2026-12-15)
 
 ### Features
