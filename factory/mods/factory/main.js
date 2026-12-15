@@ -144,8 +144,33 @@ const scrolls = (id, max, body) => div().relative().flex_none()
 // every file named on screen opens from this one link: never a button (test_panel.py holds that)
 const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer().on_click(onClick)
   .child(label(path, 12, C.link).underline());
-const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
-  .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
+// Every panel button is made here (test_panel.py holds that). Pressed: it darkens at once. Working: an onClick that
+// returns a promise (see `tracked`) dims the button and shows "…" until it settles; a press meanwhile does nothing;
+// a failure shows in red on the button until the next press. A press shorter than 300 ms only shows the pressed look.
+const WORKING_AFTER = 300;
+const jobs = new Map(); // button id -> { since, failed }
+const button = (id, text, onClick) => {
+  const job = jobs.get(id);
+  const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
+  const press = (e, cx) => {
+    if (jobs.get(id) && !jobs.get(id).failed) return; // a second press while working does nothing
+    jobs.delete(id);
+    const out = onClick(e, cx);
+    if (!out || typeof out.then !== "function") return;
+    const mine = { since: Date.now(), failed: null };
+    jobs.set(id, mine);
+    const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
+    out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
+    cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
+  };
+  return div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(job?.failed ? C.red : C.navy).cursor_pointer()
+    .hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale)).opacity(working ? 0.5 : 1).on_click(press)
+    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, 11, job?.failed ? C.red : C.ink));
+};
+// runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
+const tracked = (cx, fn) => new Promise((resolve, reject) => {
+  cx.spawn(async (cx) => { try { resolve(await fn(cx)); } catch (e) { reject(e); } });
+});
 
 const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
@@ -448,7 +473,7 @@ export default class Factory extends View {
     if (!text || this.demo || checking() || this.sending) return;
     this.sending = true; // a second Enter or click while it goes would type it twice
     const name = c.name;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
@@ -459,6 +484,7 @@ export default class Factory extends View {
       }
       this.sending = false;
       cx.notify();
+      if (out.code !== 0) throw new Error(this.chatNote || "not sent");
     });
   }
 
@@ -1186,7 +1212,7 @@ export default class Factory extends View {
   // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
   // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
   showDocs(floor, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
         this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
@@ -1199,7 +1225,7 @@ export default class Factory extends View {
 
   // every floor's tickets in sections, as board.py last gathered them; the list is read-only
   showTickets(cx, open) { // `open`: a section to leave unfolded
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
         this.folded ??= new Set(["Done"]);
@@ -1228,7 +1254,7 @@ export default class Factory extends View {
   moveTicket(way, id, cx) {
     if (this.moving) return; // one move at a time: a second press would rewrite the same files
     this.moving = true;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
         if (out.code) this.note = (out.stdout || out.stderr).trim().split("\n").pop() || `Could not move ${id}`; // never a silent ok
@@ -1238,6 +1264,7 @@ export default class Factory extends View {
       }
       this.moving = false;
       cx.notify();
+      if (this.note.startsWith("Could not move") ) throw new Error(this.note);
     });
   }
 
@@ -1284,7 +1311,7 @@ export default class Factory extends View {
 
   // a link out of the gathered documents (a README, a picture): read it off the disk, never run it
   followFile(path, url, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const file = url.split("#")[0].endsWith("/") ? `${path}/README.md` : path;
       try {
         if (file.endsWith(".md")) {
@@ -1326,7 +1353,7 @@ export default class Factory extends View {
   openFile(text, cx) {
     const path = this.file(text);
     if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
       this.note = "";
       cx.notify();
@@ -1359,12 +1386,13 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
       this.note = out.code === 0 ? said : (out.stdout || out.stderr).trim();
       if (out.code === 0) then?.();
       await this.refresh(cx);
       cx.notify();
+      if (out.code !== 0) throw new Error(this.note);
     });
   }
 
@@ -1380,8 +1408,9 @@ export default class Factory extends View {
     this.history = { floor: floor.id, tab, days: [] };
     this.search = "";
     this.searchInput.set_value("");
-    cx.spawn((cx) => this.loadHistory(cx));
+    const job = tracked(cx, (cx) => this.loadHistory(cx));
     cx.notify();
+    return job;
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
@@ -1390,7 +1419,7 @@ export default class Factory extends View {
     const f = all.find((x) => x.id === this.history.floor);
     const days = this.history.days;
     const meet = this.history.tab === "meetings";
-    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); };
+    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; };
     const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
       .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
@@ -1407,7 +1436,7 @@ export default class Factory extends View {
           .child(button("tab-meetings", "Meetings", show("meetings")).when(meet, (b) => b.bg(C.pale).border(2)))
           .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
         .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; })
             .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
         .child(boxed(Input.new(this.searchInput)).h(30).text_size(13))
         .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
@@ -1516,7 +1545,7 @@ export default class Factory extends View {
     if (checking() || this.demo) return;
     this.note = command === "start" ? `Opening the ${floor.name} demo…` : "";
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/demo.py`, command, floor.id], { cwd: this.root, timeout: 60000 });
       this.note = out.code !== 0 ? out.stderr.trim() : out.stdout.startsWith("Not started") ? out.stdout.trim() : "";
       await this.refresh(cx);
@@ -1538,7 +1567,7 @@ export default class Factory extends View {
     if (checking() || this.demo) return;
     this.note = "Opening your interview…";
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         this.peek({ address: (await this.script("start-interview.sh", [])).split("\n").pop() });
         this.note = "";
@@ -1555,7 +1584,7 @@ export default class Factory extends View {
     this.powering = floor.id;
     this.note = `${restart ? "Restarting" : "Starting"} ${floor.name}…`;
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const said = await this.script(restart ? "restart-floor.sh" : "start-floor.sh", [floor.id]);
         const left = said.split("\n").filter((l) => l.startsWith("left ")).length;
@@ -1572,7 +1601,7 @@ export default class Factory extends View {
   // off → manual → steady → fast, saved to my/budget.json
   nextPace(floor, cx) {
     if (checking() || this.demo) return;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const path = `${this.root}/factory/my/budget.json`;
         const old = await readTextFile(path);
@@ -1597,7 +1626,7 @@ export default class Factory extends View {
   addFloor(start, cx) {
     if (checking() || this.demo) return;
     const { name, path, note } = this.form;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const id = (await this.script("add_floor.py", [name, path, note])).split("\n").pop();
         this.floors = JSON.parse(await readTextFile(`${this.root}/factory/my/floors.json`)).floors;

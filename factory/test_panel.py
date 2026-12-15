@@ -42,6 +42,18 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class Buttons(unittest.TestCase):
+    def test_every_button_is_made_by_the_shared_helper(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
+            self.assertIn(part, helper)
+        # the slow actions hand their promise back to it
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showDocs(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("tracked(cx", body[:900], call)
+
+
 class TodoReading(unittest.TestCase):
     def test_a_todo_has_a_read_button_and_its_own_text_id(self):
         panel = (SOURCE.parent / "main.js").read_text()
