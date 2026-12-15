@@ -174,3 +174,9 @@ export function restoredDrafts(text, { message = "", answers = new Map(), chats 
     chats: new Map([...(d.chats || []), ...chats]),
   };
 }
+
+// The choices ticked when a question opens: the ones marked recommended (only the first when one pick is allowed).
+export const preselected = (choices, any) => {
+  const marked = choices.filter((c) => c.recommended).map((c) => c.label);
+  return any ? marked : marked.slice(0, 1);
+};

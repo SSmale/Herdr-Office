@@ -287,3 +287,28 @@ class ReloadPopup(unittest.TestCase):
         self.assertEqual(self.run_js('out.push(parseCommand("reload-now")); const r = new ReloadAsk(); for (let i = 0; i < 3; i++) { r.request(i * 1e6, true); r.notNow(i * 1e6); } out.push(r.request(9e6, true)); r.pressed(); out.push(r.request(9e6, true));'),
                          [{"reloadNow": True}, "never", "counting"])
         self.assertIn('button("reload-now"', (SOURCE.parent / "main.js").read_text())
+
+
+PRESELECT = """
+const c = (label, recommended) => ({ label, recommended: !!recommended });
+console.log(JSON.stringify([
+  preselected([c("A"), c("B", true), c("C")], false),
+  preselected([c("A"), c("B")], false),
+  preselected([c("A", true), c("B", true), c("C")], false),
+  preselected([c("A", true), c("B"), c("C", true)], true),
+  preselected([], true),
+]));
+"""
+
+
+class Preselected(unittest.TestCase):
+    def test_the_recommended_choice_is_ticked_when_a_question_opens(self):
+        script = (SOURCE.read_text().replace("export ", "")) + PRESELECT
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [["B"], [], ["A"], ["A", "C"], []])
+
+    def test_the_dialog_uses_it_on_open_and_a_draft_still_wins(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("  show(f, q, todo)"):][:600]
+        self.assertIn("preselected(asked.choices", body)
+        self.assertIn("this.drafts.get(", body)
