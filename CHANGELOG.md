@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 (2026-12-15)
+
+### Features
+- UX-079 opening a replied message marks it read, no Mark as read button
+
+### Fixes
+- UX-079 read rule extracted and tested; open-message-<n> do command
+
+### Other
+- Merge pull request #90 from SSmale/feat/ux-079-open-marks-read
+
 ## 0.24.0 (2026-12-15)
 
 ### Features
