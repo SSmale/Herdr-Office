@@ -54,6 +54,16 @@ class Buttons(unittest.TestCase):
             self.assertIn("tracked(cx", body[:900], call)
 
 
+class SendButtons(unittest.TestCase):
+    def test_the_send_buttons_use_the_helper_and_hand_back_their_promise(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button("send",', panel)
+        self.assertNotIn('div().id("send")', panel)
+        for call in ("releaseHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("return this.desk(", body[:1500], call)
+
+
 class TodoReading(unittest.TestCase):
     def test_a_todo_has_a_read_button_and_its_own_text_id(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -126,6 +136,12 @@ class Commands(unittest.TestCase):
     def test_read_a_todo_in_the_reading_window(self):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))
+
+    def test_send_buttons_have_commands(self):
+        self.assertEqual(self.parse("answer-send"), {"answerSend": True})
+        self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
+        self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
+        self.assertEqual(self.parse("send-now-1"), {"release": 1})
 
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
