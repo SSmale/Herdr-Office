@@ -787,8 +787,13 @@ export default class Factory extends View {
   }
 
   // opens the reading dialog; it changes nothing about the message
+  // opening a message with a reply counts it as read: it and its badge go, the dialog stays
   read(m, cx) {
     this.opened = m;
+    if (m.reply) {
+      this.order = { ...this.order, sent: this.order.sent.filter((x) => x.id !== m.id) };
+      if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
+    }
     cx.notify();
   }
 
@@ -798,12 +803,11 @@ export default class Factory extends View {
     cx.notify();
   }
 
-  // Mark as read and Stop waiting. Quietly, so the note under the inbox stays
+  // Stop waiting. Quietly, so the note under the inbox stays
   mark(command, m, cx) {
-    const sent = command === "seen" ? this.order.sent.filter((x) => x.id !== m.id)
-      : this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
+    const sent = this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
     this.order = { ...this.order, sent };
-    this.opened = command === "seen" ? null : { ...m, waiting: false };
+    this.opened = { ...m, waiting: false };
     if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, command, m.id], { cwd: this.root, timeout: 30000 });
     cx.notify();
   }
@@ -1198,7 +1202,6 @@ export default class Factory extends View {
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
-          .when(!!m.reply, (row) => row.child(button("reader-read", "Mark as read", (_e, cx) => this.mark("seen", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
 
