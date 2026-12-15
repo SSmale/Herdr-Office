@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -237,7 +237,7 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         this.target = this.view;
-        if (this.ask) this.picked = [parseQuestion(this.ask).choices[0]?.label];
+        if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
       } catch (e) {
         this.note = `Could not read factory/my/floors.json: ${e.message}`;
@@ -605,7 +605,8 @@ export default class Factory extends View {
   // opens the answer dialog on a question or a to-do, with what was last typed and ticked there
   show(f, q, todo) {
     this.answering = { f, q, todo };
-    const { reply = "", picked = [] } = this.drafts.get(this.draftKey(this.answering)) ?? {};
+    const asked = todo ? { choices: [], any: false } : parseQuestion(q.text);
+    const { reply = "", picked = preselected(asked.choices, asked.any) } = this.drafts.get(this.draftKey(this.answering)) ?? {};
     this.reply = reply;
     this.picked = picked;
     this.putReply(reply);
