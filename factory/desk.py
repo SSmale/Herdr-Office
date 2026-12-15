@@ -208,6 +208,7 @@ def note(factory, floor, text, now):
         return None
     inbox = factory / "inbox" / floor
     inbox.mkdir(parents=True, exist_ok=True)
+    holding.delivered(factory, floor, text)
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
     replies.sent(factory, floor, file.name, "manager", text, now)

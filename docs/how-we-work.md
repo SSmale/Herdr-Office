@@ -14,12 +14,17 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 
 Behaviour, `README.md` and the ticket's `status` change in the same commit. There is no separate status document.
 
+## Questions to the human
+Refine only what is in Next. At most 2 questions per sitting, and only for what is hard to undo, money or secrets.
+Everything reversible is assumed with the recommended answer and written in the ticket as `assumed: <what> (why)`.
+
 ## The loop for each change
 One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
 
 Branches are named `<type>/<ticket>-short-name`, e.g. `feat/fa-001-gh-token`, `fix/fa-007-guard-env`. The type is
 the commit type (`feat`, `fix`, `docs`, `chore`). Work with no ticket is `<type>/<topic>`, e.g. `docs/branch-naming`.
 Never a `-2` copy: a name says what the branch is for, and a merged branch is deleted.
+One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration branch only when the tickets depend on each other.
 
 1. **Clarify.** If "done" is unclear, settle it first and write it down. Skip this for small, clear changes.
 2. **Test first** for logic with rules (guard, budget): a failing test, then the code.

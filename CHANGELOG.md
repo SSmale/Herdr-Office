@@ -1,5 +1,179 @@
 # Changelog
 
+## 0.25.0 (2026-12-15)
+
+### Features
+- UX-079 opening a replied message marks it read, no Mark as read button
+
+### Fixes
+- UX-079 read rule extracted and tested; open-message-<n> do command
+
+### Other
+- Merge pull request #90 from SSmale/feat/ux-079-open-marks-read
+
+## 0.24.0 (2026-12-15)
+
+### Features
+- UX-071 the recommended answer is ticked when a question opens
+
+### Other
+- Merge pull request #89 from SSmale/feat/ux-071-recommended-preselected
+
+## 0.23.0 (2026-12-15)
+
+### Features
+- UX-070 buttons show pressed and working states from one helper
+
+### Fixes
+- UX-070 docs, tickets, file and history buttons show the working state
+
+### Other
+- Merge pull request #88 from SSmale/feat/ux-070-button-state
+
+## 0.22.1 (2026-12-14)
+
+### Other
+- Merge pull request #86 from SSmale/docs/ba-fewer-questions
+- Merge origin/main into docs/ba-fewer-questions
+- BA asks at most 2 questions per sitting; add UX-079 read-on-open
+
+## 0.22.0 (2026-12-14)
+
+### Features
+- UX-046 Up/Down leaves its outcome in state/ticket-move.json for herdr-app do callers
+
+### Other
+- Merge pull request #85 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- files.md lists ticket-move.json and docs/issues
+
+## 0.21.1 (2026-12-14)
+
+### Other
+- Merge pull request #84 from SSmale/docs/ux-077-checked
+- UX-077 checked, live click-through left to a person
+
+## 0.21.0 (2026-12-14)
+
+### Features
+- UX-077 Undo replaces the pressed buttons, inline on the card
+
+### Fixes
+- UX-077 dismiss-n, done-n, read-todo-n count cards as drawn, held ones included
+
+### Other
+- Merge pull request #82 from SSmale/feat/ux-077-undo-inline
+- Merge remote-tracking branch 'origin/main' into feat/ux-077-undo-inline
+- UX-077 status check
+
+## 0.20.1 (2026-12-14)
+
+### Other
+- Merge pull request #83 from SSmale/docs/pr-per-ticket
+- one pull request per ticket by default
+
+## 0.20.0 (2026-12-14)
+
+### Features
+- UX-024 a to-do opens whole in the reading window (Read button, read-todo-<n> command)
+- UX-058 one click area per desk, never over another's, the same code on every floor
+- UX-057 Reload button and reload-now command, drafts round-trip test
+- UX-057 panel reload is announced with a countdown, can be refused, and keeps typed drafts
+
+### Fixes
+- UX-024 to-do reader text gets a todo- id, test for the Read button
+- panel: the reload countdown can be skipped with Reload now (UX-057)
+- panel: reload popup says '1 second' not '1 seconds' (UX-057)
+
+### Other
+- Merge pull request #81 from SSmale/merge/ux-057-058
+- Merge branch 'feat/ux-024-long-text-in-full' into merge/ux-057-058
+- UX-024 ticket done
+- UX-058 done after qa and ux audit
+- Merge branch 'fix/ux-058-hit-areas' into merge/ux-057-058
+- UX-057 recheck after Reload now, UX-067 done
+- Merge branch 'ux/ux-057-audit' into qa/ux-057
+- UX-057 checked, live drive left to a person
+
+## 0.19.7 (2026-12-13)
+
+### Fixes
+- UX-046 reorder.py finds board.py when run with python3 -I from another folder, as the panel runs it
+
+### Other
+- Merge pull request #80 from SSmale/fix/ux-046-path
+
+## 0.19.6 (2026-12-13)
+
+### Fixes
+- UX-046 Up/Down work in Now, Next, Doing and Review by swapping priority; a press that cannot move says why
+
+### Other
+- Merge pull request #79 from SSmale/fix/ux-046-now-next
+
+## 0.19.5 (2026-12-13)
+
+### Fixes
+- UX-046 ticket list draws 25 rows a section until Show all, so the render no longer runs out of time
+
+### Other
+- Merge pull request #78 from SSmale/fix/ux-046-render
+
+## 0.19.4 (2026-12-13)
+
+### Fixes
+- UX-046 herdr-app do factory.backlog opens the ticket list at Backlog
+
+### Other
+- Merge pull request #76 from SSmale/fix/ux-046-commands
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge origin/main into fix/ux-046-commands
+
+## 0.19.3 (2026-12-13)
+
+### Fixes
+- desk: a held message the manager already received or answered is no longer held (UX-067)
+
+### Other
+- Merge pull request #77 from SSmale/fix/ux-067-held-replied
+- Merge origin/main into UX-067
+
+## 0.19.2 (2026-12-13)
+
+### Fixes
+- panel: ticket list section names are title case: Backlog, Doing, Review, Done (UX-028)
+
+### Other
+- Merge pull request #75 from SSmale/fix/ux-028-title-case
+- Merge remote-tracking branch 'origin/main' into mgr/tc-sync
+
+## 0.19.1 (2026-12-13)
+
+### Fixes
+- UX-046 list-order test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #74 from SSmale/fix/ux-046-hermetic
+
+## 0.19.0 (2026-12-13)
+
+### Features
+- panel: Backlog section grouped by epic with Up/Down that rewrite the order line (UX-046)
+
+### Fixes
+- panel: Up/Down in the ticket list ignores a press while a move runs (UX-046)
+
+### Other
+- Merge pull request #73 from SSmale/feat/ux-046-backlog-order
+- Merge origin/main into UX-046
+
+## 0.18.1 (2026-12-13)
+
+### Other
+- Merge pull request #72 from SSmale/ba/b-now
+- order every open ticket by the human's priorities; Now is trust 1 of 4
+
 ## 0.18.0 (2026-12-13)
 
 ### Features

@@ -4,6 +4,7 @@ Updated 2026-12-15
 
 ## Now: trust, finished (2 of 4): undo, button feedback, preselected answers
 About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work. Increment 1 (refresh safety, one hit area, no cut-off text, answered messages) was accepted 2026-12-15.
+Status: UX-071 is done; UX-070 is in review; UX-077 waits for you to try it; UX-079 (opening a reply marks it read, in v0.25.0) shipped and is in review. The time savers have started: UX-033 is being built.
 Try it:
 1. Press a button that undoes something: Undo appears inline on the card in place of the pressed buttons. (UX-077)
 2. Press any panel button: it changes look at once, shows `Sending…` while it works, and failures show in red. (UX-070)

@@ -4,7 +4,8 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
-import { Pending, parseCommand, signText, chatFollow, chatMarkdown, foldLines, watch } from "./text.js";
+import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -13,8 +14,6 @@ const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "S
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
 const CUT = "mods/factory/assets/cut14";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
-const UX = 64, UY = 32, VX = -64, VY = 32;
-const DESK = [146, 139]; // drawn size of a desk
 // where the windows are on the storey picture, front face then side face
 const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
@@ -145,8 +144,35 @@ const scrolls = (id, max, body) => div().relative().flex_none()
 // every file named on screen opens from this one link: never a button (test_panel.py holds that)
 const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer().on_click(onClick)
   .child(label(path, 12, C.link).underline());
-const button = (id, text, onClick) => div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(C.navy).cursor_pointer()
-  .hover((st) => st.bg(C.white)).on_click(onClick).child(label(text, 11, C.ink));
+// Every panel button is made here (test_panel.py holds that). Pressed: it darkens at once. Working: an onClick that
+// returns a promise (see `tracked`) dims the button and shows "…" until it settles; a press meanwhile does nothing;
+// a failure shows in red on the button until the next press. A press shorter than 300 ms only shows the pressed look.
+const WORKING_AFTER = 300;
+const jobs = new Map(); // button id -> { since, failed }
+const button = (id, text, onClick) => {
+  const job = jobs.get(id);
+  const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
+  const press = (e, cx) => {
+    if (jobs.get(id) && !jobs.get(id).failed) return; // a second press while working does nothing
+    jobs.delete(id);
+    const out = onClick(e, cx);
+    if (!out || typeof out.then !== "function") return;
+    const mine = { since: Date.now(), failed: null };
+    jobs.set(id, mine);
+    const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
+    out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
+    cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
+  };
+  return div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(job?.failed ? C.red : C.navy).cursor_pointer()
+    .hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale)).opacity(working ? 0.5 : 1).on_click(press)
+    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, 11, job?.failed ? C.red : C.ink));
+};
+// runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
+const tracked = (cx, fn) => new Promise((resolve, reject) => {
+  cx.spawn(async (cx) => { try { resolve(await fn(cx)); } catch (e) { reject(e); } });
+});
+
+const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
 export default class Factory extends View {
   init(_p, cx) {
@@ -181,7 +207,7 @@ export default class Factory extends View {
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.ticketList = null; // the all-floors ticket list on show: [{ name, tickets }]
-    this.folded = new Set(["done"]); // sections folded away
+    this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
@@ -200,6 +226,8 @@ export default class Factory extends View {
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
     this.reply = ""; // what is typed in the answer dialog
+    this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
+    this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
@@ -209,16 +237,18 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         this.target = this.view;
-        if (this.ask) this.picked = [parseQuestion(this.ask).choices[0]?.label];
+        if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
       } catch (e) {
         this.note = `Could not read factory/my/floors.json: ${e.message}`;
       }
       cx.notify();
+      await this.restore(cx);
       await this.refresh(cx);
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
-    cx.timer.every(1000, (cx) => { this.flush(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(3000, (cx) => this.saveDrafts(cx));
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -233,18 +263,26 @@ export default class Factory extends View {
     const cmd = parseCommand(text);
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.reload) { this.askReload(cx); return; }
+    if (cmd.reloadNow) { this.reloadNow(cx); return; }
+    if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
-      if (cmd.act === "done") { const t = this.visibleTodos()[cmd.n - 1]; if (t) this.hold("done", t.id, "Done", cx); return; }
-      const row = this.visible(this.askRows())[cmd.n - 1];
+      if (cmd.act === "done") { const t = nth(this.order?.todos ?? [], cmd.n, (x) => this.held(x.id)); if (t) this.hold("done", t.id, "Done", cx); return; }
+      const row = nth(this.askRows(), cmd.n, ({ f, q }) => q && this.held(this.idOf(f, q)));
       if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
+    if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
-      else if (cmd.tickets === "fold") this.foldTickets(cmd.id);
+      else if (cmd.tickets === "backlog") this.showTickets(cx, "Backlog");
+      else if (cmd.tickets === "fold") { this.foldTickets(cmd.id); cx.notify(); }
+      else if (cmd.tickets === "more") { this.moreTickets(cmd.id); cx.notify(); }
+      else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
       else if (this.ticketList) { const t = this.ticketList.flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.openTicket(t, cx); }
       return;
     }
@@ -436,7 +474,7 @@ export default class Factory extends View {
     if (!text || this.demo || checking() || this.sending) return;
     this.sending = true; // a second Enter or click while it goes would type it twice
     const name = c.name;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
@@ -447,6 +485,7 @@ export default class Factory extends View {
       }
       this.sending = false;
       cx.notify();
+      if (out.code !== 0) throw new Error(this.chatNote || "not sent");
     });
   }
 
@@ -567,10 +606,98 @@ export default class Factory extends View {
   // opens the answer dialog on a question or a to-do, with what was last typed and ticked there
   show(f, q, todo) {
     this.answering = { f, q, todo };
-    const { reply = "", picked = [] } = this.drafts.get(this.draftKey(this.answering)) ?? {};
+    const asked = todo ? { choices: [], any: false } : parseQuestion(q.text);
+    const { reply = "", picked = preselected(asked.choices, asked.any) } = this.drafts.get(this.draftKey(this.answering)) ?? {};
     this.reply = reply;
     this.picked = picked;
     this.putReply(reply);
+  }
+
+  // what is typed and not sent: saved under factory/state (gitignored, never leaves this machine) every few seconds,
+  // when a reload countdown ends, and put back when the panel starts
+  typed() {
+    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts] });
+  }
+
+  async saveDrafts(cx) {
+    if (this.demo || checking() || !this.root) return;
+    const text = draftsText(this.typed());
+    if (text === this.onDisk.drafts) return;
+    try {
+      await writeTextFile(`${this.root}/factory/state/drafts.json`, text, this.onDisk.drafts);
+      this.onDisk.drafts = text;
+    } catch (e) {
+      try { this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`); } catch { /* next time */ }
+    }
+  }
+
+  async restore(cx) {
+    if (this.demo || checking() || !this.root) return;
+    try {
+      this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`);
+      if (!this.onDisk.drafts) return;
+      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts });
+      if (d.message && d.message !== this.draft) { this.draft = d.message; this.putDraft(d.message); }
+      this.drafts = d.answers;
+      this.chatDrafts = d.chats;
+      cx.notify();
+    } catch (e) {
+      this.note = `Saved drafts not read: ${e.message ?? e}`;
+    }
+  }
+
+  // `herdr-app do factory.reload` (the building manager asking): with nothing typed it may go at once; else a countdown
+  // with Not now. The answer is in factory/state/reload.json: { answer: go | counting | refused | later | never, at, again_after }
+  askReload(cx) {
+    const now = Date.now();
+    const answer = this.reloadAsk.request(now, hasDrafts(this.typed()));
+    if (answer === "go") this.reloadAsk.done();
+    this.answerReload(answer, cx);
+  }
+
+  countdown(cx) {
+    if (this.reloadAsk.due === null) return;
+    if (this.reloadAsk.tick(Date.now())) {
+      this.reloadAsk.done();
+      this.saveDrafts(cx).then(() => this.answerReload("go", cx));
+    }
+    cx.notify();
+  }
+
+  // the Reload button: go ahead now, whatever was refused before (the way out of "never")
+  reloadNow(cx) {
+    this.reloadAsk.pressed();
+    this.saveDrafts(cx).then(() => this.answerReload("go", cx));
+    cx.notify();
+  }
+
+  notNow(cx) {
+    this.reloadAsk.notNow(Date.now());
+    this.answerReload("refused", cx);
+    cx.notify();
+  }
+
+  async answerReload(answer, cx) {
+    if (this.demo || checking() || !this.root) return;
+    const now = Math.floor(Date.now() / 1000);
+    const text = `${JSON.stringify({ answer, at: now, refused: this.reloadAsk.refused, again_after: answer === "refused" || answer === "later" ? Math.ceil(this.reloadAsk.notBefore / 1000) : null })}\n`;
+    const path = `${this.root}/factory/state/reload.json`;
+    try {
+      this.onDisk.reload = await readTextFile(path);
+      await writeTextFile(path, text, this.onDisk.reload);
+      this.onDisk.reload = text;
+    } catch (e) {
+      this.note = `Reload answer not written: ${e.message ?? e}`;
+    }
+  }
+
+  reloadBar() {
+    const left = this.reloadAsk.left(Date.now());
+    return h_flex().id("reload-popup").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
+      .child(label(`The panel reloads in ${left} ${left === 1 ? "second" : "seconds"}. What you have typed is saved and comes back.`, 12, C.ink).font_semibold())
+      .child(div().flex_1())
+      .child(button("reload-go", "Reload now", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
+      .child(button("reload-not-now", "Not now", (_e, cx) => this.notNow(cx)).bg(C.cream));
   }
 
   keep() {
@@ -639,12 +766,15 @@ export default class Factory extends View {
     return (this.order?.todos ?? []).filter((t) => !this.held(t.id));
   }
 
-  // one bar per Dismiss or Done that can still be undone
-  undoBars() {
-    return [...this.pending.items].map(([key, p]) => h_flex().id(`undo-bar-${key}`).flex_none().gap(8).items_center().px(10).py(5).rounded(7).bg(C.navy)
+  // the slim row that stands where a Dismiss or Done card was, until its undo window ends
+  undoRow(id, name) {
+    const entry = [...this.pending.items].find(([, p]) => p.id === id);
+    if (!entry) return null;
+    const [key, p] = entry;
+    return h_flex().id(`${name}-held`).flex_none().gap(8).items_center().px(8).py(5).bg(C.navy)
       .child(div().flex_1().min_w(0).child(label(`${p.said}. ${Math.max(1, Math.ceil((p.due - Date.now()) / 1000))}s`, 12, C.cream)))
       .child(div().id(`undo-${key}`).flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
-        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold())));
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
   // sent messages on one floor with a reply not marked as read
@@ -658,17 +788,27 @@ export default class Factory extends View {
   }
 
   // opens the reading dialog; it changes nothing about the message
+  // opening a message with a reply counts it as read: it and its badge go, the dialog stays
   read(m, cx) {
     this.opened = m;
+    if (m.reply) {
+      this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
+      if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
+    }
     cx.notify();
   }
 
-  // Mark as read and Stop waiting. Quietly, so the note under the inbox stays
+  // a to-do in the same reading window, whole: it scrolls, selects and copies, and its files are links
+  readTodo(t, cx) {
+    this.opened = { todo: true, id: t.id, floor: t.floor, to: t.from, text: t.text };
+    cx.notify();
+  }
+
+  // Stop waiting. Quietly, so the note under the inbox stays
   mark(command, m, cx) {
-    const sent = command === "seen" ? this.order.sent.filter((x) => x.id !== m.id)
-      : this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
+    const sent = this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
     this.order = { ...this.order, sent };
-    this.opened = command === "seen" ? null : { ...m, waiting: false };
+    this.opened = { ...m, waiting: false };
     if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, command, m.id], { cwd: this.root, timeout: 30000 });
     cx.notify();
   }
@@ -848,11 +988,13 @@ export default class Factory extends View {
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const s = this.seats(BUILDING)[0];
+    const bubbles = [], desks = [];
     const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
     if (s.staffed) {
       scene.child(img(`BOSS-${s.status}`, 205, 326, 165, 157));
+      desks.push({ key: "building-0", box: { left: 205, top: 326, w: 165, h: 157 }, seat: s });
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
-      scene.child(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
+      bubbles.push(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
         .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, s, cx)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
     }
@@ -860,7 +1002,8 @@ export default class Factory extends View {
     const care = this.seats(BUILDING)[1];
     if (care.staffed) {
       scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
-      scene.child(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
+      desks.push({ key: "building-1", box: { left: 395, top: 235, w: 130, h: 124 }, seat: care });
+      bubbles.push(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
         .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
           .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
@@ -869,7 +1012,8 @@ export default class Factory extends View {
     const desk = this.seats(BUILDING)[2];
     if (desk.staffed) {
       scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
-      scene.child(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
+      desks.push({ key: "building-2", box: { left: 560, top: 305, w: 130, h: 124 }, seat: desk });
+      bubbles.push(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
         .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
           .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
           .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
@@ -882,6 +1026,8 @@ export default class Factory extends View {
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
     }
+    this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
+    for (const b of bubbles) scene.child(b);
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
@@ -892,14 +1038,7 @@ export default class Factory extends View {
     this.slotCache ??= {};
     const key = `${id}:${n}`;
     if (!this.slotCache[key]) {
-      const rows = Math.ceil(n / 4), cols = Math.ceil(n / rows), places = [];
-      for (let r = 0; r < rows; r++) {
-        const row = rows === 1 ? 1 : (r * 2) / (rows - 1);
-        for (let k = 0; k < cols && places.length < n; k++) { // the same columns in every row; the last row may stop short
-          const col = cols === 1 ? 1.5 : (k * 3) / (cols - 1);
-          places.push([0.2 + col * 1.5, 0.85 + row * 1.9]);
-        }
-      }
+      const places = slotPlaces(n);
       for (let i = places.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [places[i], places[j]] = [places[j], places[i]];
@@ -907,6 +1046,16 @@ export default class Factory extends View {
       this.slotCache[key] = places;
     }
     return this.slotCache[key];
+  }
+
+  // the click area of each desk in `desks` ({ key, box, seat }), on the floor view and the building manager's office alike
+  deskAreas(scene, q, desks, f) {
+    hitAreas(desks.map((d) => d.box)).forEach((r, i) => {
+      const { key, seat } = desks[i], right = q(r.left + r.w), bottom = q(r.top + r.h);
+      scene.child(div().id(`desk-${key}`).absolute().left(q(r.left)).top(q(r.top)).w(right - q(r.left)).h(bottom - q(r.top))
+        .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
+        .cursor_pointer().on_click((_e, cx) => this.openChat(seat, cx, f)));
+    });
   }
 
   floorView(f, w, h) {
@@ -918,8 +1067,7 @@ export default class Factory extends View {
     const seats = all.map((s, i) => {
       // four across, three deep; each row is set back a little so name tags stay clear. The floor is 6.2 steps
       // each way and a desk with its chair covers 1.4, so neither may pass 4.7.
-      const [u, v] = slots[i];
-      return { ...s, i, x: 396 + u * UX + v * VX, y: 175 + u * UY + v * VY };
+      return { ...s, i, ...seatAt(slots[i]) };
     });
     const devs = seats.filter((s) => s.role === "DEV").map((s) => s.i);
     const name = (s) => (s.role === "DEV" && devs.length > 1 ? `DEV ${devs.indexOf(s.i) + 1}` : s.role);
@@ -936,16 +1084,13 @@ export default class Factory extends View {
         .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
           .child(label(name(s), size, C.ink).font_semibold())));
     }
-    // click a desk (screen or person) to read that agent's chat; Terminal there opens the terminal
-    for (const s of seats.filter((s) => s.staffed)) {
-      const key = `${f.id}-${s.i}`;
-      scene.child(div().id(`desk-${key}`).absolute().left(q(s.x - 56)).top(q(s.y - 40)).w(q(120)).h(q(105))
-        .on_hover((over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); })
-        .cursor_pointer().on_click((_e, cx) => this.openChat(s, cx, f)));
-    }
-    // bubbles last, so no desk covers them
-    for (const s of seats.filter((s) => s.staffed && (s.say || s.status === "needs" || s.status === "blocked"))) {
-      const top = s.y - 98;
+    // click a desk (screen or person) to read that agent's chat; Terminal there opens the terminal. One area per desk, as
+    // big as its picture but never over another desk's: where two meet, the nearer desk centre wins (hit.js)
+    const staffed = seats.filter((s) => s.staffed);
+    this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
+    // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
+    for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
+      const top = bubbleBox(s.x, s.y).top;
       const loud = s.status === "needs" || s.status === "blocked";
       const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.say;
       const bubble = div().id(`say-${f.id}-${s.i}`).px(q(8)).py(q(2)).rounded(6).border(2)
@@ -964,11 +1109,12 @@ export default class Factory extends View {
   // cap: the height its cards may take before they scroll under the header
   alerts(title, want, head, body, cap) {
     // prompts first (that agent has stopped), then questions as the front desk would ask them
-    const rows = want === "needs" ? this.visible(this.askRows()) : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
+    const all = want === "needs" ? this.askRows() : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
+    const rows = want === "needs" ? this.visible(all) : all; // held cards stay in place as an Undo row
     return v_flex().flex_none().rounded(8).border(2).border_color(head).bg(body).overflow_hidden()
       .child(div().px(8).py(4).bg(head).child(label(`${title} (${rows.length})`, 13, want === "needs" ? C.ink : C.white).font_semibold()))
       .child(v_flex().id(`${want}-cards`).when(!!cap, (list) => list.max_h(cap).overflow_y_scroll())
-        .children(rows.map(({ f, s, q }, i) => v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
+        .children(all.map(({ f, s, q }, i) => (q && this.undoRow(this.idOf(f, q), `${want}-${i}`)) || v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
           .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
@@ -984,18 +1130,19 @@ export default class Factory extends View {
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
-      .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
+      .when(!all.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
 
   // the human's to-do list: parked questions and what agents need done by hand; click one to read it all
   todo() {
     const rows = this.visibleTodos();
+    const all = this.order?.todos ?? [];
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
-      .children((this.todoShut ? [] : rows).map((t, i) => v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
+      .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
         .child(label(`${name(t.floor)} · ${t.from}`, 12, C.ink).font_semibold())
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
@@ -1003,10 +1150,11 @@ export default class Factory extends View {
         .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
         .child(h_flex().gap(4).flex_wrap()
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
+          .child(button(`todo-read-${i}`, "Read", (_e, cx) => this.readTodo(t, cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
-      .when(!rows.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
+      .when(!all.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
 
   // Send now: a held message goes at once, through desk.py
@@ -1039,21 +1187,22 @@ export default class Factory extends View {
 
   // one message and its reply, whole
   reader() {
-    const m = this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
+    const todo = !!this.opened.todo;
+    const m = todo ? { ...this.opened, reply: "" } : this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
     const name = [...this.floors, BUILDING].find((f) => f.id === m.floor)?.name ?? m.floor;
     // TextView scrolls, selects and copies, and lays out lists; a single newline needs two spaces to stay one
     const text = (say) => say.replace(/\n/g, "  \n");
     const reply = m.reply.replace(/^([\w-]+): /, "");
-    const body = `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
+    const body = todo ? linkFiles(text(lines(m.text).join("\n")), this.root)
+      : `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(`${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
+        .child(label(todo ? `${name} · ${m.to} · to-do` : `${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
-          .child(TextView.markdown(`message-${m.id}`, body).raw_html(false).selectable().scrollable()
+          .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
-          .when(!!m.reply, (row) => row.child(button("reader-read", "Mark as read", (_e, cx) => this.mark("seen", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
 
@@ -1068,7 +1217,7 @@ export default class Factory extends View {
   // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
   // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
   showDocs(floor, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
         this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
@@ -1080,11 +1229,12 @@ export default class Factory extends View {
   }
 
   // every floor's tickets in sections, as board.py last gathered them; the list is read-only
-  showTickets(cx) {
-    cx.spawn(async (cx) => {
+  showTickets(cx, open) { // `open`: a section to leave unfolded
+    return tracked(cx, async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
-        this.folded ??= new Set(["done"]);
+        this.folded ??= new Set(["Done"]);
+        if (open) this.folded.delete(open);
       } catch (e) {
         this.note = `No ticket list gathered yet: ${e.message ?? e}`;
       }
@@ -1092,9 +1242,35 @@ export default class Factory extends View {
     });
   }
 
-  foldTickets(name) {
-    this.folded ??= new Set(["done"]);
+  foldTickets(id) {
+    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id; // `done` or `Done`
+    this.folded ??= new Set(["Done"]);
     this.folded.has(name) ? this.folded.delete(name) : this.folded.add(name);
+  }
+
+  // a section draws at most TICKET_ROWS rows until its "Show all" is pressed: hundreds of rows made the render run out of time
+  moreTickets(id) {
+    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id;
+    this.showAll ??= new Set();
+    this.showAll.has(name) ? this.showAll.delete(name) : this.showAll.add(name);
+  }
+
+  // Up/Down on a ticket (not Done): a script rewrites the `order` line (Backlog) or `priority` line (the rest) of the files that change (no agent), then the list is read again
+  moveTicket(way, id, cx) {
+    if (this.moving) return; // one move at a time: a second press would rewrite the same files
+    this.moving = true;
+    return tracked(cx, async (cx) => {
+      try {
+        const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
+        if (out.code) this.note = (out.stdout || out.stderr).trim().split("\n").pop() || `Could not move ${id}`; // never a silent ok
+        else { this.note = ""; this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`)); }
+      } catch (e) {
+        this.note = `Could not move ${id}: ${e.message ?? e}`;
+      }
+      this.moving = false;
+      cx.notify();
+      if (this.note.startsWith("Could not move") ) throw new Error(this.note);
+    });
   }
 
   openTicket(t, cx) {
@@ -1104,7 +1280,7 @@ export default class Factory extends View {
   }
 
   ticketsView() {
-    const folded = this.folded ?? new Set(["done"]);
+    const folded = this.folded ?? new Set(["Done"]);
     return div().id("tickets").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -1115,12 +1291,18 @@ export default class Factory extends View {
         .child(v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
           .children(this.ticketList.map((s) => v_flex().w_full().min_w(0).gap(4)
             .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
-            .when(!folded.has(s.name), (e) => e.children(s.tickets.map((t) => h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
+            .when(!folded.has(s.name), (e) => e.children(s.tickets.slice(0, this.showAll?.has(s.name) ? undefined : TICKET_ROWS).flatMap((t, n) => [
+              ...(s.name === "Backlog" && (n === 0 || s.tickets[n - 1].group !== t.group) ? [label(t.group || "No group", 12, C.ink).font_semibold().px(6)] : []),
+              h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
               .child(div().id(`ticket-${t.id}`).flex_none().cursor_pointer().on_click((_e, cx) => this.openTicket(t, cx)).child(label(t.id, 13, C.ink).font_semibold().underline()))
               .child(v_flex().flex_1().min_w(0)
                 .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
                 .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
-              .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal()))))
+              .when(s.name !== "Done", (r) => r
+                .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
+                .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
+              .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal())])))
+            .when(!folded.has(s.name) && s.tickets.length > TICKET_ROWS, (e) => e.child(button(`tickets-more-${s.name}`, this.showAll?.has(s.name) ? "Show fewer" : `Show all ${s.tickets.length}`, (_e, cx) => { this.moreTickets(s.name); cx.notify(); })))
             .when(!folded.has(s.name) && !s.tickets.length, (e) => e.child(label("No tickets", 12, C.muted).px(6)))))));
   }
 
@@ -1134,7 +1316,7 @@ export default class Factory extends View {
 
   // a link out of the gathered documents (a README, a picture): read it off the disk, never run it
   followFile(path, url, cx) {
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const file = url.split("#")[0].endsWith("/") ? `${path}/README.md` : path;
       try {
         if (file.endsWith(".md")) {
@@ -1176,7 +1358,7 @@ export default class Factory extends View {
   openFile(text, cx) {
     const path = this.file(text);
     if (!path.endsWith(".md")) return exec("open", /\.(png|jpe?g)$/.test(path) ? [path] : ["-t", path]);
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
       this.note = "";
       cx.notify();
@@ -1209,12 +1391,13 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
       this.note = out.code === 0 ? said : (out.stdout || out.stderr).trim();
       if (out.code === 0) then?.();
       await this.refresh(cx);
       cx.notify();
+      if (out.code !== 0) throw new Error(this.note);
     });
   }
 
@@ -1230,8 +1413,9 @@ export default class Factory extends View {
     this.history = { floor: floor.id, tab, days: [] };
     this.search = "";
     this.searchInput.set_value("");
-    cx.spawn((cx) => this.loadHistory(cx));
+    const job = tracked(cx, (cx) => this.loadHistory(cx));
     cx.notify();
+    return job;
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
@@ -1240,7 +1424,7 @@ export default class Factory extends View {
     const f = all.find((x) => x.id === this.history.floor);
     const days = this.history.days;
     const meet = this.history.tab === "meetings";
-    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); };
+    const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; };
     const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
       .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
@@ -1257,7 +1441,7 @@ export default class Factory extends View {
           .child(button("tab-meetings", "Meetings", show("meetings")).when(meet, (b) => b.bg(C.pale).border(2)))
           .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
         .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; cx.spawn((cx) => this.loadHistory(cx)); cx.notify(); })
+          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; })
             .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
         .child(boxed(Input.new(this.searchInput)).h(30).text_size(13))
         .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
@@ -1322,7 +1506,6 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.send(cx))
         .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
-      .children(this.undoBars())
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .child(this.messages())
@@ -1367,7 +1550,7 @@ export default class Factory extends View {
     if (checking() || this.demo) return;
     this.note = command === "start" ? `Opening the ${floor.name} demo…` : "";
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/demo.py`, command, floor.id], { cwd: this.root, timeout: 60000 });
       this.note = out.code !== 0 ? out.stderr.trim() : out.stdout.startsWith("Not started") ? out.stdout.trim() : "";
       await this.refresh(cx);
@@ -1389,7 +1572,7 @@ export default class Factory extends View {
     if (checking() || this.demo) return;
     this.note = "Opening your interview…";
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         this.peek({ address: (await this.script("start-interview.sh", [])).split("\n").pop() });
         this.note = "";
@@ -1406,7 +1589,7 @@ export default class Factory extends View {
     this.powering = floor.id;
     this.note = `${restart ? "Restarting" : "Starting"} ${floor.name}…`;
     cx.notify();
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const said = await this.script(restart ? "restart-floor.sh" : "start-floor.sh", [floor.id]);
         const left = said.split("\n").filter((l) => l.startsWith("left ")).length;
@@ -1423,7 +1606,7 @@ export default class Factory extends View {
   // off → manual → steady → fast, saved to my/budget.json
   nextPace(floor, cx) {
     if (checking() || this.demo) return;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const path = `${this.root}/factory/my/budget.json`;
         const old = await readTextFile(path);
@@ -1448,7 +1631,7 @@ export default class Factory extends View {
   addFloor(start, cx) {
     if (checking() || this.demo) return;
     const { name, path, note } = this.form;
-    cx.spawn(async (cx) => {
+    return tracked(cx, async (cx) => {
       try {
         const id = (await this.script("add_floor.py", [name, path, note])).split("\n").pop();
         this.floors = JSON.parse(await readTextFile(`${this.root}/factory/my/floors.json`)).floors;
@@ -1568,8 +1751,10 @@ export default class Factory extends View {
           return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
+        .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
+      .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar()))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
         const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);

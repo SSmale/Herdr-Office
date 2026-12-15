@@ -71,7 +71,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-055](UX-055.md) | Caretaker desk shows the metrics graphs | idea |
 | [UX-056](UX-056.md) | The terminal is opened only by its button or a permission prompt | ready |
 | [UX-057](UX-057.md) | A panel refresh is announced, can be refused, and loses no typed text | ready |
-| [UX-058](UX-058.md) | Desks and bubbles have one hit area each, the same on every floor | ready |
+| [UX-058](UX-058.md) | Desks and bubbles have one hit area each, the same on every floor | done |
 | [UX-059](UX-059.md) | The panel shows its version and links to the changelog | ready |
 | [UX-060](UX-060.md) | Send a comment to the business analyst from a ticket | ready |
 | [UX-061](UX-061.md) | A setting for the desk shuffle | ready |
@@ -85,6 +85,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-069](UX-069.md) | NEEDS YOU opens as a stack with previous and next | idea |
 | [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
 | [UX-071](UX-071.md) | The recommended answer is selected already | idea |
+| [UX-079](UX-079.md) | Opening a reply marks it read, no button | ready |
 | [UX-072](UX-072.md) | Full role names, and read a role's text and the project's CLAUDE.md in the panel | idea |
 | [UX-073](UX-073.md) | Open in Finder on a file shown in the panel | idea |
 | [UX-074](UX-074.md) | Herdr over more than one window | idea |

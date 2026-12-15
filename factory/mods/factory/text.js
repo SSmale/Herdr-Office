@@ -46,11 +46,19 @@ export function parseCommand(text) {
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
-  const tk = text.match(/^tickets-(fold|open)-(.+)$/); // a section's fold, or the ticket with that number
-  if (tk) return { tickets: tk[1] === "fold" ? "fold" : "number", id: tk[2] };
+  if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
+  const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
+  if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
+  if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "reload-now") return { reloadNow: true }; // press the Reload button
+  if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
+  const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
+  if (rt) return { readTodo: Number(rt[1]) };
+  const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1
+  if (om) return { openMessage: Number(om[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
   if (text.startsWith("chat-send")) {
@@ -63,6 +71,11 @@ export function parseCommand(text) {
 
 // Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
 // hands back (and forgets) each that has run out, once: those are the ones to apply.
+// Opening a message that has a reply counts it as read: it leaves the list. One with no reply yet stays.
+export function afterOpening(sent, m) {
+  return m.reply ? sent.filter((x) => x.id !== m.id) : sent;
+}
+
 export class Pending {
   constructor(ms) { this.ms = ms; this.items = new Map(); }
   hold(key, item, now) { this.items.set(key, { ...item, due: now + this.ms }); }
@@ -76,6 +89,13 @@ export class Pending {
     }
     return out;
   }
+}
+
+// The nth card (1-based) counted over every card as drawn, held ones too, so a command's number is the button's
+// number; a held card (its Undo row stands there) cannot be pressed.
+export function nth(rows, n, isHeld) {
+  const row = rows[n - 1];
+  return row && !isHeld(row) ? row : undefined;
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
@@ -119,3 +139,51 @@ export function foldLines(text, n) {
   const all = text.split("\n");
   return { shown: all.slice(0, n).join("\n"), more: Math.max(0, all.length - n) };
 }
+
+// What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and
+// `chats` are lists of [key, value]. Empty things are left out, so a file with nothing in it means nothing to lose.
+export function draftsOf({ message = "", answers = [], chats = [] }) {
+  return {
+    message: message.trim() ? message : "",
+    answers: answers.filter(([, d]) => d && ((d.reply || "").trim() || (d.picked || []).length)),
+    chats: chats.filter(([, t]) => (t || "").trim()),
+  };
+}
+export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length);
+
+// A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
+// Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
+export class ReloadAsk {
+  constructor(countMs = 30000, waitMs = 600000, max = 3) { Object.assign(this, { countMs, waitMs, max, refused: 0, due: null, notBefore: 0 }); }
+  // "go" (reload now), "counting" (popup on), "later" (refused lately: ask after notBefore) or "never" (waits for Reload)
+  request(now, typed) {
+    if (this.due !== null) return "counting";
+    if (!typed) return "go";
+    if (this.refused >= this.max) return "never";
+    if (now < this.notBefore) return "later";
+    this.due = now + this.countMs;
+    return "counting";
+  }
+  left(now) { return this.due === null ? null : Math.max(0, Math.ceil((this.due - now) / 1000)); }
+  tick(now) { return this.due !== null && now >= this.due ? "go" : null; }
+  notNow(now) { this.due = null; this.refused += 1; this.notBefore = now + this.waitMs; }
+  pressed() { this.due = null; this.refused = 0; this.notBefore = 0; } // the Reload button: go ahead, forget refusals
+  done() { this.due = null; }
+}
+
+// The saved file's text for what is typed, and what a saved text puts back (never over what is already typed)
+export const draftsText = (typed) => `${JSON.stringify(typed)}\n`;
+export function restoredDrafts(text, { message = "", answers = new Map(), chats = new Map() } = {}) {
+  const d = JSON.parse(text);
+  return {
+    message: message || d.message || "",
+    answers: new Map([...(d.answers || []), ...answers]),
+    chats: new Map([...(d.chats || []), ...chats]),
+  };
+}
+
+// The choices ticked when a question opens: the ones marked recommended (only the first when one pick is allowed).
+export const preselected = (choices, any) => {
+  const marked = choices.filter((c) => c.recommended).map((c) => c.label);
+  return any ? marked : marked.slice(0, 1);
+};
