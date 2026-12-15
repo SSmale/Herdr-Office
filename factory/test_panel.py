@@ -127,6 +127,16 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))
 
+    def test_open_a_message(self):
+        self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
+
+    def test_opening_reads_a_replied_message_and_keeps_an_unanswered_one(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const sent = [{ id: "a", reply: "ok" }, { id: "b", reply: "" }];
+console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent[1])]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [[{"id": "b", "reply": ""}], [{"id": "a", "reply": "ok"}, {"id": "b", "reply": ""}]])
+
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
