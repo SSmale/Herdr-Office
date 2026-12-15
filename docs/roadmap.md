@@ -1,27 +1,21 @@
 # Roadmap
 
-Updated 2026-12-14
+Updated 2026-12-15
 
-## Now: trust, the panel never loses your work or surprises you (1 of 4)
-About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work.
+## Now: trust, finished (2 of 4): undo, button feedback, preselected answers
+About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work. Increment 1 (refresh safety, one hit area, no cut-off text, answered messages) was accepted 2026-12-15.
 Try it:
-1. Refresh the panel while typing: it announces itself, can be refused, and your text is kept. (UX-057)
-2. Click any desk or bubble: one hit area, the same on every floor. (UX-058)
-3. Open a long message or answer: nothing is cut off. (UX-024)
-4. Answer a message the manager already took: it is not shown as held. (UX-067)
+1. Press a button that undoes something: Undo appears inline on the card in place of the pressed buttons. (UX-077)
+2. Press any panel button: it changes look at once, shows `Sending…` while it works, and failures show in red. (UX-070)
+3. Open a question with a recommended choice: it is ticked, and Send is ready at once. (UX-071)
 
-Not in it: Undo placement, button states, preselected answers (the next increment).
+Not in it: auto-sending the recommended answer, an animated spinner, the file room (UX-079 is merged into BL-092 and is not in this increment).
 
-- [UX-057](tickets/UX-057.md): a refresh is announced, can be refused, loses no typed text
-- [UX-058](tickets/UX-058.md): one hit area per desk, the same on every floor
-- [UX-024](tickets/UX-024.md): long text is never cut off
-- [UX-067](tickets/UX-067.md): fix: an answered message is no longer shown as held
-
-## Next: trust, finished (2 of 4), then fewer interruptions
-- [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons
+- [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons (the human tries it before it is done)
 - [UX-070](tickets/UX-070.md): every button shows a pressed and a working state
 - [UX-071](tickets/UX-071.md): the recommended answer is selected already
 
+## Next: fewer interruptions (the time savers)
 Then the time savers, in the human's order (2026-12-14): [UX-062](tickets/UX-062.md) one chat history per agent, [UX-063](tickets/UX-063.md) tool commands hidden in the chat, [UX-033](tickets/UX-033.md) newspaper digests (all ready). Also, in order and refined when they reach Next: [UX-076](tickets/UX-076.md) queued messages in one batch per agent, [FA-021](tickets/FA-021.md) (in review), [UX-080](tickets/UX-080.md) count permission-prompt stops, then UX-048 answer permission prompts from the panel (if still wanted), UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
 ## Future
@@ -70,8 +64,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-020](tickets/FA-020.md): a community manager for public repositories
 - [UX-068](tickets/UX-068.md): Follow up on, or cancel, a held message
 - [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack with previous and next
-- [UX-070](tickets/UX-070.md): Every button shows a pressed and a working state
-- [UX-071](tickets/UX-071.md): The recommended answer is selected already
 - [UX-072](tickets/UX-072.md): Full role names, and read a role's text and the project's CLAUDE.md in the panel
 - [UX-073](tickets/UX-073.md): Open in Finder on a file shown in the panel
 - [UX-074](tickets/UX-074.md): Herdr over more than one window
