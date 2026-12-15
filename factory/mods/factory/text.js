@@ -57,6 +57,8 @@ export function parseCommand(text) {
   if (act) return { act: act[1], n: Number(act[2]) };
   const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
   if (rt) return { readTodo: Number(rt[1]) };
+  const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1
+  if (om) return { openMessage: Number(om[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
   if (text.startsWith("chat-send")) {
@@ -69,6 +71,11 @@ export function parseCommand(text) {
 
 // Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
 // hands back (and forgets) each that has run out, once: those are the ones to apply.
+// Opening a message that has a reply counts it as read: it leaves the list. One with no reply yet stays.
+export function afterOpening(sent, m) {
+  return m.reply ? sent.filter((x) => x.id !== m.id) : sent;
+}
+
 export class Pending {
   constructor(ms) { this.ms = ms; this.items = new Map(); }
   hold(key, item, now) { this.items.set(key, { ...item, due: now + this.ms }); }
