@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.23.0 (2026-12-15)
+
+### Features
+- UX-070 buttons show pressed and working states from one helper
+
+### Fixes
+- UX-070 docs, tickets, file and history buttons show the working state
+
+### Other
+- Merge pull request #88 from SSmale/feat/ux-070-button-state
+
 ## 0.22.1 (2026-12-14)
 
 ### Other
