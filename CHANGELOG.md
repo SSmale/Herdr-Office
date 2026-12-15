@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.26.0 (2026-12-15)
+
+### Features
+- ticket list sections read Doing, Now, Next, Backlog, Review, Done
+
+### Other
+- Merge pull request #93 from SSmale/work/tickets-order
+
+## 0.25.1 (2026-12-15)
+
+### Other
+- Merge pull request #92 from SSmale/qa/ux-071-079
+- UX-071 and UX-079 checked, done
+
+## 0.25.0 (2026-12-15)
+
+### Features
+- UX-079 opening a replied message marks it read, no Mark as read button
+
+### Fixes
+- UX-079 read rule extracted and tested; open-message-<n> do command
+
+### Other
+- Merge pull request #90 from SSmale/feat/ux-079-open-marks-read
+
 ## 0.24.0 (2026-12-15)
 
 ### Features
