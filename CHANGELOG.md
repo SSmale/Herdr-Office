@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.0 (2026-12-16)
+
+### Features
+- UX-076 panel messages are queued by default and delivered as one batch per agent
+
+### Other
+- Merge pull request #95 from SSmale/feat/ux-076-queue-panel
+- merge main into feat/ux-076-queue-panel
+
 ## 0.26.2 (2026-12-16)
 
 ### Other
