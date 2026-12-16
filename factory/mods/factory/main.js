@@ -1183,7 +1183,7 @@ export default class Factory extends View {
           .child(label(`${name(m.floor)} · ${m.to}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
-          .when(!!m.held, (e) => e.child(tag("HELD", C.gold, C.ink))
+          .when(!!m.held, (e) => e.child(tag(m.at ? `QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "QUEUED", C.gold, C.ink))
             .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))))
         .child(label(preview(m.text), 12, C.ink))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));

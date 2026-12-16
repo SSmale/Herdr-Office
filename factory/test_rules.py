@@ -946,4 +946,7 @@ class AgentSendHeld(unittest.TestCase):
         self.assertEqual(holding.sweep(self.f, {"a"}, tell), [])
         self.usage(10)
         self.assertEqual(len(holding.sweep(self.f, {"a"}, tell)), 3)
-        self.assertEqual(self.told, [("a-qa", "M0"), ("a-qa", "M1"), ("a-qa", "M2")])
+        self.assertEqual(len(self.told), 1)
+        self.assertEqual(self.told[0][0], "a-qa")
+        self.assertLess(self.told[0][1].index("M0"), self.told[0][1].index("M1"))
+        self.assertLess(self.told[0][1].index("M1"), self.told[0][1].index("M2"))
