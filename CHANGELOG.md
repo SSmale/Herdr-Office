@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.26.1 (2026-12-16)
+
+### Fixes
+- UX-070 a failed dark send button turns red, so the failure shows
+- UX-070 inbox SEND, answer send and Send now use the pressed/working helper, with do commands
+
+### Other
+- Merge pull request #91 from SSmale/fix/ux-070-send-buttons
+- Merge remote-tracking branch 'origin/fix/ux-070-send-buttons' into fix/ux-070-merge
+- merge main into fix/ux-070-send-buttons
+- UX-070 checked on branch, live panel not yet on it
+
+## 0.26.0 (2026-12-15)
+
+### Features
+- ticket list sections read Doing, Now, Next, Backlog, Review, Done
+
+### Other
+- Merge pull request #93 from SSmale/work/tickets-order
+
+## 0.25.1 (2026-12-15)
+
+### Other
+- Merge pull request #92 from SSmale/qa/ux-071-079
+- UX-071 and UX-079 checked, done
+
 ## 0.25.0 (2026-12-15)
 
 ### Features

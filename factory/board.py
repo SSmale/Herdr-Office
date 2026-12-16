@@ -150,7 +150,7 @@ def documents(floor, tickets_page):
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
-SECTIONS = ("Now", "Next", "Backlog", "Doing", "Review", "Done")
+SECTIONS = ("Doing", "Now", "Next", "Backlog", "Review", "Done")
 
 
 def summary(text):

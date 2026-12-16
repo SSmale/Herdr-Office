@@ -102,6 +102,9 @@ class Open(unittest.TestCase):
 class TicketList(unittest.TestCase):
     TEXT = "---\nid: MV-1\ntitle: Search\nstatus: ready\n---\n## Why\nPeople need to find a machine.\nMore.\n\n## Scope\n- x\n"
 
+    def test_sections_read_in_the_order_work_is_reached(self):
+        self.assertEqual(board.SECTIONS, ("Doing", "Now", "Next", "Backlog", "Review", "Done"))
+
     def test_the_summary_is_the_first_line_of_why(self):
         self.assertEqual(board.summary(self.TEXT), "People need to find a machine.")
 

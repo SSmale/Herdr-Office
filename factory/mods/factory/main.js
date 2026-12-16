@@ -149,7 +149,7 @@ const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer(
 // a failure shows in red on the button until the next press. A press shorter than 300 ms only shows the pressed look.
 const WORKING_AFTER = 300;
 const jobs = new Map(); // button id -> { since, failed }
-const button = (id, text, onClick) => {
+const button = (id, text, onClick, dark = false) => {
   const job = jobs.get(id);
   const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
   const press = (e, cx) => {
@@ -163,9 +163,11 @@ const button = (id, text, onClick) => {
     out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
     cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
   };
-  return div().id(id).flex_none().px(8).py(1).rounded(5).border(1).border_color(job?.failed ? C.red : C.navy).cursor_pointer()
-    .hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale)).opacity(working ? 0.5 : 1).on_click(press)
-    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, 11, job?.failed ? C.red : C.ink));
+  const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
+      .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
+    : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
+  return face.border_color(job?.failed ? C.red : C.navy).when(dark && !!job?.failed, (e) => e.bg(C.red)).opacity(working ? 0.5 : 1).on_click(press)
+    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink));
 };
 // runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
 const tracked = (cx, fn) => new Promise((resolve, reject) => {
@@ -274,6 +276,8 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.answerSend) { if (this.answering) this.sendAnswer(cx); return; }
+    if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } this.send(cx); return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
@@ -591,7 +595,7 @@ export default class Factory extends View {
     const text = this.draft.trim();
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
     if (!text || !floor) return;
-    this.desk("post", floor.id, `Sent to ${floor.id}-manager`, cx, text, () => { this.putDraft(""); this.draft = ""; });
+    return this.desk("post", floor.id, `Sent to ${floor.id}-manager`, cx, text, () => { this.putDraft(""); this.draft = ""; });
   }
 
   // desk.py's id for a question on show
@@ -1160,7 +1164,7 @@ export default class Factory extends View {
   // Send now: a held message goes at once, through desk.py
   releaseHeld(m, cx) {
     if (checking() || this.demo) return;
-    this.desk("release", m.id, "Sent", cx);
+    return this.desk("release", m.id, "Sent", cx);
   }
 
   // what you answered or sent, until you mark its reply as read
@@ -1502,9 +1506,7 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
-      .child(div().id("send").flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
-        .on_click((_e, cx) => this.send(cx))
-        .child(label(target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", 12, C.cream)))
+      .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", (_e, cx) => this.send(cx), true))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
@@ -1521,7 +1523,7 @@ export default class Factory extends View {
   sendAnswer(cx) {
     const asked = this.answering, { todo } = asked;
     if (todo) {
-      if (this.reply.trim()) this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered(asked));
+      if (this.reply.trim()) return this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered(asked));
       return;
     }
     const { f, q } = this.answering;
@@ -1535,7 +1537,7 @@ export default class Factory extends View {
       return;
     }
     const answer = [...ticked, other ? `${OTHER}: ${typed}` : typed].filter(Boolean).join("; ");
-    if (answer) this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered(asked));
+    if (answer) return this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered(asked));
   }
 
   // runs one of the factory scripts and shows what it said
