@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.26.2 (2026-12-16)
+
+### Other
+- Merge pull request #94 from SSmale/ba/b-now
+- UX-057 done (demo accepted)
+- roadmap, Now is undo, button feedback and queued messages; UX-057 done
+- merge main
+- roadmap, UX-079 line corrected
+- merge main, roadmap status after v0.25.0
+- roadmap, trust 2 of 4 is Now
+- UX-070 failure and timeout behaviour recorded
+- UX-071, UX-070 answers recorded
+- roadmap, time savers UX-062, UX-063, UX-033 after trust
+- UX-076 batch format confirmed
+- UX-076 next-sweep-only confirmed
+- UX-076 queue includes answers, confirmed
+- UX-076 queue-by-default confirmed
+- UX-075 Docs subview shows file text in the panel
+- UX-075 adds a Park as later button
+- UX-075 shows all 8 workflow lanes, confirmed
+- UX-075 adds an All floors choice in the picker
+- UX-075 waits for UX-028 and UX-046, confirmed
+- FA-026 stale backlog links and merge step
+- UX-080 refined, result also goes in a short doc
+- UX-080 threshold is 3 stops of the same shape
+- UX-080 period is 2 weeks
+- UX-080 logging hook approved by the human
+- UX-050 order kept, naming messages costs little
+- UX-050 shows a countdown in the last two hours
+- UX-050 wait is a budget.json setting, 24h running
+- UX-050 nudges the agent with 'still open?' first
+- UX-080 counts prompt stops before UX-048
+- UX-048 applies to all floors and roles
+- UX-048 offers Yes once and No only; manager spots repeats
+- UX-048 only the tool permission menu is answerable
+- UX-048 stale check is a screen-text fingerprint
+- UX-050 flags stale messages to the manager instead of dropping
+- UX-050 flags stale messages to the manager instead of dropping
+- UX-048 decision, read the screen and press the key
+- UX-079 merged into BL-092 (filing cabinet)
+- UX-046 orders by priority
+- UX-079 file room, batched with UX-026 and UX-073
+
 ## 0.26.1 (2026-12-16)
 
 ### Fixes
