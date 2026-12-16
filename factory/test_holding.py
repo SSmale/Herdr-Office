@@ -48,8 +48,51 @@ class Mailbox(unittest.TestCase):
         self.assertTrue(mailbox.release(self.f, item, self.tell))
         self.assertEqual(len(self.told), 1)
 
+    def setting(self, **kw):
+        (self.f / "my").mkdir(exist_ok=True)
+        (self.f / "my" / "budget.json").write_text(json.dumps(kw))
+
+    def test_queued_by_default_and_the_timer_sends_it_next_minute(self):
+        self.limits(10)
+        desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
+        self.assertEqual(self.told, [])
+        self.assertEqual(len(mailbox.sweep(self.f, {"a"}, self.tell)), 1)
+        self.assertEqual(len(self.told), 1)
+
+    def test_send_now_sends_a_queued_message_at_once(self):
+        self.limits(10)
+        desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
+        self.assertTrue(mailbox.release(self.f, mailbox.listing(self.f, ["a"])[0]["id"], self.tell))
+        self.assertEqual(len(self.told), 1)
+
+    def test_three_messages_go_as_one_in_order_and_each_agent_gets_one(self):
+        self.limits(10)
+        for i, n in enumerate(("one", "two", "three")):
+            desk.post(self.f, "a", n, self.tell, i, running={"a"})
+        mailbox.hold_agent(self.f, "a-dev", "a-qa", "for qa", 5)
+        self.assertEqual(len(mailbox.sweep(self.f, {"a"}, self.tell)), 4)
+        self.assertEqual(len(self.told), 2)
+        mgr = dict(self.told)["a-manager"]
+        self.assertTrue(mgr.index("00-00-00.md") < mgr.index("00-00-01.md") < mgr.index("00-00-02.md"))
+        self.assertEqual(mailbox.listing(self.f, ["a"]), [])
+
+    def test_a_failed_batch_leaves_all_held(self):
+        self.limits(10)
+        for i in range(3):
+            desk.post(self.f, "a", f"m{i}", self.tell, i, running={"a"})
+        self.assertEqual(mailbox.sweep(self.f, {"a"}, lambda to, m: False), [])
+        self.assertEqual(len(mailbox.listing(self.f, ["a"])), 3)
+
+    def test_queue_panel_false_sends_at_once(self):
+        self.limits(10)
+        self.setting(queue_panel=False)
+        desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
+        self.assertEqual(len(self.told), 1)
+        self.assertEqual(mailbox.listing(self.f, ["a"]), [])
+
     def test_not_held_when_floor_runs_and_usage_is_low(self):
         self.limits(10)
+        self.setting(queue_panel=False)
         desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
         self.assertEqual(len(self.told), 1)
         self.assertEqual(mailbox.listing(self.f, ["a"]), [])
