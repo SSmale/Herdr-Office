@@ -146,14 +146,16 @@ const fileLink = (id, path, onClick) => div().id(id).flex_none().cursor_pointer(
   .child(label(path, 12, C.link).underline());
 // Every panel button is made here (test_panel.py holds that). Pressed: it darkens at once. Working: an onClick that
 // returns a promise (see `tracked`) dims the button and shows "…" until it settles; a press meanwhile does nothing;
-// a failure shows in red on the button until the next press. A press shorter than 300 ms only shows the pressed look.
+// a failure shows in red on the button until the next press; one still working after 30 s shows "no reply" in red and unlocks. A press shorter than 300 ms only shows the pressed look.
 const WORKING_AFTER = 300;
+const NO_REPLY_AFTER = 30000; // still working after this: the button shows "no reply" in red and unlocks
 const jobs = new Map(); // button id -> { since, failed }
+const expire = (job, now = Date.now()) => { if (job && !job.failed && now - job.since >= NO_REPLY_AFTER) job.failed = "no reply"; return job; };
 const button = (id, text, onClick, dark = false) => {
-  const job = jobs.get(id);
+  const job = expire(jobs.get(id));
   const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
   const press = (e, cx) => {
-    if (jobs.get(id) && !jobs.get(id).failed) return; // a second press while working does nothing
+    if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
     jobs.delete(id);
     const out = onClick(e, cx);
     if (!out || typeof out.then !== "function") return;
@@ -162,6 +164,7 @@ const button = (id, text, onClick, dark = false) => {
     const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
     out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
     cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
+    cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
   };
   const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
