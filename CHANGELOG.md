@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.1 (2026-12-16)
+
+### Fixes
+- UX-070 a button still working after 30 s shows no reply in red and unlocks
+
+### Other
+- Merge pull request #97 from SSmale/fix/ux-070-unlock
+- merge main into fix/ux-070-unlock
+
 ## 0.27.0 (2026-12-16)
 
 ### Features

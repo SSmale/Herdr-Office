@@ -53,6 +53,27 @@ class Buttons(unittest.TestCase):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
+    def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("const NO_REPLY_AFTER = 30000", panel)
+        self.assertIn('job.failed = "no reply"', panel)
+        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        # both the drawing and the press go through expire(), and a repaint is scheduled at 30 s
+        self.assertGreaterEqual(helper.count("expire(jobs.get(id))"), 2)
+        self.assertIn("NO_REPLY_AFTER + 20", helper)
+
+    def test_expire_marks_only_a_job_working_for_30_seconds(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const a = expire({ since: 0, failed: null }, 29999), b = expire({ since: 0, failed: null }, 30000), c = expire({ since: 0, failed: "x" }, 99999);
+console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '[null,"no reply","x"]', out.stderr)
+
 
 class SendButtons(unittest.TestCase):
     def test_the_send_buttons_use_the_helper_and_hand_back_their_promise(self):
