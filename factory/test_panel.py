@@ -180,6 +180,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+        self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
