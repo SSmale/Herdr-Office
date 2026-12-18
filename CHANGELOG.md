@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.33.0 (2026-12-18)
+
+### Features
+- UX-070 test-only slow and failing buttons for herdr-app do
+
+### Other
+- Merge pull request #123 from SSmale/feat/ux-070-test-buttons
+- Merge branch 'main' into feat/ux-070-test-buttons
+
 ## 0.32.7 (2026-12-18)
 
 ### Other
