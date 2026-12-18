@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.28.2 (2026-12-18)
+
+### Fixes
+- UX-070 the send do commands press through the shared button handler
+
+### Other
+- Merge pull request #103 from SSmale/fix/ux-070-button-state
+- merge main into fix/ux-070-button-state
+
 ## 0.28.1 (2026-12-18)
 
 ### Other
