@@ -236,6 +236,7 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})
         self.assertEqual(self.js('parseCommand("gazette-read")'), {"gazette": "read"})
         self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
+        self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
         self.assertIsNone(self.js('parseCommand("gazette-x")'))
 
     def test_the_newest_unread_edition_opens_once(self):

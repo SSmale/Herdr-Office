@@ -447,7 +447,7 @@ export default class Factory extends View {
     return !!this.openEdition() && !this.closed && !this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history;
   }
 
-  // `gazette` (open the newest unread, else the newest), `gazette-minimise`, `gazette-read`, `gazette-earlier`
+  // `gazette` (open the newest unread, else the newest), `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`
   pressPaper(what, cx) {
     const here = this.openEdition();
     if (what === "minimise") this.paper = null;
