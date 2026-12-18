@@ -582,7 +582,7 @@ export default class Factory extends View {
     const toolRow = (e, i) => {
       const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
       const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
-      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
+      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).pl(10)
         .child(text(`chat-t-${i}`, `${e.failed ? "✗" : "›"} ${chatMarkdown(e.text, paths)}`, 11, paths, e.failed ? C.red : C.muted))
         .when(!!fold, (r) => r.child(v_flex().w_full().min_w(0).gap(2).pl(10)
           .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
@@ -591,17 +591,17 @@ export default class Factory extends View {
     };
     const items = toolRuns(c.entries);
     let runNo = 0;
-    const rows = [...items.map((it) => {
+    const rows = [...items.flatMap((it) => {
       if (it.run) { // one muted row for a run of tool calls: the calls show only when it is open
         const n = ++runNo, k = c.start + it.idx[0], open = c.tools || c.runs.has(k);
         const last = it.idx[it.idx.length - 1] === c.entries.length - 1;
         const live = last && c.running ? ` · running ${elapsed(c.running.since)}` : "";
-        return v_flex().id(`chat-run-${n}`).w_full().min_w(0).gap(3)
-          .child(h_flex().id(`chat-run-head-${n}`).w_full().min_w(0).gap(4).items_center().cursor_pointer().on_click((_e, cx) => { this.toggleTools(n); cx.notify(); })
-            .child(label(`${open ? "▾" : "▸"} ${it.title.split(", ")[0]}`, 11, C.muted))
-            .when(it.failed > 0, (r) => r.child(label(`, ${it.failed} failed`, 11, C.red).font_semibold()))
-            .child(label(`${it.names}${live}`, 11, C.muted).flex_1().min_w(0).whitespace_normal()))
-          .when(open, (r) => r.child(v_flex().w_full().min_w(0).gap(4).pl(10).children(it.idx.map((i) => toolRow(c.entries[i], i)))));
+        const head = h_flex().id(`chat-run-${n}`).w_full().min_w(0).gap(4).items_center().cursor_pointer().on_click((_e, cx) => { this.toggleTools(n); cx.notify(); })
+          .child(label(`${open ? "▾" : "▸"} ${it.title.split(", ")[0]}`, 11, C.muted))
+          .when(it.failed > 0, (r) => r.child(label(`, ${it.failed} failed`, 11, C.red).font_semibold()))
+          .child(label(`${it.names}${live}`, 11, C.muted).flex_1().min_w(0).whitespace_normal());
+        // flat, like the rows around it: the calls are rows of the list itself, not a column inside a row
+        return [head, ...(open ? it.idx.map((i) => toolRow(c.entries[i], i)) : [])];
       }
       const i = it.i, e = c.entries[i], paths = e.paths ?? [];
       if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
