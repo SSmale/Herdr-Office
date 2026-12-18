@@ -45,7 +45,7 @@ class Files(unittest.TestCase):
 class Buttons(unittest.TestCase):
     def test_every_button_is_made_by_the_shared_helper(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        helper = panel[panel.index("const pressed = (id"):panel.index("const TICKET_ROWS")]
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
@@ -57,7 +57,7 @@ class Buttons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("const NO_REPLY_AFTER = 30000", panel)
         self.assertIn('job.failed = "no reply"', panel)
-        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        helper = panel[panel.index("const pressed = (id"):panel.index("const TICKET_ROWS")]
         # both the drawing and the press go through expire(), and a repaint is scheduled at 30 s
         self.assertGreaterEqual(helper.count("expire(jobs.get(id))"), 2)
         self.assertIn("NO_REPLY_AFTER + 20", helper)
@@ -68,7 +68,7 @@ class Buttons(unittest.TestCase):
         if not shutil.which("node"):
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
-        code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
         out = subprocess.run(["node", "-e", code + """
 const a = expire({ since: 0, failed: null }, 29999), b = expire({ since: 0, failed: null }, 30000), c = expire({ since: 0, failed: "x" }, 99999);
 console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output=True, text=True)
@@ -81,11 +81,17 @@ console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
-        code = panel[panel.index("const WORKING_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        code = panel[panel.index("const WORKING_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
         out = subprocess.run(["node", "-e", code + """
 const j = (since, failed = null) => ({ since, failed });
 console.log(JSON.stringify([lookOf(undefined, 5), lookOf(j(0), 299), lookOf(j(0), 300), lookOf(j(0), 30000), lookOf(j(0, "boom"), 1)]));"""], capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), '["idle","pressed","working","failed: no reply","failed: boom"]', out.stderr)
+
+    def test_the_do_commands_press_through_the_same_handler_as_a_click(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        for call in ('pressed("send", ', 'pressed("dialog-send", ', 'pressed("chat-send", '):
+            self.assertIn(call, panel)
+        self.assertIn("const press = (e, cx) => pressed(id, onClick, e, cx);", panel)
 
 
 class SendButtons(unittest.TestCase):

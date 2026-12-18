@@ -157,21 +157,23 @@ const lookOf = (job, now = Date.now()) => {
   if (!job) return "idle";
   return job.failed ? `failed: ${job.failed.slice(0, 60)}` : now - job.since >= WORKING_AFTER ? "working" : "pressed";
 };
+// What pressing a button does, for a click and for a `do` command alike, so the command shows the same looks
+const pressed = (id, onClick, e, cx) => {
+  if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
+  jobs.delete(id);
+  const out = onClick(e, cx);
+  if (!out || typeof out.then !== "function") return;
+  const mine = { since: Date.now(), failed: null };
+  jobs.set(id, mine);
+  const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
+  out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
+  cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
+  cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
+};
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
   const working = lookOf(job) === "working";
-  const press = (e, cx) => {
-    if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
-    jobs.delete(id);
-    const out = onClick(e, cx);
-    if (!out || typeof out.then !== "function") return;
-    const mine = { since: Date.now(), failed: null };
-    jobs.set(id, mine);
-    const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
-    out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
-    cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
-    cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
-  };
+  const press = (e, cx) => pressed(id, onClick, e, cx);
   const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
@@ -285,8 +287,8 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
-    if (cmd.answerSend) { if (this.answering) this.sendAnswer(cx); return; }
-    if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } this.send(cx); return; }
+    if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
+    if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
@@ -322,7 +324,7 @@ export default class Factory extends View {
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
       this.putChat(cmd.send);
-      this.sendChat(cx);
+      pressed("chat-send", (_e, cx2) => this.sendChat(cx2), null, cx);
       return;
     }
     const { screen, id } = cmd;
