@@ -202,6 +202,7 @@ const CHAT_ROWS = 150; // tool rows a chat draws in all
 const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
 const OPEN_CALLS = 20; // calls with their result drawn at once in a chat: each is a TextView, hundreds ran the render out of time
 const OPEN_LINES = 200; // lines of one result drawn, however long
+const titleCase = (text) => String(text ?? "").replace(/\b[a-z]/g, (c) => c.toUpperCase()); // a name shown to the human: Title Case
 const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
 export default class Factory extends View {
@@ -1510,7 +1511,7 @@ export default class Factory extends View {
         .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
         .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
       .when(park && !["doing", "review", "check", "done", "later"].includes(t.lane), (r) => r.child(button(`tickets-park-${t.id}`, "Park as later", (_e, cx) => this.moveTicket("park", t.id, cx))))
-      .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal());
+      .child(label(titleCase(t.status), 11, C.muted).flex_none().max_w(120).whitespace_normal());
   }
 
   // a heading that folds, its rows (the first TICKET_ROWS, then "Show all"), or "No tickets"
