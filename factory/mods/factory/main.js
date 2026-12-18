@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -1547,9 +1547,10 @@ export default class Factory extends View {
         ...(floor === "all" ? [label("Pick a floor to read its documents", 12, C.muted)]
           // a fixed height, as the message reader has: the markdown view scrolls only inside a height it is given, and in a flex
           // box with none it laid out its whole text at once, which drew nothing for a long document (the Herdr floor's)
-          : text ? [div().flex_none().w_full().min_w(0).h(Math.max(200, this.size.height - 240)).overflow_hidden().p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
-            .child(TextView.markdown(`doc-${at.path}`, text).raw_html(false).selectable().scrollable()
-              .on_link_click((url, cx) => { this.docs = { title: "Docs", tabs: [], files: this.tixDocs.files, at: [at.path] }; this.follow(url, cx); }))]
+          // plain text, headings kept, as the chat is (UX-009): the markdown view drew nothing for the Herdr floor's documents
+          : text ? [v_flex().id("tickets-doc").flex_1().min_h(0).min_w(0).p(12).gap(3).rounded(8).bg(C.white).border(1).border_color(C.navy).overflow_y_scrollbar()
+            .children(plainLines(text).map((l) => (l.text ? label(l.text, l.level ? Math.max(13, 19 - l.level * 2) : 13, C.ink).w_full().min_w(0).whitespace_normal().when(!!l.level, (x) => x.font_semibold())
+              : div().h(6))))]
           : [label("No documents for this floor yet", 12, C.muted)])];
     }
     return div().id("tickets").flex_1().min_h(0).min_w(0).flex().p(8)
@@ -1561,7 +1562,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(4).flex_wrap().children(picks.map(([id, name]) => on(button(`tickets-floor-${id}`, name, to({ floor: id })), id === floor))))
         .child(h_flex().flex_none().gap(4).children(["workflow", "backlog", "docs"].map((v) => on(button(`tickets-view-${v}`, v[0].toUpperCase() + v.slice(1), to({ sub: v })), v === sub))))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.red)))
-        .child(sub === "docs" ? v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).children(body)
+        .child(sub === "docs" ? v_flex().id("tickets-docs").flex_1().min_h(0).min_w(0).gap(8).children(body)
           : v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar().children(body)));
   }
 
