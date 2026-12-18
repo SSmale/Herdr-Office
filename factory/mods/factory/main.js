@@ -301,11 +301,12 @@ export default class Factory extends View {
     }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
-      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${i}`)); cx.notify(); }
+      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`)); cx.notify(); }
       else if (cmd.chatScroll === "new") this.jumpChat(cx);
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
@@ -437,7 +438,7 @@ export default class Factory extends View {
       cx.notify();
       return this.peek(agent); // peek-allowed: permission prompt
     }
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0 };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -454,13 +455,31 @@ export default class Factory extends View {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
     }
     if (this.chat?.name !== open.name) return;
-    const changed = JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running });
+    // the newest page, with any earlier pages already loaded in front of it (entries are numbered from the oldest, which never moves)
+    let all = data.entries ?? [], start = data.start ?? 0, more = !!data.more, { earlier, base } = this.chat;
+    if (earlier.length && base <= start && base + earlier.length >= start) { all = [...earlier.slice(0, start - base), ...all]; start = base; more = base > 0; }
+    else { earlier = []; base = 0; }
+    const changed = JSON.stringify(all) !== JSON.stringify(this.chat.entries) || !!data.found !== this.chat.found || more !== this.chat.more || JSON.stringify(data.running ?? null) !== JSON.stringify(this.chat.running);
     if (changed) {
-      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: (data.entries ?? []).length > this.chat.entries.length, newBelow: this.chat.newBelow });
+      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: start + all.length > this.chat.start + this.chat.entries.length, newBelow: this.chat.newBelow });
       this.chatJump = f.jump;
-      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null, newBelow: f.newBelow };
+      this.chat = { ...this.chat, found: !!data.found, entries: all, start, more, earlier, base, running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
+  }
+
+  // "Load earlier": the 200 entries before the oldest shown (chat.py json <agent> --before <n>), put in front of them
+  async loadEarlier(cx) {
+    const open = this.chat;
+    if (!open?.more || this.demo) return;
+    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name, "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
+    let data;
+    try { data = JSON.parse(out.stdout); } catch { return; }
+    if (this.chat?.name !== open.name || !data.found || this.chat.start !== open.start) return;
+    this.chat = { ...this.chat, earlier: [...data.entries, ...this.chat.earlier], base: data.start };
+    await this.loadChat(cx);
+    this.chatJump = false;
+    if (this.chat) this.chat.newBelow = false;
   }
 
   // a file a chat message named, opened in the machine's editor (a picture or PDF in its viewer); only one chat.py found
@@ -538,6 +557,7 @@ export default class Factory extends View {
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
+    const earlier = c.more ? [h_flex().id("chat-earlier-row").flex_none().child(button("chat-earlier", "Load earlier", (_e, cx) => tracked(cx, (cx) => this.loadEarlier(cx))))] : [];
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
@@ -546,7 +566,8 @@ export default class Factory extends View {
       .child(TextView.markdown(id, body).raw_html(false).selectable()
         .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
     const rows = [...c.entries.map((e, i) => {
-      const paths = e.paths ?? [], key = `${c.name}:${i}`;
+      const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
+      if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
       if (e.kind === "tool") {
         const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
         return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
@@ -560,6 +581,7 @@ export default class Factory extends View {
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
         .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
     }), ...unseen];
+    rows.unshift(...earlier);
     if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
     else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
