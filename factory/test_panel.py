@@ -107,6 +107,7 @@ console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
+        self.assertIn("pressed(id, () => new Promise(", panel)  # the test buttons go through the shared helper
         code = panel[panel.index("const WORKING_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
         out = subprocess.run(["node", "-e", code + """
 const j = (since, failed = null) => ({ since, failed });
@@ -228,6 +229,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
         self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
+        self.assertEqual(self.parse("test-slow-35000"), {"testButton": {"id": "test-slow", "ms": 35000}})
+        self.assertEqual(self.parse("test-fail"), {"testButton": {"id": "test-fail", "fail": True}})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-tools"), {"chatTools": "all"})
         self.assertEqual(self.parse("chat-run-2"), {"chatTools": 2})
