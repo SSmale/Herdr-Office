@@ -30,6 +30,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
+| `factory/promptlog.py`, `docs/permission-prompts.md` | Notification hook that logs each tool permission prompt (tool, command shape, floor, role, time) to `state/prompts.jsonl` (not committed); `promptlog.py report [days]` counts them. [The result](permission-prompts.md) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
 | `factory/holding.py` | Messages held back: every panel message (`queue_panel` in `factory/my/budget.json`, default true), to a floor that is off, or sent while the 5-hour usage is at or over `hold_over` in `factory/my/budget.json` (default 75). The inbox file gets `status: held`; the timer releases it, one batched message per agent; `desk.py release <floor>/<name>` (Send now) delivers it at once |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
