@@ -475,15 +475,15 @@ export default class Factory extends View {
     const stories = e.stories, asks = e.asks ?? [];
     const serif = (el) => el.font_family("Georgia");
     const kicker = (f) => label(this.floorName(f).toUpperCase(), 10, C.muted).font_semibold();
-    const story = (s, big, i) => v_flex().id(`story-${i}`).flex_none().gap(4).pt(i ? 8 : 0).when(!!i, (el) => el.border_t(1).border_color("#BBB6A4"))
+    const story = (s, big, i, first) => v_flex().id(`story-${i}`).flex_none().gap(4).pt(first ? 0 : 8).when(!first, (el) => el.border_t(1).border_color("#BBB6A4"))
       .child(kicker(s.floor))
       .child(serif(label(s.headline, big ? 24 : 16, C.ink)).font_bold())
       .when(!!s.text, (el) => el.child(label(s.text, 13, "#55544C")));
-    const col = (rows, from) => v_flex().flex_1().min_w(0).gap(10).children(rows.map((s, i) => story(s, from === 0 && i === 0, from + i)));
+    const col = (rows, from) => v_flex().flex_1().min_w(0).gap(10).children(rows.map((s, i) => story(s, from === 0 && i === 0, from + i, i === 0)));
     const ask = (s, i) => v_flex().id(`ask-${i}`).flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
       .when(!i, (el) => el.child(label("WAITING FOR YOU", 10, C.muted).font_semibold()))
       .child(serif(label(s.headline, 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${s.text}` : ""}`, 12, "#55544C"));
-    const third = Math.ceil(Math.max(stories.length - 2, 0) / 2);
+    const third = Math.min(Math.max(stories.length - 2, 0), 3); // the mock-up's middle column holds up to three stories, the rest go under the asks
     const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
     const today = new Date().toISOString().slice(0, 10);
     const day = new Date(e.day || today).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -501,7 +501,7 @@ export default class Factory extends View {
         .child(col(lead, 0).flex_none().w(Math.round(this.size.width * 0.3)))
         .child(col(mid, lead.length).border_l(1).border_color("#BBB6A4").pl(16))
         .child(v_flex().flex_1().min_w(0).gap(10).border_l(1).border_color("#BBB6A4").pl(16)
-          .children(asks.map(ask)).children(rest.map((s, i) => story(s, false, lead.length + mid.length + i)))
+          .children(asks.map(ask)).children(rest.map((s, i) => story(s, false, lead.length + mid.length + i, !asks.length && i === 0)))
           .when(!stories.length && !asks.length, (el) => el.child(label("A quiet edition.", 13, C.muted)))));
   }
 
