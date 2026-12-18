@@ -43,12 +43,21 @@ class Files(unittest.TestCase):
 
 
 class DocsView(unittest.TestCase):
-    def test_the_docs_view_gives_its_markdown_a_fixed_height_so_a_long_document_is_drawn(self):
+    def lines(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(plainLines({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_document_is_plain_lines_with_headings_kept_and_blank_runs_folded(self):
+        got = self.lines("# Roadmap\n\n\nUpdated 2026-12-17\n\n## Now: a | b\n- [x](t.md) *bold* `c`\n\n")
+        self.assertEqual(got, [{"level": 1, "text": "Roadmap"}, {"level": 0, "text": ""}, {"level": 0, "text": "Updated 2026-12-17"},
+                               {"level": 0, "text": ""}, {"level": 2, "text": "Now: a | b"}, {"level": 0, "text": "- [x](t.md) *bold* `c`"}])
+        self.assertEqual(self.lines(""), [])
+
+    def test_the_docs_view_draws_plain_labels_not_the_markdown_view(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        body = panel[panel.index("text ? [div()"):]
-        self.assertIn("h(Math.max(200, this.size.height", body[:300])
-        self.assertIn("overflow_hidden()", body[:300])
-        self.assertNotIn("flex_1()", body[:120])  # a flex_1 box inside a column with no height of its own drew nothing
+        view = panel[panel.index("  ticketsView() {"):panel.index("  follow(url, cx) {")]
+        self.assertIn("plainLines(text)", view)
+        self.assertNotIn("TextView", view)
 
 
 class Buttons(unittest.TestCase):

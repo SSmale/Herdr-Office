@@ -282,3 +282,17 @@ export function tidy(text, n) {
   const t = String(text == null ? "" : text).split("\n").map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)]|#+)\s+/, "")).join(" ").replace(/\s+/g, " ").replace(/^[-*+\s]+/, "").trim();
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
 }
+
+// a document as plain lines, headings kept (no markdown rendering): [{ level, text }], level 0 for body text, 1 to 6 for a
+// heading, and an empty text for a blank line (several in a row make one)
+export function plainLines(text) {
+  const out = [];
+  for (const raw of String(text == null ? "" : text).replace(/\r/g, "").split("\n")) {
+    const h = raw.match(/^(#{1,6})\s+(.*)$/);
+    const line = h ? { level: h[1].length, text: h[2].trim() } : { level: 0, text: raw.replace(/\s+$/, "") };
+    if (!line.text && (!out.length || !out[out.length - 1].text)) continue;
+    out.push(line);
+  }
+  while (out.length && !out[out.length - 1].text) out.pop();
+  return out;
+}
