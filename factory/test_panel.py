@@ -287,6 +287,22 @@ class ChatText(unittest.TestCase):
         out = self.md("see docs/a_b.md, and docs/a_b.md.old", [{"text": "docs/a_b.md", "path": "/w/docs/a_b.md"}])
         self.assertEqual(out, "see [docs/a\\_b.md](/w/docs/a_b.md), and docs/a\\_b.md.old")
 
+    def test_newspaper_lines_lose_list_markers_and_are_cut(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const raw = "- milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working";
+console.log(JSON.stringify([tidy(raw, 200), tidy(raw, 20), tidy("a\\n- b\\n* c", 50), tidy(undefined, 5)]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0], "milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working")
+        self.assertEqual(len(out[1]), 20)
+        self.assertTrue(out[1].endswith("…"))
+        self.assertEqual(out[2:], ["a b c", ""])
+
+    def test_newspaper_columns_are_equal_width(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        cols = main[main.index('id("gazette-columns")'):]
+        self.assertIn(".child(col(lead, 0))", cols)
+        self.assertNotIn("this.size.width * 0.3", cols)
+
     def test_long_results_fold(self):
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(foldLines('a\\nb\\nc\\nd', 2)));"
         out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)

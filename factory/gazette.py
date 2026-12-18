@@ -8,6 +8,7 @@ The timer writes an edition each time it sends the phone digest (timer.send_dige
 """
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,6 +24,12 @@ WAITING = ("needs-you",)
 
 def cut(text, n):
     return text if len(text) <= n else text[:n - 1].rstrip() + "…"
+
+
+def plain(text, n):
+    """One line of prose: list markers and heading marks stripped, runs of space folded, cut to `n` characters."""
+    lines = [re.sub(r"^\s*(?:[-*+]|\d+[.)]|#+)\s+", "", ln) for ln in text.splitlines()]
+    return cut(" ".join(" ".join(lines).split()).lstrip("-*+ ").strip(), n)
 
 
 def build(now, since, state=STATE):
@@ -42,7 +49,7 @@ def build(now, since, state=STATE):
         mine = []
         for e in reversed(found):
             head, _, body = e["text"].partition("\n")
-            story = {"floor": folder.parent.name, "headline": cut(head.strip(), 100), "text": cut(" ".join(body.split()), 240)}
+            story = {"floor": folder.parent.name, "headline": plain(head, 100), "text": plain(body, 160 if e["kind"] in WAITING else 240)}
             (asks if e["kind"] in WAITING else mine).append(story)
         stories += mine[:PER_FLOOR]
     if not stories and not asks:
