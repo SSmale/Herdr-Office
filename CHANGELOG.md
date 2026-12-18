@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.5 (2026-12-18)
+
+### Other
+- Merge pull request #87 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- herdr-app command-reply issue is posted
+
 ## 0.27.4 (2026-12-18)
 
 ### Other
