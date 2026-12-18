@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.3 (2026-12-18)
+
+### Fixes
+- UX-063 a chat draws at most 20 open results and 200 lines of one, folding never splits a long result
+
+### Other
+- Merge pull request #109 from SSmale/fix/ux-063-rows
+
 ## 0.29.2 (2026-12-18)
 
 ### Fixes
