@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.1 (2026-12-18)
+
+### Fixes
+- UX-063 open runs of tool calls are rows of the chat list, not a column inside a row
+
+### Other
+- Merge pull request #107 from SSmale/fix/ux-063-render
+- Merge remote-tracking branch 'origin/main' into mgr/ux-063-sync
+
 ## 0.29.0 (2026-12-18)
 
 ### Features
