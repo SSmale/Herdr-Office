@@ -268,4 +268,11 @@ export function foldOf(editions) {
 }
 
 // "Edition 2 of today · covers 06:00 to 16:00", or the day when it is not today
-export const editionLine = (e, today) => `Edition ${e.number || 1}${e.day === today ? " of today" : ` of ${e.day}`} · covers ${(e.since || "").slice(-5)} to ${e.at}`;
+// "2026-12-10" as "Thursday 10 December", read as parts so the time zone cannot shift the day
+export const dayName = (day) => {
+  const [y, m, d] = String(day).split("-").map(Number);
+  if (!y || !m || !d) return String(day);
+  const wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(y, m - 1, d).getDay()];
+  return `${wd} ${d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`;
+};
+export const editionLine = (e, today) => `Edition ${e.number || 1}${e.day === today ? " of today" : ` of ${dayName(e.day)}`} · covers ${(e.since || "").slice(-5)} to ${e.at}`;

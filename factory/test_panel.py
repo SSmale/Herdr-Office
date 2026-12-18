@@ -252,7 +252,8 @@ class Newspaper(unittest.TestCase):
     def test_the_edition_line(self):
         e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
-        self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of 2026-12-10 · covers 06:00 to 16:00")
+        self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
 
 
 class ChatFollow(unittest.TestCase):

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -46,7 +46,8 @@ const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
   { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true },
   { id: "c", floor: "dairy", to: "manager", text: "Try the new banner", reply: "", held: true }];
-const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: new Date().toISOString().slice(0, 10), at: "16:00", since: "06:00", floors: 3, finished: 6, waiting: 2, read: false,
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at: "16:00", since: "06:00", floors: 3, finished: 6, waiting: 2, read: false,
   stories: [
     { floor: "dairy", headline: "Opening hours reach the front page", text: "Visitors now see today's hours without scrolling. Review and tests passed and it was merged this afternoon." },
     { floor: "notes", headline: "Search finds words inside attachments", text: "Built and in test. One slow case with very large files is being fixed before it goes to you." },
@@ -54,7 +55,7 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: new Date().toI
     { floor: "garden", headline: "Chat view is ticketed", text: "Read an agent's conversation in the panel. Not started: budget first." },
     { floor: "notes", headline: "Held up: sign-in test fails", text: "The developer is on it. Nothing needed from you." }],
   asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }] },
-{ id: "2026-12-10T06:00", number: 1, day: new Date().toISOString().slice(0, 10), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
+{ id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
   stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
 const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
@@ -485,8 +486,8 @@ export default class Factory extends View {
       .child(serif(label(s.headline, 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${s.text}` : ""}`, 12, "#55544C"));
     const third = Math.min(Math.max(stories.length - 2, 0), 3); // the mock-up's middle column holds up to three stories, the rest go under the asks
     const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
-    const today = new Date().toISOString().slice(0, 10);
-    const day = new Date(e.day || today).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const today = localDay();
+    const day = dayName(e.day || today);
     const older = this.gazette.indexOf(e) < this.gazette.length - 1;
     const controls = h_flex().gap(4)
       .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
@@ -497,7 +498,7 @@ export default class Factory extends View {
       .child(serif(label("The Factory Gazette", 38, C.ink)).font_bold().flex_none().flex().justify_center())
       .child(div().flex_none().border_t(3).border_b(1).border_color(C.ink).py(3).flex().justify_center()
         .child(label(`${day} · ${e.at} · ${e.floors} floor${e.floors === 1 ? "" : "s"} · ${e.finished} thing${e.finished === 1 ? "" : "s"} finished · ${e.waiting} wait${e.waiting === 1 ? "s" : ""} for you${e.read ? " · read" : ""}`, 12, C.ink)))
-      .child(h_flex().id("gazette-columns").flex_1().min_h(0).gap(16).overflow_y_scroll()
+      .child(h_flex().id("gazette-columns").flex_1().min_h(0).items_start().gap(16).overflow_y_scroll()
         .child(col(lead, 0).flex_none().w(Math.round(this.size.width * 0.3)))
         .child(col(mid, lead.length).border_l(1).border_color("#BBB6A4").pl(16))
         .child(v_flex().flex_1().min_w(0).gap(10).border_l(1).border_color("#BBB6A4").pl(16)
