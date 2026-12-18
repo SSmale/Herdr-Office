@@ -1,6 +1,6 @@
 # Files
 
-What is where. [Back to the README](../README.md). What to try now and what comes next: [roadmap.md](roadmap.md). Not built yet: [factory/backlog.md](../factory/backlog.md).
+What is where. [Back to the README](../README.md). What to try now and what comes next: [roadmap.md](roadmap.md). Not built yet: [docs/tickets/](tickets/).
 
 | Path | What it is |
 |---|---|
@@ -35,7 +35,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
 | `factory/tickets/` | The building's backlog and ideas, one ticket per file, ordered by `priority:` (private: not in the public copy) |
-| `factory/backlog.md`, `factory/handover.md` | Where the backlog is, and notes for the building manager |
+| `factory/backlog.md`, `factory/handover.md` | A pointer to the tickets in `docs/tickets/`, and notes for the building manager |
 | `factory/ideas.md` | Notes behind the ideas |
 | `factory/share/RECIPE.md` | The brief for the shareable layout; `export.py` puts it in `herdr-layout/` of the public copy with the layout (demo props), the mod and `preview.png`, the folder herdr.dev/layouts lists by the repo topic `herdr-layout` |
 | `factory/land.py` | lands a Herdr floor branch: fast-forwards the public repo's main to it, pulls it here, gates, reloads the panel, commits |

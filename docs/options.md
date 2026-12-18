@@ -2,7 +2,7 @@
 
 One section per letter in the [roadmap](roadmap.md). Nothing here is refined except where a ticket is linked.
 "UX 2" to "UX 11" are the findings of the panel audit; #numbers are rows in the
-[factory backlog](../factory/backlog.md). Sizes: S under an hour, M half a day, L more.
+[tickets](tickets/). Sizes: S under an hour, M half a day, L more.
 
 ## A. Reply where you read a message (small)
 - [UX-008](tickets/UX-008.md), ticket ready: reply from the message dialog. M
