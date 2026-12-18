@@ -5,6 +5,7 @@ Updated 2026-12-18
 ## Now: small wins and talking to the floor
 About 2 days. Chosen by the human 2026-12-18. Order of work is each ticket's `priority:`.
 Try it:
+0. Roles read in full (`support`, not `SUP`) in the panel. (UX-072)
 1. After `/clear` in an agent, open its chat: earlier entries still show. (UX-023)
 2. The panel shows its version; Changelog opens `CHANGELOG.md`. (UX-059)
 3. Open a message that has a reply, type a reply in the dialog and send: it reaches the same agent. (UX-008)
@@ -12,6 +13,7 @@ Try it:
 
 Not in it: threads, editing tickets from the panel, update checks, drafts across a panel restart.
 
+- [UX-072](tickets/UX-072.md): full role names wherever a person reads a role (first, the human wants it now)
 - [UX-023](tickets/UX-023.md): chat survives /clear
 - [UX-059](tickets/UX-059.md): version and changelog link
 - [UX-008](tickets/UX-008.md): reply from the message dialog

@@ -80,6 +80,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-064](UX-064.md) | Send a message as snailmail at any time, and see that it is | idea |
 | [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | idea |
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
+| [UX-087](UX-087.md) | Read a role's text and the project's CLAUDE.md in the panel | idea |
 | [UX-084](UX-084.md) | A question links to the ticket it is about | idea |
 | [UX-085](UX-085.md) | Questions with the same answer are grouped | idea |
 | [UX-086](UX-086.md) | A notepad per floor, sent as a batch | idea |
@@ -89,7 +90,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
 | [UX-071](UX-071.md) | The recommended answer is selected already | idea |
 | [UX-079](UX-079.md) | Opening a reply marks it read, no button | ready |
-| [UX-072](UX-072.md) | Full role names, and read a role's text and the project's CLAUDE.md in the panel | idea |
+| [UX-072](UX-072.md) | Full role names wherever a person reads a role | ready |
 | [UX-073](UX-073.md) | Open in Finder on a file shown in the panel | idea |
 | [UX-074](UX-074.md) | Herdr over more than one window | idea |
 | [FA-022](FA-022.md) | Sprites for the community manager role | idea |
