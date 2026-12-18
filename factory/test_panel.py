@@ -60,6 +60,14 @@ class DocsView(unittest.TestCase):
         self.assertNotIn("TextView", view)
 
 
+class TicketLabels(unittest.TestCase):
+    def test_a_ticket_row_shows_its_status_in_title_case(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        row = panel[panel.index("  ticketRow("):panel.index("  ticketGroup(")]
+        self.assertNotIn("label(t.status,", row)
+        self.assertIn("label(titleCase(t.status),", row)
+
+
 class Buttons(unittest.TestCase):
     def test_every_button_is_made_by_the_shared_helper(self):
         panel = (SOURCE.parent / "main.js").read_text()
