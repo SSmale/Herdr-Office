@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.1 (2026-12-18)
+
+### Fixes
+- UX-033 keep the gazette's fold visible when another view covers the paper, add a Later edition button
+
+### Other
+- Merge pull request #115 from SSmale/ux/ux-033-audit
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-033 name the later-edition command and test it
+
 ## 0.31.0 (2026-12-18)
 
 ### Features
