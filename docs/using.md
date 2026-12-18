@@ -124,7 +124,7 @@ At the times in `my/digest.json` (default 18:00) the timer has the building mana
 Each digest is also kept as an edition of the gazette (`state/gazette.json`, newest 20). An unread edition shows as a
 folded paper at the top of the panel's side list and opens like a newspaper: finished work, floors waiting, a few
 stories per floor and what needs you. It stays until you press Read, and Minimise folds it away without reading it.
-Commands: `herdr-app do factory.gazette`, `gazette-minimise`, `gazette-read`, `gazette-earlier`.
+Commands: `herdr-app do factory.gazette`, `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`.
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`
 (state, result, questions, findings), which writes straight to the panel. The manager is woken only to review
