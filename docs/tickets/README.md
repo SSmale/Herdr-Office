@@ -85,6 +85,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-069](UX-069.md) | NEEDS YOU opens as a stack with previous and next | idea |
 | [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
 | [UX-071](UX-071.md) | The recommended answer is selected already | idea |
+| [UX-079](UX-079.md) | Opening a reply marks it read, no button | ready |
 | [UX-072](UX-072.md) | Full role names, and read a role's text and the project's CLAUDE.md in the panel | idea |
 | [UX-073](UX-073.md) | Open in Finder on a file shown in the panel | idea |
 | [UX-074](UX-074.md) | Herdr over more than one window | idea |
@@ -99,3 +100,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-076](UX-076.md) | Panel messages are queued by default and delivered in one batch per agent | ready |
 | [UX-077](UX-077.md) | Undo replaces the pressed buttons, inline on the card | ready |
 | [UX-078](UX-078.md) | Tickets view section names all in Title Case | ready |
+| [UX-079](UX-079.md) | A file room for groups of notes that belong to no floor (merged into BL-092) | later |

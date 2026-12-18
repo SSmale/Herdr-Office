@@ -4,7 +4,7 @@ On `IDEA <file>`: read it, write a draft ticket beside it as `<same name>.ticket
 format, change the idea's `status: new` to `status: refined`, and report. The floor works out the detail; the human sets the direction.
 ## Who decides
 The human, so --ask: what to build, why and in what order; a change to what was asked for; anything hard to undo;
-money, secrets, personal data, privacy, security, a deploy. Never guess these.
+money, secrets, personal data, privacy, security, a deploy. Never guess these. At most 2 questions per sitting; anything reversible is assumed, with the recommended answer.
 Everything else you and the floor decide. Read the code and docs first. Still unsure: one message to your manager,
 `QUESTION <ticket>: <question, your choice and why>`; they answer it or settle it with ux or dev. Write each such
 decision in the ticket as `assumed: <what> (why)`, and give one --note per ticket naming what you assumed. A ticket

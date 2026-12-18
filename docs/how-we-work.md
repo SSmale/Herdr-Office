@@ -14,6 +14,10 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 
 Behaviour, `README.md` and the ticket's `status` change in the same commit. There is no separate status document.
 
+## Questions to the human
+Refine only what is in Next. At most 2 questions per sitting, and only for what is hard to undo, money or secrets.
+Everything reversible is assumed with the recommended answer and written in the ticket as `assumed: <what> (why)`.
+
 ## The loop for each change
 One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
 

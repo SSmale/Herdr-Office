@@ -42,6 +42,62 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class Buttons(unittest.TestCase):
+    def test_every_button_is_made_by_the_shared_helper(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
+            self.assertIn(part, helper)
+        # the slow actions hand their promise back to it
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showDocs(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("tracked(cx", body[:900], call)
+
+    def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("const NO_REPLY_AFTER = 30000", panel)
+        self.assertIn('job.failed = "no reply"', panel)
+        helper = panel[panel.index("const button = (id"):panel.index("const TICKET_ROWS")]
+        # both the drawing and the press go through expire(), and a repaint is scheduled at 30 s
+        self.assertGreaterEqual(helper.count("expire(jobs.get(id))"), 2)
+        self.assertIn("NO_REPLY_AFTER + 20", helper)
+
+    def test_expire_marks_only_a_job_working_for_30_seconds(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const a = expire({ since: 0, failed: null }, 29999), b = expire({ since: 0, failed: null }, 30000), c = expire({ since: 0, failed: "x" }, 99999);
+console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '[null,"no reply","x"]', out.stderr)
+
+    def test_a_buttons_look_can_be_asked_for_by_command(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
+        code = panel[panel.index("const WORKING_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const j = (since, failed = null) => ({ since, failed });
+console.log(JSON.stringify([lookOf(undefined, 5), lookOf(j(0), 299), lookOf(j(0), 300), lookOf(j(0), 30000), lookOf(j(0, "boom"), 1)]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '["idle","pressed","working","failed: no reply","failed: boom"]', out.stderr)
+
+
+class SendButtons(unittest.TestCase):
+    def test_the_send_buttons_use_the_helper_and_hand_back_their_promise(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button("send",', panel)
+        self.assertNotIn('div().id("send")', panel)
+        for call in ("releaseHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("return this.desk(", body[:1500], call)
+
+
 class TodoReading(unittest.TestCase):
     def test_a_todo_has_a_read_button_and_its_own_text_id(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -115,12 +171,30 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))
 
+    def test_send_buttons_have_commands(self):
+        self.assertEqual(self.parse("answer-send"), {"answerSend": True})
+        self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
+        self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
+        self.assertEqual(self.parse("send-now-1"), {"release": 1})
+
+    def test_open_a_message(self):
+        self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
+
+    def test_opening_reads_a_replied_message_and_keeps_an_unanswered_one(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const sent = [{ id: "a", reply: "ok" }, { id: "b", reply: "" }];
+console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent[1])]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [[{"id": "b", "reply": ""}], [{"id": "a", "reply": "ok"}, {"id": "b", "reply": ""}]])
+
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+        self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
+        self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
@@ -275,3 +349,28 @@ class ReloadPopup(unittest.TestCase):
         self.assertEqual(self.run_js('out.push(parseCommand("reload-now")); const r = new ReloadAsk(); for (let i = 0; i < 3; i++) { r.request(i * 1e6, true); r.notNow(i * 1e6); } out.push(r.request(9e6, true)); r.pressed(); out.push(r.request(9e6, true));'),
                          [{"reloadNow": True}, "never", "counting"])
         self.assertIn('button("reload-now"', (SOURCE.parent / "main.js").read_text())
+
+
+PRESELECT = """
+const c = (label, recommended) => ({ label, recommended: !!recommended });
+console.log(JSON.stringify([
+  preselected([c("A"), c("B", true), c("C")], false),
+  preselected([c("A"), c("B")], false),
+  preselected([c("A", true), c("B", true), c("C")], false),
+  preselected([c("A", true), c("B"), c("C", true)], true),
+  preselected([], true),
+]));
+"""
+
+
+class Preselected(unittest.TestCase):
+    def test_the_recommended_choice_is_ticked_when_a_question_opens(self):
+        script = (SOURCE.read_text().replace("export ", "")) + PRESELECT
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [["B"], [], ["A"], ["A", "C"], []])
+
+    def test_the_dialog_uses_it_on_open_and_a_draft_still_wins(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("  show(f, q, todo)"):][:600]
+        self.assertIn("preselected(asked.choices", body)
+        self.assertIn("this.drafts.get(", body)

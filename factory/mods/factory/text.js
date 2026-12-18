@@ -44,6 +44,8 @@ export function parseCommand(text) {
   if (cp) return { chatCopy: Number(cp[1]) };
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
+  const bs = text.match(/^button-state-(.+)$/); // a button's look: idle, pressed, working or "failed: <text>", put on the clipboard
+  if (bs) return { buttonState: bs[1] };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
@@ -57,8 +59,13 @@ export function parseCommand(text) {
   if (act) return { act: act[1], n: Number(act[2]) };
   const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
   if (rt) return { readTodo: Number(rt[1]) };
+  const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1
+  if (om) return { openMessage: Number(om[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
+  if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
+  const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
+  if (inbox) return { inboxSend: inbox[1] || "" };
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
     return send ? { send: send[1] } : null;
@@ -69,6 +76,11 @@ export function parseCommand(text) {
 
 // Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
 // hands back (and forgets) each that has run out, once: those are the ones to apply.
+// Opening a message that has a reply counts it as read: it leaves the list. One with no reply yet stays.
+export function afterOpening(sent, m) {
+  return m.reply ? sent.filter((x) => x.id !== m.id) : sent;
+}
+
 export class Pending {
   constructor(ms) { this.ms = ms; this.items = new Map(); }
   hold(key, item, now) { this.items.set(key, { ...item, due: now + this.ms }); }
@@ -174,3 +186,9 @@ export function restoredDrafts(text, { message = "", answers = new Map(), chats 
     chats: new Map([...(d.chats || []), ...chats]),
   };
 }
+
+// The choices ticked when a question opens: the ones marked recommended (only the first when one pick is allowed).
+export const preselected = (choices, any) => {
+  const marked = choices.filter((c) => c.recommended).map((c) => c.label);
+  return any ? marked : marked.slice(0, 1);
+};

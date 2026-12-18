@@ -147,7 +147,7 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
     message = f"{word} {file}"
     if not list_file:
         message += " (the human wrote about your to-do; it stays on their list)"
-    if mine and running is not None and holding.must_hold(factory, q["floor"], running, now):
+    if mine and running is not None and holding.must_queue(factory, q["floor"], running, now):
         holding.hold(file, f"{q['floor']}-{q['from']}", message)
     elif not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
         return False
@@ -191,7 +191,7 @@ def post(factory, floor, text, tell, now, running=None):
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
     replies.sent(factory, floor, file.name, "manager", text, now)
-    if running is not None and holding.must_hold(factory, floor, running, now):
+    if running is not None and holding.must_queue(factory, floor, running, now):
         holding.hold(file, f"{floor}-manager", f"INBOX {file}")
         return True
     return tell(f"{floor}-manager", f"INBOX {file}")
