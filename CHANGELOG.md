@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.5 (2026-12-18)
+
+### Other
+- Merge pull request #114 from SSmale/ba/roadmap-drift
+- Merge branch 'main' into ba/roadmap-drift
+- Merge remote-tracking branch 'origin/main' into sync-ba-roadmap-drift
+- roadmap drops done tickets, refreshes Now status
+
 ## 0.32.4 (2026-12-18)
 
 ### Other
