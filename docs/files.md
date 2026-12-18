@@ -36,6 +36,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/holding.py` | Messages held back: every panel message (`queue_panel` in `factory/my/budget.json`, default true), to a floor that is off, or sent while the 5-hour usage is at or over `hold_over` in `factory/my/budget.json` (default 75). The inbox file gets `status: held`; the timer releases it, one batched message per agent; `desk.py release <floor>/<name>` (Send now) delivers it at once |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
+| `docs/theming.md` | How to change the panel's colours and pictures; says plainly that themes are not pluggable yet |
 | `factory/tickets/` | The building's backlog and ideas, one ticket per file, ordered by `priority:` (private: not in the public copy) |
 | `factory/backlog.md`, `factory/handover.md` | A pointer to the tickets in `docs/tickets/`, and notes for the building manager |
 | `factory/ideas.md` | Notes behind the ideas |

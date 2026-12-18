@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.4 (2026-12-18)
+
+### Other
+- Merge pull request #100 from SSmale/docs/theming
+- Merge remote-tracking branch 'origin/main' into sync-docs-theming
+- link theming.md from README and files.md
+- how to theme the panel (not pluggable yet)
+
 ## 0.32.3 (2026-12-18)
 
 ### Fixes
