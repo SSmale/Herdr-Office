@@ -306,7 +306,7 @@ export default class Factory extends View {
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
-    if (cmd.buttonState) { this.copy(`${cmd.buttonState}: ${lookOf(jobs.get(cmd.buttonState))}`, cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
+    if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
       if (entry?.text) this.copy(entry.text, cx);
