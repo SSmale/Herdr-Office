@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.3 (2026-12-18)
+
+### Other
+- Merge pull request #96 from SSmale/ba/fa-026-roadmap
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap matches what is merged
+- Merge branch 'main' into ba/fa-026-roadmap
+- roadmap lists FA-026
+
 ## 0.27.2 (2026-12-18)
 
 ### Fixes
