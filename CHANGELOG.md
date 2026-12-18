@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0 (2026-12-18)
+
+### Features
+- UX-075 one tickets screen per floor with Workflow, Backlog and Docs, and Park as later
+
+### Other
+- Merge pull request #118 from SSmale/feat/ux-075-tickets-screen
+
 ## 0.31.2 (2026-12-18)
 
 ### Fixes
