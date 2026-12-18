@@ -42,6 +42,15 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class DocsView(unittest.TestCase):
+    def test_the_docs_view_gives_its_markdown_a_fixed_height_so_a_long_document_is_drawn(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("text ? [div()"):]
+        self.assertIn("h(Math.max(200, this.size.height", body[:300])
+        self.assertIn("overflow_hidden()", body[:300])
+        self.assertNotIn("flex_1()", body[:120])  # a flex_1 box inside a column with no height of its own drew nothing
+
+
 class Buttons(unittest.TestCase):
     def test_every_button_is_made_by_the_shared_helper(self):
         panel = (SOURCE.parent / "main.js").read_text()
