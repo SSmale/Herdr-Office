@@ -151,9 +151,15 @@ const WORKING_AFTER = 300;
 const NO_REPLY_AFTER = 30000; // still working after this: the button shows "no reply" in red and unlocks
 const jobs = new Map(); // button id -> { since, failed }
 const expire = (job, now = Date.now()) => { if (job && !job.failed && now - job.since >= NO_REPLY_AFTER) job.failed = "no reply"; return job; };
+// A button's look: idle, pressed (an action started under 300 ms ago), working, or failed (with its red text)
+const lookOf = (job, now = Date.now()) => {
+  job = expire(job, now);
+  if (!job) return "idle";
+  return job.failed ? `failed: ${job.failed.slice(0, 60)}` : now - job.since >= WORKING_AFTER ? "working" : "pressed";
+};
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
-  const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
+  const working = lookOf(job) === "working";
   const press = (e, cx) => {
     if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
     jobs.delete(id);
@@ -301,6 +307,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
+    if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
       if (entry?.text) this.copy(entry.text, cx);
