@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.4 (2026-12-18)
+
+### Other
+- Merge pull request #127 from SSmale/ba/ux-081-gazette-sections
+- Merge branch 'main' into ba/ux-081-gazette-sections
+- UX-072 full role names ready at the top of Now; buttons split to UX-087
+- ideas UX-084 to UX-086, track button joins UX-066
+- FA-020 scope matches the decided label right
+- FA-020 and FA-022 ready from the human's earlier answers
+
 ## 0.33.3 (2026-12-18)
 
 ### Other
