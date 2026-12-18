@@ -59,6 +59,9 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
+- [UX-084](tickets/UX-084.md): A question links to the ticket it is about
+- [UX-085](tickets/UX-085.md): Questions with the same answer are grouped
+- [UX-086](tickets/UX-086.md): A notepad per floor, sent as a batch
 - [UX-054](tickets/UX-054.md): Single "To: floor" picker
 - [UX-064](tickets/UX-064.md): send snailmail at any time, with a clear mark
 - [UX-065](tickets/UX-065.md): mark a question out of date and record why it lingered
