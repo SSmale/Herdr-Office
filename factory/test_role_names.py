@@ -25,7 +25,11 @@ class RoleNames(unittest.TestCase):
                 self.assertGreater(len(name), len(code), code)
 
     def test_panel_falls_back_to_the_raw_name(self):
-        self.assertRegex(MAIN, r"const roleName = \(code\) => ROLE_NAMES\[String\(code\)\.toLowerCase\(\)\] \?\? code")
+        self.assertRegex(MAIN, r"const roleName = \(code\) => \{ const n = ROLE_NAMES\[String\(code\)\.toLowerCase\(\)\]; return n \? .*: code; \}")
+
+    def test_building_staff_codes_have_a_full_name(self):
+        for code in ("boss", "care", "desk"):
+            self.assertIn(code, NAMES)
 
 
 if __name__ == "__main__":

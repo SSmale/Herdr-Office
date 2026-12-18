@@ -23,5 +23,8 @@
   "support": "support",
   "security": "security",
   "researcher": "researcher",
-  "developer": "developer"
+  "developer": "developer",
+  "boss": "building manager",
+  "care": "caretaker",
+  "desk": "front desk"
 }
