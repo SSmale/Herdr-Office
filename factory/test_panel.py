@@ -42,6 +42,32 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class DocsView(unittest.TestCase):
+    def lines(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(plainLines({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_document_is_plain_lines_with_headings_kept_and_blank_runs_folded(self):
+        got = self.lines("# Roadmap\n\n\nUpdated 2026-12-17\n\n## Now: a | b\n- [x](t.md) *bold* `c`\n\n")
+        self.assertEqual(got, [{"level": 1, "text": "Roadmap"}, {"level": 0, "text": ""}, {"level": 0, "text": "Updated 2026-12-17"},
+                               {"level": 0, "text": ""}, {"level": 2, "text": "Now: a | b"}, {"level": 0, "text": "- [x](t.md) *bold* `c`"}])
+        self.assertEqual(self.lines(""), [])
+
+    def test_the_docs_view_draws_plain_labels_not_the_markdown_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        view = panel[panel.index("  ticketsView() {"):panel.index("  follow(url, cx) {")]
+        self.assertIn("plainLines(text)", view)
+        self.assertNotIn("TextView", view)
+
+
+class TicketLabels(unittest.TestCase):
+    def test_a_ticket_row_shows_its_status_in_title_case(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        row = panel[panel.index("  ticketRow("):panel.index("  ticketGroup(")]
+        self.assertNotIn("label(t.status,", row)
+        self.assertIn("label(titleCase(t.status),", row)
+
+
 class Buttons(unittest.TestCase):
     def test_every_button_is_made_by_the_shared_helper(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -49,7 +75,7 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showDocs(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
@@ -215,6 +241,10 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
         self.assertEqual(self.parse("tickets-down-FA-3"), {"tickets": "down", "id": "FA-3"})
         self.assertEqual(self.parse("tickets-up-FA-3"), {"tickets": "up", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-park-FA-3"), {"tickets": "park", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-floor-all"), {"tickets": "floor", "id": "all"})
+        self.assertEqual(self.parse("tickets-view-docs"), {"tickets": "view", "id": "docs"})
+        self.assertEqual(self.parse("tickets-doc-2"), {"tickets": "doc", "id": "2"})
 
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
@@ -223,6 +253,38 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("close"), {"close": True})
         self.assertIsNone(self.parse("chat-send"))
         self.assertIsNone(self.parse("rm -rf"))
+
+
+class Newspaper(unittest.TestCase):
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_its_commands(self):
+        self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
+        self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})
+        self.assertEqual(self.js('parseCommand("gazette-read")'), {"gazette": "read"})
+        self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
+        self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
+        self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_the_newest_unread_edition_opens_once(self):
+        eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set())')["id"], "b")
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set(["b"]))')["id"], "a")  # b was minimised: the older one opens
+        self.assertIsNone(self.js('nextEdition([{ id: "a", read: true }], new Set())'))
+
+    def test_the_fold_counts_older_unread_editions(self):
+        eds = 'const e = [{ id: "c", read: false }, { id: "b", read: true }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + "foldOf(e)"), {"edition": {"id": "c", "read": False}, "older": 1})
+        self.assertIsNone(self.js('foldOf([{ id: "a", read: true }])'))
+
+    def test_the_edition_line(self):
+        e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
+        self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
 
 
 class ChatFollow(unittest.TestCase):
@@ -254,6 +316,22 @@ class ChatText(unittest.TestCase):
     def test_an_existing_file_is_a_link_to_its_full_path(self):
         out = self.md("see docs/a_b.md, and docs/a_b.md.old", [{"text": "docs/a_b.md", "path": "/w/docs/a_b.md"}])
         self.assertEqual(out, "see [docs/a\\_b.md](/w/docs/a_b.md), and docs/a\\_b.md.old")
+
+    def test_newspaper_lines_lose_list_markers_and_are_cut(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const raw = "- milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working";
+console.log(JSON.stringify([tidy(raw, 200), tidy(raw, 20), tidy("a\\n- b\\n* c", 50), tidy(undefined, 5)]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0], "milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working")
+        self.assertEqual(len(out[1]), 20)
+        self.assertTrue(out[1].endswith("…"))
+        self.assertEqual(out[2:], ["a b c", ""])
+
+    def test_newspaper_columns_are_equal_width(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        cols = main[main.index('id("gazette-columns")'):]
+        self.assertIn(".child(col(lead, 0))", cols)
+        self.assertNotIn("this.size.width * 0.3", cols)
 
     def test_long_results_fold(self):
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(foldLines('a\\nb\\nc\\nd', 2)));"

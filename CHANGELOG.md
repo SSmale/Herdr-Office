@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.32.3 (2026-12-18)
+
+### Fixes
+- UX-078 show each ticket's status in Title Case
+
+### Other
+- Merge pull request #122 from SSmale/fix/ux-078-title-case
+
+## 0.32.2 (2026-12-18)
+
+### Fixes
+- UX-075 show Docs as plain text with headings kept
+
+### Other
+- Merge pull request #120 from SSmale/fix/ux-075-docs-plain
+
+## 0.32.1 (2026-12-18)
+
+### Fixes
+- UX-075 give the Docs view's markdown a fixed height so a long document is drawn
+
+### Other
+- Merge pull request #119 from SSmale/fix/ux-075-docs-blank
+
+## 0.32.0 (2026-12-18)
+
+### Features
+- UX-075 one tickets screen per floor with Workflow, Backlog and Docs, and Park as later
+
+### Other
+- Merge pull request #118 from SSmale/feat/ux-075-tickets-screen
+
+## 0.31.2 (2026-12-18)
+
+### Fixes
+- UX-033 equal-width gazette columns, strip list markers and cap long headlines and asks
+
+### Other
+- Merge pull request #117 from SSmale/fix/ux-033-real-data
+
+## 0.31.1 (2026-12-18)
+
+### Fixes
+- UX-033 keep the gazette's fold visible when another view covers the paper, add a Later edition button
+
+### Other
+- Merge pull request #115 from SSmale/ux/ux-033-audit
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-033 name the later-edition command and test it
+
+## 0.31.0 (2026-12-18)
+
+### Features
+- UX-033 digests become newspaper editions kept until marked read, with minimise
+
+### Fixes
+- UX-033 top-align the paper's columns, read the edition day in local time and name the date
+- UX-033 gazette columns match the mock-up: no rule above a column's first story, middle column holds three
+
+### Other
+- Merge pull request #113 from SSmale/feat/ux-033-newspaper
+
 ## 0.30.0 (2026-12-18)
 
 ### Features

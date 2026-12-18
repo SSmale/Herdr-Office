@@ -58,8 +58,11 @@ export function parseCommand(text) {
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
-  const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
+  const tk = text.match(/^tickets-(fold|more|open|up|down|park|floor|view|doc)-(.+)$/); // a section's fold, the ticket with that number, its Up/Down or Park as later, the floor, the Workflow/Backlog/Docs view, a document's tab
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
+  if (text === "gazette") return { gazette: "open" }; // open the newest unread edition of the newspaper (the newest if all are read)
+  const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
+  if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
@@ -253,3 +256,43 @@ export const preselected = (choices, any) => {
   const marked = choices.filter((c) => c.recommended).map((c) => c.label);
   return any ? marked : marked.slice(0, 1);
 };
+
+// The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
+// Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
+export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
+
+// The side-column fold: the newest unread edition and how many older ones are unread too, or null when all are read.
+export function foldOf(editions) {
+  const unread = editions.filter((e) => !e.read);
+  return unread.length ? { edition: unread[0], older: unread.length - 1 } : null;
+}
+
+// "Edition 2 of today · covers 06:00 to 16:00", or the day when it is not today
+// "2026-12-10" as "Thursday 10 December", read as parts so the time zone cannot shift the day
+export const dayName = (day) => {
+  const [y, m, d] = String(day).split("-").map(Number);
+  if (!y || !m || !d) return String(day);
+  const wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(y, m - 1, d).getDay()];
+  return `${wd} ${d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`;
+};
+export const editionLine = (e, today) => `Edition ${e.number || 1}${e.day === today ? " of today" : ` of ${dayName(e.day)}`} · covers ${(e.since || "").slice(-5)} to ${e.at}`;
+
+// One line of prose for the newspaper: list markers stripped, folded to one line, cut to `n` characters (editions already kept may hold raw markdown)
+export function tidy(text, n) {
+  const t = String(text == null ? "" : text).split("\n").map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)]|#+)\s+/, "")).join(" ").replace(/\s+/g, " ").replace(/^[-*+\s]+/, "").trim();
+  return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
+}
+
+// a document as plain lines, headings kept (no markdown rendering): [{ level, text }], level 0 for body text, 1 to 6 for a
+// heading, and an empty text for a blank line (several in a row make one)
+export function plainLines(text) {
+  const out = [];
+  for (const raw of String(text == null ? "" : text).replace(/\r/g, "").split("\n")) {
+    const h = raw.match(/^(#{1,6})\s+(.*)$/);
+    const line = h ? { level: h[1].length, text: h[2].trim() } : { level: 0, text: raw.replace(/\s+$/, "") };
+    if (!line.text && (!out.length || !out[out.length - 1].text)) continue;
+    out.push(line);
+  }
+  while (out.length && !out[out.length - 1].text) out.pop();
+  return out;
+}

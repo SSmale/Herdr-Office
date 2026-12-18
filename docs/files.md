@@ -6,9 +6,9 @@ What is where. [Back to the README](../README.md). What to try now and what come
 |---|---|
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
-| `factory/reorder.py` | Up/Down on a Backlog ticket in the panel: rewrites the `order:` line of the files that change (no agent); leaves the outcome in `state/ticket-move.json` |
+| `factory/reorder.py` | Up/Down and Park as later on a ticket in the panel: rewrites the `order:`, `priority:` or `status:` line of the files that change (no agent); leaves the outcome in `state/ticket-move.json` |
 | `docs/issues/` | Drafts of issues for other projects, not yet sent |
-| `factory/board.py`, `my/schedule.json` | The ticket board and the documents the **Board** button shows (`state/docs-<floor>.json`), and messages set for later |
+| `factory/board.py`, `my/schedule.json` | The ticket list (`state/tickets.json`) and the documents the **Board** screen shows under Docs (`state/docs-<floor>.json`), and messages set for later |
 | `factory/doccheck.py` | Tells a floor's manager when its roadmap has drifted from its tickets |
 | `factory/triage.py` | Once a day, lists new issues and pull requests on each floor's GitHub repository, read-only |
 | `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`) |
@@ -29,6 +29,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
+| `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed) |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/promptlog.py`, `docs/permission-prompts.md` | Notification hook that logs each tool permission prompt (tool, command shape, floor, role, time) to `state/prompts.jsonl` (not committed); `promptlog.py report [days]` counts them. [The result](permission-prompts.md) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |

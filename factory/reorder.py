@@ -1,4 +1,5 @@
 """Move a backlog ticket up or down inside its group: python3 -I factory/reorder.py up|down <ticket id>
+Park a ticket as later (writes only its `status:` line): python3 -I factory/reorder.py park <ticket id>
 
 Reads state/tickets.json (what the panel shows) and swaps the ticket with its neighbour: in the Backlog, within its group
 (the `order:` number); in Now, Next, Doing and Review the `priority:` numbers. Exit 1 and a reason when it cannot move.
@@ -83,11 +84,34 @@ def why_not(sections, which, direction):
     return got if isinstance(got, str) else ""
 
 
+NOT_PARKED = ("doing", "review", "check", "done", "later")  # an agent may be working on these (or it is parked already)
+
+
+def park(sections, which):
+    """The ticket's file when it may be parked as later, else the reason (a string without a path)."""
+    found = find(sections, which)
+    if not found:
+        return f"{which} is not in the ticket list"
+    lane = found[2].get("lane") or board.lane(found[2].get("status", ""))
+    if lane in NOT_PARKED:
+        return f"{which} is {lane}: it cannot be parked"
+    return found[2]["file"]
+
+
 def run(args, say=print):
-    if len(args) != 2 or args[0] not in ("up", "down"):
+    if len(args) != 2 or args[0] not in ("up", "down", "park"):
         say(__doc__)
         return 2
     sections = json.loads((board.FACTORY / "state" / "tickets.json").read_text())
+    if args[0] == "park":
+        got = park(sections, args[1])
+        if not Path(got).is_absolute():
+            say(got)
+            return 1
+        set_order(got, "later", "status")
+        board.write_ticket_list()
+        say(f"{args[1]} parked as later")
+        return 0
     changes = move(sections, args[1], args[0])
     if not changes:
         say(why_not(sections, args[1], args[0]) or f"{args[1]} did not move: its neighbour has the same number")

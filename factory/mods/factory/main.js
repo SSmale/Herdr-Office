@@ -3,9 +3,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -46,6 +46,17 @@ const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
   { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true },
   { id: "c", floor: "dairy", to: "manager", text: "Try the new banner", reply: "", held: true }];
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at: "16:00", since: "06:00", floors: 3, finished: 6, waiting: 2, read: false,
+  stories: [
+    { floor: "dairy", headline: "Opening hours reach the front page", text: "Visitors now see today's hours without scrolling. Review and tests passed and it was merged this afternoon." },
+    { floor: "notes", headline: "Search finds words inside attachments", text: "Built and in test. One slow case with very large files is being fixed before it goes to you." },
+    { floor: "garden", headline: "Answers can now run to several lines", text: "Enter sends, Shift+Enter starts a new line. Waiting to be tried on screen." },
+    { floor: "garden", headline: "Chat view is ticketed", text: "Read an agent's conversation in the panel. Not started: budget first." },
+    { floor: "notes", headline: "Held up: sign-in test fails", text: "The developer is on it. Nothing needed from you." }],
+  asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }] },
+{ id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
+  stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
 const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
@@ -191,6 +202,7 @@ const CHAT_ROWS = 150; // tool rows a chat draws in all
 const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
 const OPEN_CALLS = 20; // calls with their result drawn at once in a chat: each is a TextView, hundreds ran the render out of time
 const OPEN_LINES = 200; // lines of one result drawn, however long
+const titleCase = (text) => String(text ?? "").replace(/\b[a-z]/g, (c) => c.toUpperCase()); // a name shown to the human: Title Case
 const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
 export default class Factory extends View {
@@ -223,9 +235,12 @@ export default class Factory extends View {
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
+    this.gazette = p.demo && p.gazette ? SAMPLE_GAZETTE.map((e) => ({ ...e })) : []; // the newspaper's editions, newest first
+    this.paper = null; // the id of the edition laid open over the floor area
+    this.offered = new Set(); // editions already laid open once: Minimise keeps one folded
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
-    this.ticketList = null; // the all-floors ticket list on show: [{ name, tickets }]
+    this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
@@ -255,6 +270,7 @@ export default class Factory extends View {
         this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
+        if (this.demo) this.offer();
         this.target = this.view;
         if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
@@ -282,6 +298,7 @@ export default class Factory extends View {
     const cmd = parseCommand(text);
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
@@ -300,7 +317,11 @@ export default class Factory extends View {
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
-      else if (cmd.tickets === "backlog") this.showTickets(cx, "Backlog");
+      else if (cmd.tickets === "backlog") this.showTickets(cx, { sub: "backlog" });
+      else if (cmd.tickets === "floor" && this.tix) this.showTickets(cx, { floor: cmd.id, sub: this.tix.sub });
+      else if (cmd.tickets === "view" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: cmd.id });
+      else if (cmd.tickets === "doc" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: "docs", doc: Number(cmd.id) });
+      else if (cmd.tickets === "park") this.moveTicket("park", cmd.id, cx);
       else if (cmd.tickets === "fold") { this.foldTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "more") { this.moreTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
@@ -366,7 +387,7 @@ export default class Factory extends View {
     if (!floor) return;
     this.open(floor.id, cx);
     this.history = null;
-    if (screen === "board") this.showDocs(floor, cx);
+    if (screen === "board") this.showTickets(cx, { floor: floor.id });
     if (screen === "history") this.openHistory(floor, cx);
     const q = screen === "ask" && this.state[floor.id]?.questions[0];
     if (q) this.show(floor, q);
@@ -375,7 +396,7 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
+    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
@@ -387,13 +408,16 @@ export default class Factory extends View {
       usage = await planUsage(this.root);
       order = await questionOrder(this.root);
       meetings = await meetingRecords(this.root, "");
+      editions = await gazetteEditions(this.root);
     } catch (e) {
       error = `No live status: ${e.message ?? e}`;
     }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
-    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
+      this.gazette = editions;
+      this.offer();
       this.live = live;
       this.state = state;
       this.tokens = tokens;
@@ -406,6 +430,105 @@ export default class Factory extends View {
       this.error = error;
       cx.notify();
     }
+  }
+
+  // ---- the newspaper: each digest is an edition that stays until marked read ----------------------------
+
+  // an unread edition lays itself open once; after Minimise it stays in the side column's fold until opened from there
+  offer() {
+    const e = nextEdition(this.gazette, this.offered);
+    if (!e) return;
+    this.offered.add(e.id);
+    this.paper = e.id;
+    this.closed = false;
+  }
+
+  openEdition() {
+    return this.gazette.find((e) => e.id === this.paper) ?? null;
+  }
+
+  // the paper is on screen only when nothing else covers the floor area; otherwise its fold stays in the side column
+  paperShows() {
+    return !!this.openEdition() && !this.closed && !this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history;
+  }
+
+  // `gazette` (open the newest unread, else the newest), `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`
+  pressPaper(what, cx) {
+    const here = this.openEdition();
+    if (what === "minimise") this.paper = null;
+    else if (what === "read") { if (here) this.markRead(here, cx); }
+    else if (what === "earlier" || what === "later") {
+      const i = here ? this.gazette.indexOf(here) + (what === "earlier" ? 1 : -1) : 0;
+      this.paper = this.gazette[i]?.id ?? here?.id ?? null;
+    } else {
+      if (this.demo && !this.gazette.length) this.gazette = SAMPLE_GAZETTE.map((e) => ({ ...e })); // sample data, on request
+      this.paper = (this.gazette.find((e) => !e.read) ?? this.gazette[0])?.id ?? null;
+      this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = null;
+    }
+    if (this.paper) { this.closed = false; this.adding = false; }
+    cx.notify();
+  }
+
+  markRead(e, cx) {
+    e.read = true;
+    this.paper = null;
+    cx.notify();
+    if (!this.demo) return markGazetteRead(this.root, e.id).catch(() => { e.read = false; cx.notify(); });
+  }
+
+  floorName(id) {
+    return [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+  }
+
+  // The paper laid open over the floor area (the mock-up's A): front page, then the columns
+  paperView() {
+    const e = this.openEdition();
+    const stories = e.stories, asks = e.asks ?? [];
+    const serif = (el) => el.font_family("Georgia");
+    const kicker = (f) => label(this.floorName(f).toUpperCase(), 10, C.muted).font_semibold();
+    const story = (s, big, i, first) => v_flex().id(`story-${i}`).flex_none().gap(4).pt(first ? 0 : 8).when(!first, (el) => el.border_t(1).border_color("#BBB6A4"))
+      .child(kicker(s.floor))
+      .child(serif(label(tidy(s.headline, 100), big ? 24 : 16, C.ink)).font_bold())
+      .when(!!s.text, (el) => el.child(label(tidy(s.text, 240), 13, "#55544C")));
+    const col = (rows, from) => v_flex().flex_1().min_w(0).gap(10).children(rows.map((s, i) => story(s, from === 0 && i === 0, from + i, i === 0)));
+    const ask = (s, i) => v_flex().id(`ask-${i}`).flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
+      .when(!i, (el) => el.child(label("WAITING FOR YOU", 10, C.muted).font_semibold()))
+      .child(serif(label(tidy(s.headline, 100), 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${tidy(s.text, 160)}` : ""}`, 12, "#55544C"));
+    const third = Math.min(Math.max(stories.length - 2, 0), 3); // the mock-up's middle column holds up to three stories, the rest go under the asks
+    const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
+    const today = localDay();
+    const day = dayName(e.day || today);
+    const at = this.gazette.indexOf(e);
+    const older = at < this.gazette.length - 1;
+    const controls = h_flex().gap(4)
+      .when(at > 0, (el) => el.child(button("gazette-later", "Later edition", (_e, cx) => this.pressPaper("later", cx))))
+      .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
+      .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
+      .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx), true).px(10)));
+    return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
+      .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, today), 11, C.muted)).child(controls))
+      .child(serif(label("The Factory Gazette", 38, C.ink)).font_bold().flex_none().flex().justify_center())
+      .child(div().flex_none().border_t(3).border_b(1).border_color(C.ink).py(3).flex().justify_center()
+        .child(label(`${day} · ${e.at} · ${e.floors} floor${e.floors === 1 ? "" : "s"} · ${e.finished} thing${e.finished === 1 ? "" : "s"} finished · ${e.waiting} wait${e.waiting === 1 ? "s" : ""} for you${e.read ? " · read" : ""}`, 12, C.ink)))
+      .child(h_flex().id("gazette-columns").flex_1().min_h(0).items_start().gap(16).overflow_y_scroll()
+        .child(col(lead, 0))
+        .child(col(mid, lead.length).border_l(1).border_color("#BBB6A4").pl(16))
+        .child(v_flex().flex_1().min_w(0).gap(10).border_l(1).border_color("#BBB6A4").pl(16)
+          .children(asks.map(ask)).children(rest.map((s, i) => story(s, false, lead.length + mid.length + i, !asks.length && i === 0)))
+          .when(!stories.length && !asks.length, (el) => el.child(label("A quiet edition.", 13, C.muted)))));
+  }
+
+  // The side column's fold: the newest unread edition when the paper is not open
+  fold() {
+    const f = foldOf(this.gazette);
+    if (!f || this.paperShows()) return null;
+    const { edition: e, older } = f;
+    const top = e.stories[0] ?? e.asks?.[0];
+    return v_flex().id("gazette-fold").flex_none().px(9).py(7).gap(2).rounded(4).bg("#FBF8EE").border(1).border_b(4).border_color(C.ink)
+      .cursor_pointer().on_click((_e, cx) => { this.paper = e.id; this.closed = false; cx.notify(); })
+      .child(h_flex().justify_between().child(label("The Factory Gazette", 14, C.ink).font_family("Georgia").font_bold()).child(label("▴", 12, C.ink)))
+      .child(label(`${e.at}${top ? ` · ${top.headline}` : ""}`, 12, "#55544C"))
+      .when(!!older, (el) => el.child(label(`+ ${older} older unread edition${older === 1 ? "" : "s"}`, 12, "#55544C")));
   }
 
   ciRed(floor) {
@@ -1306,27 +1429,23 @@ export default class Factory extends View {
     cx.notify();
   }
 
-  // a floor's documents, as board.py last gathered them from its main branch: the roadmap first
+  // the tickets screen of a floor, or of every floor (`floor: "all"`): Workflow, Backlog and Docs, as board.py last gathered them
   // read in a spawned task: after an await, a click's own context no longer redraws until something else is pressed
-  showDocs(floor, cx) {
-    return tracked(cx, async (cx) => {
-      try {
-        const { tabs, files } = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${floor.id}.json`));
-        this.docs = { title: floor.name, tabs, files, at: [tabs[0].path] };
-      } catch (e) {
-        this.note = `No documents gathered for ${floor.name} yet: ${e.message ?? e}`;
-      }
-      cx.notify();
-    });
-  }
-
-  // every floor's tickets in sections, as board.py last gathered them; the list is read-only
-  showTickets(cx, open) { // `open`: a section to leave unfolded
+  showTickets(cx, { floor, sub, doc } = {}) {
+    const known = [...this.floors, BUILDING].some((f) => f.id === (floor ?? this.view));
+    const at = floor ?? (known ? this.view : "all");
     return tracked(cx, async (cx) => {
       try {
         this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
+        this.tixDocs = null;
+        if (at !== "all") {
+          try { this.tixDocs = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${at}.json`)); } catch { /* the Docs view says so */ }
+        }
+        this.tix = { floor: at, sub: sub ?? this.tix?.sub ?? "workflow", doc: doc ?? 0 };
         this.folded ??= new Set(["Done"]);
-        if (open) this.folded.delete(open);
+        this.laneFold ??= new Set(["done", "later"]);
+        if (this.tix.sub === "backlog") this.folded.delete("Backlog");
+        this.note = "";
       } catch (e) {
         this.note = `No ticket list gathered yet: ${e.message ?? e}`;
       }
@@ -1335,33 +1454,39 @@ export default class Factory extends View {
   }
 
   foldTickets(id) {
-    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id; // `done` or `Done`
     this.folded ??= new Set(["Done"]);
-    this.folded.has(name) ? this.folded.delete(name) : this.folded.add(name);
+    this.laneFold ??= new Set(["done", "later"]);
+    const lane = this.tix?.sub === "workflow";
+    const name = lane ? String(id).toLowerCase() : (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id; // `done` or `Done`
+    const set = lane ? this.laneFold : this.folded;
+    set.has(name) ? set.delete(name) : set.add(name);
   }
 
-  // a section draws at most TICKET_ROWS rows until its "Show all" is pressed: hundreds of rows made the render run out of time
+  // a section or lane draws at most TICKET_ROWS rows until its "Show all" is pressed: hundreds of rows made the render run out of time
   moreTickets(id) {
-    const name = (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id;
+    const name = this.tix?.sub === "workflow" ? `lane:${String(id).toLowerCase()}` : (this.ticketList ?? []).find((x) => x.name.toLowerCase() === String(id).toLowerCase())?.name ?? id;
     this.showAll ??= new Set();
     this.showAll.has(name) ? this.showAll.delete(name) : this.showAll.add(name);
   }
 
-  // Up/Down on a ticket (not Done): a script rewrites the `order` line (Backlog) or `priority` line (the rest) of the files that change (no agent), then the list is read again
+  // Up/Down on a ticket (not Done), or Park as later: a script rewrites its `order`, `priority` or `status` line (no agent), then the list is read again
   moveTicket(way, id, cx) {
     if (this.moving) return; // one move at a time: a second press would rewrite the same files
     this.moving = true;
+    const verb = way === "park" ? "park" : "move";
     return tracked(cx, async (cx) => {
+      let failed = false;
       try {
         const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
-        if (out.code) this.note = (out.stdout || out.stderr).trim().split("\n").pop() || `Could not move ${id}`; // never a silent ok
+        if (out.code) { failed = true; this.note = (out.stdout || out.stderr).trim().split("\n").pop() || `Could not ${verb} ${id}`; } // never a silent ok
         else { this.note = ""; this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`)); }
       } catch (e) {
-        this.note = `Could not move ${id}: ${e.message ?? e}`;
+        failed = true;
+        this.note = `Could not ${verb} ${id}: ${e.message ?? e}`;
       }
       this.moving = false;
       cx.notify();
-      if (this.note.startsWith("Could not move") ) throw new Error(this.note);
+      if (failed) throw new Error(this.note);
     });
   }
 
@@ -1371,31 +1496,75 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // one ticket row, with the buttons its screen part offers
+  ticketRow(t, { move, park }) {
+    const all = this.tix.floor === "all";
+    const tag = (text) => div().flex_none().px(5).rounded(6).bg(C.pale).child(label(text, 10, C.ink).font_semibold());
+    return h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
+      .child(div().id(`ticket-${t.id}`).flex_none().cursor_pointer().on_click((_e, cx) => this.openTicket(t, cx)).child(label(t.id, 13, C.ink).font_semibold().underline()))
+      .child(v_flex().flex_1().min_w(0)
+        .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
+        .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
+      .when(all, (r) => r.child(tag([...this.floors, BUILDING].find((f) => f.id === t.floor)?.name ?? t.floor)))
+      .when(!!t.mark, (r) => r.child(tag(t.mark)))
+      .when(move && !all, (r) => r
+        .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
+        .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
+      .when(park && !["doing", "review", "check", "done", "later"].includes(t.lane), (r) => r.child(button(`tickets-park-${t.id}`, "Park as later", (_e, cx) => this.moveTicket("park", t.id, cx))))
+      .child(label(titleCase(t.status), 11, C.muted).flex_none().max_w(120).whitespace_normal());
+  }
+
+  // a heading that folds, its rows (the first TICKET_ROWS, then "Show all"), or "No tickets"
+  ticketGroup(key, name, tickets, folded, row, between) {
+    const shown = tickets.slice(0, this.showAll?.has(key) ? undefined : TICKET_ROWS);
+    return v_flex().w_full().min_w(0).gap(4)
+      .child(button(`tickets-fold-${name}`, `${folded ? "▸" : "▾"} ${name} (${tickets.length})`, (_e, cx) => { this.foldTickets(name); cx.notify(); }))
+      .when(!folded, (e) => e.children(shown.flatMap((t, n) => [...(between?.(tickets, t, n) ?? []), row(t)])))
+      .when(!folded && tickets.length > TICKET_ROWS, (e) => e.child(button(`tickets-more-${name}`, this.showAll?.has(key) ? "Show fewer" : `Show all ${tickets.length}`, (_e, cx) => { this.moreTickets(name); cx.notify(); })))
+      .when(!folded && !tickets.length, (e) => e.child(label("No tickets", 12, C.muted).px(6)));
+  }
+
   ticketsView() {
-    const folded = this.folded ?? new Set(["Done"]);
+    const { floor, sub, doc } = this.tix;
+    const mine = (t) => floor === "all" || t.floor === floor;
+    const to = (next) => (_e, cx) => this.showTickets(cx, { floor, sub, doc: 0, ...next });
+    const picks = [...this.floors, BUILDING].map((f) => [f.id, f.name]).concat([["all", "All floors"]]);
+    const on = (b, yes) => b.when(yes, (x) => x.bg(C.pale).border_color(C.gold));
+    let body;
+    if (sub === "workflow") {
+      const all = this.ticketList.flatMap((s) => s.tickets).filter(mine);
+      const lanes = ["idea", "refine", "ready", "doing", "review", "check", "human", "done", "later"];
+      body = lanes.map((l) => this.ticketGroup(`lane:${l}`, l[0].toUpperCase() + l.slice(1), all.filter((t) => t.lane === l).sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id)),
+        this.laneFold.has(l), (t) => this.ticketRow(t, { park: true })));
+    } else if (sub === "backlog") {
+      body = this.ticketList.filter((s) => s.name !== "Done").map((s) => this.ticketGroup(s.name, s.name, s.tickets.filter(mine), this.folded.has(s.name), (t) => this.ticketRow(t, { move: true }),
+        (list, t, n) => (s.name === "Backlog" && (n === 0 || list[n - 1].group !== t.group) ? [label(t.group || "No group", 12, C.ink).font_semibold().px(6)] : [])));
+    } else {
+      const tabs = (this.tixDocs?.tabs ?? []).filter((t) => !["Tickets", "Backlog"].includes(t.name));
+      const at = tabs[doc] ?? tabs[0];
+      const text = at && this.tixDocs.files[at.path];
+      body = [
+        h_flex().flex_none().gap(6).children(tabs.map((t, i) => on(button(`tickets-doc-${i}`, t.name, to({ doc: i })), t === at))),
+        ...(floor === "all" ? [label("Pick a floor to read its documents", 12, C.muted)]
+          // a fixed height, as the message reader has: the markdown view scrolls only inside a height it is given, and in a flex
+          // box with none it laid out its whole text at once, which drew nothing for a long document (the Herdr floor's)
+          // plain text, headings kept, as the chat is (UX-009): the markdown view drew nothing for the Herdr floor's documents
+          : text ? [v_flex().id("tickets-doc").flex_1().min_h(0).min_w(0).p(12).gap(3).rounded(8).bg(C.white).border(1).border_color(C.navy).overflow_y_scrollbar()
+            .children(plainLines(text).map((l) => (l.text ? label(l.text, l.level ? Math.max(13, 19 - l.level * 2) : 13, C.ink).w_full().min_w(0).whitespace_normal().when(!!l.level, (x) => x.font_semibold())
+              : div().h(6))))]
+          : [label("No documents for this floor yet", 12, C.muted)])];
+    }
     return div().id("tickets").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
-          .child(label("Tickets · every floor", 15, C.ink).font_semibold())
+          .child(label(`Board · ${picks.find(([id]) => id === floor)?.[1] ?? floor}`, 15, C.ink).font_semibold())
           .child(div().flex_1())
-          .child(button("tickets-close", "Close", (_e, cx) => { this.ticketList = null; this.note = ""; cx.notify(); })))
+          .child(button("tickets-close", "Close", (_e, cx) => { this.ticketList = null; this.tix = null; this.note = ""; cx.notify(); })))
+        .child(h_flex().flex_none().gap(4).flex_wrap().children(picks.map(([id, name]) => on(button(`tickets-floor-${id}`, name, to({ floor: id })), id === floor))))
+        .child(h_flex().flex_none().gap(4).children(["workflow", "backlog", "docs"].map((v) => on(button(`tickets-view-${v}`, v[0].toUpperCase() + v.slice(1), to({ sub: v })), v === sub))))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.red)))
-        .child(v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
-          .children(this.ticketList.map((s) => v_flex().w_full().min_w(0).gap(4)
-            .child(button(`tickets-fold-${s.name}`, `${folded.has(s.name) ? "▸" : "▾"} ${s.name} (${s.tickets.length})`, (_e, cx) => { this.foldTickets(s.name); cx.notify(); }))
-            .when(!folded.has(s.name), (e) => e.children(s.tickets.slice(0, this.showAll?.has(s.name) ? undefined : TICKET_ROWS).flatMap((t, n) => [
-              ...(s.name === "Backlog" && (n === 0 || s.tickets[n - 1].group !== t.group) ? [label(t.group || "No group", 12, C.ink).font_semibold().px(6)] : []),
-              h_flex().w_full().min_w(0).gap(8).items_start().p(6).rounded(6).bg(C.white).border(1).border_color(C.navy)
-              .child(div().id(`ticket-${t.id}`).flex_none().cursor_pointer().on_click((_e, cx) => this.openTicket(t, cx)).child(label(t.id, 13, C.ink).font_semibold().underline()))
-              .child(v_flex().flex_1().min_w(0)
-                .child(label(t.title, 13, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
-                .when(!!t.summary, (c) => c.child(label(t.summary, 12, C.muted).w_full().min_w(0).whitespace_normal())))
-              .when(s.name !== "Done", (r) => r
-                .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
-                .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
-              .child(label(t.status, 11, C.muted).flex_none().max_w(120).whitespace_normal())])))
-            .when(!folded.has(s.name) && s.tickets.length > TICKET_ROWS, (e) => e.child(button(`tickets-more-${s.name}`, this.showAll?.has(s.name) ? "Show fewer" : `Show all ${s.tickets.length}`, (_e, cx) => { this.moreTickets(s.name); cx.notify(); })))
-            .when(!folded.has(s.name) && !s.tickets.length, (e) => e.child(label("No tickets", 12, C.muted).px(6)))))));
+        .child(sub === "docs" ? v_flex().id("tickets-docs").flex_1().min_h(0).min_w(0).gap(8).children(body)
+          : v_flex().id("tickets-list").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar().children(body)));
   }
 
   follow(url, cx) {
@@ -1597,7 +1766,9 @@ export default class Factory extends View {
       .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", (_e, cx) => this.send(cx), true))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
+    const fold = this.fold();
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
+      .when(!!fold, (e) => e.child(fold))
       .child(this.messages())
       .child(this.todo())
       .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
@@ -1820,7 +1991,7 @@ export default class Factory extends View {
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
-      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showDocs(floor, cx))))
+      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
@@ -1861,7 +2032,8 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
-        .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
+        .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
+        .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
           .when(!!app, (c) => c.child(app))
           .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, app ? inner - 40 : inner) : div().flex_1().bg(C.navy))))
         .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));

@@ -102,6 +102,20 @@ class Digest(unittest.TestCase):
             finally:
                 timer.FACTORY, timer.history.digest = real_f, real_d
 
+    def test_the_digest_also_becomes_an_edition_of_the_gazette(self):
+        import timer
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            history.add("lamp", "manager", "done", "merged\nAll green.", datetime.datetime(2026, 12, 9, 10, 0), root / "state")
+            real_f, timer.FACTORY = timer.FACTORY, root
+            try:
+                self.assertTrue(timer.send_digest(datetime.datetime(2026, 12, 9, 18, 0), lambda to, m: True, root / "mark"))
+            finally:
+                timer.FACTORY = real_f
+            import gazette
+            got = gazette.editions(root / "state" / "gazette.json")
+            self.assertEqual([(e["number"], e["stories"][0]["headline"], e["read"]) for e in got], [(1, "merged", False)])
+
 
 if __name__ == "__main__":
     unittest.main()
