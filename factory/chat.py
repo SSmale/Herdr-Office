@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """An agent's Claude Code conversation as a chat, for the panel.
 
-  chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON,
-with `running`: the tool it is running now ({name, text, since}) or null
+  chat.py json <agent> [--before <n>]
+      the agent's whole history, every session of its working folder that names it, oldest first, as JSON: the newest
+      200 entries, or the 200 that end before entry n. Fields: `entries`; `start` (where the first one sits in the
+      history) and `more` (older ones remain: ask again with --before <start>); `running` (newest page only): the
+      tool the newest session is running now ({name, text, since}) or null. A new session is marked by a divider
+      entry {"kind": "session", "since": its first timestamp}.
 
 Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "paths": [{text, path}: existing files the text names],
 "failed": bool, "output": the tool's result (tools), "cut": bool}. Nothing is cut under 20000 characters. The transcript holds private
@@ -78,7 +82,7 @@ def active(rows):
 
 
 def entries(lines):
-    """Chat entries from transcript lines, oldest first."""
+    """All chat entries from transcript lines, oldest first."""
     rows = []
     for line in lines:
         try:
@@ -125,7 +129,7 @@ def entries(lines):
                 shown = redact.clean(result_text(block.get("content"))).strip()
                 if shown:
                     call["output"], call["output_cut"] = cut(shown)
-    return out[-LIMIT:]
+    return out
 
 
 def running(lines):
@@ -177,6 +181,34 @@ def names(path, agent):
     return False
 
 
+def started(path):
+    """When a transcript begins: the first timestamp in it, else ''."""
+    try:
+        with open(path, errors="replace") as f:
+            for i, line in enumerate(f):
+                if i > 400:
+                    break
+                if '"timestamp"' in line:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(row, dict) and isinstance(row.get("timestamp"), str):
+                        return row["timestamp"]
+    except OSError:
+        pass
+    return ""
+
+
+def transcripts(agent, cwd, home=None):
+    """Every transcript of the agent's working folder that names it, oldest first."""
+    try:
+        files = [p for p in project_dir(cwd, home).glob("*.jsonl") if names(p, agent)]
+        return sorted(files, key=lambda p: (started(p), p.stat().st_mtime))
+    except OSError:
+        return []
+
+
 def transcript(agent, cwd, home=None):
     """The newest transcript of the agent's working folder that names it, or None."""
     folder = project_dir(cwd, home)
@@ -187,13 +219,25 @@ def transcript(agent, cwd, home=None):
     return next((p for p in files if names(p, agent)), None)
 
 
-def chat(agent, cwd, home=None):
-    path = transcript(agent, cwd, home)
-    if not path:
+def chat(agent, cwd, home=None, before=None):
+    """One page (LIMIT entries) of the agent's whole history: the newest, or the one ending before entry `before`.
+    `start` is the page's first entry's place in the history, `more` whether older entries remain."""
+    files = transcripts(agent, cwd, home)
+    if not files:
         return {"found": False, "entries": []}
-    with open(path, errors="replace") as f:
-        lines = f.readlines()
-    return {"found": True, "entries": entries(lines), "running": running(lines)}
+    everything, newest = [], []
+    for path in files:
+        with open(path, errors="replace") as f:
+            newest = f.readlines()
+        if everything:
+            everything.append({"kind": "session", "text": "", "since": started(path)})
+        everything.extend(entries(newest))
+    end = len(everything) if before is None else max(0, min(before, len(everything)))
+    start = max(0, end - LIMIT)
+    out = {"found": True, "entries": everything[start:end], "start": start, "more": start > 0}
+    if before is None:
+        out["running"] = running(newest)
+    return out
 
 
 def folder_of(agent):
@@ -202,11 +246,14 @@ def folder_of(agent):
 
 
 def main(argv):
+    before = None
+    if len(argv) == 5 and argv[3] == "--before" and argv[4].isdigit():
+        before, argv = int(argv[4]), argv[:3]
     if len(argv) != 3 or argv[1] != "json":
         print(__doc__)
         return 2
     try:
-        result = chat(argv[2], folder_of(argv[2]))
+        result = chat(argv[2], folder_of(argv[2]), before=before)
     except (OSError, ValueError, subprocess.SubprocessError):
         result = {"found": False, "entries": []}
     print(json.dumps(result))

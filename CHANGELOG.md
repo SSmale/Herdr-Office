@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.28.2 (2026-12-18)
+
+### Fixes
+- UX-070 the send do commands press through the shared button handler
+
+### Other
+- Merge pull request #103 from SSmale/fix/ux-070-button-state
+- merge main into fix/ux-070-button-state
+
+## 0.28.1 (2026-12-18)
+
+### Other
+- Merge pull request #102 from SSmale/qa/ux-062-checked
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-062 tester run: criteria checked, live panel check pending
+
+## 0.28.0 (2026-12-18)
+
+### Features
+- UX-062 the chat shows every session of an agent in one history, with Load earlier
+
+### Fixes
+- UX-062 Load earlier shows the working state while it loads
+
+### Other
+- Merge pull request #99 from SSmale/feat/ux-062-chat-history
+- merge main into feat/ux-062-chat-history
+
+## 0.27.5 (2026-12-18)
+
+### Other
+- Merge pull request #87 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- herdr-app command-reply issue is posted
+
+## 0.27.4 (2026-12-18)
+
+### Other
+- Merge pull request #98 from SSmale/qa/ux-070-076-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-070 re-checked on v0.27.1, criterion 4 now passes; needs human eyes
+- merge main into qa/ux-070-076-check
+- UX-076 checked and done; UX-070 criterion 4 (30 s no reply) missing
+
+## 0.27.3 (2026-12-18)
+
+### Other
+- Merge pull request #96 from SSmale/ba/fa-026-roadmap
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap matches what is merged
+- Merge branch 'main' into ba/fa-026-roadmap
+- roadmap lists FA-026
+
+## 0.27.2 (2026-12-18)
+
+### Fixes
+- UX-070 button-state command is parsed and copies only the look
+- UX-070 factory.button-state-<id> reports a button's look (idle, pressed, working, failed)
+
+### Other
+- Merge pull request #101 from SSmale/fix/ux-070-button-state
+
 ## 0.27.1 (2026-12-16)
 
 ### Fixes

@@ -151,21 +151,29 @@ const WORKING_AFTER = 300;
 const NO_REPLY_AFTER = 30000; // still working after this: the button shows "no reply" in red and unlocks
 const jobs = new Map(); // button id -> { since, failed }
 const expire = (job, now = Date.now()) => { if (job && !job.failed && now - job.since >= NO_REPLY_AFTER) job.failed = "no reply"; return job; };
+// A button's look: idle, pressed (an action started under 300 ms ago), working, or failed (with its red text)
+const lookOf = (job, now = Date.now()) => {
+  job = expire(job, now);
+  if (!job) return "idle";
+  return job.failed ? `failed: ${job.failed.slice(0, 60)}` : now - job.since >= WORKING_AFTER ? "working" : "pressed";
+};
+// What pressing a button does, for a click and for a `do` command alike, so the command shows the same looks
+const pressed = (id, onClick, e, cx) => {
+  if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
+  jobs.delete(id);
+  const out = onClick(e, cx);
+  if (!out || typeof out.then !== "function") return;
+  const mine = { since: Date.now(), failed: null };
+  jobs.set(id, mine);
+  const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
+  out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
+  cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
+  cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
+};
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
-  const working = !!job && !job.failed && Date.now() - job.since >= WORKING_AFTER;
-  const press = (e, cx) => {
-    if (expire(jobs.get(id)) && !jobs.get(id).failed) return; // a second press while working does nothing
-    jobs.delete(id);
-    const out = onClick(e, cx);
-    if (!out || typeof out.then !== "function") return;
-    const mine = { since: Date.now(), failed: null };
-    jobs.set(id, mine);
-    const end = (failed) => { if (jobs.get(id) === mine) { if (failed) mine.failed = failed; else jobs.delete(id); } cx?.notify?.(); };
-    out.then(() => end(null), (err) => end(`${err?.message ?? err}`));
-    cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
-    cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
-  };
+  const working = lookOf(job) === "working";
+  const press = (e, cx) => pressed(id, onClick, e, cx);
   const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
@@ -279,8 +287,8 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
-    if (cmd.answerSend) { if (this.answering) this.sendAnswer(cx); return; }
-    if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } this.send(cx); return; }
+    if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
+    if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
@@ -295,11 +303,13 @@ export default class Factory extends View {
     }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
-      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${i}`)); cx.notify(); }
+      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`)); cx.notify(); }
       else if (cmd.chatScroll === "new") this.jumpChat(cx);
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
+    if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
       if (entry?.text) this.copy(entry.text, cx);
@@ -314,7 +324,7 @@ export default class Factory extends View {
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
       this.putChat(cmd.send);
-      this.sendChat(cx);
+      pressed("chat-send", (_e, cx2) => this.sendChat(cx2), null, cx);
       return;
     }
     const { screen, id } = cmd;
@@ -430,7 +440,7 @@ export default class Factory extends View {
       cx.notify();
       return this.peek(agent); // peek-allowed: permission prompt
     }
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0 };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -447,13 +457,31 @@ export default class Factory extends View {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
     }
     if (this.chat?.name !== open.name) return;
-    const changed = JSON.stringify(data) !== JSON.stringify({ found: this.chat.found, entries: this.chat.entries, running: this.chat.running });
+    // the newest page, with any earlier pages already loaded in front of it (entries are numbered from the oldest, which never moves)
+    let all = data.entries ?? [], start = data.start ?? 0, more = !!data.more, { earlier, base } = this.chat;
+    if (earlier.length && base <= start && base + earlier.length >= start) { all = [...earlier.slice(0, start - base), ...all]; start = base; more = base > 0; }
+    else { earlier = []; base = 0; }
+    const changed = JSON.stringify(all) !== JSON.stringify(this.chat.entries) || !!data.found !== this.chat.found || more !== this.chat.more || JSON.stringify(data.running ?? null) !== JSON.stringify(this.chat.running);
     if (changed) {
-      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: (data.entries ?? []).length > this.chat.entries.length, newBelow: this.chat.newBelow });
+      const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: start + all.length > this.chat.start + this.chat.entries.length, newBelow: this.chat.newBelow });
       this.chatJump = f.jump;
-      this.chat = { ...this.chat, found: !!data.found, entries: data.entries ?? [], running: data.running ?? null, newBelow: f.newBelow };
+      this.chat = { ...this.chat, found: !!data.found, entries: all, start, more, earlier, base, running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
+  }
+
+  // "Load earlier": the 200 entries before the oldest shown (chat.py json <agent> --before <n>), put in front of them
+  async loadEarlier(cx) {
+    const open = this.chat;
+    if (!open?.more || this.demo) return;
+    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name, "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
+    let data;
+    try { data = JSON.parse(out.stdout); } catch { return; }
+    if (this.chat?.name !== open.name || !data.found || this.chat.start !== open.start) return;
+    this.chat = { ...this.chat, earlier: [...data.entries, ...this.chat.earlier], base: data.start };
+    await this.loadChat(cx);
+    this.chatJump = false;
+    if (this.chat) this.chat.newBelow = false;
   }
 
   // a file a chat message named, opened in the machine's editor (a picture or PDF in its viewer); only one chat.py found
@@ -531,6 +559,7 @@ export default class Factory extends View {
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
+    const earlier = c.more ? [h_flex().id("chat-earlier-row").flex_none().child(button("chat-earlier", "Load earlier", (_e, cx) => tracked(cx, (cx) => this.loadEarlier(cx))))] : [];
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
@@ -539,7 +568,8 @@ export default class Factory extends View {
       .child(TextView.markdown(id, body).raw_html(false).selectable()
         .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
     const rows = [...c.entries.map((e, i) => {
-      const paths = e.paths ?? [], key = `${c.name}:${i}`;
+      const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
+      if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
       if (e.kind === "tool") {
         const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
         return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
@@ -553,6 +583,7 @@ export default class Factory extends View {
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
         .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
     }), ...unseen];
+    rows.unshift(...earlier);
     if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
     else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
