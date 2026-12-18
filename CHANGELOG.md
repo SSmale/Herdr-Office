@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27.2 (2026-12-18)
+
+### Fixes
+- UX-070 button-state command is parsed and copies only the look
+- UX-070 factory.button-state-<id> reports a button's look (idle, pressed, working, failed)
+
+### Other
+- Merge pull request #101 from SSmale/fix/ux-070-button-state
+
 ## 0.27.1 (2026-12-16)
 
 ### Fixes
