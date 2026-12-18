@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, watch, preselected } from "./text.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -303,9 +303,14 @@ export default class Factory extends View {
     }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
-      if (cmd.chatScroll === "all") { this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`)); cx.notify(); }
+      if (cmd.chatScroll === "all") { this.chat.tools = true; this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`)); cx.notify(); }
       else if (cmd.chatScroll === "new") this.jumpChat(cx);
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
+      return;
+    }
+    if (cmd.chatTools) { // `chat-tools` is the header's "Show tool calls", `chat-run-<n>` presses the nth run of tool calls
+      if (this.chat) this.toggleTools(cmd.chatTools);
+      cx.notify();
       return;
     }
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
@@ -440,7 +445,7 @@ export default class Factory extends View {
       cx.notify();
       return this.peek(agent); // peek-allowed: permission prompt
     }
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0 };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0, tools: false, runs: new Set() };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -556,6 +561,13 @@ export default class Factory extends View {
           : button("now-terminal", "Terminal", () => this.peek(c)))));
   }
 
+  // "Show tool calls" (all runs) or one run, by its first entry's number; both are only for as long as the chat is open
+  toggleTools(which) {
+    const c = this.chat, runs = toolRuns(c.entries).filter((r) => r.run);
+    if (which === "all") c.tools = !c.tools;
+    else if (runs[which - 1]) { const k = c.start + runs[which - 1].idx[0]; c.runs.has(k) ? c.runs.delete(k) : c.runs.add(k); }
+  }
+
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
@@ -567,18 +579,32 @@ export default class Factory extends View {
     const text = (id, body, size, paths, color) => div().w_full().min_w(0).p(5).rounded(5).bg(theme().surface).text_size(size).text_color(color ?? theme().foreground)
       .child(TextView.markdown(id, body).raw_html(false).selectable()
         .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
-    const rows = [...c.entries.map((e, i) => {
+    const toolRow = (e, i) => {
       const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
-      if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
-      if (e.kind === "tool") {
-        const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
-        return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
-          .child(text(`chat-t-${i}`, `${e.failed ? "✗" : "›"} ${chatMarkdown(e.text, paths)}`, 11, paths, e.failed ? C.red : C.muted))
-          .when(!!fold, (r) => r.child(v_flex().w_full().min_w(0).gap(2).pl(10)
-            .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
-            .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
-              (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); }))))));
+      const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
+      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2)
+        .child(text(`chat-t-${i}`, `${e.failed ? "✗" : "›"} ${chatMarkdown(e.text, paths)}`, 11, paths, e.failed ? C.red : C.muted))
+        .when(!!fold, (r) => r.child(v_flex().w_full().min_w(0).gap(2).pl(10)
+          .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
+          .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
+            (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); }))))));
+    };
+    const items = toolRuns(c.entries);
+    let runNo = 0;
+    const rows = [...items.map((it) => {
+      if (it.run) { // one muted row for a run of tool calls: the calls show only when it is open
+        const n = ++runNo, k = c.start + it.idx[0], open = c.tools || c.runs.has(k);
+        const last = it.idx[it.idx.length - 1] === c.entries.length - 1;
+        const live = last && c.running ? ` · running ${elapsed(c.running.since)}` : "";
+        return v_flex().id(`chat-run-${n}`).w_full().min_w(0).gap(3)
+          .child(h_flex().id(`chat-run-head-${n}`).w_full().min_w(0).gap(4).items_center().cursor_pointer().on_click((_e, cx) => { this.toggleTools(n); cx.notify(); })
+            .child(label(`${open ? "▾" : "▸"} ${it.title.split(", ")[0]}`, 11, C.muted))
+            .when(it.failed > 0, (r) => r.child(label(`, ${it.failed} failed`, 11, C.red).font_semibold()))
+            .child(label(`${it.names}${live}`, 11, C.muted).flex_1().min_w(0).whitespace_normal()))
+          .when(open, (r) => r.child(v_flex().w_full().min_w(0).gap(4).pl(10).children(it.idx.map((i) => toolRow(c.entries[i], i)))));
       }
+      const i = it.i, e = c.entries[i], paths = e.paths ?? [];
+      if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
       return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
         .child(label(said[e.kind][0], 11, C.muted).font_semibold())
         .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
@@ -591,6 +617,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`Chat · ${c.role} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
+          .child(button("chat-tools", c.tools ? "Hide tool calls" : "Show tool calls", (_e, cx) => { this.toggleTools("all"); cx.notify(); }))
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
         .child(this.nowBar())
