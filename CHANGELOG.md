@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.32.6 (2026-12-18)
+
+### Other
+- Merge pull request #116 from SSmale/feat/ux-033-newspaper
+- Merge branch 'main' into feat/ux-033-newspaper
+- Merge branch 'main' into feat/ux-033-newspaper
+- Merge remote-tracking branch 'origin/main' into sync-feat-ux-033-newspaper
+- UX-033 tick mock-up criterion
+
 ## 0.32.5 (2026-12-18)
 
 ### Other
