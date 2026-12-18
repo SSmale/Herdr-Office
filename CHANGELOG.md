@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.33.3 (2026-12-18)
+
+### Other
+- Merge pull request #126 from SSmale/ba/ux-081-gazette-sections
+- Merge branch 'main' into ba/ux-081-gazette-sections
+- Merge branch 'main' into ba/ux-081-gazette-sections
+- FA-027 approved, taken answers reviewed in the newspaper
+- UX-083 newspaper on the building view
+- UX-050 setting and clock recorded
+- UX-050 nudge rules recorded
+- UX-050 what counts as a reply
+- UX-048 build bar and UX-050 check-first recorded
+- UX-082 floors feed a section into the newspaper (BL-162)
+
+## 0.33.2 (2026-12-18)
+
+### Other
+- Merge pull request #125 from SSmale/qa/checked-tickets
+- Merge branch 'main' into qa/checked-tickets
+- QA UX-070 live test-button evidence
+- QA UX-070 test-button run, panel needs reload
+- Merge branch 'main' into qa/checked-tickets
+- QA UX-070 live button-state run
+
+## 0.33.1 (2026-12-18)
+
+### Other
+- Merge pull request #124 from SSmale/ba/roadmap-increment
+- roadmap no longer lists done tickets
+- ticket priorities and refine status for the new increment
+- roadmap Now = UX-023, 059, 008, 060; Next = FA-020, FA-022
+
 ## 0.33.0 (2026-12-18)
 
 ### Features
