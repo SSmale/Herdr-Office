@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.5 (2026-12-18)
+
+### Other
+- Merge pull request #111 from SSmale/qa/ux-063-checked
+- UX-063 checked live, status done
+
 ## 0.29.4 (2026-12-18)
 
 ### Fixes
