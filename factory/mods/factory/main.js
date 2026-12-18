@@ -550,7 +550,7 @@ export default class Factory extends View {
   chatView() {
     const c = this.chat;
     const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
-    const earlier = c.more ? [h_flex().id("chat-earlier-row").flex_none().child(button("chat-earlier", "Load earlier", (_e, cx) => cx.spawn((cx) => this.loadEarlier(cx))))] : [];
+    const earlier = c.more ? [h_flex().id("chat-earlier-row").flex_none().child(button("chat-earlier", "Load earlier", (_e, cx) => tracked(cx, (cx) => this.loadEarlier(cx))))] : [];
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
       .child(label(m.text, 13, C.ink).w_full().min_w(0).whitespace_normal()));
