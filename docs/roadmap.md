@@ -5,6 +5,7 @@ Updated 2026-12-18
 ## Now: small wins and talking to the floor
 About 2 days. Chosen by the human 2026-12-18. Order of work is each ticket's `priority:`.
 Try it:
+0. Roles read in full (`support`, not `SUP`) in the panel. (UX-072)
 1. After `/clear` in an agent, open its chat: earlier entries still show. (UX-023)
 2. The panel shows its version; Changelog opens `CHANGELOG.md`. (UX-059)
 3. Open a message that has a reply, type a reply in the dialog and send: it reaches the same agent. (UX-008)
@@ -12,6 +13,7 @@ Try it:
 
 Not in it: threads, editing tickets from the panel, update checks, drafts across a panel restart.
 
+- [UX-072](tickets/UX-072.md): full role names wherever a person reads a role (first, the human wants it now)
 - [UX-023](tickets/UX-023.md): chat survives /clear
 - [UX-059](tickets/UX-059.md): version and changelog link
 - [UX-008](tickets/UX-008.md): reply from the message dialog
@@ -59,6 +61,9 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
+- [UX-084](tickets/UX-084.md): A question links to the ticket it is about
+- [UX-085](tickets/UX-085.md): Questions with the same answer are grouped
+- [UX-086](tickets/UX-086.md): A notepad per floor, sent as a batch
 - [UX-054](tickets/UX-054.md): Single "To: floor" picker
 - [UX-064](tickets/UX-064.md): send snailmail at any time, with a clear mark
 - [UX-065](tickets/UX-065.md): mark a question out of date and record why it lingered
