@@ -42,6 +42,10 @@ export function parseCommand(text) {
   if (text === "chat-tools") return { chatTools: "all" }; // the header's "Show tool calls" toggle
   const run = text.match(/^chat-run-(\d+)$/); // open or close the nth run of tool calls, counting from 1
   if (run) return { chatTools: Number(run[1]) };
+  const call = text.match(/^chat-call-(\d+)$/); // press Show on the nth entry's tool call (its number in the list, from 0)
+  if (call) return { chatCall: Number(call[1]) };
+  const more = text.match(/^chat-more-(\d+)$/); // press "Show more calls" on the nth run
+  if (more) return { chatMore: Number(more[1]) };
   if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
   const cp = text.match(/^chat-copy-(\d+)$/); // copy the nth message of the open chat to the clipboard, counting from 1
   if (cp) return { chatCopy: Number(cp[1]) };

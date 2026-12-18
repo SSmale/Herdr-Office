@@ -205,6 +205,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
         self.assertEqual(self.parse("chat-tools"), {"chatTools": "all"})
         self.assertEqual(self.parse("chat-run-2"), {"chatTools": 2})
+        self.assertEqual(self.parse("chat-call-0"), {"chatCall": 0})
+        self.assertEqual(self.parse("chat-more-1"), {"chatMore": 1})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
