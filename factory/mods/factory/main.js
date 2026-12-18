@@ -3,9 +3,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
+import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -46,6 +46,17 @@ const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
   { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true },
   { id: "c", floor: "dairy", to: "manager", text: "Try the new banner", reply: "", held: true }];
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at: "16:00", since: "06:00", floors: 3, finished: 6, waiting: 2, read: false,
+  stories: [
+    { floor: "dairy", headline: "Opening hours reach the front page", text: "Visitors now see today's hours without scrolling. Review and tests passed and it was merged this afternoon." },
+    { floor: "notes", headline: "Search finds words inside attachments", text: "Built and in test. One slow case with very large files is being fixed before it goes to you." },
+    { floor: "garden", headline: "Answers can now run to several lines", text: "Enter sends, Shift+Enter starts a new line. Waiting to be tried on screen." },
+    { floor: "garden", headline: "Chat view is ticketed", text: "Read an agent's conversation in the panel. Not started: budget first." },
+    { floor: "notes", headline: "Held up: sign-in test fails", text: "The developer is on it. Nothing needed from you." }],
+  asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }] },
+{ id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
+  stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
 const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
@@ -223,6 +234,9 @@ export default class Factory extends View {
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
+    this.gazette = p.demo && p.gazette ? SAMPLE_GAZETTE.map((e) => ({ ...e })) : []; // the newspaper's editions, newest first
+    this.paper = null; // the id of the edition laid open over the floor area
+    this.offered = new Set(); // editions already laid open once: Minimise keeps one folded
     this.opened = null; // the sent message open in the reading dialog
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.ticketList = null; // the all-floors ticket list on show: [{ name, tickets }]
@@ -255,6 +269,7 @@ export default class Factory extends View {
         this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
+        if (this.demo) this.offer();
         this.target = this.view;
         if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
@@ -282,6 +297,7 @@ export default class Factory extends View {
     const cmd = parseCommand(text);
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
@@ -375,7 +391,7 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
+    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
@@ -387,13 +403,16 @@ export default class Factory extends View {
       usage = await planUsage(this.root);
       order = await questionOrder(this.root);
       meetings = await meetingRecords(this.root, "");
+      editions = await gazetteEditions(this.root);
     } catch (e) {
       error = `No live status: ${e.message ?? e}`;
     }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
-    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
+      this.gazette = editions;
+      this.offer();
       this.live = live;
       this.state = state;
       this.tokens = tokens;
@@ -406,6 +425,98 @@ export default class Factory extends View {
       this.error = error;
       cx.notify();
     }
+  }
+
+  // ---- the newspaper: each digest is an edition that stays until marked read ----------------------------
+
+  // an unread edition lays itself open once; after Minimise it stays in the side column's fold until opened from there
+  offer() {
+    const e = nextEdition(this.gazette, this.offered);
+    if (!e) return;
+    this.offered.add(e.id);
+    this.paper = e.id;
+    this.closed = false;
+  }
+
+  openEdition() {
+    return this.gazette.find((e) => e.id === this.paper) ?? null;
+  }
+
+  // `gazette` (open the newest unread, else the newest), `gazette-minimise`, `gazette-read`, `gazette-earlier`
+  pressPaper(what, cx) {
+    const here = this.openEdition();
+    if (what === "minimise") this.paper = null;
+    else if (what === "read") { if (here) this.markRead(here, cx); }
+    else if (what === "earlier") {
+      const i = here ? this.gazette.indexOf(here) + 1 : 0;
+      this.paper = this.gazette[i]?.id ?? here?.id ?? null;
+    } else {
+      if (this.demo && !this.gazette.length) this.gazette = SAMPLE_GAZETTE.map((e) => ({ ...e })); // sample data, on request
+      this.paper = (this.gazette.find((e) => !e.read) ?? this.gazette[0])?.id ?? null;
+      this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = null;
+    }
+    if (this.paper) { this.closed = false; this.adding = false; }
+    cx.notify();
+  }
+
+  markRead(e, cx) {
+    e.read = true;
+    this.paper = null;
+    cx.notify();
+    if (!this.demo) return markGazetteRead(this.root, e.id).catch(() => { e.read = false; cx.notify(); });
+  }
+
+  floorName(id) {
+    return [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+  }
+
+  // The paper laid open over the floor area (the mock-up's A): front page, then the columns
+  paperView() {
+    const e = this.openEdition();
+    const stories = e.stories, asks = e.asks ?? [];
+    const serif = (el) => el.font_family("Georgia");
+    const kicker = (f) => label(this.floorName(f).toUpperCase(), 10, C.muted).font_semibold();
+    const story = (s, big, i, first) => v_flex().id(`story-${i}`).flex_none().gap(4).pt(first ? 0 : 8).when(!first, (el) => el.border_t(1).border_color("#BBB6A4"))
+      .child(kicker(s.floor))
+      .child(serif(label(s.headline, big ? 24 : 16, C.ink)).font_bold())
+      .when(!!s.text, (el) => el.child(label(s.text, 13, "#55544C")));
+    const col = (rows, from) => v_flex().flex_1().min_w(0).gap(10).children(rows.map((s, i) => story(s, from === 0 && i === 0, from + i, i === 0)));
+    const ask = (s, i) => v_flex().id(`ask-${i}`).flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
+      .when(!i, (el) => el.child(label("WAITING FOR YOU", 10, C.muted).font_semibold()))
+      .child(serif(label(s.headline, 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${s.text}` : ""}`, 12, "#55544C"));
+    const third = Math.min(Math.max(stories.length - 2, 0), 3); // the mock-up's middle column holds up to three stories, the rest go under the asks
+    const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
+    const today = localDay();
+    const day = dayName(e.day || today);
+    const older = this.gazette.indexOf(e) < this.gazette.length - 1;
+    const controls = h_flex().gap(4)
+      .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
+      .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
+      .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx), true).px(10)));
+    return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
+      .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, today), 11, C.muted)).child(controls))
+      .child(serif(label("The Factory Gazette", 38, C.ink)).font_bold().flex_none().flex().justify_center())
+      .child(div().flex_none().border_t(3).border_b(1).border_color(C.ink).py(3).flex().justify_center()
+        .child(label(`${day} · ${e.at} · ${e.floors} floor${e.floors === 1 ? "" : "s"} · ${e.finished} thing${e.finished === 1 ? "" : "s"} finished · ${e.waiting} wait${e.waiting === 1 ? "s" : ""} for you${e.read ? " · read" : ""}`, 12, C.ink)))
+      .child(h_flex().id("gazette-columns").flex_1().min_h(0).items_start().gap(16).overflow_y_scroll()
+        .child(col(lead, 0).flex_none().w(Math.round(this.size.width * 0.3)))
+        .child(col(mid, lead.length).border_l(1).border_color("#BBB6A4").pl(16))
+        .child(v_flex().flex_1().min_w(0).gap(10).border_l(1).border_color("#BBB6A4").pl(16)
+          .children(asks.map(ask)).children(rest.map((s, i) => story(s, false, lead.length + mid.length + i, !asks.length && i === 0)))
+          .when(!stories.length && !asks.length, (el) => el.child(label("A quiet edition.", 13, C.muted)))));
+  }
+
+  // The side column's fold: the newest unread edition when the paper is not open
+  fold() {
+    const f = foldOf(this.gazette);
+    if (!f || this.paper) return null;
+    const { edition: e, older } = f;
+    const top = e.stories[0] ?? e.asks?.[0];
+    return v_flex().id("gazette-fold").flex_none().px(9).py(7).gap(2).rounded(4).bg("#FBF8EE").border(1).border_b(4).border_color(C.ink)
+      .cursor_pointer().on_click((_e, cx) => { this.paper = e.id; this.closed = false; cx.notify(); })
+      .child(h_flex().justify_between().child(label("The Factory Gazette", 14, C.ink).font_family("Georgia").font_bold()).child(label("▴", 12, C.ink)))
+      .child(label(`${e.at}${top ? ` · ${top.headline}` : ""}`, 12, "#55544C"))
+      .when(!!older, (el) => el.child(label(`+ ${older} older unread edition${older === 1 ? "" : "s"}`, 12, "#55544C")));
   }
 
   ciRed(floor) {
@@ -1597,7 +1708,9 @@ export default class Factory extends View {
       .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", (_e, cx) => this.send(cx), true))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
+    const fold = this.fold();
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
+      .when(!!fold, (e) => e.child(fold))
       .child(this.messages())
       .child(this.todo())
       .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
@@ -1861,7 +1974,8 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
-        .when(!this.closed, (e) => e.child(card(title, controls).flex_1().min_w(0)
+        .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
+        .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
           .when(!!app, (c) => c.child(app))
           .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, app ? inner - 40 : inner) : div().flex_1().bg(C.navy))))
         .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));
