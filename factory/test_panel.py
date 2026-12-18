@@ -49,7 +49,7 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showDocs(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
@@ -215,6 +215,10 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
         self.assertEqual(self.parse("tickets-down-FA-3"), {"tickets": "down", "id": "FA-3"})
         self.assertEqual(self.parse("tickets-up-FA-3"), {"tickets": "up", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-park-FA-3"), {"tickets": "park", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-floor-all"), {"tickets": "floor", "id": "all"})
+        self.assertEqual(self.parse("tickets-view-docs"), {"tickets": "view", "id": "docs"})
+        self.assertEqual(self.parse("tickets-doc-2"), {"tickets": "doc", "id": "2"})
 
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})

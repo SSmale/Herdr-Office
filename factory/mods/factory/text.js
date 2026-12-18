@@ -58,7 +58,7 @@ export function parseCommand(text) {
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
-  const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
+  const tk = text.match(/^tickets-(fold|more|open|up|down|park|floor|view|doc)-(.+)$/); // a section's fold, the ticket with that number, its Up/Down or Park as later, the floor, the Workflow/Backlog/Docs view, a document's tab
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
   if (text === "gazette") return { gazette: "open" }; // open the newest unread edition of the newspaper (the newest if all are read)
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
