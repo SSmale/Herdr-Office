@@ -61,6 +61,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
+- [UX-088](tickets/UX-088.md): Messages sent straight to an agent show in the panel; turn a message into a to-do
 - [UX-084](tickets/UX-084.md): A question links to the ticket it is about
 - [UX-085](tickets/UX-085.md): Questions with the same answer are grouped
 - [UX-086](tickets/UX-086.md): A notepad per floor, sent as a batch
@@ -72,7 +73,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-020](tickets/FA-020.md): a community manager for public repositories
 - [UX-068](tickets/UX-068.md): Follow up on, or cancel, a held message
 - [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack with previous and next
-- [UX-072](tickets/UX-072.md): Full role names, and read a role's text and the project's CLAUDE.md in the panel
 - [UX-073](tickets/UX-073.md): Open in Finder on a file shown in the panel
 - [UX-074](tickets/UX-074.md): Herdr over more than one window
 - [FA-022](tickets/FA-022.md): Sprites for the community manager role

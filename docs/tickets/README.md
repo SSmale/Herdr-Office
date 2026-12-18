@@ -80,6 +80,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-064](UX-064.md) | Send a message as snailmail at any time, and see that it is | idea |
 | [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | idea |
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
+| [UX-088](UX-088.md) | Messages sent straight to an agent show in the panel | refine |
 | [UX-087](UX-087.md) | Read a role's text and the project's CLAUDE.md in the panel | idea |
 | [UX-084](UX-084.md) | A question links to the ticket it is about | idea |
 | [UX-085](UX-085.md) | Questions with the same answer are grouped | idea |
