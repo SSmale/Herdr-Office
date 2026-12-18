@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.1 (2026-12-18)
+
+### Other
+- Merge pull request #102 from SSmale/qa/ux-062-checked
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-062 tester run: criteria checked, live panel check pending
+
 ## 0.28.0 (2026-12-18)
 
 ### Features
