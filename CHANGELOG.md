@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.2 (2026-12-18)
+
+### Fixes
+- UX-063 an open run draws one plain line per call, results only on Show, 30 calls until Show more
+
+### Other
+- Merge pull request #108 from SSmale/fix/ux-063-cheap
+
 ## 0.29.1 (2026-12-18)
 
 ### Fixes
