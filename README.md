@@ -50,6 +50,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
 | [docs/files.md](docs/files.md) | What every file is |
+| [docs/theming.md](docs/theming.md) | Changing the panel's colours and pictures (not pluggable yet) |
 | [docs/versioning.md](docs/versioning.md) | Version numbers, the changelog, releases |
 
 Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).

@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.33.0 (2026-12-18)
+
+### Features
+- UX-070 test-only slow and failing buttons for herdr-app do
+
+### Other
+- Merge pull request #123 from SSmale/feat/ux-070-test-buttons
+- Merge branch 'main' into feat/ux-070-test-buttons
+
+## 0.32.7 (2026-12-18)
+
+### Other
+- Merge pull request #121 from SSmale/qa/checked-tickets
+- Merge branch 'main' into qa/checked-tickets
+- Merge remote-tracking branch 'origin/main' into sync-qa
+- Merge branch 'main' into qa/checked-tickets
+- QA checked UX-075 live (park, down); done
+- QA checked UX-078 live; done
+- merge main
+- QA checked UX-033 live; mock-up match to human
+- UX-075 to human
+- QA checked UX-075 live; Park and Up/Down presses to human
+- UX-033 to human
+- QA checked UX-046, UX-028, FA-021, UX-080; UX-033 to human
+
+## 0.32.6 (2026-12-18)
+
+### Other
+- Merge pull request #116 from SSmale/feat/ux-033-newspaper
+- Merge branch 'main' into feat/ux-033-newspaper
+- Merge branch 'main' into feat/ux-033-newspaper
+- Merge remote-tracking branch 'origin/main' into sync-feat-ux-033-newspaper
+- UX-033 tick mock-up criterion
+
+## 0.32.5 (2026-12-18)
+
+### Other
+- Merge pull request #114 from SSmale/ba/roadmap-drift
+- Merge branch 'main' into ba/roadmap-drift
+- Merge remote-tracking branch 'origin/main' into sync-ba-roadmap-drift
+- roadmap drops done tickets, refreshes Now status
+
+## 0.32.4 (2026-12-18)
+
+### Other
+- Merge pull request #100 from SSmale/docs/theming
+- Merge remote-tracking branch 'origin/main' into sync-docs-theming
+- link theming.md from README and files.md
+- how to theme the panel (not pluggable yet)
+
 ## 0.32.3 (2026-12-18)
 
 ### Fixes

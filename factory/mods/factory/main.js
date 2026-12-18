@@ -350,6 +350,11 @@ export default class Factory extends View {
       return;
     }
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
+    if (cmd.testButton) { // `test-slow-<ms>` / `test-fail`: press a test-only button through the shared helper, so its working, failed and "no reply" looks can be proved
+      const { id, ms, fail } = cmd.testButton;
+      pressed(id, () => new Promise((resolve, reject) => cx.timer.after(fail ? 50 : Math.min(ms, 120000), () => (fail ? reject(new Error("test failure")) : resolve()))), null, cx);
+      return;
+    }
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
