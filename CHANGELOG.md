@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.29.0 (2026-12-18)
+
+### Features
+- UX-063 tool calls fold into one row per run in the chat
+
+### Other
+- Merge pull request #106 from SSmale/feat/ux-063-fold-tools
+- FA-026 point docs at docs/tickets/ and say the floor merges its own branch
+
 ## 0.28.2 (2026-12-18)
 
 ### Fixes
