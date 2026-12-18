@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, toolRuns, watch, preselected } from "./text.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -186,6 +186,8 @@ const tracked = (cx, fn) => new Promise((resolve, reject) => {
 });
 
 const CALL_LINE = 160; // characters of a tool call shown on its line in an open run
+const RUNS_OPEN = 5; // runs "Show tool calls" opens (the newest), and each "Show more runs" adds
+const CHAT_ROWS = 150; // tool rows a chat draws in all
 const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
 const OPEN_CALLS = 20; // calls with their result drawn at once in a chat: each is a TextView, hundreds ran the render out of time
 const OPEN_LINES = 200; // lines of one result drawn, however long
@@ -317,6 +319,7 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.chatRunsMore) { if (this.chat) this.chat.runMore = (this.chat.runMore ?? 0) + 1; cx.notify(); return; }
     if (cmd.chatCall !== undefined || cmd.chatMore) { // `chat-call-<i>` presses Show on a call, `chat-more-<n>` Show more calls on a run
       const c = this.chat;
       if (c && cmd.chatCall !== undefined) { const k = `${c.name}:${c.start + cmd.chatCall}`; c.calls.has(k) ? c.calls.delete(k) : c.calls.add(k); }
@@ -457,7 +460,7 @@ export default class Factory extends View {
       cx.notify();
       return this.peek(agent); // peek-allowed: permission prompt
     }
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0, tools: false, runs: new Set(), calls: new Set(), more_calls: new Set() };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0, tools: false, runs: new Set(), calls: new Set(), more_calls: new Set(), runMore: 0 };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -596,11 +599,11 @@ export default class Factory extends View {
     const toolRow = (e, i) => {
       const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
       const want = c.calls.has(key), shown = want && budget.left-- > 0, open = shown && this.chatOpen.has(key), fold = shown && e.output ? foldLines(e.output, 3) : null;
-      const line = (e.text || "").replace(/\s+/g, " ");
+      const line = callLine(e.text, CALL_LINE);
       const mark = e.failed ? "✗" : "›", colour = e.failed ? C.red : C.muted;
       return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).pl(10)
         .child(h_flex().w_full().min_w(0).gap(6).items_center()
-          .child(label(`${mark} ${line.length > CALL_LINE ? `${line.slice(0, CALL_LINE)}…` : line}`, 11, colour).flex_1().min_w(0).whitespace_normal())
+          .child(label(`${mark} ${line}`, 11, colour).flex_1().min_w(0).whitespace_normal())
           .child(button(`chat-call-${i}`, want ? "Hide" : "Show", (_e, cx) => { if (want) c.calls.delete(key); else c.calls.add(key); cx.notify(); })))
         .when(want && !shown, (r) => r.child(label(`Not drawn: ${OPEN_CALLS} results are open already. Hide some.`, 11, C.muted)))
         .when(shown, (r) => r.child(text(`chat-t-${i}`, chatMarkdown(e.text, paths), 11, paths, colour))
@@ -611,9 +614,11 @@ export default class Factory extends View {
     };
     const items = toolRuns(c.entries);
     let runNo = 0;
-    const rows = [...items.flatMap((it) => {
+    const { plan, hidden } = planRuns(items, { all: c.tools, pressed: c.runs, start: c.start, opened: RUNS_OPEN * (1 + (c.runMore ?? 0)), perRun: RUN_CALLS, unlimited: c.more_calls, maxRows: CHAT_ROWS });
+    const olderRuns = hidden ? [h_flex().id("chat-runs-more-row").flex_none().child(button("chat-runs-more", `Show ${Math.min(hidden, RUNS_OPEN)} more runs (${hidden} older shut)`, (_e, cx) => { c.runMore = (c.runMore ?? 0) + 1; cx.notify(); }))] : [];
+    const rows = [...olderRuns, ...items.flatMap((it, at) => {
       if (it.run) { // one muted row for a run of tool calls: the calls show only when it is open
-        const n = ++runNo, k = c.start + it.idx[0], open = c.tools || c.runs.has(k);
+        const n = ++runNo, k = c.start + it.idx[0], { open } = plan[at];
         const last = it.idx[it.idx.length - 1] === c.entries.length - 1;
         const live = last && c.running ? ` · running ${elapsed(c.running.since)}` : "";
         const head = h_flex().id(`chat-run-${n}`).w_full().min_w(0).gap(4).items_center().cursor_pointer().on_click((_e, cx) => { this.toggleTools(n); cx.notify(); })
@@ -621,7 +626,7 @@ export default class Factory extends View {
           .when(it.failed > 0, (r) => r.child(label(`, ${it.failed} failed`, 11, C.red).font_semibold()))
           .child(label(`${it.names}${live}`, 11, C.muted).flex_1().min_w(0).whitespace_normal());
         // flat, like the rows around it: the calls are rows of the list itself, not a column inside a row
-        const all = c.more_calls.has(k), idx = open && !all ? it.idx.slice(0, RUN_CALLS) : it.idx; // a long run draws its first RUN_CALLS calls until More is pressed
+        const idx = plan[at].idx; // a long run draws its first RUN_CALLS calls until More is pressed; the whole chat draws CHAT_ROWS at most
         const more = open && idx.length < it.idx.length ? [h_flex().id(`chat-run-more-row-${n}`).flex_none().pl(10).child(button(`chat-run-more-${n}`, `Show ${it.idx.length - idx.length} more calls`, (_e, cx) => { c.more_calls.add(k); cx.notify(); }))] : [];
         return [head, ...(open ? idx.map((i) => toolRow(c.entries[i], i)) : []), ...more];
       }
