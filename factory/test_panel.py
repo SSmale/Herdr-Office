@@ -74,6 +74,19 @@ const a = expire({ since: 0, failed: null }, 29999), b = expire({ since: 0, fail
 console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), '[null,"no reply","x"]', out.stderr)
 
+    def test_a_buttons_look_can_be_asked_for_by_command(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
+        code = panel[panel.index("const WORKING_AFTER"):panel.index("const button = (id")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const j = (since, failed = null) => ({ since, failed });
+console.log(JSON.stringify([lookOf(undefined, 5), lookOf(j(0), 299), lookOf(j(0), 300), lookOf(j(0), 30000), lookOf(j(0, "boom"), 1)]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '["idle","pressed","working","failed: no reply","failed: boom"]', out.stderr)
+
 
 class SendButtons(unittest.TestCase):
     def test_the_send_buttons_use_the_helper_and_hand_back_their_promise(self):
