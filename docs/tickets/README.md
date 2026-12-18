@@ -37,7 +37,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-030](UX-030.md) | Floor order shown | idea |
 | [UX-031](UX-031.md) | Floor warnings sit on the floor | idea |
 | [UX-032](UX-032.md) | History you can follow | idea |
-| [UX-033](UX-033.md) | Digests like a newspaper | doing |
+| [UX-033](UX-033.md) | Digests like a newspaper | review |
 | [UX-034](UX-034.md) | Charts of work and tokens | idea |
 | [UX-035](UX-035.md) | Art fixes | ready |
 | [FA-010](FA-010.md) | Time estimates from real durations | idea |

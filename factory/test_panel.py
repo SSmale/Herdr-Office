@@ -225,6 +225,36 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertIsNone(self.parse("rm -rf"))
 
 
+class Newspaper(unittest.TestCase):
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_its_commands(self):
+        self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
+        self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})
+        self.assertEqual(self.js('parseCommand("gazette-read")'), {"gazette": "read"})
+        self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
+        self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_the_newest_unread_edition_opens_once(self):
+        eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set())')["id"], "b")
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set(["b"]))')["id"], "a")  # b was minimised: the older one opens
+        self.assertIsNone(self.js('nextEdition([{ id: "a", read: true }], new Set())'))
+
+    def test_the_fold_counts_older_unread_editions(self):
+        eds = 'const e = [{ id: "c", read: false }, { id: "b", read: true }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + "foldOf(e)"), {"edition": {"id": "c", "read": False}, "older": 1})
+        self.assertIsNone(self.js('foldOf([{ id: "a", read: true }])'))
+
+    def test_the_edition_line(self):
+        e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of 2026-12-10 · covers 06:00 to 16:00")
+
+
 class ChatFollow(unittest.TestCase):
     def follow(self, **kw):
         a = {"first": False, "atBottom": False, "grew": False, "newBelow": False} | kw

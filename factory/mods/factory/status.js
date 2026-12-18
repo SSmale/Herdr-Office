@@ -126,3 +126,13 @@ export async function planUsage(root) {
   return { bank, disk: machine ? JSON.parse(machine) : null, five: used(five_hour), week: used(seven_day), perHour: span >= 300 ? Math.round(((last[1] - first[1]) * 3600) / span) : null,
     floors: Object.fromEntries(Object.entries(floors).map(([id, f]) => [id, { pace: f.pace, stopAt: paces[f.pace]?.five_hour_max ?? null }])) };
 }
+
+// The newspaper's editions, newest first, from factory/gazette.py: [{ id, number, day, at, since, floors, finished, waiting, stories, asks, read }]
+export async function gazetteEditions(root) {
+  const out = await exec("python3", ["-I", `${root}/factory/gazette.py`, "json"], { cwd: root, timeout: 30000 });
+  return out.code === 0 ? JSON.parse(out.stdout) : [];
+}
+
+export async function markGazetteRead(root, id) {
+  return exec("python3", ["-I", `${root}/factory/gazette.py`, "read", id], { cwd: root, timeout: 30000 });
+}
