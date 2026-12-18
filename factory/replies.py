@@ -4,8 +4,11 @@ One file each, state/<floor>/sent/<name of the inbox file>.json, so a report and
 other's items. It goes when the human marks its reply as read.
 """
 import json
+import re
 import time
 from pathlib import Path
+
+import holding
 
 WAIT = 15 * 60  # seconds without a reply before an item shows as waiting
 
@@ -35,7 +38,8 @@ def reply(factory, floor, names, agent, said):
             save(file, {**json.loads(file.read_text()), "reply": f"{agent}: {said}"})
             note = factory / "inbox" / floor / f"{Path(name).stem}.md"
             if note.is_file():  # so the board stops counting it as something to do
-                note.write_text(note.read_text().replace("\nstatus: new\n", "\nstatus: replied\n", 1))
+                # a held copy was delivered by another way: it leaves held, so Send now and the timer skip it (UX-067)
+                note.write_text(re.sub(r"\nstatus: (new|held)\n", "\nstatus: replied\n", note.read_text(), count=1))
         else:
             unknown.append(name)
     return unknown
@@ -62,19 +66,23 @@ def listing(factory, floors, now=None):
     items = [{"id": f"{floor}/{stem}", "floor": floor, **json.loads(file.read_text())} for stem, floor, file in sorted(found, reverse=True)]
     for item in items:
         # one stored before send times were kept has no `at`, and never waits
-        item["waiting"] = not item["reply"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
+        item["held"] = holding.is_held(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
+        item["waiting"] = not item["reply"] and not item["held"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
     return items
 
 
 def chase(factory, floors, send, now=None):
-    """Tells the agent about each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
+    """Asks the floor manager to review each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
     for item in listing(factory, floors, now):
         floor, _, stem = item["id"].partition("/")
         if not item["waiting"] or item.get("chased"):
             continue
         report = f"python3 -I {factory}/report.py done \"<your answer>\" --re {stem}.md"
-        if send(f"{floor}-{item['to']}", f"INBOX {factory}/inbox/{floor}/{stem}.md has had no reply for {WAIT // 60} minutes. "
-                f"Answer it, or say where it has got to: {report}"):
+        who = f" to {item['to']}" if item["to"] != "manager" else ""
+        if send(f"{floor}-manager", f"REVIEW {factory}/inbox/{floor}/{stem}.md: the human's message{who} has had no reply for "
+                f"{WAIT // 60} minutes. Read it and what has happened since. If it still needs an answer, get it: "
+                f"answer it yourself, or tell the agent it was sent to. If nothing more is needed, close it: {report} "
+                "(say 'no answer needed' and why)."):
             file = path(factory, floor, stem)
             save(file, {**json.loads(file.read_text()), "chased": True})
 

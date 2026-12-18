@@ -1,5 +1,745 @@
 # Changelog
 
+## 0.32.3 (2026-12-18)
+
+### Fixes
+- UX-078 show each ticket's status in Title Case
+
+### Other
+- Merge pull request #122 from SSmale/fix/ux-078-title-case
+
+## 0.32.2 (2026-12-18)
+
+### Fixes
+- UX-075 show Docs as plain text with headings kept
+
+### Other
+- Merge pull request #120 from SSmale/fix/ux-075-docs-plain
+
+## 0.32.1 (2026-12-18)
+
+### Fixes
+- UX-075 give the Docs view's markdown a fixed height so a long document is drawn
+
+### Other
+- Merge pull request #119 from SSmale/fix/ux-075-docs-blank
+
+## 0.32.0 (2026-12-18)
+
+### Features
+- UX-075 one tickets screen per floor with Workflow, Backlog and Docs, and Park as later
+
+### Other
+- Merge pull request #118 from SSmale/feat/ux-075-tickets-screen
+
+## 0.31.2 (2026-12-18)
+
+### Fixes
+- UX-033 equal-width gazette columns, strip list markers and cap long headlines and asks
+
+### Other
+- Merge pull request #117 from SSmale/fix/ux-033-real-data
+
+## 0.31.1 (2026-12-18)
+
+### Fixes
+- UX-033 keep the gazette's fold visible when another view covers the paper, add a Later edition button
+
+### Other
+- Merge pull request #115 from SSmale/ux/ux-033-audit
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-033 name the later-edition command and test it
+
+## 0.31.0 (2026-12-18)
+
+### Features
+- UX-033 digests become newspaper editions kept until marked read, with minimise
+
+### Fixes
+- UX-033 top-align the paper's columns, read the edition day in local time and name the date
+- UX-033 gazette columns match the mock-up: no rule above a column's first story, middle column holds three
+
+### Other
+- Merge pull request #113 from SSmale/feat/ux-033-newspaper
+
+## 0.30.0 (2026-12-18)
+
+### Features
+- UX-080 log permission prompts with a read-only Notification hook and count them
+
+### Other
+- Merge pull request #112 from SSmale/feat/ux-080-prompts
+- Merge remote-tracking branch 'origin/main' into mgr/ux-080-sync
+
+## 0.29.5 (2026-12-18)
+
+### Other
+- Merge pull request #111 from SSmale/qa/ux-063-checked
+- UX-063 checked live, status done
+
+## 0.29.4 (2026-12-18)
+
+### Fixes
+- UX-063 Show tool calls opens the newest 5 runs and 150 rows at most, a call line is cut before any regex
+
+### Other
+- Merge pull request #110 from SSmale/fix/ux-063-bound
+
+## 0.29.3 (2026-12-18)
+
+### Fixes
+- UX-063 a chat draws at most 20 open results and 200 lines of one, folding never splits a long result
+
+### Other
+- Merge pull request #109 from SSmale/fix/ux-063-rows
+
+## 0.29.2 (2026-12-18)
+
+### Fixes
+- UX-063 an open run draws one plain line per call, results only on Show, 30 calls until Show more
+
+### Other
+- Merge pull request #108 from SSmale/fix/ux-063-cheap
+
+## 0.29.1 (2026-12-18)
+
+### Fixes
+- UX-063 open runs of tool calls are rows of the chat list, not a column inside a row
+
+### Other
+- Merge pull request #107 from SSmale/fix/ux-063-render
+- Merge remote-tracking branch 'origin/main' into mgr/ux-063-sync
+
+## 0.29.0 (2026-12-18)
+
+### Features
+- UX-063 tool calls fold into one row per run in the chat
+
+### Other
+- Merge pull request #106 from SSmale/feat/ux-063-fold-tools
+- FA-026 point docs at docs/tickets/ and say the floor merges its own branch
+
+## 0.28.2 (2026-12-18)
+
+### Fixes
+- UX-070 the send do commands press through the shared button handler
+
+### Other
+- Merge pull request #103 from SSmale/fix/ux-070-button-state
+- merge main into fix/ux-070-button-state
+
+## 0.28.1 (2026-12-18)
+
+### Other
+- Merge pull request #102 from SSmale/qa/ux-062-checked
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-062 tester run: criteria checked, live panel check pending
+
+## 0.28.0 (2026-12-18)
+
+### Features
+- UX-062 the chat shows every session of an agent in one history, with Load earlier
+
+### Fixes
+- UX-062 Load earlier shows the working state while it loads
+
+### Other
+- Merge pull request #99 from SSmale/feat/ux-062-chat-history
+- merge main into feat/ux-062-chat-history
+
+## 0.27.5 (2026-12-18)
+
+### Other
+- Merge pull request #87 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- herdr-app command-reply issue is posted
+
+## 0.27.4 (2026-12-18)
+
+### Other
+- Merge pull request #98 from SSmale/qa/ux-070-076-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-070 re-checked on v0.27.1, criterion 4 now passes; needs human eyes
+- merge main into qa/ux-070-076-check
+- UX-076 checked and done; UX-070 criterion 4 (30 s no reply) missing
+
+## 0.27.3 (2026-12-18)
+
+### Other
+- Merge pull request #96 from SSmale/ba/fa-026-roadmap
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap matches what is merged
+- Merge branch 'main' into ba/fa-026-roadmap
+- roadmap lists FA-026
+
+## 0.27.2 (2026-12-18)
+
+### Fixes
+- UX-070 button-state command is parsed and copies only the look
+- UX-070 factory.button-state-<id> reports a button's look (idle, pressed, working, failed)
+
+### Other
+- Merge pull request #101 from SSmale/fix/ux-070-button-state
+
+## 0.27.1 (2026-12-16)
+
+### Fixes
+- UX-070 a button still working after 30 s shows no reply in red and unlocks
+
+### Other
+- Merge pull request #97 from SSmale/fix/ux-070-unlock
+- merge main into fix/ux-070-unlock
+
+## 0.27.0 (2026-12-16)
+
+### Features
+- UX-076 panel messages are queued by default and delivered as one batch per agent
+
+### Other
+- Merge pull request #95 from SSmale/feat/ux-076-queue-panel
+- merge main into feat/ux-076-queue-panel
+
+## 0.26.2 (2026-12-16)
+
+### Other
+- Merge pull request #94 from SSmale/ba/b-now
+- UX-057 done (demo accepted)
+- roadmap, Now is undo, button feedback and queued messages; UX-057 done
+- merge main
+- roadmap, UX-079 line corrected
+- merge main, roadmap status after v0.25.0
+- roadmap, trust 2 of 4 is Now
+- UX-070 failure and timeout behaviour recorded
+- UX-071, UX-070 answers recorded
+- roadmap, time savers UX-062, UX-063, UX-033 after trust
+- UX-076 batch format confirmed
+- UX-076 next-sweep-only confirmed
+- UX-076 queue includes answers, confirmed
+- UX-076 queue-by-default confirmed
+- UX-075 Docs subview shows file text in the panel
+- UX-075 adds a Park as later button
+- UX-075 shows all 8 workflow lanes, confirmed
+- UX-075 adds an All floors choice in the picker
+- UX-075 waits for UX-028 and UX-046, confirmed
+- FA-026 stale backlog links and merge step
+- UX-080 refined, result also goes in a short doc
+- UX-080 threshold is 3 stops of the same shape
+- UX-080 period is 2 weeks
+- UX-080 logging hook approved by the human
+- UX-050 order kept, naming messages costs little
+- UX-050 shows a countdown in the last two hours
+- UX-050 wait is a budget.json setting, 24h running
+- UX-050 nudges the agent with 'still open?' first
+- UX-080 counts prompt stops before UX-048
+- UX-048 applies to all floors and roles
+- UX-048 offers Yes once and No only; manager spots repeats
+- UX-048 only the tool permission menu is answerable
+- UX-048 stale check is a screen-text fingerprint
+- UX-050 flags stale messages to the manager instead of dropping
+- UX-050 flags stale messages to the manager instead of dropping
+- UX-048 decision, read the screen and press the key
+- UX-079 merged into BL-092 (filing cabinet)
+- UX-046 orders by priority
+- UX-079 file room, batched with UX-026 and UX-073
+
+## 0.26.1 (2026-12-16)
+
+### Fixes
+- UX-070 a failed dark send button turns red, so the failure shows
+- UX-070 inbox SEND, answer send and Send now use the pressed/working helper, with do commands
+
+### Other
+- Merge pull request #91 from SSmale/fix/ux-070-send-buttons
+- Merge remote-tracking branch 'origin/fix/ux-070-send-buttons' into fix/ux-070-merge
+- merge main into fix/ux-070-send-buttons
+- UX-070 checked on branch, live panel not yet on it
+
+## 0.26.0 (2026-12-15)
+
+### Features
+- ticket list sections read Doing, Now, Next, Backlog, Review, Done
+
+### Other
+- Merge pull request #93 from SSmale/work/tickets-order
+
+## 0.25.1 (2026-12-15)
+
+### Other
+- Merge pull request #92 from SSmale/qa/ux-071-079
+- UX-071 and UX-079 checked, done
+
+## 0.25.0 (2026-12-15)
+
+### Features
+- UX-079 opening a replied message marks it read, no Mark as read button
+
+### Fixes
+- UX-079 read rule extracted and tested; open-message-<n> do command
+
+### Other
+- Merge pull request #90 from SSmale/feat/ux-079-open-marks-read
+
+## 0.24.0 (2026-12-15)
+
+### Features
+- UX-071 the recommended answer is ticked when a question opens
+
+### Other
+- Merge pull request #89 from SSmale/feat/ux-071-recommended-preselected
+
+## 0.23.0 (2026-12-15)
+
+### Features
+- UX-070 buttons show pressed and working states from one helper
+
+### Fixes
+- UX-070 docs, tickets, file and history buttons show the working state
+
+### Other
+- Merge pull request #88 from SSmale/feat/ux-070-button-state
+
+## 0.22.1 (2026-12-14)
+
+### Other
+- Merge pull request #86 from SSmale/docs/ba-fewer-questions
+- Merge origin/main into docs/ba-fewer-questions
+- BA asks at most 2 questions per sitting; add UX-079 read-on-open
+
+## 0.22.0 (2026-12-14)
+
+### Features
+- UX-046 Up/Down leaves its outcome in state/ticket-move.json for herdr-app do callers
+
+### Other
+- Merge pull request #85 from SSmale/fix/ux-046-move-result
+- Merge remote-tracking branch 'origin/main' into HEAD
+- files.md lists ticket-move.json and docs/issues
+
+## 0.21.1 (2026-12-14)
+
+### Other
+- Merge pull request #84 from SSmale/docs/ux-077-checked
+- UX-077 checked, live click-through left to a person
+
+## 0.21.0 (2026-12-14)
+
+### Features
+- UX-077 Undo replaces the pressed buttons, inline on the card
+
+### Fixes
+- UX-077 dismiss-n, done-n, read-todo-n count cards as drawn, held ones included
+
+### Other
+- Merge pull request #82 from SSmale/feat/ux-077-undo-inline
+- Merge remote-tracking branch 'origin/main' into feat/ux-077-undo-inline
+- UX-077 status check
+
+## 0.20.1 (2026-12-14)
+
+### Other
+- Merge pull request #83 from SSmale/docs/pr-per-ticket
+- one pull request per ticket by default
+
+## 0.20.0 (2026-12-14)
+
+### Features
+- UX-024 a to-do opens whole in the reading window (Read button, read-todo-<n> command)
+- UX-058 one click area per desk, never over another's, the same code on every floor
+- UX-057 Reload button and reload-now command, drafts round-trip test
+- UX-057 panel reload is announced with a countdown, can be refused, and keeps typed drafts
+
+### Fixes
+- UX-024 to-do reader text gets a todo- id, test for the Read button
+- panel: the reload countdown can be skipped with Reload now (UX-057)
+- panel: reload popup says '1 second' not '1 seconds' (UX-057)
+
+### Other
+- Merge pull request #81 from SSmale/merge/ux-057-058
+- Merge branch 'feat/ux-024-long-text-in-full' into merge/ux-057-058
+- UX-024 ticket done
+- UX-058 done after qa and ux audit
+- Merge branch 'fix/ux-058-hit-areas' into merge/ux-057-058
+- UX-057 recheck after Reload now, UX-067 done
+- Merge branch 'ux/ux-057-audit' into qa/ux-057
+- UX-057 checked, live drive left to a person
+
+## 0.19.7 (2026-12-13)
+
+### Fixes
+- UX-046 reorder.py finds board.py when run with python3 -I from another folder, as the panel runs it
+
+### Other
+- Merge pull request #80 from SSmale/fix/ux-046-path
+
+## 0.19.6 (2026-12-13)
+
+### Fixes
+- UX-046 Up/Down work in Now, Next, Doing and Review by swapping priority; a press that cannot move says why
+
+### Other
+- Merge pull request #79 from SSmale/fix/ux-046-now-next
+
+## 0.19.5 (2026-12-13)
+
+### Fixes
+- UX-046 ticket list draws 25 rows a section until Show all, so the render no longer runs out of time
+
+### Other
+- Merge pull request #78 from SSmale/fix/ux-046-render
+
+## 0.19.4 (2026-12-13)
+
+### Fixes
+- UX-046 herdr-app do factory.backlog opens the ticket list at Backlog
+
+### Other
+- Merge pull request #76 from SSmale/fix/ux-046-commands
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge remote-tracking branch 'origin/main' into mgr/c76
+- Merge origin/main into fix/ux-046-commands
+
+## 0.19.3 (2026-12-13)
+
+### Fixes
+- desk: a held message the manager already received or answered is no longer held (UX-067)
+
+### Other
+- Merge pull request #77 from SSmale/fix/ux-067-held-replied
+- Merge origin/main into UX-067
+
+## 0.19.2 (2026-12-13)
+
+### Fixes
+- panel: ticket list section names are title case: Backlog, Doing, Review, Done (UX-028)
+
+### Other
+- Merge pull request #75 from SSmale/fix/ux-028-title-case
+- Merge remote-tracking branch 'origin/main' into mgr/tc-sync
+
+## 0.19.1 (2026-12-13)
+
+### Fixes
+- UX-046 list-order test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #74 from SSmale/fix/ux-046-hermetic
+
+## 0.19.0 (2026-12-13)
+
+### Features
+- panel: Backlog section grouped by epic with Up/Down that rewrite the order line (UX-046)
+
+### Fixes
+- panel: Up/Down in the ticket list ignores a press while a move runs (UX-046)
+
+### Other
+- Merge pull request #73 from SSmale/feat/ux-046-backlog-order
+- Merge origin/main into UX-046
+
+## 0.18.1 (2026-12-13)
+
+### Other
+- Merge pull request #72 from SSmale/ba/b-now
+- order every open ticket by the human's priorities; Now is trust 1 of 4
+
+## 0.18.0 (2026-12-13)
+
+### Features
+- FA-017 demo timelapse video of the office from building history
+
+### Other
+- Merge pull request #71 from SSmale/feat/fa-017-demo
+- Merge remote-tracking branch 'origin/main' into mgr/fa-017-sync
+
+## 0.17.3 (2026-12-13)
+
+### Other
+- Merge pull request #70 from SSmale/ba/b-now
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync2
+- UX-077 inline undo, UX-078 title case labels
+
+## 0.17.2 (2026-12-13)
+
+### Other
+- Merge pull request #69 from SSmale/ba/b-now
+- Merge branch 'ba/b-now' into mgr/b-now-sync
+- UX-076 batches queued messages per agent
+- Merge remote-tracking branch 'origin/main' into mgr/b-now-sync
+- UX-076 panel messages queued by default
+
+## 0.17.1 (2026-12-13)
+
+### Other
+- Merge pull request #68 from SSmale/ba/b-now
+- UX-075 one tickets screen per floor with a workflow view
+
+## 0.17.0 (2026-12-13)
+
+### Features
+- guard: a floor may open pull requests on its own repository (open_pr), clearer merge refusal
+
+### Other
+- Merge pull request #67 from SSmale/feat/guard-open-pr
+
+## 0.16.0 (2026-12-13)
+
+### Features
+- guard: an agent's hc send is held while usage is over the setting (FA-021)
+
+### Fixes
+- guard: restore the space in the TASK budget pattern and test it (FA-021)
+
+### Other
+- Merge pull request #66 from SSmale/feat/fa-021-agent-holds
+- guard: held agent sends, mailbox part and tests; guard.py rule still to add (FA-021)
+
+## 0.15.1 (2026-12-13)
+
+### Fixes
+- test: the ticket list test no longer reads the building's own tickets
+
+### Other
+- Merge pull request #65 from SSmale/fix/ticket-list-hermetic
+
+## 0.15.0 (2026-12-13)
+
+### Features
+- panel: a Tickets list of every floor's tickets in foldable sections (UX-028)
+
+### Fixes
+- panel: balance the parentheses after merging the ux fixes (UX-028)
+- panel: the ticket list no longer shadows the tickets() method; a test catches such clashes (UX-028)
+- panel: ticket list caps a long status and says when a section is empty (UX-028)
+
+### Other
+- Merge pull request #64 from SSmale/feat/ux-028-ticket-list
+- Merge origin/main into feat/ux-028-ticket-list
+- Merge branch 'ux/ux-028-audit' into feat/ux-028-ticket-list
+- tickets list
+
+## 0.14.2 (2026-12-13)
+
+### Other
+- Merge pull request #62 from SSmale/docs/ba-roadmap-now
+- Now is the ticket list and backlog order
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- FA-021 ready, guard change approved
+- FA-021 plan, one rule in the guard
+- FA-025 release-notes digest in the newspaper
+- nine ideas from the inbox as tickets, Next in the human's order
+- FA-021 priority 1, first in Next
+- UX-067 answered message shown as held
+- FA-021 hold agent messages to a held floor
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- UX-066 break room idea
+- FA-020 community manager idea
+
+## 0.14.1 (2026-12-13)
+
+### Other
+- Merge pull request #61 from SSmale/qa/ux-015-020-checked
+- QA checked UX-015, 016, 017, 018, 020, now done
+
+## 0.14.0 (2026-12-13)
+
+### Features
+- panel: the terminal opens only by its button, a permission prompt or the interview (UX-056)
+
+### Other
+- Merge pull request #60 from SSmale/merge/ux-056
+- UX-056 done
+- Merge feat/ux-056-terminal-last (UX-056)
+
+## 0.13.7 (2026-12-13)
+
+### Other
+- Merge pull request #59 from SSmale/docs/roadmap-drift
+- roadmap lists four idea tickets, drops done UX-021 from Next
+
+## 0.13.6 (2026-12-12)
+
+### Other
+- Merge pull request #58 from SSmale/docs/fa-019-floor-ideas
+- Merge branch 'main' into docs/fa-019-floor-ideas
+- FA-019 scope from the human's answer
+
+## 0.13.5 (2026-12-12)
+
+### Other
+- Merge pull request #57 from SSmale/docs/b-now-roadmap-ideas
+- Merge remote-tracking branch 'origin/docs/b-now-roadmap-ideas' into ba/b-now
+- merge main into ba/b-now
+- panel design for UX-064 and UX-065
+- Merge branch 'main' into docs/b-now-roadmap-ideas
+- UX-064, UX-065, FA-019 as Future ideas
+
+## 0.13.4 (2026-12-12)
+
+### Other
+- Merge pull request #56 from SSmale/docs/ba-roadmap-open-tickets
+- merge main into ba/b-now
+- every open ticket is on the roadmap
+- UX-063 ready with the ux pattern
+
+## 0.13.3 (2026-12-12)
+
+### Other
+- Merge pull request #55 from SSmale/docs/ba-ux-062-063
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-063 records the tool-call fold pattern, ready
+- UX-062 chat history across sessions, UX-063 tool commands collapsed
+
+## 0.13.2 (2026-12-12)
+
+### Other
+- Merge pull request #54 from SSmale/docs/ba-ux-057-061
+- Merge remote-tracking branch 'origin/main' into HEAD
+- seven panel requests as tickets UX-057 to UX-061, UX-028, UX-046, UX-035 ready
+
+## 0.13.1 (2026-12-12)
+
+### Other
+- Merge pull request #53 from SSmale/docs/ba-ux-056-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- UX-056 the terminal is the last view reached
+
+## 0.13.0 (2026-12-12)
+
+### Features
+- panel: messages to an off floor or over the usage limit are held and sent later (UX-020)
+
+### Other
+- Merge pull request #52 from SSmale/feat/ux-020-mailbox
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.12.0 (2026-12-12)
+
+### Features
+- panel: chat-copy-<n> command copies a chat message (UX-021)
+- panel: chat text can be selected and copied, file names open, nothing cut off (UX-021)
+
+### Other
+- Merge pull request #51 from SSmale/feat/ux-021-chat-copy
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.11.4 (2026-12-12)
+
+### Other
+- Merge pull request #50 from SSmale/docs/review-command-check
+- Merge remote-tracking branch 'origin/main' into HEAD
+- qa reports a missing command as blocked, not to the human
+- criteria must be exercisable by command before qa; no-command blocks go back to dev
+
+## 0.11.3 (2026-12-12)
+
+### Other
+- Merge pull request #48 from SSmale/research/herdr-layout-repos
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into HEAD
+- research: compare herdr layout repositories
+
+## 0.11.2 (2026-12-12)
+
+### Other
+- Merge pull request #49 from SSmale/docs/ba-ux-020-ready
+- Merge remote-tracking branch 'origin/main' into HEAD
+- roadmap numbering
+- UX-020 mailbox ready and first in Now
+
+## 0.11.1 (2026-12-12)
+
+### Other
+- Merge pull request #46 from SSmale/docs/ba-b-now-tickets
+- Merge remote-tracking branch 'origin/main' into ba/b-now
+- package backlog ideas written as tickets (UX-023 to UX-055, FA-010 to FA-018)
+
+## 0.11.0 (2026-12-12)
+
+### Features
+- panel: chat opens at the newest message; New messages button when scrolled up (UX-022)
+- panel: answer box Cancel is called Close (UX-018)
+- panel: a desk's bubble opens its reported question, also at a permission prompt (UX-017)
+- panel: floor sign lists every state, for you first; header total opens the top question (UX-016)
+- panel: Dismiss and Done can be undone for 10 seconds (UX-015)
+
+### Fixes
+- panel: readable Undo button on the undo bar (UX-015)
+
+### Other
+- Merge pull request #47 from SSmale/feat/ux-015-022-panel-chain
+- tidy UX-016 comment and test order
+- merge ba/b-now
+- roadmap Now is B plus chat polish
+- UX-022 chat opens at the newest message
+- panel: undo window applies once after 10s, nothing after Undo (UX-015)
+- a restart inside the undo window drops the action (UX-015)
+- UX-021 select, copy and links in the chat
+- roadmap wording
+- B tickets follow the human's answers (undo toast, header total, bubble to answer box)
+- roadmap Now is option B; tickets UX-015 to UX-020
+- UX-009, UX-010, UX-011 all criteria proven live by command
+- UX-011 re-test after prompt fix
+- tick UX-009 Terminal and UX-011 draft criteria
+- UX-009, UX-011 live evidence for Terminal button and drafts
+- live evidence and ticked criteria for UX-009, UX-010, UX-011
+- Merge branch 'main' into merge/ux-011
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
+## 0.10.4 (2026-12-12)
+
+### Other
+- Merge pull request #45 from SSmale/docs/ux-009-011-done
+- ticket index shows UX-009..011 done
+- UX-009, UX-010, UX-011 done (accepted), released on main 76f7eda
+- live evidence for UX-009, UX-010
+
+## 0.10.3 (2026-12-12)
+
+### Other
+- Merge pull request #44 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.2 (2026-12-12)
+
+### Other
+- Merge pull request #43 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.1 (2026-12-12)
+
+### Other
+- Merge pull request #42 from SSmale/sync/2026-12-12
+- bring GitHub's main home
+
+## 0.10.0 (2026-12-12)
+
+### Features
+- type to an agent from its chat (UX-011)
+
+### Fixes
+- panel: an extra paren in the chat rows (UX-011)
+- panel: chat-<agent> and chat-send panel commands for QA (UX-011)
+- panel: a second Send while one goes no longer types twice (UX-011)
+
+### Other
+- Merge pull request #41 from SSmale/sync/2026-12-12
+- pull Herdr 76f7eda (UX-011 evidence docs)
+- UX-011 live evidence, chat-send is one quoted argument
+- QA evidence for UX-009, UX-010, UX-011; live checks wait for merge
+- Merge branch 'feat/ux-011-audit'
+
+## 0.9.1 (2026-12-12)
+
+### Other
+- Merge pull request #40 from SSmale/sync/2026-12-12
+- bring GitHub's main home (v0.9.0) and the floor sign decision
+- record the floor sign decision (for you first)
+
 ## 0.9.0 (2026-12-12)
 
 ### Features

@@ -22,7 +22,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import desk
+import gazette
 import history
+import holding
 import hourly
 import replies  # noqa: E402
 import say
@@ -203,6 +205,9 @@ def send_digest(now=None, send=say.send, mark=None):
     text = history.digest(now, since=before)
     if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
+    edition = gazette.build(now, before, FACTORY / "state")
+    if edition:
+        gazette.publish(edition, FACTORY / "state" / "gazette.json")  # the panel shows it as a newspaper until marked read
     mark.write_text(slot)
     return True
 
@@ -297,6 +302,7 @@ def main():
         minute += 1
         try:
             say.flush()
+            holding.sweep(FACTORY, set(desk.running_floors()), desk.tell)
             send_scheduled()
             send_digest()
             replies.chase(FACTORY, desk.running_floors(), desk.tell)

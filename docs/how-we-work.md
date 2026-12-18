@@ -7,12 +7,16 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 | Fact | Lives in |
 |---|---|
 | What the factory does, how to run it | [README.md](../README.md) |
-| What is left to build | [factory/backlog.md](../factory/backlog.md): one ticket per item |
+| What is left to build | [docs/tickets/](tickets/): one ticket per item |
 | Why a choice was made | [adr/](adr/) |
 | Rules for working here | [CLAUDE.md](../CLAUDE.md) |
 | Each role's instructions | `factory/roles/` |
 
 Behaviour, `README.md` and the ticket's `status` change in the same commit. There is no separate status document.
+
+## Questions to the human
+Refine only what is in Next. At most 2 questions per sitting, and only for what is hard to undo, money or secrets.
+Everything reversible is assumed with the recommended answer and written in the ticket as `assumed: <what> (why)`.
 
 ## The loop for each change
 One change is one branch with conventional commits (`feat: …`, `fix: …`, `docs: …`).
@@ -20,14 +24,15 @@ One change is one branch with conventional commits (`feat: …`, `fix: …`, `do
 Branches are named `<type>/<ticket>-short-name`, e.g. `feat/fa-001-gh-token`, `fix/fa-007-guard-env`. The type is
 the commit type (`feat`, `fix`, `docs`, `chore`). Work with no ticket is `<type>/<topic>`, e.g. `docs/branch-naming`.
 Never a `-2` copy: a name says what the branch is for, and a merged branch is deleted.
+One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration branch only when the tickets depend on each other.
 
 1. **Clarify.** If "done" is unclear, settle it first and write it down. Skip this for small, clear changes.
 2. **Test first** for logic with rules (guard, budget): a failing test, then the code.
 3. **Gate.** `factory/check.sh` must pass: shell syntax, JSON validity, the unit tests and the panel check.
    Run it the same way whoever made the change.
 4. **Review.** Someone other than the author reads the diff against what was asked.
-5. **Merge.** There is no remote, so the human (or the building manager on their behalf) merges the branch.
-   Nobody pushes, deploys or merges their own work.
+5. **Merge.** The floor merges its own branch once review, UX/QA and the gate pass. Nobody pushes or deploys without the human.
+   Changes to guard, permit, hooks, permissions or budget ceilings still need the human's OK first.
 
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added

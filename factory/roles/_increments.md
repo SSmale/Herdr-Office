@@ -25,7 +25,8 @@ Nothing else is kept; old documents go to `docs/archive/`.
 - The BA refines only Next and stops once its tickets are ready. Nothing in Future is refined or asked about.
 - Refinement is one sitting per increment: every question about Next in a single --ask, each numbered with your
   recommended answer in the "why", and the choices "Take all (recommended)" and "Change some: reply with number and
-  answer". At most 6 questions; assume the rest.
+  answer". At most 2 questions per sitting, only hard to undo, money or secrets; write
+  the recommended answer into the ticket as `assumed: <what> (why)` for everything else.
 - Between sittings only something hard to undo, money, secrets or a deploy goes to the human. Settle everything else,
   and write it in the ticket as `assumed: <what> (why)`.
 - Now finished (manager): send the demo as one to-do,

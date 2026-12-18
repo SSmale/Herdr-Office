@@ -41,6 +41,18 @@ class Replies(unittest.TestCase):
         self.assertEqual([name for name, _ in said], ["lamp-manager"])
         self.assertIn("--re", said[0][1])
 
+    def test_a_waiting_message_to_another_agent_goes_to_the_manager(self):
+        file = self.factory / "state" / "lamp" / "sent"
+        said = []
+        self.post(now=1000)
+        for f in file.glob("*.json"):
+            import json
+            d = json.loads(f.read_text()); d["to"] = "dev"; f.write_text(json.dumps(d))
+        replies.chase(self.factory, ["lamp"], lambda n, m: said.append((n, m)) or True, now=1000 + replies.WAIT)
+        self.assertEqual(said[0][0], "lamp-manager")
+        self.assertIn("to dev", said[0][1])
+        self.assertIn("no answer needed", said[0][1])
+
     def test_a_chase_that_did_not_arrive_is_tried_again(self):
         self.post(now=1000)
         replies.chase(self.factory, ["lamp"], lambda *a: False, now=1000 + replies.WAIT)

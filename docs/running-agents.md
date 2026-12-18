@@ -106,6 +106,8 @@ design or crack a stubborn failure: one shared file in `factory/state/<floor>/me
 three agents, and the manager decides. The file has a fixed shape (topic, chair, members, question, options, decision; see
 `factory/roles/_meetings.md`) so the History view's Meetings tab can show it. Not for building or reviewing.
 
+**Restarting the building manager or caretaker:** `factory/restart-agent.sh building-manager|building-care` detaches, kills, restarts and logs to `factory/state/restart-agent.log` (running `start-all.sh --restart` from inside the manager killed the script with it, so the manager never came back). Before restarting itself the manager sends the caretaker `WATCH building-manager`; the caretaker looks after a minute and restarts it if it is not live.
+
 **Caretaker:** `factory/start-caretaker.sh` adds a second agent on the top floor for this Mac. The timer measures disk
 (what macOS can make available, as System Settings shows, not just the empty space) and load every ten minutes (shown
 under the building) and tells the caretaker when the disk is 90% full or the load is
@@ -125,7 +127,7 @@ whole chat.
 **Questions on your phone:** `factory/start-front-desk.sh` starts `front-desk`, a chat in the Claude app that asks the
 running floors' open questions in the question box, four at a time, each starting with its floor's name, and passes
 your answers back as the panel does. Each question says why it matters and what follows from each choice;
-"(Recommended)" is the asker's mark, and nothing is chosen until you choose it. `report.py` refuses a question without
+"(Recommended)" is the asker's mark; the panel ticks it when the question opens, but nothing is sent until you press Send. `report.py` refuses a question without
 the why line or a choice without its consequence once, naming what is missing; sent again unchanged, it goes through.
 Switched-on floors come first, then security, production and failing builds, then
 merges and blocks; planning questions last.

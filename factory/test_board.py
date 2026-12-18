@@ -2,6 +2,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import board
 
@@ -98,5 +99,54 @@ class Open(unittest.TestCase):
         self.assertEqual([i["id"] for i in found["todo"]], ["UX-1", "BL-1", "BL-2"])
 
 
+class TicketList(unittest.TestCase):
+    TEXT = "---\nid: MV-1\ntitle: Search\nstatus: ready\n---\n## Why\nPeople need to find a machine.\nMore.\n\n## Scope\n- x\n"
+
+    def test_sections_read_in_the_order_work_is_reached(self):
+        self.assertEqual(board.SECTIONS, ("Doing", "Now", "Next", "Backlog", "Review", "Done"))
+
+    def test_the_summary_is_the_first_line_of_why(self):
+        self.assertEqual(board.summary(self.TEXT), "People need to find a machine.")
+
+    def test_roadmap_now_and_next_are_sections_and_done_wins(self):
+        listed = board.roadmap_ids("# Roadmap\n## Now: a\n- [MV-1](t/MV-1.md)\n## Next: b\n- MV-2\n- MV-3\n## Future\n- MV-4\n")
+        self.assertEqual(listed, {"MV-1": "Now", "MV-2": "Next", "MV-3": "Next"})
+        self.assertEqual(board.section({"id": "MV-1", "status": "ready"}, listed), "Now")
+        self.assertEqual(board.section({"id": "MV-1", "status": "done"}, listed), "Done")
+        self.assertEqual(board.section({"id": "MV-9", "status": "ready"}, listed), "Backlog")
+        self.assertEqual(board.section({"id": "MV-9", "status": "review"}, listed), "Review")
+        self.assertEqual(board.section({"id": "MV-9", "status": "in progress"}, listed), "Doing")
+        self.assertIsNone(board.section({"id": "MV-9", "status": "dropped"}, listed))
+
+    def test_every_floors_tickets_are_listed_by_priority_with_a_link_to_the_file(self):
+        root = repo(self)
+        put(root, "docs/tickets/MV-1.md", self.TEXT.replace("---\n## Why", "priority: 2\n---\n## Why"))
+        put(root, "docs/tickets/MV-2.md", self.TEXT.replace("MV-1", "MV-2").replace("ready", "done"))
+        put(root, "docs/roadmap.md", "# Roadmap\n## Now: a\n- MV-1\n")
+        with mock.patch.object(board, "own_tickets", return_value=[]):  # the building's own tickets must not leak in
+            got = {s["name"]: s["tickets"] for s in board.ticket_list([{"id": "mv", "path": str(root)}])}
+        self.assertEqual([t["id"] for t in got["Now"]], ["MV-1"])
+        self.assertEqual([t["id"] for t in got["Done"]], ["MV-2"])
+        self.assertEqual(got["Now"][0]["file"], str(root / "docs/tickets/MV-1.md"))
+        self.assertEqual(got["Now"][0]["summary"], "People need to find a machine.")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class Lanes(unittest.TestCase):
+    def test_a_status_goes_to_its_workflow_lane(self):
+        for status, lane in (("idea", "idea"), ("Refine: BA", "refine"), ("ready", "ready"), ("doing", "doing"), ("review", "review"),
+                             ("check", "check"), ("human", "human"), ("done", "done"), ("merged", "done"), ("later", "later"),
+                             ("blocked", "human"), ("proposed", "idea"), ("in-progress", "doing")):
+            self.assertEqual(board.lane(status), lane, status)
+        self.assertEqual(board.LANES[:3], ("idea", "refine", "ready"))
+
+    def test_the_list_marks_each_ticket_with_its_floor_lane_and_now_or_next(self):
+        root = repo(self)
+        put(root, "docs/tickets/A-1.md", "---\nid: A-1\ntitle: T\nstatus: ready\n---\n")
+        put(root, "docs/roadmap.md", "# Roadmap\n## Now: x\n- [A-1](tickets/A-1.md)\n## Future\n")
+        with mock.patch.object(board, "own_tickets", return_value=[]):
+            got = [t for s in board.ticket_list([{"id": "a", "path": str(root)}]) for t in s["tickets"]]
+        self.assertEqual([(t["floor"], t["lane"], t["mark"]) for t in got], [("a", "ready", "Now")])

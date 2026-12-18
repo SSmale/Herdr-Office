@@ -19,6 +19,11 @@ def assistant(blocks, uuid, parent=None, **more):
 
 
 class Chat(unittest.TestCase):
+    def test_hc_tags_become_a_from_line(self):
+        out = chat.entries([user('<hc from="t15q herdr-manager">HERDR MERGED UX-011</hc>', "1"),
+                            user('<hc from="t160 building-care">a</hc>\n<hc from="x y">b</hc>', "2", "1")])
+        self.assertEqual([e["text"] for e in out], ["From herdr-manager: HERDR MERGED UX-011", "From building-care: a\nFrom y: b"])
+
     def test_says_writes_and_tool_lines(self):
         out = chat.entries([
             user("do it", "1"),
@@ -29,7 +34,7 @@ class Chat(unittest.TestCase):
         ])
         self.assertEqual([(e["kind"], e["text"]) for e in out], [("said", "do it"), ("wrote", "ok"), ("tool", "Bash ls -la")])
         self.assertTrue(out[2]["failed"])
-        self.assertNotIn("x" * 50, json.dumps(out))
+        self.assertEqual(out[2]["output"], "x" * 5000)
 
     def test_leaves_out_injected_sidechain_and_rewound(self):
         out = chat.entries([
@@ -60,12 +65,35 @@ class Chat(unittest.TestCase):
         out = chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": f"curl {TOKEN}"}}], "1")])
         self.assertNotIn(TOKEN, out[0]["text"])
 
-    def test_long_message_is_cut_with_a_note_and_only_the_last_200_stay(self):
-        out = chat.entries([user("y" * 5000, "0")] + [assistant([{"type": "text", "text": str(i)}], str(i + 1), str(i)) for i in range(250)])
-        self.assertEqual(len(out), 200)
-        long = chat.entries([user("y" * 5000, "0")])[0]
+    def test_long_message_is_cut_with_a_note(self):
+        out = chat.entries([user("y" * (chat.CUT + 5), "0")] + [assistant([{"type": "text", "text": str(i)}], str(i + 1), str(i)) for i in range(250)])
+        self.assertEqual(len(out), 251)
+        long = chat.entries([user("y" * (chat.CUT + 5), "0")])[0]
         self.assertTrue(long["cut"])
         self.assertLessEqual(len(long["text"]), chat.CUT)
+
+    def test_a_300_character_line_and_a_200_line_result_come_whole(self):
+        long = "x" * 300
+        out = chat.entries([user(long, "0"), assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": long}}], "1", "0"),
+                            user([{"type": "tool_result", "tool_use_id": "a", "content": [{"type": "text", "text": "\n".join(f"line {i}" for i in range(200))}]}], "2", "1")])
+        self.assertEqual(out[0]["text"], long)
+        self.assertEqual(out[1]["text"], "Bash " + long)
+        self.assertEqual(len(out[1]["output"].splitlines()), 200)
+        self.assertNotIn("output", chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Read", "input": {}}], "1")])[0])
+
+    def test_a_result_loses_its_tokens(self):
+        out = chat.entries([assistant([{"type": "tool_use", "id": "a", "name": "Bash", "input": {}}], "1"),
+                            user([{"type": "tool_result", "tool_use_id": "a", "content": f"got {TOKEN}"}], "2", "1")])
+        self.assertNotIn(TOKEN, out[0]["output"])
+
+    def test_paths_are_those_of_files_that_exist(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "docs").mkdir()
+            full = str(Path(d, "docs", "a.md"))
+            Path(full).write_text("x")
+            out = chat.entries([user("see docs/a.md, docs/nope.md, docs/a.md, " + full + " and e.g. 1.5", "1", cwd=d)])
+            self.assertEqual(out[0]["paths"], [{"text": "docs/a.md", "path": full}, {"text": full, "path": full}])
+            self.assertEqual(chat.entries([user("docs/a.md", "1")])[0]["paths"], [])
 
     def test_bad_lines_are_skipped(self):
         out = chat.entries(["{half", "[]", "null", json.dumps({"type": "user", "message": 5}),
@@ -87,6 +115,40 @@ class Chat(unittest.TestCase):
             self.assertEqual(chat.chat("lamp-dev", "/work/a.b", home)["entries"][0]["text"], "lamp-dev")
             self.assertIsNone(chat.chat("lamp-dev", "/work/a.b", home)["running"])
             self.assertEqual(chat.chat("nobody", "/work/a.b", home), {"found": False, "entries": []})
+
+    def test_every_session_of_the_agent_is_one_history_with_dividers(self):
+        import os
+        with tempfile.TemporaryDirectory() as home:
+            folder = chat.project_dir("/work/a.b", home)
+            folder.mkdir(parents=True)
+            named = lambda n, at, text: "\n".join([json.dumps({"type": "agent-name", "agentName": n}),
+                                                  user(text, text, timestamp=at)]) + "\n"
+            (folder / "b.jsonl").write_text(named("lamp-dev", "2026-01-02T00:00:00Z", "second"))
+            (folder / "a.jsonl").write_text(named("lamp-dev", "2026-01-01T00:00:00Z", "first"))
+            (folder / "x.jsonl").write_text(named("lamp-qa", "2026-01-01T12:00:00Z", "other"))
+            os.utime(folder / "a.jsonl", (9e8, 9e8))  # file times do not decide the order
+            got = chat.chat("lamp-dev", "/work/a.b", home)
+            self.assertEqual([(e["kind"], e["text"]) for e in got["entries"]],
+                             [("said", "first"), ("session", ""), ("said", "second")])
+            self.assertEqual(got["entries"][1]["since"], "2026-01-02T00:00:00Z")
+            self.assertEqual(got["start"], 0)
+            self.assertFalse(got["more"])
+
+    def test_pages_of_200_go_back_with_before(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = chat.project_dir("/w", home)
+            folder.mkdir(parents=True)
+            rows = [json.dumps({"agentName": "a-dev"})] + [user(str(i), str(i), str(i - 1) if i else None) for i in range(450)]
+            (folder / "s.jsonl").write_text("\n".join(rows) + "\n")
+            newest = chat.chat("a-dev", "/w", home)
+            self.assertEqual((newest["start"], len(newest["entries"]), newest["more"]), (250, 200, True))
+            self.assertEqual(newest["entries"][-1]["text"], "449")
+            older = chat.chat("a-dev", "/w", home, before=250)
+            self.assertEqual((older["start"], len(older["entries"]), older["more"]), (50, 200, True))
+            self.assertEqual(older["entries"][-1]["text"], "249")
+            last = chat.chat("a-dev", "/w", home, before=50)
+            self.assertEqual((last["start"], len(last["entries"]), last["more"]), (0, 50, False))
+            self.assertNotIn("running", older)
 
 
 if __name__ == "__main__":

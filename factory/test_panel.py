@@ -42,6 +42,111 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class DocsView(unittest.TestCase):
+    def lines(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(plainLines({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_document_is_plain_lines_with_headings_kept_and_blank_runs_folded(self):
+        got = self.lines("# Roadmap\n\n\nUpdated 2026-12-17\n\n## Now: a | b\n- [x](t.md) *bold* `c`\n\n")
+        self.assertEqual(got, [{"level": 1, "text": "Roadmap"}, {"level": 0, "text": ""}, {"level": 0, "text": "Updated 2026-12-17"},
+                               {"level": 0, "text": ""}, {"level": 2, "text": "Now: a | b"}, {"level": 0, "text": "- [x](t.md) *bold* `c`"}])
+        self.assertEqual(self.lines(""), [])
+
+    def test_the_docs_view_draws_plain_labels_not_the_markdown_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        view = panel[panel.index("  ticketsView() {"):panel.index("  follow(url, cx) {")]
+        self.assertIn("plainLines(text)", view)
+        self.assertNotIn("TextView", view)
+
+
+class TicketLabels(unittest.TestCase):
+    def test_a_ticket_row_shows_its_status_in_title_case(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        row = panel[panel.index("  ticketRow("):panel.index("  ticketGroup(")]
+        self.assertNotIn("label(t.status,", row)
+        self.assertIn("label(titleCase(t.status),", row)
+
+
+class Buttons(unittest.TestCase):
+    def test_every_button_is_made_by_the_shared_helper(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        helper = panel[panel.index("const pressed = (id"):panel.index("const TICKET_ROWS")]
+        for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
+            self.assertIn(part, helper)
+        # the slow actions hand their promise back to it
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("tracked(cx", body[:900], call)
+
+    def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("const NO_REPLY_AFTER = 30000", panel)
+        self.assertIn('job.failed = "no reply"', panel)
+        helper = panel[panel.index("const pressed = (id"):panel.index("const TICKET_ROWS")]
+        # both the drawing and the press go through expire(), and a repaint is scheduled at 30 s
+        self.assertGreaterEqual(helper.count("expire(jobs.get(id))"), 2)
+        self.assertIn("NO_REPLY_AFTER + 20", helper)
+
+    def test_expire_marks_only_a_job_working_for_30_seconds(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const a = expire({ since: 0, failed: null }, 29999), b = expire({ since: 0, failed: null }, 30000), c = expire({ since: 0, failed: "x" }, 99999);
+console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '[null,"no reply","x"]', out.stderr)
+
+    def test_a_buttons_look_can_be_asked_for_by_command(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
+        code = panel[panel.index("const WORKING_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
+        out = subprocess.run(["node", "-e", code + """
+const j = (since, failed = null) => ({ since, failed });
+console.log(JSON.stringify([lookOf(undefined, 5), lookOf(j(0), 299), lookOf(j(0), 300), lookOf(j(0), 30000), lookOf(j(0, "boom"), 1)]));"""], capture_output=True, text=True)
+        self.assertEqual(out.stdout.strip(), '["idle","pressed","working","failed: no reply","failed: boom"]', out.stderr)
+
+    def test_the_do_commands_press_through_the_same_handler_as_a_click(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        for call in ('pressed("send", ', 'pressed("dialog-send", ', 'pressed("chat-send", '):
+            self.assertIn(call, panel)
+        self.assertIn("const press = (e, cx) => pressed(id, onClick, e, cx);", panel)
+
+
+class SendButtons(unittest.TestCase):
+    def test_the_send_buttons_use_the_helper_and_hand_back_their_promise(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button("send",', panel)
+        self.assertNotIn('div().id("send")', panel)
+        for call in ("releaseHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
+            body = panel[panel.index(f"\n  {call}"):]
+            self.assertIn("return this.desk(", body[:1500], call)
+
+
+class TodoReading(unittest.TestCase):
+    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
+
+
+class TerminalLast(unittest.TestCase):
+    def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
+        allowed = ['button("now-terminal"', 'button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        for l in calls:
+            self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
+        self.assertEqual(len(calls), 5)
+
+
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
 class Enter(unittest.TestCase):
     """Enter sends what the box held, without the break the text area may answer it with."""
@@ -74,5 +179,354 @@ class Enter(unittest.TestCase):
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
+class Commands(unittest.TestCase):
+    def parse(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_screen(self):
+        self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
+
+    def test_an_agents_chat(self):
+        self.assertEqual(self.parse("chat-lamp-dev"), {"screen": "chat", "id": "lamp-dev"})
+
+    def test_send_keeps_the_text_whole(self):
+        self.assertEqual(self.parse("chat-send hello  there: ok"), {"send": "hello  there: ok"})
+
+    def test_undo_dismiss_and_done(self):
+        self.assertEqual(self.parse("undo"), {"undo": True})
+        self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
+        self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
+        self.assertIsNone(self.parse("done-x"))
+
+    def test_read_a_todo_in_the_reading_window(self):
+        self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
+        self.assertIsNone(self.parse("read-todo-x"))
+
+    def test_send_buttons_have_commands(self):
+        self.assertEqual(self.parse("answer-send"), {"answerSend": True})
+        self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
+        self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
+        self.assertEqual(self.parse("send-now-1"), {"release": 1})
+
+    def test_open_a_message(self):
+        self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
+
+    def test_opening_reads_a_replied_message_and_keeps_an_unanswered_one(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const sent = [{ id: "a", reply: "ok" }, { id: "b", reply: "" }];
+console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent[1])]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [[{"id": "b", "reply": ""}], [{"id": "a", "reply": "ok"}, {"id": "b", "reply": ""}]])
+
+    def test_a_bubble(self):
+        self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
+
+    def test_chat_scroll_commands(self):
+        self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
+        self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
+        self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
+        self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
+        self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
+        self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
+        self.assertEqual(self.parse("chat-tools"), {"chatTools": "all"})
+        self.assertEqual(self.parse("chat-run-2"), {"chatTools": 2})
+        self.assertEqual(self.parse("chat-call-0"), {"chatCall": 0})
+        self.assertEqual(self.parse("chat-more-1"), {"chatMore": 1})
+        self.assertEqual(self.parse("chat-runs-more"), {"chatRunsMore": True})
+        self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
+        self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
+        self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
+        self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
+        self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
+        self.assertEqual(self.parse("tickets-down-FA-3"), {"tickets": "down", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-up-FA-3"), {"tickets": "up", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-park-FA-3"), {"tickets": "park", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-floor-all"), {"tickets": "floor", "id": "all"})
+        self.assertEqual(self.parse("tickets-view-docs"), {"tickets": "view", "id": "docs"})
+        self.assertEqual(self.parse("tickets-doc-2"), {"tickets": "doc", "id": "2"})
+
+    def test_top(self):
+        self.assertEqual(self.parse("top"), {"top": True})
+
+    def test_close_and_nonsense(self):
+        self.assertEqual(self.parse("close"), {"close": True})
+        self.assertIsNone(self.parse("chat-send"))
+        self.assertIsNone(self.parse("rm -rf"))
+
+
+class Newspaper(unittest.TestCase):
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_its_commands(self):
+        self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
+        self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})
+        self.assertEqual(self.js('parseCommand("gazette-read")'), {"gazette": "read"})
+        self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
+        self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
+        self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_the_newest_unread_edition_opens_once(self):
+        eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set())')["id"], "b")
+        self.assertEqual(self.js(eds + 'nextEdition(e, new Set(["b"]))')["id"], "a")  # b was minimised: the older one opens
+        self.assertIsNone(self.js('nextEdition([{ id: "a", read: true }], new Set())'))
+
+    def test_the_fold_counts_older_unread_editions(self):
+        eds = 'const e = [{ id: "c", read: false }, { id: "b", read: true }, { id: "a", read: false }];'
+        self.assertEqual(self.js(eds + "foldOf(e)"), {"edition": {"id": "c", "read": False}, "older": 1})
+        self.assertIsNone(self.js('foldOf([{ id: "a", read: true }])'))
+
+    def test_the_edition_line(self):
+        e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
+        self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
+        self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
+
+
+class ChatFollow(unittest.TestCase):
+    def follow(self, **kw):
+        a = {"first": False, "atBottom": False, "grew": False, "newBelow": False} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatFollow({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_opening_goes_to_the_newest(self):
+        self.assertEqual(self.follow(first=True), {"jump": True, "newBelow": False})
+
+    def test_at_the_bottom_a_new_message_stays_in_view(self):
+        self.assertEqual(self.follow(atBottom=True, grew=True), {"jump": True, "newBelow": False})
+
+    def test_scrolled_up_the_view_stays_and_the_button_shows(self):
+        self.assertEqual(self.follow(grew=True), {"jump": False, "newBelow": True})
+        self.assertEqual(self.follow(), {"jump": False, "newBelow": False})
+        self.assertEqual(self.follow(newBelow=True), {"jump": False, "newBelow": True})
+
+
+class ChatText(unittest.TestCase):
+    def md(self, text, paths=()):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatMarkdown({js(text)}, {json.dumps(list(paths))})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_marks_show_as_written_and_a_line_break_stays_one(self):
+        self.assertEqual(self.md("a *b* `c`\n- d\n1. e"), "a \\*b\\* \\`c\\`  \n\\- d  \n1\\. e")
+
+    def test_an_existing_file_is_a_link_to_its_full_path(self):
+        out = self.md("see docs/a_b.md, and docs/a_b.md.old", [{"text": "docs/a_b.md", "path": "/w/docs/a_b.md"}])
+        self.assertEqual(out, "see [docs/a\\_b.md](/w/docs/a_b.md), and docs/a\\_b.md.old")
+
+    def test_newspaper_lines_lose_list_markers_and_are_cut(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const raw = "- milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working";
+console.log(JSON.stringify([tidy(raw, 200), tidy(raw, 20), tidy("a\\n- b\\n* c", 50), tidy(undefined, 5)]));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0], "milkvend: 0 working, 6 idle. Idle: manual pace - budget-tracker: 0 working")
+        self.assertEqual(len(out[1]), 20)
+        self.assertTrue(out[1].endswith("…"))
+        self.assertEqual(out[2:], ["a b c", ""])
+
+    def test_newspaper_columns_are_equal_width(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        cols = main[main.index('id("gazette-columns")'):]
+        self.assertIn(".child(col(lead, 0))", cols)
+        self.assertNotIn("this.size.width * 0.3", cols)
+
+    def test_long_results_fold(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(foldLines('a\\nb\\nc\\nd', 2)));"
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {"shown": "a\nb", "more": 2})
+
+    def test_fold_and_cap_do_not_split_long_results(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const big = Array.from({length: 100000}, (_, i) => "l" + i).join("\\n");
+const t = Date.now();
+const f = foldLines(big, 3), c = capLines(big, 200);
+console.log(JSON.stringify({f, lines: c.split("\\n").length, tail: c.split("\\n").pop(), same: capLines("a\\nb", 5), ms: Date.now() - t}));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["f"], {"shown": "l0\nl1\nl2", "more": 99997})
+        self.assertEqual(out["lines"], 201)
+        self.assertEqual(out["tail"], "… 99800 more lines: see the terminal")
+        self.assertEqual(out["same"], "a\nb")
+
+    def test_chat_row_work_stays_small_for_huge_calls(self):
+        # a few hundred calls with megabyte texts, as the longest chat has: every row the chat would draw, measured
+        script = SOURCE.read_text().replace("export ", "") + """
+const big = "x ".repeat(1500000);
+const entries = [];
+for (let r = 0; r < 40; r++) { entries.push({kind: "said", text: "hi"}); for (let k = 0; k < 10; k++) entries.push({kind: "tool", text: "Bash " + big, output: big}); }
+const t = Date.now();
+const items = toolRuns(entries);
+const out = {};
+for (const opened of [5, 10]) {
+  const { plan, hidden } = planRuns(items, { all: true, pressed: new Set(), start: 0, opened, perRun: 30, unlimited: new Set(), maxRows: 150 });
+  let rows = 0, chars = 0;
+  plan.forEach((p, n) => { if (p && p.open) for (const i of p.idx) { rows++; chars += callLine(entries[i].text, 160).length; } });
+  out[opened] = { rows, hidden, openRuns: plan.filter((p) => p && p.open).length, chars };
+}
+out.one = callLine("a\\n\\n  b " + big, 10);
+out.ms = Date.now() - t;
+console.log(JSON.stringify(out));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["5"], {"rows": 50, "hidden": 35, "openRuns": 5, "chars": out["5"]["chars"]})
+        self.assertLessEqual(out["5"]["chars"], 50 * 161)
+        self.assertEqual(out["10"]["rows"], 100)
+        self.assertEqual(out["one"], "a b x x x …")
+        self.assertLess(out["ms"], 1000)
+
+    def test_row_cap_and_pressed_runs(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const e = []; for (let r = 0; r < 20; r++) { e.push({kind: "said"}); for (let k = 0; k < 30; k++) e.push({kind: "tool", text: "Read f"}); }
+const items = toolRuns(e);
+const a = planRuns(items, { all: true, pressed: new Set(), start: 0, opened: 20, perRun: 30, unlimited: new Set(), maxRows: 150 });
+const b = planRuns(items, { all: false, pressed: new Set([1]), start: 0, opened: 5, perRun: 30, unlimited: new Set(), maxRows: 150 });
+console.log(JSON.stringify({ rows: a.plan.reduce((n, p) => n + (p ? p.idx.length : 0), 0), pressed: b.plan.map((p) => p && p.open).filter(Boolean).length, hidden: b.hidden }));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {"rows": 150, "pressed": 1, "hidden": 0})
+
+    def runs(self, entries):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(toolRuns({json.dumps(entries)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_consecutive_tools_make_one_run(self):
+        t = lambda n, failed=False: {"kind": "tool", "text": f"{n} x", "failed": failed}
+        out = self.runs([{"kind": "said", "text": "a"}, t("Bash"), t("Read", True), t("Edit"), t("Grep"), {"kind": "wrote", "text": "b"}, t("Bash")])
+        self.assertEqual([x["run"] for x in out], [False, True, False, True])
+        self.assertEqual(out[1]["idx"], [1, 2, 3, 4])
+        self.assertEqual(out[1]["failed"], 1)
+        self.assertEqual(out[1]["names"], "Bash, Read, Edit, +1")
+        self.assertEqual(out[1]["title"], "ran 4 commands, 1 failed")
+        self.assertEqual(out[3]["title"], "ran 1 command")
+
+    def test_a_session_divider_ends_a_run(self):
+        t = {"kind": "tool", "text": "Bash x"}
+        out = self.runs([t, {"kind": "session"}, t])
+        self.assertEqual([x["run"] for x in out], [True, False, True])
+
+
+class CardNumbers(unittest.TestCase):
+    def test_number_counts_held_cards_but_cannot_press_them(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const cards = [{id: "a"}, {id: "b"}, {id: "c"}], isA = (r) => r.id === "a";
+console.log(JSON.stringify([nth(cards, 1, isA), (nth(cards, 2, isA) || {}).id, (nth(cards, 3, isA) || {}).id, nth(cards, 4, isA)]));"""
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out), [None, "b", "c", None])
+
+
+class UndoWindow(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst p = new Pending(10000), applied = [];\n{body}\nconsole.log(JSON.stringify(applied));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_applied_once_after_the_window(self):
+        body = 'p.hold("dismiss q1", {id: "q1"}, 1000); for (const t of [5000, 10999, 11000, 11001, 30000]) applied.push(...p.expired(t).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["q1"])
+
+    def test_nothing_before_the_window_ends(self):
+        self.assertEqual(self.run_js('p.hold("done t1", {id: "t1"}, 0); applied.push(...p.expired(9999).map((x) => x.id));'), [])
+
+    def test_undo_before_it_applies_nothing(self):
+        body = 'p.hold("done t1", {id: "t1"}, 0); applied.push(p.undo("done t1")); applied.push(...p.expired(60000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), [True])
+
+    def test_each_has_its_own_window(self):
+        body = 'p.hold("done a", {id: "a"}, 0); p.hold("done b", {id: "b"}, 5000); applied.push(...p.expired(10000).map((x) => x.id)); applied.push(...p.expired(15000).map((x) => x.id));'
+        self.assertEqual(self.run_js(body), ["a", "b"])
+
+
+class Sign(unittest.TestCase):
+    def sign(self, counts):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(signText({json.dumps(counts)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_for_you_comes_first(self):
+        self.assertEqual(self.sign({"asks": 2, "blocked": 1}), "2 for you · 1 blocked")
+
+    def test_only_blocked(self):
+        self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
+
+    def test_order_and_zero_counts_hidden(self):
+        self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
+        self.assertEqual(self.sign({"working": 2}), "2 working")
+
+    def test_idle_and_empty(self):
+        self.assertEqual(self.sign({"staffed": True}), "idle")
+        self.assertEqual(self.sign({}), "empty")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReloadPopup(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_empty_boxes_reload_at_once(self):
+        self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
+
+    def test_typed_text_starts_a_30_second_countdown(self):
+        body = 'const r = new ReloadAsk(); out.push(r.request(1000, true), r.left(1000), r.left(20500), r.tick(30999), r.tick(31000));'
+        self.assertEqual(self.run_js(body), ["counting", 30, 11, None, "go"])
+
+    def test_not_now_cancels_and_the_ask_waits_ten_minutes_at_most_three_times(self):
+        body = '''const r = new ReloadAsk();
+        for (let i = 0; i < 3; i++) { const t = i * 700000; out.push(r.request(t, true)); r.notNow(t + 1); out.push(r.request(t + 2, true)); }
+        out.push(r.request(5000000, true));'''
+        self.assertEqual(self.run_js(body), ["counting", "later", "counting", "later", "counting", "never", "never"])
+
+    def test_the_reload_button_forgets_refusals(self):
+        body = 'const r = new ReloadAsk(); r.request(0, true); r.notNow(1); r.pressed(); out.push(r.request(2, true));'
+        self.assertEqual(self.run_js(body), ["counting"])
+
+    def test_only_text_not_yet_sent_counts_as_typed(self):
+        body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
+        out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+
+    def test_commands(self):
+        body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
+        self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
+
+    def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
+        body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
+        const text = draftsText(typed);
+        // q2 was sent: the next save no longer holds it
+        const later = draftsText(draftsOf({ message: "", answers: [["q1", { reply: "yes", picked: ["A"] }]], chats: [["a", "hi"]] }));
+        const back = restoredDrafts(later);
+        out.push(back.message, [...back.answers], [...back.chats]);
+        const over = restoredDrafts(text, { message: "new", answers: new Map([["q1", { reply: "newer", picked: [] }]]) });
+        out.push(over.message, over.answers.get("q1").reply);'''
+        self.assertEqual(self.run_js(body), ["", [["q1", {"reply": "yes", "picked": ["A"]}]], [["a", "hi"]], "new", "newer"])
+
+    def test_reload_now_command_and_button_leave_never(self):
+        self.assertEqual(self.run_js('out.push(parseCommand("reload-now")); const r = new ReloadAsk(); for (let i = 0; i < 3; i++) { r.request(i * 1e6, true); r.notNow(i * 1e6); } out.push(r.request(9e6, true)); r.pressed(); out.push(r.request(9e6, true));'),
+                         [{"reloadNow": True}, "never", "counting"])
+        self.assertIn('button("reload-now"', (SOURCE.parent / "main.js").read_text())
+
+
+PRESELECT = """
+const c = (label, recommended) => ({ label, recommended: !!recommended });
+console.log(JSON.stringify([
+  preselected([c("A"), c("B", true), c("C")], false),
+  preselected([c("A"), c("B")], false),
+  preselected([c("A", true), c("B", true), c("C")], false),
+  preselected([c("A", true), c("B"), c("C", true)], true),
+  preselected([], true),
+]));
+"""
+
+
+class Preselected(unittest.TestCase):
+    def test_the_recommended_choice_is_ticked_when_a_question_opens(self):
+        script = (SOURCE.read_text().replace("export ", "")) + PRESELECT
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [["B"], [], ["A"], ["A", "C"], []])
+
+    def test_the_dialog_uses_it_on_open_and_a_draft_still_wins(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("  show(f, q, todo)"):][:600]
+        self.assertIn("preselected(asked.choices", body)
+        self.assertIn("this.drafts.get(", body)

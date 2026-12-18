@@ -2,7 +2,7 @@
 
 One section per letter in the [roadmap](roadmap.md). Nothing here is refined except where a ticket is linked.
 "UX 2" to "UX 11" are the findings of the panel audit; #numbers are rows in the
-[factory backlog](../factory/backlog.md). Sizes: S under an hour, M half a day, L more.
+[tickets](tickets/). Sizes: S under an hour, M half a day, L more.
 
 ## A. Reply where you read a message (small)
 - [UX-008](tickets/UX-008.md), ticket ready: reply from the message dialog. M
@@ -10,7 +10,7 @@ One section per letter in the [roadmap](roadmap.md). Nothing here is refined exc
 ## B. Not slip up or miss that a floor is waiting (small)
 The audit's own suggestion for what to do first.
 - UX 2: Dismiss and Done take one click with no way back; ask for a second press. S
-- UX 3: a floor's sign shows one state, so "blocked" hides "for you"; show both, with a total in the header. S
+- UX 3: a floor's sign shows one state, so "blocked" hides "for you"; show both, with a total in the header. S Decided 2026-12-12: "for you" first, the rest after (e.g. "2 for you · 1 blocked"); no colour-only marker.
 - UX 4: a desk's NEEDS YOU bubble opens the terminal; open the question instead. S
 - The answer box's Cancel button keeps what you typed; call it Close. S
 

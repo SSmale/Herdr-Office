@@ -1,3 +1,3 @@
 # Backlog
 
-One ticket per item in `factory/tickets/`.
+One ticket per item in `docs/tickets/`.

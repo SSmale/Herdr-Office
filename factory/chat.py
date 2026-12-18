@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """An agent's Claude Code conversation as a chat, for the panel.
 
-  chat.py json <agent>   the newest 200 entries of the agent's current session, as JSON,
-with `running`: the tool it is running now ({name, text, since}) or null
+  chat.py json <agent> [--before <n>]
+      the agent's whole history, every session of its working folder that names it, oldest first, as JSON: the newest
+      200 entries, or the 200 that end before entry n. Fields: `entries`; `start` (where the first one sits in the
+      history) and `more` (older ones remain: ask again with --before <start>); `running` (newest page only): the
+      tool the newest session is running now ({name, text, since}) or null. A new session is marked by a divider
+      entry {"kind": "session", "since": its first timestamp}.
 
-Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "failed": bool (tools), "cut": bool}. The transcript holds private
+Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "paths": [{text, path}: existing files the text names],
+"failed": bool, "output": the tool's result (tools), "cut": bool}. Nothing is cut under 20000 characters. The transcript holds private
 text: it is only printed to the caller, never saved anywhere. The format is Claude Code's own: what is not understood is
 skipped. Tool subjects pass through redact.clean.
 """
@@ -19,27 +24,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which l
 import redact  # noqa: E402
 
 LIMIT = 200
-CUT = 1500
-SUBJECT = 100
+CUT = 20000  # a message or a tool result is cut only past this
+SUBJECT = 100  # the running tool's line
+CALL = 2000  # a tool call's line in the chat
+PATH = re.compile(r"(?<![\w/.:~-])(/?(?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z0-9]{1,8})(?![\w/])")
 INJECTED = re.compile(r"^\s*(<(system-reminder|local-command|command-|user-prompt-submit-hook|task-notification)|Caveat:)", re.I)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+HC_TAG = re.compile(r'<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
 KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query", "prompt")
 HC = os.path.expanduser("~/.local/bin/hc")
 
 
-def subject(args):
+def subject(args, limit=SUBJECT):
     """A short subject for a tool call's input, with any token taken out."""
     if not isinstance(args, dict):
         return ""
     for key in KEYS:
         value = args.get(key)
         if isinstance(value, str) and value.strip():
-            return redact.clean(" ".join(value.split()))[:SUBJECT]
+            return redact.clean(" ".join(value.split()))[:limit]
     return ""
 
 
 def cut(text):
     return (text[:CUT], True) if len(text) > CUT else (text, False)
+
+
+def paths(text, cwd):
+    """The files this text names that exist (absolute, or relative to the agent's folder): [{text, path}], each text once."""
+    found = []
+    for token in PATH.findall(text):
+        if ".." in token.split("/") or len(found) >= 50 or any(f["text"] == token for f in found):
+            continue
+        full = token if token.startswith("/") else os.path.join(cwd, token) if cwd else ""
+        if full and os.path.isfile(full):
+            found.append({"text": token, "path": full})
+    return found
+
+
+def result_text(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(b["text"] for b in content if isinstance(b, dict) and isinstance(b.get("text"), str))
+    return ""
 
 
 def active(rows):
@@ -54,7 +82,7 @@ def active(rows):
 
 
 def entries(lines):
-    """Chat entries from transcript lines, oldest first."""
+    """All chat entries from transcript lines, oldest first."""
     rows = []
     for line in lines:
         try:
@@ -64,6 +92,7 @@ def entries(lines):
         if isinstance(row, dict):
             rows.append(row)
     live = active(rows)
+    cwd = next((r["cwd"] for r in reversed(rows) if isinstance(r.get("cwd"), str)), "")
     out, calls = [], {}
     for row in rows:
         kind = row.get("type")
@@ -82,19 +111,25 @@ def entries(lines):
                 continue
             btype = block.get("type")
             if btype == "text" and isinstance(block.get("text"), str):
-                text = REMINDER.sub("", block["text"]).strip()
+                text = HC_TAG.sub(lambda m: f"From {m.group(1).split()[-1] if m.group(1).split() else 'agent'}: {m.group(2).strip()}", REMINDER.sub("", block["text"])).strip()
                 if not text or INJECTED.match(text):
                     continue
                 text, was_cut = cut(text)
-                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut})
+                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut, "paths": paths(text, cwd)})
             elif btype == "tool_use" and kind == "assistant":
-                entry = {"kind": "tool", "text": f"{block.get('name', 'tool')} {subject(block.get('input'))}".strip(), "failed": False}
+                text = f"{block.get('name', 'tool')} {subject(block.get('input'), CALL)}".strip()
+                entry = {"kind": "tool", "text": text, "failed": False, "paths": paths(text, cwd)}
                 out.append(entry)
                 if isinstance(block.get("id"), str):
                     calls[block["id"]] = entry
-            elif btype == "tool_result" and block.get("is_error") is True and block.get("tool_use_id") in calls:
-                calls[block["tool_use_id"]]["failed"] = True
-    return out[-LIMIT:]
+            elif btype == "tool_result" and block.get("tool_use_id") in calls:
+                call = calls[block["tool_use_id"]]
+                if block.get("is_error") is True:
+                    call["failed"] = True
+                shown = redact.clean(result_text(block.get("content"))).strip()
+                if shown:
+                    call["output"], call["output_cut"] = cut(shown)
+    return out
 
 
 def running(lines):
@@ -146,6 +181,34 @@ def names(path, agent):
     return False
 
 
+def started(path):
+    """When a transcript begins: the first timestamp in it, else ''."""
+    try:
+        with open(path, errors="replace") as f:
+            for i, line in enumerate(f):
+                if i > 400:
+                    break
+                if '"timestamp"' in line:
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(row, dict) and isinstance(row.get("timestamp"), str):
+                        return row["timestamp"]
+    except OSError:
+        pass
+    return ""
+
+
+def transcripts(agent, cwd, home=None):
+    """Every transcript of the agent's working folder that names it, oldest first."""
+    try:
+        files = [p for p in project_dir(cwd, home).glob("*.jsonl") if names(p, agent)]
+        return sorted(files, key=lambda p: (started(p), p.stat().st_mtime))
+    except OSError:
+        return []
+
+
 def transcript(agent, cwd, home=None):
     """The newest transcript of the agent's working folder that names it, or None."""
     folder = project_dir(cwd, home)
@@ -156,13 +219,25 @@ def transcript(agent, cwd, home=None):
     return next((p for p in files if names(p, agent)), None)
 
 
-def chat(agent, cwd, home=None):
-    path = transcript(agent, cwd, home)
-    if not path:
+def chat(agent, cwd, home=None, before=None):
+    """One page (LIMIT entries) of the agent's whole history: the newest, or the one ending before entry `before`.
+    `start` is the page's first entry's place in the history, `more` whether older entries remain."""
+    files = transcripts(agent, cwd, home)
+    if not files:
         return {"found": False, "entries": []}
-    with open(path, errors="replace") as f:
-        lines = f.readlines()
-    return {"found": True, "entries": entries(lines), "running": running(lines)}
+    everything, newest = [], []
+    for path in files:
+        with open(path, errors="replace") as f:
+            newest = f.readlines()
+        if everything:
+            everything.append({"kind": "session", "text": "", "since": started(path)})
+        everything.extend(entries(newest))
+    end = len(everything) if before is None else max(0, min(before, len(everything)))
+    start = max(0, end - LIMIT)
+    out = {"found": True, "entries": everything[start:end], "start": start, "more": start > 0}
+    if before is None:
+        out["running"] = running(newest)
+    return out
 
 
 def folder_of(agent):
@@ -171,11 +246,14 @@ def folder_of(agent):
 
 
 def main(argv):
+    before = None
+    if len(argv) == 5 and argv[3] == "--before" and argv[4].isdigit():
+        before, argv = int(argv[4]), argv[:3]
     if len(argv) != 3 or argv[1] != "json":
         print(__doc__)
         return 2
     try:
-        result = chat(argv[2], folder_of(argv[2]))
+        result = chat(argv[2], folder_of(argv[2]), before=before)
     except (OSError, ValueError, subprocess.SubprocessError):
         result = {"found": False, "entries": []}
     print(json.dumps(result))

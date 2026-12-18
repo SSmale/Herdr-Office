@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import budget
+import holding
 import permit
 import say  # noqa: E402
 import signoff
@@ -64,6 +65,15 @@ def publishes(name, args):
         area, verb = (without_repo(args) + ["", ""])[:2]
         return area in ("pr", "mr", "issue", "release", "gist", "run", "workflow", "ci") and verb not in ("", "list", "view", "diff", "status", "checks", "checkout")
     return False
+
+
+def opens_pr(name, args, repo):
+    """gh pr create on the one repository, from a named branch into main."""
+    if name != "gh" or args[:2] != ["pr", "create"]:
+        return False
+    def value(flag):
+        return args[args.index(flag) + 1] if flag in args and args.index(flag) + 1 < len(args) else None
+    return value("-R") == repo and value("--base") == "main" and value("--head") not in (None, "main", "master") and not any(a.startswith(("--repo", "--web")) for a in args)
 
 
 SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
@@ -280,7 +290,7 @@ def own_pr(number, cwd, repo):
         return False
 
 
-def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=(), gh_merge="", mergeable=own_pr):
+def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr=""):
     """glab and gh."""
     repo = None
     for i, a in enumerate(args):
@@ -307,11 +317,13 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
     again = (area == "ci" and verb == "retry" and manager and repo in (*merge_tested, *retry_jobs) and len(args) == 3 and args[2].isdigit()
              and retryable(args[2], cwd, repo))
     # with a write token the manager reads and merges; it opens, edits, reviews, closes and comments on nothing
+    if open_pr and manager and opens_pr(tool, args[:2] + ["-R", repo or ""] + args[2:], open_pr):
+        return None
     if gh_merge and tool == "gh" and area == "pr" and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"):
         if not (manager and verb == "merge"):
             return "on this floor the manager only merges pull requests; opening and commenting are not yours"
         if odd or repo != gh_merge or len(args) != 4 or not args[2].isdigit() or args[3] != "--merge":
-            return f"merge one pull request at a time: gh pr merge <number> -R {gh_merge} --merge"
+            return f"merge one pull request at a time, as exactly this command alone (no pipe, no ; or &&, no other flags): gh pr merge <number> -R {gh_merge} --merge"
         if not mergeable(args[2], cwd, repo):
             return f"#{args[2]} is not yours to merge: it must be the owner's, into main, green, and change nothing in .github/"
         return None
@@ -325,7 +337,7 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
         if verb in ("merge", "accept"):
             numbers = [a.lstrip("!") for a in args[2:] if a.lstrip("!").isdigit()]
             if tool != "glab" or len(numbers) != 1:
-                return "merge one request at a time, by number: glab mr merge <number>"
+                return "merge one request at a time, in exactly this form: glab mr merge <number>, run from the floor checkout (no -R, no --yes, no extra flags)"
             if not (green(numbers[0], cwd, repo, True) if named else green(numbers[0], cwd, repo)):
                 return f"!{numbers[0]} has no green pipeline on its latest commit"
             if tested and not signed(numbers[0], cwd, repo):
@@ -360,7 +372,7 @@ def writes_rules(words, cwd):
 
 
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr=""):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -376,7 +388,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr)
         if why:
             return why
     try:
@@ -400,14 +412,15 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
             elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git") \
-                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]):  # forge() holds it to one form
+                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]) \
+                    and not (open_pr and manager and opens_pr(name, words[i + 1:], open_pr)):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
             elif name == "git":
                 why = git(words[i + 1:], manager, may_force)
             elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
                 why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
             elif name in ("glab", "gh"):
-                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs, gh_merge, mergeable)
+                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs, gh_merge, mergeable, open_pr)
             elif name in ("sh", "bash", "zsh", "eval"):
                 for inner in words[i + 1:]:
                     if " " in inner:
@@ -433,6 +446,30 @@ def check_message(command):
     if len(words) != 4 or words[:2] != ["hc", "send"] or not new_check(command) or re.search(r"[$`]", command):
         return None
     return words[2], words[3]
+
+
+TASK_SEND = re.compile(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK (CI )?")  # the budget decides whether a TASK may start
+NEVER_HELD =re.compile(r"TASK CI\b|FIX\b|HUMAN DIRECTION\b")
+
+
+def held_send(command, name, factory, now):
+    """An agent's `hc send` while usage is at or over the hold setting is kept in the mailbox (holding.py) and delivered
+    by the timer in send order. Returns the refusal text, or None when the message goes through now."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if not name or len(words) != 4 or words[:2] != ["hc", "send"] or re.search(r"[$`]", command):
+        return None
+    to, text = words[2], words[3]
+    if to in ("building-manager", "building-care") or NEVER_HELD.match(text) or "-" not in to:
+        return None
+    floor = to.rpartition("-")[0]
+    if not holding.must_hold(factory, floor, {floor}, now):
+        return None
+    holding.hold_agent(factory, name, to, text, now)
+    return (f"Not an error: usage is at or over {holding.limit(factory)}%, so your message to {to} is held and will be "
+            "delivered when usage is under that. Do not send it again.")
 
 
 def run():
@@ -476,8 +513,12 @@ def run():
                   merge_repos=tuple(floor.get("merge_repos", ())),
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
-                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "")
-    task = re.search(r"\bhc send ([\w-]+)-(dev|infra) [\"']TASK (CI )?", command)
+                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""))
+    kept = None if why else held_send(command, name, permit.FACTORY, time.time())
+    if kept:
+        print(kept, file=sys.stderr)
+        sys.exit(2)
+    task = TASK_SEND.search(command)
     if not why and task:
         asked = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name("budget.py")), task.group(1), *(["--ci"] if task.group(3) else [])], capture_output=True, text=True)
         if asked.returncode:
@@ -497,7 +538,7 @@ def run():
         why = None  # the human allowed this exact command, once
     if why:
         if name and not why.startswith("budget:"):
-            permit.note_refusal(permit.FACTORY, name, why, time.time())
+            permit.note_refusal(permit.FACTORY, name, why, time.time(), command)
         if manages:
             why += f". If you truly need it: python3 -I {permit.SCRIPT} ask '<exact command>' '<why>'"
         print(f"Factory rule: {why}.", file=sys.stderr)

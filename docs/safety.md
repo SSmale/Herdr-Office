@@ -48,6 +48,8 @@ never main or master, forced or deleting. Pull requests, comments and merges sta
 **Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them. A `brief` is a private
 file the floor reads but must not copy into its repository.
 
+**Saved drafts:** text you have typed and not sent is kept in `factory/state/drafts.json` so a panel reload loses nothing. It is plain text on this machine, gitignored, never sent anywhere, and sent or dismissed text is removed from it.
+
 **Limiting a floor's work:** a floor's `focus` in `floors.json` is added to its agents' instructions when they start,
 for example "pipeline fixes only".
 
