@@ -15,7 +15,7 @@ Not in it: threads, editing tickets from the panel, update checks, drafts across
 - [UX-023](tickets/UX-023.md): chat survives /clear
 - [UX-059](tickets/UX-059.md): version and changelog link
 - [UX-008](tickets/UX-008.md): reply from the message dialog
-- [UX-060](tickets/UX-060.md): comment to the analyst from a ticket (needs UX-028 merged)
+- [UX-060](tickets/UX-060.md): comment to the analyst from a ticket
 
 ## Next: a community manager for the public repository
 - [FA-020](tickets/FA-020.md): the role (being refined; one question open)
