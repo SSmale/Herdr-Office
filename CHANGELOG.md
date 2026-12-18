@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.0 (2026-12-18)
+
+### Features
+- UX-072 show full role names wherever a person reads a role
+
+### Fixes
+- UX-072 widen the desk and meeting-room name tags so full role names fit on one line
+- UX-072 capitalise full role names at the start of a label, name the building staff codes
+
+### Other
+- Merge pull request #129 from SSmale/feat/ux-072-role-names
+
 ## 0.33.4 (2026-12-18)
 
 ### Other
