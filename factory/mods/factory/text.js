@@ -39,6 +39,9 @@ export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
+  if (text === "chat-tools") return { chatTools: "all" }; // the header's "Show tool calls" toggle
+  const run = text.match(/^chat-run-(\d+)$/); // open or close the nth run of tool calls, counting from 1
+  if (run) return { chatTools: Number(run[1]) };
   if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
   const cp = text.match(/^chat-copy-(\d+)$/); // copy the nth message of the open chat to the clipboard, counting from 1
   if (cp) return { chatCopy: Number(cp[1]) };
@@ -144,6 +147,26 @@ export function chatMarkdown(text, paths = []) {
 export function foldLines(text, n) {
   const all = text.split("\n");
   return { shown: all.slice(0, n).join("\n"), more: Math.max(0, all.length - n) };
+}
+
+// Consecutive tool entries are one run: [{ run: false, i } | { run: true, idx, failed, names, title }] in order. The title is
+// "ran 4 commands, 1 failed"; the names are the tools in order, the first 3 and then +n.
+export function toolRuns(entries) {
+  const out = [];
+  entries.forEach((e, i) => {
+    if (e.kind !== "tool") return out.push({ run: false, i });
+    let r = out[out.length - 1];
+    if (!(r && r.run)) out.push(r = { run: true, idx: [], failed: 0 });
+    r.idx.push(i);
+    if (e.failed) r.failed++;
+  });
+  for (const r of out) {
+    if (!r.run) continue;
+    const names = r.idx.map((i) => (entries[i].text || "").split(" ")[0] || "tool");
+    r.names = [...names.slice(0, 3), ...(names.length > 3 ? [`+${names.length - 3}`] : [])].join(", ");
+    r.title = `ran ${r.idx.length} command${r.idx.length === 1 ? "" : "s"}${r.failed ? `, ${r.failed} failed` : ""}`;
+  }
+  return out;
 }
 
 // What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and

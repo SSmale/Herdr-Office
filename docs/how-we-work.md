@@ -7,7 +7,7 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 | Fact | Lives in |
 |---|---|
 | What the factory does, how to run it | [README.md](../README.md) |
-| What is left to build | [factory/backlog.md](../factory/backlog.md): one ticket per item |
+| What is left to build | [docs/tickets/](tickets/): one ticket per item |
 | Why a choice was made | [adr/](adr/) |
 | Rules for working here | [CLAUDE.md](../CLAUDE.md) |
 | Each role's instructions | `factory/roles/` |
@@ -31,8 +31,8 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 3. **Gate.** `factory/check.sh` must pass: shell syntax, JSON validity, the unit tests and the panel check.
    Run it the same way whoever made the change.
 4. **Review.** Someone other than the author reads the diff against what was asked.
-5. **Merge.** There is no remote, so the human (or the building manager on their behalf) merges the branch.
-   Nobody pushes, deploys or merges their own work.
+5. **Merge.** The floor merges its own branch once review, UX/QA and the gate pass. Nobody pushes or deploys without the human.
+   Changes to guard, permit, hooks, permissions or budget ceilings still need the human's OK first.
 
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added

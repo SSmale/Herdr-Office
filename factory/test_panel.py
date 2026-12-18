@@ -203,6 +203,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
         self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
+        self.assertEqual(self.parse("chat-tools"), {"chatTools": "all"})
+        self.assertEqual(self.parse("chat-run-2"), {"chatTools": 2})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
@@ -254,6 +256,25 @@ class ChatText(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(foldLines('a\\nb\\nc\\nd', 2)));"
         out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(out, {"shown": "a\nb", "more": 2})
+
+    def runs(self, entries):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(toolRuns({json.dumps(entries)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_consecutive_tools_make_one_run(self):
+        t = lambda n, failed=False: {"kind": "tool", "text": f"{n} x", "failed": failed}
+        out = self.runs([{"kind": "said", "text": "a"}, t("Bash"), t("Read", True), t("Edit"), t("Grep"), {"kind": "wrote", "text": "b"}, t("Bash")])
+        self.assertEqual([x["run"] for x in out], [False, True, False, True])
+        self.assertEqual(out[1]["idx"], [1, 2, 3, 4])
+        self.assertEqual(out[1]["failed"], 1)
+        self.assertEqual(out[1]["names"], "Bash, Read, Edit, +1")
+        self.assertEqual(out[1]["title"], "ran 4 commands, 1 failed")
+        self.assertEqual(out[3]["title"], "ran 1 command")
+
+    def test_a_session_divider_ends_a_run(self):
+        t = {"kind": "tool", "text": "Bash x"}
+        out = self.runs([t, {"kind": "session"}, t])
+        self.assertEqual([x["run"] for x in out], [True, False, True])
 
 
 class CardNumbers(unittest.TestCase):

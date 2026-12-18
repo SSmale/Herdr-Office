@@ -14,7 +14,7 @@ python3 -m unittest discover -q factory -p 'test_rules.py'   # one test file
 
 ## Rules
 - Test first for logic with rules (guard, budget).
-- Update `README.md`, `docs/` and `factory/backlog.md` in the same change as the behaviour.
+- Update `README.md`, `docs/` and `docs/tickets/` in the same change as the behaviour.
 - Changes to `factory/guard.py`, `permit.py`, hooks, permissions or budget ceilings need the human's OK before you
   write them.
 - `private/` and `factory/my/` are personal: never commit, quote or send them.
@@ -37,4 +37,4 @@ python3 -m unittest discover -q factory -p 'test_rules.py'   # one test file
 | Releases | `docs/versioning.md` |
 | Why a choice was made | `docs/adr/` |
 | Each agent role's instructions | `factory/roles/` |
-| What is left to build | `docs/roadmap.md`, `factory/backlog.md` |
+| What is left to build | `docs/roadmap.md`, `docs/tickets/` |
