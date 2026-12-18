@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.2 (2026-12-18)
+
+### Other
+- Merge pull request #125 from SSmale/qa/checked-tickets
+- Merge branch 'main' into qa/checked-tickets
+- QA UX-070 live test-button evidence
+- QA UX-070 test-button run, panel needs reload
+- Merge branch 'main' into qa/checked-tickets
+- QA UX-070 live button-state run
+
 ## 0.33.1 (2026-12-18)
 
 ### Other
