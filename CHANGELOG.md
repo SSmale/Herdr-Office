@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 (2026-12-18)
+
+### Features
+- UX-080 log permission prompts with a read-only Notification hook and count them
+
+### Other
+- Merge pull request #112 from SSmale/feat/ux-080-prompts
+- Merge remote-tracking branch 'origin/main' into mgr/ux-080-sync
+
 ## 0.29.5 (2026-12-18)
 
 ### Other
