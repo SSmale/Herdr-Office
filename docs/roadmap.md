@@ -18,10 +18,14 @@ Not in it: threads, editing tickets from the panel, update checks, drafts across
 - [UX-059](tickets/UX-059.md): version and changelog link
 - [UX-008](tickets/UX-008.md): reply from the message dialog
 - [UX-060](tickets/UX-060.md): comment to the analyst from a ticket
+- [FA-027](tickets/FA-027.md): floors keep moving when you cannot answer (approved 2026-12-18; needs UX-082 for its review feed)
+- [UX-077](tickets/UX-077.md) and [UX-070](tickets/UX-070.md): built, waiting for you to try them (inline Undo, button states)
 
-## Next: a community manager for the public repository
-- [FA-020](tickets/FA-020.md): the role (being refined; one question open)
-- [FA-022](tickets/FA-022.md): its sprites (being refined)
+## Next: a community manager, and the newspaper grows
+- [FA-020](tickets/FA-020.md): the community manager role (ready; first for the Duux floor)
+- [FA-022](tickets/FA-022.md): its sprites (ready)
+- [UX-082](tickets/UX-082.md): floors feed a section into the newspaper (being refined; FA-027 needs it)
+- [UX-083](tickets/UX-083.md): the newspaper also on the building view (being refined)
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
@@ -62,6 +66,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
 - [UX-088](tickets/UX-088.md): Messages sent straight to an agent show in the panel; turn a message into a to-do
+- [UX-087](tickets/UX-087.md): Read a role's text and the project's CLAUDE.md in the panel
 - [UX-084](tickets/UX-084.md): A question links to the ticket it is about
 - [UX-085](tickets/UX-085.md): Questions with the same answer are grouped
 - [UX-086](tickets/UX-086.md): A notepad per floor, sent as a batch
