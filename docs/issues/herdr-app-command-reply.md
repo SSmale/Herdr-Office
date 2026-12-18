@@ -1,6 +1,6 @@
-# Draft issue for the herdr app: let a mod command reply with a result
+# Issue for the herdr app: let a mod command reply with a result
 
-Not sent. Needs the human's OK before it is posted.
+Posted: https://github.com/herdrdev/herdr-app/issues/2004
 
 **Title:** A mod command cannot return a result to `herdr-app do`
 

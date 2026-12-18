@@ -45,6 +45,8 @@ export function parseCommand(text) {
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
+  const bs = text.match(/^button-state-(.+)$/); // a button's look: idle, pressed, working or "failed: <text>", put on the clipboard
+  if (bs) return { buttonState: bs[1] };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open

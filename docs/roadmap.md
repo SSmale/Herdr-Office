@@ -1,10 +1,10 @@
 # Roadmap
 
-Updated 2026-12-16
+Updated 2026-12-17
 
 ## Now: trust, finished (3 of 4): undo, button feedback, queued messages
 About 2 days. The human's order (2026-12-13): Herdr is the top floor; the aim is to use the tool, not build it. Each ticket's `priority:` is the order of work. Increment 1 (refresh safety, one hit area, no cut-off text, answered messages) was accepted 2026-12-15; the demo before it (UX-057 and the rest) is ticked.
-Status: UX-071 (preselected answers) and UX-079 (opening a reply marks it read) are done. UX-070 (PR 91) is merged and waits for QA on the live panel. UX-077 waits for you to try it. UX-076 is ready to build.
+Status: UX-071 and UX-079 are done. UX-070 and UX-076 are built and merged (v0.27.1) and wait for QA on the live panel. UX-077 waits for you to try it. Nothing left to build in Now.
 Try it:
 1. Press a button that undoes something: Undo appears inline on the card in place of the pressed buttons. (UX-077)
 2. Press any panel button: it changes look at once, shows `Sending…` while it works, and failures show in red. (UX-070)
@@ -13,11 +13,11 @@ Try it:
 Not in it: auto-sending the recommended answer, an animated spinner, the file room (BL-092).
 
 - [UX-077](tickets/UX-077.md): Undo inline, replacing the pressed buttons (the human tries it before it is done)
-- [UX-070](tickets/UX-070.md): every button shows a pressed and a working state (merged, in QA)
-- [UX-076](tickets/UX-076.md): panel messages are queued and delivered in one batch per agent
+- [UX-070](tickets/UX-070.md): every button shows a pressed and a working state (merged v0.27.1, in QA)
+- [UX-076](tickets/UX-076.md): panel messages are queued and delivered in one batch per agent (merged v0.27.0, in QA)
 
 ## Next: fewer interruptions (the time savers)
-The time savers, in the human's order (2026-12-14): [UX-062](tickets/UX-062.md) one chat history per agent, [UX-063](tickets/UX-063.md) tool commands hidden in the chat, [UX-033](tickets/UX-033.md) newspaper digests (all ready). Also, in order and refined when they reach Next: [FA-021](tickets/FA-021.md) (in review), [UX-080](tickets/UX-080.md) count permission-prompt stops, then UX-048 answer permission prompts from the panel (if still wanted), UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
+First, a small docs fix, ready for a developer: [FA-026](tickets/FA-026.md) docs no longer point at `factory/backlog.md` or say the human merges (priority 6, haiku). The time savers, in the human's order (2026-12-14): [UX-062](tickets/UX-062.md) one chat history per agent, [UX-063](tickets/UX-063.md) tool commands hidden in the chat, [UX-033](tickets/UX-033.md) newspaper digests (all ready). Also, in order and refined when they reach Next: [FA-021](tickets/FA-021.md) (in review), [UX-080](tickets/UX-080.md) count permission-prompt stops, then UX-048 answer permission prompts from the panel (if still wanted), UX-050 flag stale messages to the floor manager; then one place to see work: [UX-075](tickets/UX-075.md) (tickets screen with the Board tab), [UX-046](tickets/UX-046.md) (built, awaiting QA), [UX-028](tickets/UX-028.md) (in review), [UX-078](tickets/UX-078.md).
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
