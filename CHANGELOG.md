@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0 (2026-12-18)
+
+### Features
+- UX-062 the chat shows every session of an agent in one history, with Load earlier
+
+### Fixes
+- UX-062 Load earlier shows the working state while it loads
+
+### Other
+- Merge pull request #99 from SSmale/feat/ux-062-chat-history
+- merge main into feat/ux-062-chat-history
+
 ## 0.27.5 (2026-12-18)
 
 ### Other
