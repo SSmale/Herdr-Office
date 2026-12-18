@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.3 (2026-12-18)
+
+### Fixes
+- UX-078 show each ticket's status in Title Case
+
+### Other
+- Merge pull request #122 from SSmale/fix/ux-078-title-case
+
+## 0.32.2 (2026-12-18)
+
+### Fixes
+- UX-075 show Docs as plain text with headings kept
+
+### Other
+- Merge pull request #120 from SSmale/fix/ux-075-docs-plain
+
 ## 0.32.1 (2026-12-18)
 
 ### Fixes
