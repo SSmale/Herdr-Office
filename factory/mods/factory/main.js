@@ -185,6 +185,8 @@ const tracked = (cx, fn) => new Promise((resolve, reject) => {
   cx.spawn(async (cx) => { try { resolve(await fn(cx)); } catch (e) { reject(e); } });
 });
 
+const CALL_LINE = 160; // characters of a tool call shown on its line in an open run
+const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
 const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
 export default class Factory extends View {
@@ -303,13 +305,21 @@ export default class Factory extends View {
     }
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
-      if (cmd.chatScroll === "all") { this.chat.tools = true; this.chat.entries.forEach((e, i) => e.output && this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`)); cx.notify(); }
+      if (cmd.chatScroll === "all") { this.chat.tools = true; this.chat.entries.forEach((e, i) => { if (e.kind === "tool") this.chat.calls.add(`${this.chat.name}:${this.chat.start + i}`); if (e.output) this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`); }); cx.notify(); }
       else if (cmd.chatScroll === "new") this.jumpChat(cx);
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
     if (cmd.chatTools) { // `chat-tools` is the header's "Show tool calls", `chat-run-<n>` presses the nth run of tool calls
       if (this.chat) this.toggleTools(cmd.chatTools);
+      cx.notify();
+      return;
+    }
+    if (cmd.chatCall !== undefined || cmd.chatMore) { // `chat-call-<i>` presses Show on a call, `chat-more-<n>` Show more calls on a run
+      const c = this.chat;
+      if (c && cmd.chatCall !== undefined) { const k = `${c.name}:${c.start + cmd.chatCall}`; c.calls.has(k) ? c.calls.delete(k) : c.calls.add(k); }
+      const run = c && cmd.chatMore ? toolRuns(c.entries).filter((r) => r.run)[cmd.chatMore - 1] : null;
+      if (run) c.more_calls.add(c.start + run.idx[0]);
       cx.notify();
       return;
     }
@@ -445,7 +455,7 @@ export default class Factory extends View {
       cx.notify();
       return this.peek(agent); // peek-allowed: permission prompt
     }
-    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0, tools: false, runs: new Set() };
+    this.chat = { name: agent.name, address: agent.address, role: agent.role, floor, seat: agent, found: null, entries: [], running: null, newBelow: false, start: 0, more: false, earlier: [], base: 0, tools: false, runs: new Set(), calls: new Set(), more_calls: new Set() };
     this.chatNote = "";
     this.putChat(this.chatDrafts.get(agent.name) ?? "");
     cx.spawn((cx) => this.loadChat(cx));
@@ -579,15 +589,21 @@ export default class Factory extends View {
     const text = (id, body, size, paths, color) => div().w_full().min_w(0).p(5).rounded(5).bg(theme().surface).text_size(size).text_color(color ?? theme().foreground)
       .child(TextView.markdown(id, body).raw_html(false).selectable()
         .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
+    // an open run is cheap: one plain line per call. A TextView (command and result) is drawn only for a call whose Show was pressed.
     const toolRow = (e, i) => {
       const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
-      const open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
+      const shown = c.calls.has(key), open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
+      const line = (e.text || "").replace(/\s+/g, " ");
+      const mark = e.failed ? "✗" : "›", colour = e.failed ? C.red : C.muted;
       return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).pl(10)
-        .child(text(`chat-t-${i}`, `${e.failed ? "✗" : "›"} ${chatMarkdown(e.text, paths)}`, 11, paths, e.failed ? C.red : C.muted))
-        .when(!!fold, (r) => r.child(v_flex().w_full().min_w(0).gap(2).pl(10)
-          .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
-          .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
-            (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); }))))));
+        .child(h_flex().w_full().min_w(0).gap(6).items_center()
+          .child(label(`${mark} ${line.length > CALL_LINE ? `${line.slice(0, CALL_LINE)}…` : line}`, 11, colour).flex_1().min_w(0).whitespace_normal())
+          .child(button(`chat-call-${i}`, shown ? "Hide" : "Show", (_e, cx) => { if (shown) c.calls.delete(key); else c.calls.add(key); cx.notify(); })))
+        .when(shown, (r) => r.child(text(`chat-t-${i}`, chatMarkdown(e.text, paths), 11, paths, colour))
+          .when(!!fold, (r2) => r2.child(v_flex().w_full().min_w(0).gap(2).pl(10)
+            .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
+            .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
+              (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); })))))));
     };
     const items = toolRuns(c.entries);
     let runNo = 0;
@@ -601,7 +617,9 @@ export default class Factory extends View {
           .when(it.failed > 0, (r) => r.child(label(`, ${it.failed} failed`, 11, C.red).font_semibold()))
           .child(label(`${it.names}${live}`, 11, C.muted).flex_1().min_w(0).whitespace_normal());
         // flat, like the rows around it: the calls are rows of the list itself, not a column inside a row
-        return [head, ...(open ? it.idx.map((i) => toolRow(c.entries[i], i)) : [])];
+        const all = c.more_calls.has(k), idx = open && !all ? it.idx.slice(0, RUN_CALLS) : it.idx; // a long run draws its first RUN_CALLS calls until More is pressed
+        const more = open && idx.length < it.idx.length ? [h_flex().id(`chat-run-more-row-${n}`).flex_none().pl(10).child(button(`chat-run-more-${n}`, `Show ${it.idx.length - idx.length} more calls`, (_e, cx) => { c.more_calls.add(k); cx.notify(); }))] : [];
+        return [head, ...(open ? idx.map((i) => toolRow(c.entries[i], i)) : []), ...more];
       }
       const i = it.i, e = c.entries[i], paths = e.paths ?? [];
       if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
