@@ -44,6 +44,7 @@ export function parseCommand(text) {
   if (run) return { chatTools: Number(run[1]) };
   const call = text.match(/^chat-call-(\d+)$/); // press Show on the nth entry's tool call (its number in the list, from 0)
   if (call) return { chatCall: Number(call[1]) };
+  if (text === "chat-runs-more") return { chatRunsMore: true }; // press "Show more runs"
   const more = text.match(/^chat-more-(\d+)$/); // press "Show more calls" on the nth run
   if (more) return { chatMore: Number(more[1]) };
   if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
@@ -173,11 +174,36 @@ export function toolRuns(entries) {
   });
   for (const r of out) {
     if (!r.run) continue;
-    const names = r.idx.map((i) => (entries[i].text || "").split(" ")[0] || "tool");
+    const names = r.idx.map((i) => (entries[i].text || "").slice(0, 40).split(" ")[0] || "tool"); // the first word only: a call can be megabytes
     r.names = [...names.slice(0, 3), ...(names.length > 3 ? [`+${names.length - 3}`] : [])].join(", ");
     r.title = `ran ${r.idx.length} command${r.idx.length === 1 ? "" : "s"}${r.failed ? `, ${r.failed} failed` : ""}`;
   }
   return out;
+}
+
+// A tool call as one plain line: cut to `max` characters BEFORE any regex, since a call's text can be megabytes
+export function callLine(text, max) {
+  const line = (text || "").slice(0, max * 3 + 1).replace(/\s+/g, " "); // blanks collapse, so keep room for them
+  return line.length > max ? `${line.slice(0, max)}…` : line;
+}
+
+// What an open chat draws of its runs of tool calls. `items` is toolRuns' result. A run is open when pressed (`pressed`:
+// Set of first-entry numbers) or, with `all`, when it is among the newest `opened` runs; older ones stay one row until
+// "Show more runs". An open run draws `perRun` calls (all once in `unlimited`), and the whole chat at most `maxRows`.
+// Returns [{ open, idx }] per item (null for a message) and `hidden`, the runs `all` left shut.
+export function planRuns(items, { all, pressed, start, opened, perRun, unlimited, maxRows }) {
+  const plan = items.map(() => null);
+  let rank = 0, left = maxRows, hidden = 0;
+  for (let n = items.length - 1; n >= 0; n--) {
+    const it = items[n];
+    if (!it.run) continue;
+    const ranked = rank++ < opened, open = pressed.has(start + it.idx[0]) || (all && ranked);
+    if (all && !ranked && !open) hidden++;
+    const take = open ? Math.max(0, Math.min(unlimited.has(start + it.idx[0]) ? it.idx.length : perRun, it.idx.length, left)) : 0;
+    left -= take;
+    plan[n] = { open, idx: it.idx.slice(0, take) };
+  }
+  return { plan, hidden };
 }
 
 // What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and

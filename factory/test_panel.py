@@ -207,6 +207,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-run-2"), {"chatTools": 2})
         self.assertEqual(self.parse("chat-call-0"), {"chatCall": 0})
         self.assertEqual(self.parse("chat-more-1"), {"chatMore": 1})
+        self.assertEqual(self.parse("chat-runs-more"), {"chatRunsMore": True})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
@@ -270,6 +271,41 @@ console.log(JSON.stringify({f, lines: c.split("\\n").length, tail: c.split("\\n"
         self.assertEqual(out["lines"], 201)
         self.assertEqual(out["tail"], "… 99800 more lines: see the terminal")
         self.assertEqual(out["same"], "a\nb")
+
+    def test_chat_row_work_stays_small_for_huge_calls(self):
+        # a few hundred calls with megabyte texts, as the longest chat has: every row the chat would draw, measured
+        script = SOURCE.read_text().replace("export ", "") + """
+const big = "x ".repeat(1500000);
+const entries = [];
+for (let r = 0; r < 40; r++) { entries.push({kind: "said", text: "hi"}); for (let k = 0; k < 10; k++) entries.push({kind: "tool", text: "Bash " + big, output: big}); }
+const t = Date.now();
+const items = toolRuns(entries);
+const out = {};
+for (const opened of [5, 10]) {
+  const { plan, hidden } = planRuns(items, { all: true, pressed: new Set(), start: 0, opened, perRun: 30, unlimited: new Set(), maxRows: 150 });
+  let rows = 0, chars = 0;
+  plan.forEach((p, n) => { if (p && p.open) for (const i of p.idx) { rows++; chars += callLine(entries[i].text, 160).length; } });
+  out[opened] = { rows, hidden, openRuns: plan.filter((p) => p && p.open).length, chars };
+}
+out.one = callLine("a\\n\\n  b " + big, 10);
+out.ms = Date.now() - t;
+console.log(JSON.stringify(out));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["5"], {"rows": 50, "hidden": 35, "openRuns": 5, "chars": out["5"]["chars"]})
+        self.assertLessEqual(out["5"]["chars"], 50 * 161)
+        self.assertEqual(out["10"]["rows"], 100)
+        self.assertEqual(out["one"], "a b x x x …")
+        self.assertLess(out["ms"], 1000)
+
+    def test_row_cap_and_pressed_runs(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const e = []; for (let r = 0; r < 20; r++) { e.push({kind: "said"}); for (let k = 0; k < 30; k++) e.push({kind: "tool", text: "Read f"}); }
+const items = toolRuns(e);
+const a = planRuns(items, { all: true, pressed: new Set(), start: 0, opened: 20, perRun: 30, unlimited: new Set(), maxRows: 150 });
+const b = planRuns(items, { all: false, pressed: new Set([1]), start: 0, opened: 5, perRun: 30, unlimited: new Set(), maxRows: 150 });
+console.log(JSON.stringify({ rows: a.plan.reduce((n, p) => n + (p ? p.idx.length : 0), 0), pressed: b.plan.map((p) => p && p.open).filter(Boolean).length, hidden: b.hidden }));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, {"rows": 150, "pressed": 1, "hidden": 0})
 
     def runs(self, entries):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(toolRuns({json.dumps(entries)})));"
