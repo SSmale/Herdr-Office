@@ -61,7 +61,7 @@ export function parseCommand(text) {
   const tk = text.match(/^tickets-(fold|more|open|up|down)-(.+)$/); // a section's fold, the ticket with that number, or its Up/Down
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
   if (text === "gazette") return { gazette: "open" }; // open the newest unread edition of the newspaper (the newest if all are read)
-  const gz = text.match(/^gazette-(minimise|read|earlier|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
+  const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button

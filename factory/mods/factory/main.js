@@ -442,13 +442,18 @@ export default class Factory extends View {
     return this.gazette.find((e) => e.id === this.paper) ?? null;
   }
 
+  // the paper is on screen only when nothing else covers the floor area; otherwise its fold stays in the side column
+  paperShows() {
+    return !!this.openEdition() && !this.closed && !this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history;
+  }
+
   // `gazette` (open the newest unread, else the newest), `gazette-minimise`, `gazette-read`, `gazette-earlier`
   pressPaper(what, cx) {
     const here = this.openEdition();
     if (what === "minimise") this.paper = null;
     else if (what === "read") { if (here) this.markRead(here, cx); }
-    else if (what === "earlier") {
-      const i = here ? this.gazette.indexOf(here) + 1 : 0;
+    else if (what === "earlier" || what === "later") {
+      const i = here ? this.gazette.indexOf(here) + (what === "earlier" ? 1 : -1) : 0;
       this.paper = this.gazette[i]?.id ?? here?.id ?? null;
     } else {
       if (this.demo && !this.gazette.length) this.gazette = SAMPLE_GAZETTE.map((e) => ({ ...e })); // sample data, on request
@@ -488,8 +493,10 @@ export default class Factory extends View {
     const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
     const today = localDay();
     const day = dayName(e.day || today);
-    const older = this.gazette.indexOf(e) < this.gazette.length - 1;
+    const at = this.gazette.indexOf(e);
+    const older = at < this.gazette.length - 1;
     const controls = h_flex().gap(4)
+      .when(at > 0, (el) => el.child(button("gazette-later", "Later edition", (_e, cx) => this.pressPaper("later", cx))))
       .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
       .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
       .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx), true).px(10)));
@@ -509,7 +516,7 @@ export default class Factory extends View {
   // The side column's fold: the newest unread edition when the paper is not open
   fold() {
     const f = foldOf(this.gazette);
-    if (!f || this.paper) return null;
+    if (!f || this.paperShows()) return null;
     const { edition: e, older } = f;
     const top = e.stories[0] ?? e.asks?.[0];
     return v_flex().id("gazette-fold").flex_none().px(9).py(7).gap(2).rounded(4).bg("#FBF8EE").border(1).border_b(4).border_color(C.ink)
