@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.32.7 (2026-12-18)
+
+### Other
+- Merge pull request #121 from SSmale/qa/checked-tickets
+- Merge branch 'main' into qa/checked-tickets
+- Merge remote-tracking branch 'origin/main' into sync-qa
+- Merge branch 'main' into qa/checked-tickets
+- QA checked UX-075 live (park, down); done
+- QA checked UX-078 live; done
+- merge main
+- QA checked UX-033 live; mock-up match to human
+- UX-075 to human
+- QA checked UX-075 live; Park and Up/Down presses to human
+- UX-033 to human
+- QA checked UX-046, UX-028, FA-021, UX-080; UX-033 to human
+
 ## 0.32.6 (2026-12-18)
 
 ### Other
