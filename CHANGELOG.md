@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.31.2 (2026-12-18)
+
+### Fixes
+- UX-033 equal-width gazette columns, strip list markers and cap long headlines and asks
+
+### Other
+- Merge pull request #117 from SSmale/fix/ux-033-real-data
+
 ## 0.31.1 (2026-12-18)
 
 ### Fixes
