@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.1 (2026-12-18)
+
+### Other
+- Merge pull request #124 from SSmale/ba/roadmap-increment
+- roadmap no longer lists done tickets
+- ticket priorities and refine status for the new increment
+- roadmap Now = UX-023, 059, 008, 060; Next = FA-020, FA-022
+
 ## 0.33.0 (2026-12-18)
 
 ### Features
