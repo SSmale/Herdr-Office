@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.4 (2026-12-18)
+
+### Fixes
+- UX-063 Show tool calls opens the newest 5 runs and 150 rows at most, a call line is cut before any regex
+
+### Other
+- Merge pull request #110 from SSmale/fix/ux-063-bound
+
 ## 0.29.3 (2026-12-18)
 
 ### Fixes
