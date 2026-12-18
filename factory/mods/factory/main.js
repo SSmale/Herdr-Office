@@ -1545,7 +1545,9 @@ export default class Factory extends View {
       body = [
         h_flex().flex_none().gap(6).children(tabs.map((t, i) => on(button(`tickets-doc-${i}`, t.name, to({ doc: i })), t === at))),
         ...(floor === "all" ? [label("Pick a floor to read its documents", 12, C.muted)]
-          : text ? [div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
+          // a fixed height, as the message reader has: the markdown view scrolls only inside a height it is given, and in a flex
+          // box with none it laid out its whole text at once, which drew nothing for a long document (the Herdr floor's)
+          : text ? [div().flex_none().w_full().min_w(0).h(Math.max(200, this.size.height - 240)).overflow_hidden().p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
             .child(TextView.markdown(`doc-${at.path}`, text).raw_html(false).selectable().scrollable()
               .on_link_click((url, cx) => { this.docs = { title: "Docs", tabs: [], files: this.tixDocs.files, at: [at.path] }; this.follow(url, cx); }))]
           : [label("No documents for this floor yet", 12, C.muted)])];
