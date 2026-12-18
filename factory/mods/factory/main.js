@@ -1190,7 +1190,7 @@ export default class Factory extends View {
       if (!who) return [img(`chair-${i}`, chair[0], chair[1], 96, 152)];
       const pose = i === 0 ? 0 : 1 + ((i - 1) % 3), sc = 0.62, labelY = side === "f" ? base[1] - 300 : base[1] + 15;
       return [img(`meet-${side}${pose}`, base[0] - 190 * sc, base[1] - (side === "f" ? 385 : 350) * sc, 312 * sc, 416 * sc),
-        div().absolute().left(q(base[0] - 70)).top(q(labelY)).w(q(140)).flex().justify_center()
+        div().absolute().left(q(base[0] - 90)).top(q(labelY)).w(q(180)).flex().justify_center()
           .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(i === 0 ? C.gold : C.white)
             .child(label(roleName(who), Math.max(9, q(15)), C.ink).font_semibold()))];
     };
@@ -1303,7 +1303,7 @@ export default class Factory extends View {
     // a name tag shows while the pointer is on that desk
     for (const s of seats.filter((s) => s.staffed && this.hovered === `${f.id}-${s.i}`)) {
       const px = s.x - 32, py = s.y + 52;
-      scene.child(div().absolute().left(q(px - 36)).top(q(py + 3)).w(q(72)).flex().justify_center()
+      scene.child(div().absolute().left(q(px - 70)).top(q(py + 3)).w(q(140)).flex().justify_center()
         .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
           .child(label(name(s), size, C.ink).font_semibold())));
     }
