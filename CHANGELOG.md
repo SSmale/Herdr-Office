@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.1 (2026-12-18)
+
+### Fixes
+- UX-075 give the Docs view's markdown a fixed height so a long document is drawn
+
+### Other
+- Merge pull request #119 from SSmale/fix/ux-075-docs-blank
+
 ## 0.32.0 (2026-12-18)
 
 ### Features
