@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.31.0 (2026-12-18)
+
+### Features
+- UX-033 digests become newspaper editions kept until marked read, with minimise
+
+### Fixes
+- UX-033 top-align the paper's columns, read the edition day in local time and name the date
+- UX-033 gazette columns match the mock-up: no rule above a column's first story, middle column holds three
+
+### Other
+- Merge pull request #113 from SSmale/feat/ux-033-newspaper
+
 ## 0.30.0 (2026-12-18)
 
 ### Features
