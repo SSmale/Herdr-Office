@@ -16,6 +16,7 @@ shell, and writes nothing but the profile without asking.
 
 The panel is the whole window: building on the left, the selected floor in the middle, inbox on the right.
 - **Building:** a window per role, showing state by colour and shape. Click a storey or its sign.
+- **Role names:** wherever you read a role (desk tags, chat bars, messages, questions, History, meetings) it shows in full, such as `support` or `business analyst`, from the one list in `factory/role_names.json`. A role missing from it shows its raw name. Codes in files, commands and `hc send` addresses stay short.
 - **Space:** `‹` shrinks the building to a list of floors (`›` brings it back); `✕` closes the floor panel, and
   clicking any floor reopens it. To start that way, add `"slim": true` or `"closed": true` to the layout's props.
 - **Tokens today:** per floor, input plus output of that floor's factory agents; cache reads are totalled apart.

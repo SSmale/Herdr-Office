@@ -57,6 +57,8 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
   asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }] },
 { id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
   stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
+let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: the one list
+const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
@@ -264,6 +266,7 @@ export default class Factory extends View {
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
+      try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
@@ -695,7 +698,7 @@ export default class Factory extends View {
     return v_flex().flex_none().gap(3).px(8).py(5).rounded(7).bg(C.white).border(1).border_color(waiting ? C.ink : C.navy)
       .child(h_flex().gap(8).items_center()
         .child(div().flex_none().px(6).rounded(6).bg(colour).child(label(`${mark} ${word}`.trim(), 11, status === "blocked" || status === "working" ? C.white : C.ink).font_semibold()))
-        .child(label(`${c.role} · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
+        .child(label(`${roleName(c.role)} · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
         .child(label(task ?? "", 12, C.muted).flex_1().min_w(0).whitespace_normal()))
       .when(!!tool, (e) => e.child(label(`› ${tool} · ${elapsed(c.running.since)}`, 11, C.muted).w_full().min_w(0).whitespace_normal()))
       .when(waiting, (e) => e.child(h_flex().gap(6).items_center()
@@ -713,7 +716,7 @@ export default class Factory extends View {
 
   chatView() {
     const c = this.chat;
-    const said = { said: ["You", C.pale], wrote: [c.role, C.white], tool: ["", C.surface] };
+    const said = { said: ["You", C.pale], wrote: [roleName(c.role), C.white], tool: ["", C.surface] };
     const earlier = c.more ? [h_flex().id("chat-earlier-row").flex_none().child(button("chat-earlier", "Load earlier", (_e, cx) => tracked(cx, (cx) => this.loadEarlier(cx))))] : [];
     const unseen = this.unseen(c).map((m, i) => v_flex().id(`chat-unseen-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.pale).border(1).border_color(C.navy)
       .child(label("You · sent, not yet seen", 11, C.muted).font_semibold())
@@ -770,7 +773,7 @@ export default class Factory extends View {
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
-          .child(label(`Chat · ${c.role} (${c.name})`, 15, C.ink).font_semibold())
+          .child(label(`Chat · ${roleName(c.role)} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("chat-tools", c.tools ? "Hide tool calls" : "Show tool calls", (_e, cx) => { this.toggleTools("all"); cx.notify(); }))
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
@@ -1187,9 +1190,9 @@ export default class Factory extends View {
       if (!who) return [img(`chair-${i}`, chair[0], chair[1], 96, 152)];
       const pose = i === 0 ? 0 : 1 + ((i - 1) % 3), sc = 0.62, labelY = side === "f" ? base[1] - 300 : base[1] + 15;
       return [img(`meet-${side}${pose}`, base[0] - 190 * sc, base[1] - (side === "f" ? 385 : 350) * sc, 312 * sc, 416 * sc),
-        div().absolute().left(q(base[0] - 70)).top(q(labelY)).w(q(140)).flex().justify_center()
+        div().absolute().left(q(base[0] - 90)).top(q(labelY)).w(q(180)).flex().justify_center()
           .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(i === 0 ? C.gold : C.white)
-            .child(label(who, Math.max(9, q(15)), C.ink).font_semibold()))];
+            .child(label(roleName(who), Math.max(9, q(15)), C.ink).font_semibold()))];
     };
     // the table sits between the far seats and the near ones
     [0, 1].forEach((i) => seat(i).forEach((e) => scene.child(e)));
@@ -1290,7 +1293,7 @@ export default class Factory extends View {
       return { ...s, i, ...seatAt(slots[i]) };
     });
     const devs = seats.filter((s) => s.role === "DEV").map((s) => s.i);
-    const name = (s) => (s.role === "DEV" && devs.length > 1 ? `DEV ${devs.indexOf(s.i) + 1}` : s.role);
+    const name = (s) => (s.role === "DEV" && devs.length > 1 ? `${roleName("DEV")} ${devs.indexOf(s.i) + 1}` : roleName(s.role));
     seats.sort((a, b) => a.y - b.y); // far desks first
     const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
     for (const s of seats) {
@@ -1300,7 +1303,7 @@ export default class Factory extends View {
     // a name tag shows while the pointer is on that desk
     for (const s of seats.filter((s) => s.staffed && this.hovered === `${f.id}-${s.i}`)) {
       const px = s.x - 32, py = s.y + 52;
-      scene.child(div().absolute().left(q(px - 36)).top(q(py + 3)).w(q(72)).flex().justify_center()
+      scene.child(div().absolute().left(q(px - 70)).top(q(py + 3)).w(q(140)).flex().justify_center()
         .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink)
           .child(label(name(s), size, C.ink).font_semibold())));
     }
@@ -1337,7 +1340,7 @@ export default class Factory extends View {
         .children(all.map(({ f, s, q }, i) => (q && this.undoRow(this.idOf(f, q), `${want}-${i}`)) || v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
-          .child(label(`${f.name} · ${s.role}`, 12, C.ink).font_semibold())
+          .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
@@ -1363,7 +1366,7 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
       .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
-        .child(label(`${name(t.floor)} · ${t.from}`, 12, C.ink).font_semibold())
+        .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
@@ -1396,7 +1399,7 @@ export default class Factory extends View {
       .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
-          .child(label(`${name(m.floor)} · ${m.to}`, 12, C.ink).font_semibold())
+          .child(label(`${name(m.floor)} · ${roleName(m.to)}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
           .when(!!m.held, (e) => e.child(tag(m.at ? `QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "QUEUED", C.gold, C.ink))
@@ -1417,7 +1420,7 @@ export default class Factory extends View {
       : `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(todo ? `${name} · ${m.to} · to-do` : `${name} · ${m.to}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
+        .child(label(todo ? `${name} · ${roleName(m.to)} · to-do` : `${name} · ${roleName(m.to)}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
@@ -1694,7 +1697,7 @@ export default class Factory extends View {
     const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
       .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
-      .child(label(`In the room: ${m.members.join(", ") || "not recorded"}`, 12, C.ink).w_full().min_w(0).whitespace_normal())
+      .child(label(`In the room: ${m.members.map(roleName).join(", ") || "not recorded"}`, 12, C.ink).w_full().min_w(0).whitespace_normal())
       .when(!!m.options.length, (e) => e.child(label("Options", 11, C.muted).font_semibold())
         .children(m.options.map((o) => label(`• ${o}`, 12, C.ink).w_full().min_w(0).whitespace_normal())))
       .child(label(m.decision ? `Decision: ${m.decision}` : "No decision yet", 12, m.decision ? C.ink : C.muted).font_semibold().w_full().min_w(0).whitespace_normal());
@@ -1715,7 +1718,7 @@ export default class Factory extends View {
           .children(meet ? days.map(card) : days.map((d) => v_flex().w_full().min_w(0).gap(6)
             .child(label(d.day, 12, C.muted).font_semibold())
             .children(d.entries.map((e) => v_flex().w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
-              .child(label(`${e.time}  ${e.who}  ·  ${e.kind}`, 11, C.muted).font_semibold())
+              .child(label(`${e.time}  ${roleName(e.who)}  ·  ${e.kind}`, 11, C.muted).font_semibold())
               .child(label(e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())))))));
   }
 
@@ -1950,7 +1953,7 @@ export default class Factory extends View {
     };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(todo ? `Message ${f.name} · ${q.from} about your to-do` : `${f.name} · ${q.from} asks`, 13, C.muted).font_semibold())
+        .child(label(todo ? `Message ${f.name} · ${roleName(q.from)} about your to-do` : `${f.name} · ${roleName(q.from)} asks`, 13, C.muted).font_semibold())
         .child(scrolls("question", Math.max(160, this.size.height - 340), v_flex().gap(10).pr(10)
           .child(label(question, 14, C.ink))
           .when(!!why, (e) => e.child(label(`Why: ${why}`, 12, C.ink)))
