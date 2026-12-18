@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, toolRuns, watch, preselected } from "./text.js";
+import { Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -187,6 +187,8 @@ const tracked = (cx, fn) => new Promise((resolve, reject) => {
 
 const CALL_LINE = 160; // characters of a tool call shown on its line in an open run
 const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
+const OPEN_CALLS = 20; // calls with their result drawn at once in a chat: each is a TextView, hundreds ran the render out of time
+const OPEN_LINES = 200; // lines of one result drawn, however long
 const TICKET_ROWS = 25; // rows drawn per section in the ticket list before "Show all"
 
 export default class Factory extends View {
@@ -590,18 +592,20 @@ export default class Factory extends View {
       .child(TextView.markdown(id, body).raw_html(false).selectable()
         .on_link_click((url) => { const path = decodeURI(url); if (paths.some((p) => p.path === path)) this.openChatFile(path); }));
     // an open run is cheap: one plain line per call. A TextView (command and result) is drawn only for a call whose Show was pressed.
+    const budget = { left: OPEN_CALLS };
     const toolRow = (e, i) => {
       const paths = e.paths ?? [], key = `${c.name}:${c.start + i}`;
-      const shown = c.calls.has(key), open = this.chatOpen.has(key), fold = e.output ? foldLines(e.output, 3) : null;
+      const want = c.calls.has(key), shown = want && budget.left-- > 0, open = shown && this.chatOpen.has(key), fold = shown && e.output ? foldLines(e.output, 3) : null;
       const line = (e.text || "").replace(/\s+/g, " ");
       const mark = e.failed ? "✗" : "›", colour = e.failed ? C.red : C.muted;
       return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).pl(10)
         .child(h_flex().w_full().min_w(0).gap(6).items_center()
           .child(label(`${mark} ${line.length > CALL_LINE ? `${line.slice(0, CALL_LINE)}…` : line}`, 11, colour).flex_1().min_w(0).whitespace_normal())
-          .child(button(`chat-call-${i}`, shown ? "Hide" : "Show", (_e, cx) => { if (shown) c.calls.delete(key); else c.calls.add(key); cx.notify(); })))
+          .child(button(`chat-call-${i}`, want ? "Hide" : "Show", (_e, cx) => { if (want) c.calls.delete(key); else c.calls.add(key); cx.notify(); })))
+        .when(want && !shown, (r) => r.child(label(`Not drawn: ${OPEN_CALLS} results are open already. Hide some.`, 11, C.muted)))
         .when(shown, (r) => r.child(text(`chat-t-${i}`, chatMarkdown(e.text, paths), 11, paths, colour))
           .when(!!fold, (r2) => r2.child(v_flex().w_full().min_w(0).gap(2).pl(10)
-            .child(text(`chat-o-${i}`, chatMarkdown(open ? e.output : fold.shown, []), 11, [], C.muted))
+            .child(text(`chat-o-${i}`, chatMarkdown(open ? capLines(e.output, OPEN_LINES) : fold.shown, []), 11, [], C.muted))
             .when(open || fold.more > 0, (x) => x.child(h_flex().flex_none().child(button(`chat-fold-${i}`, open ? "Show less" : `Show all (${fold.more} more lines)`,
               (_e, cx) => { if (open) this.chatOpen.delete(key); else this.chatOpen.add(key); cx.notify(); })))))));
     };

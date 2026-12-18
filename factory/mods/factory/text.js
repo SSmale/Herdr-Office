@@ -149,8 +149,15 @@ export function chatMarkdown(text, paths = []) {
 
 // A tool's result folded to its first `n` lines: { shown, more } where `more` is how many lines are hidden
 export function foldLines(text, n) {
-  const all = text.split("\n");
-  return { shown: all.slice(0, n).join("\n"), more: Math.max(0, all.length - n) };
+  let at = -1, total = 1; // walk the newlines once; a long result is never split into an array of lines
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) { if (total === n) at = i; total++; }
+  return at < 0 ? { shown: text, more: 0 } : { shown: text.slice(0, at), more: total - n };
+}
+
+// A whole tool result for one TextView: at most `n` lines, the rest named, so a huge result cannot stall a render
+export function capLines(text, n) {
+  const f = foldLines(text, n);
+  return f.more ? `${f.shown}\n… ${f.more} more lines: see the terminal` : text;
 }
 
 // Consecutive tool entries are one run: [{ run: false, i } | { run: true, idx, failed, names, title }] in order. The title is

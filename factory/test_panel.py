@@ -259,6 +259,18 @@ class ChatText(unittest.TestCase):
         out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(out, {"shown": "a\nb", "more": 2})
 
+    def test_fold_and_cap_do_not_split_long_results(self):
+        script = SOURCE.read_text().replace("export ", "") + """
+const big = Array.from({length: 100000}, (_, i) => "l" + i).join("\\n");
+const t = Date.now();
+const f = foldLines(big, 3), c = capLines(big, 200);
+console.log(JSON.stringify({f, lines: c.split("\\n").length, tail: c.split("\\n").pop(), same: capLines("a\\nb", 5), ms: Date.now() - t}));"""
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["f"], {"shown": "l0\nl1\nl2", "more": 99997})
+        self.assertEqual(out["lines"], 201)
+        self.assertEqual(out["tail"], "… 99800 more lines: see the terminal")
+        self.assertEqual(out["same"], "a\nb")
+
     def runs(self, entries):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(toolRuns({json.dumps(entries)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
