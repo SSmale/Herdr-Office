@@ -276,3 +276,9 @@ export const dayName = (day) => {
   return `${wd} ${d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`;
 };
 export const editionLine = (e, today) => `Edition ${e.number || 1}${e.day === today ? " of today" : ` of ${dayName(e.day)}`} · covers ${(e.since || "").slice(-5)} to ${e.at}`;
+
+// One line of prose for the newspaper: list markers stripped, folded to one line, cut to `n` characters (editions already kept may hold raw markdown)
+export function tidy(text, n) {
+  const t = String(text == null ? "" : text).split("\n").map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)]|#+)\s+/, "")).join(" ").replace(/\s+/g, " ").replace(/^[-*+\s]+/, "").trim();
+  return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
+}

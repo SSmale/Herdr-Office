@@ -51,6 +51,21 @@ class Gazette(unittest.TestCase):
         self.assertEqual([s["headline"] for s in e["stories"]], ["story 12", "story 11", "story 10", "story 9"])
         self.assertLessEqual(len(e["stories"][0]["text"]), 240)
 
+    def test_a_raw_markdown_list_report_loses_its_markers_and_is_cut(self):
+        item = "- milkvend: 0 working, 6 idle. Idle: manual pace: it is never nudged, it works when you tell it to"
+        self.put(10, "\n".join([item] * 4))
+        s = self.build()["stories"][0]
+        self.assertFalse(s["headline"].startswith("-"))
+        self.assertTrue(s["headline"].startswith("milkvend: 0 working"))
+        self.assertLessEqual(len(s["headline"]), 100)
+        self.assertLessEqual(len(s["text"]), 240)
+
+    def test_a_long_ask_is_cut_short_so_it_cannot_fill_the_column(self):
+        self.put(10, "Update PRs 100, 114, 116 (behind main)?\n" + "why: required check blocks merge. " * 40, kind="needs-you")
+        a = self.build()["asks"][0]
+        self.assertLessEqual(len(a["headline"]), 100)
+        self.assertLessEqual(len(a["text"]), 160)
+
     def test_nothing_reported_makes_no_edition(self):
         self.assertIsNone(self.build())
 

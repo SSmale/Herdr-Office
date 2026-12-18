@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -483,12 +483,12 @@ export default class Factory extends View {
     const kicker = (f) => label(this.floorName(f).toUpperCase(), 10, C.muted).font_semibold();
     const story = (s, big, i, first) => v_flex().id(`story-${i}`).flex_none().gap(4).pt(first ? 0 : 8).when(!first, (el) => el.border_t(1).border_color("#BBB6A4"))
       .child(kicker(s.floor))
-      .child(serif(label(s.headline, big ? 24 : 16, C.ink)).font_bold())
-      .when(!!s.text, (el) => el.child(label(s.text, 13, "#55544C")));
+      .child(serif(label(tidy(s.headline, 100), big ? 24 : 16, C.ink)).font_bold())
+      .when(!!s.text, (el) => el.child(label(tidy(s.text, 240), 13, "#55544C")));
     const col = (rows, from) => v_flex().flex_1().min_w(0).gap(10).children(rows.map((s, i) => story(s, from === 0 && i === 0, from + i, i === 0)));
     const ask = (s, i) => v_flex().id(`ask-${i}`).flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
       .when(!i, (el) => el.child(label("WAITING FOR YOU", 10, C.muted).font_semibold()))
-      .child(serif(label(s.headline, 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${s.text}` : ""}`, 12, "#55544C"));
+      .child(serif(label(tidy(s.headline, 100), 15, C.ink)).font_bold()).child(label(`${this.floorName(s.floor)}${s.text ? ` · ${tidy(s.text, 160)}` : ""}`, 12, "#55544C"));
     const third = Math.min(Math.max(stories.length - 2, 0), 3); // the mock-up's middle column holds up to three stories, the rest go under the asks
     const lead = stories.slice(0, 2), mid = stories.slice(2, 2 + third), rest = stories.slice(2 + third);
     const today = localDay();
@@ -506,7 +506,7 @@ export default class Factory extends View {
       .child(div().flex_none().border_t(3).border_b(1).border_color(C.ink).py(3).flex().justify_center()
         .child(label(`${day} · ${e.at} · ${e.floors} floor${e.floors === 1 ? "" : "s"} · ${e.finished} thing${e.finished === 1 ? "" : "s"} finished · ${e.waiting} wait${e.waiting === 1 ? "s" : ""} for you${e.read ? " · read" : ""}`, 12, C.ink)))
       .child(h_flex().id("gazette-columns").flex_1().min_h(0).items_start().gap(16).overflow_y_scroll()
-        .child(col(lead, 0).flex_none().w(Math.round(this.size.width * 0.3)))
+        .child(col(lead, 0))
         .child(col(mid, lead.length).border_l(1).border_color("#BBB6A4").pl(16))
         .child(v_flex().flex_1().min_w(0).gap(10).border_l(1).border_color("#BBB6A4").pl(16)
           .children(asks.map(ask)).children(rest.map((s, i) => story(s, false, lead.length + mid.length + i, !asks.length && i === 0)))
