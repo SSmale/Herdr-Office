@@ -172,3 +172,32 @@ class Reorder(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Park(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def listed(self, *specs):
+        items = []
+        for i, status in specs:
+            p = Path(self.dir.name) / f"{i}.md"
+            p.write_text(f"---\nid: {i}\ntitle: T\nstatus: {status}\npriority: 3\n---\n## Why\nWhy.\n")
+            items.append({"id": i, "lane": board.lane(status), "file": str(p)})
+        return [{"name": "Backlog", "tickets": items}]
+
+    def test_park_writes_only_the_status_line(self):
+        sections = self.listed(("P-1", "ready"))
+        path = sections[0]["tickets"][0]["file"]
+        before = Path(path).read_text()
+        self.assertEqual(reorder.park(sections, "P-1"), path)
+        reorder.set_order(path, "later", "status")
+        self.assertEqual(Path(path).read_text(), before.replace("status: ready", "status: later"))
+
+    def test_park_is_refused_on_tickets_an_agent_may_be_working_on(self):
+        for status in ("doing", "review", "check", "done", "later"):
+            sections = self.listed(("P-1", status))
+            self.assertIsInstance(reorder.park(sections, "P-1"), str, status)
+            self.assertNotIn("/", reorder.park(sections, "P-1"), status)  # a reason, not a path
+        self.assertIn("not in the ticket list", reorder.park([], "Z-9"))

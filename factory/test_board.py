@@ -133,3 +133,20 @@ class TicketList(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Lanes(unittest.TestCase):
+    def test_a_status_goes_to_its_workflow_lane(self):
+        for status, lane in (("idea", "idea"), ("Refine: BA", "refine"), ("ready", "ready"), ("doing", "doing"), ("review", "review"),
+                             ("check", "check"), ("human", "human"), ("done", "done"), ("merged", "done"), ("later", "later"),
+                             ("blocked", "human"), ("proposed", "idea"), ("in-progress", "doing")):
+            self.assertEqual(board.lane(status), lane, status)
+        self.assertEqual(board.LANES[:3], ("idea", "refine", "ready"))
+
+    def test_the_list_marks_each_ticket_with_its_floor_lane_and_now_or_next(self):
+        root = repo(self)
+        put(root, "docs/tickets/A-1.md", "---\nid: A-1\ntitle: T\nstatus: ready\n---\n")
+        put(root, "docs/roadmap.md", "# Roadmap\n## Now: x\n- [A-1](tickets/A-1.md)\n## Future\n")
+        with mock.patch.object(board, "own_tickets", return_value=[]):
+            got = [t for s in board.ticket_list([{"id": "a", "path": str(root)}]) for t in s["tickets"]]
+        self.assertEqual([(t["floor"], t["lane"], t["mark"]) for t in got], [("a", "ready", "Now")])

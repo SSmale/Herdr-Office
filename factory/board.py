@@ -150,6 +150,17 @@ def documents(floor, tickets_page):
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
 
+LANES = ("idea", "refine", "ready", "doing", "review", "check", "human", "done", "later")  # the workflow, in order
+LANE_OF = {"blocked": "human", "closed": "done", "merged": "done", "new": "idea", "proposed": "idea", "todo": "idea",
+           "queued": "idea", "backlog": "idea", "": "idea"}
+
+
+def lane(status):
+    """The workflow lane a status belongs to: its first word when that is a lane, else the nearest."""
+    word = re.split(r"[\s:,;]", status.strip().lower())[0]
+    return word if word in LANES else LANE_OF.get(word, "doing")
+
+
 SECTIONS = ("Doing", "Now", "Next", "Backlog", "Review", "Done")
 
 
@@ -216,6 +227,8 @@ def ticket_list(floors):
             where = section(item, listed)
             if where:
                 found[where].append({"id": item["id"], "title": item["title"], "summary": summary(text), "status": item["status"],
+                                     "floor": floor.get("id", "building"), "lane": lane(item["status"]),
+                                     "mark": where if where in ("Now", "Next") else "",
                                      "file": item["file"], "text": readable(text), "priority": on_disk(item, "priority"),
                                      "group": item.get("group", ""), "order": on_disk_order(item)})
     for name, items in found.items():
