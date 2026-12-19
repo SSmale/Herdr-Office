@@ -45,7 +45,7 @@ const SAMPLE_MEETINGS = [{ floor: "lamp", date: "2026-12-09", topic: "Which data
 const SAMPLE_SENT = [
   { id: "a", floor: "dairy", to: "manager", text: "Add opening hours to the front page", reply: "manager: queued as SH-13" },
   { id: "b", floor: "notes", to: "ux", text: "Which mockup? → The second one", reply: "", waiting: true }];
-const ART = { PKG: "RES" }; // roles drawn with another role's picture
+const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };

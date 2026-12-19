@@ -191,4 +191,5 @@ has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 ! has RES || start res RES researcher ""
 ! has SEC || start sec SEC security ""
 ! has PKG || start pkg PKG packager ""
+! has CM || start cm CM community-manager ""
 start manager MGR manager "From this project's tickets and roadmap pick ONE small todo ticket that is unblocked, not an epic, suited to sonnet and with no local branch yet, and send it to the dev."

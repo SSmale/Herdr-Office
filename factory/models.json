@@ -8,6 +8,7 @@
   "sup": { "model": "haiku" },
   "infra": { "model": "sonnet", "effort": "medium" },
   "pkg": { "model": "sonnet", "effort": "high", "window": 300000 },
+  "cm": { "model": "sonnet", "effort": "low" },
   "res": { "model": "sonnet", "effort": "medium" },
   "sec": { "model": "sonnet", "effort": "high", "window": 300000 }
 }
