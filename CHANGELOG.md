@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.42.1 (2026-12-19)
+
+### Other
+- Merge pull request #149 from SSmale/ba/roadmap-next-now
+- FA-032 branch prune script ticket
+- roadmap lists FA-031, UX-088 done
+- merge origin/main into ba/roadmap-next-now
+- FA-030 ready, the human approved the wording change
+- FA-030 clearer glab merge refusal, waits for the human's OK
+
 ## 0.42.0 (2026-12-19)
 
 ### Features
