@@ -76,3 +76,8 @@ From https://github.com/IvoryHeart/herdr-world (MIT). The first ones are also li
 ## Parked
 - Deploys with an approval button, per project: until a project has users (#12).
 - Agents on other machines (#16).
+
+## Newspaper and roles (refine or idea)
+- [UX-082](tickets/UX-082.md), being refined: floors drop a markdown item in their folder and it shows once as a section in the next edition. M
+- [UX-083](tickets/UX-083.md), being refined: the newspaper also shows as an item on the building view. S
+- [UX-087](tickets/UX-087.md), idea: Role text and project CLAUDE.md buttons in the panel (split from full role names). S

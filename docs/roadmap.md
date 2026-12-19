@@ -1,27 +1,17 @@
 # Roadmap
 
-Updated 2026-12-18
+Updated 2026-12-19
 
-## Now: small wins and talking to the floor
-About 2 days. Chosen by the human 2026-12-18. Order of work is each ticket's `priority:`.
+## Now: a community manager for the public repository
+About 2 days. The role is first for the Duux floor; the human's answers of 2026-12-15 are written in the tickets.
 Try it:
-0. Roles read in full (`support`, not `SUP`) in the panel. (UX-072)
-1. After `/clear` in an agent, open its chat: earlier entries still show. (UX-023)
-2. The panel shows its version; Changelog opens `CHANGELOG.md`. (UX-059)
-3. Open a message that has a reply, type a reply in the dialog and send: it reaches the same agent. (UX-008)
-4. On a ticket press Comment: a message to that floor's analyst starts with the ticket id and title. (UX-060)
+1. On the Duux floor, the community manager desk shows in the panel with its own sprite. (FA-022)
+2. Once a day, after the analyst's triage, it drafts replies to ranked issues and pull requests; you press Send on the panel and the post appears under the app's name, never yours. (FA-020)
 
-Not in it: threads, editing tickets from the panel, update checks, drafts across a panel restart.
+Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
 
-- [UX-072](tickets/UX-072.md): full role names wherever a person reads a role (first, the human wants it now)
-- [UX-023](tickets/UX-023.md): chat survives /clear
-- [UX-059](tickets/UX-059.md): version and changelog link
-- [UX-008](tickets/UX-008.md): reply from the message dialog
-- [UX-060](tickets/UX-060.md): comment to the analyst from a ticket
-
-## Next: a community manager for the public repository
-- [FA-020](tickets/FA-020.md): the role (being refined; one question open)
-- [FA-022](tickets/FA-022.md): its sprites (being refined)
+- [FA-020](tickets/FA-020.md): the community manager role
+- [FA-022](tickets/FA-022.md): its sprites
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
@@ -61,6 +51,12 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
+- [FA-027](tickets/FA-027.md): Floors keep moving when the human cannot answer (ready, approved 2026-12-18; needs UX-082 for its review feed)
+- [UX-070](tickets/UX-070.md): Every button shows a pressed and working state (built, waits for you to try it)
+- [UX-077](tickets/UX-077.md): Undo inline (built, waits for you to try it)
+- [UX-082](tickets/UX-082.md): Floors feed a section into the newspaper (see options)
+- [UX-083](tickets/UX-083.md): The newspaper also on the building view (see options)
+- [UX-087](tickets/UX-087.md): Read a role's text and the project's CLAUDE.md in the panel
 - [UX-084](tickets/UX-084.md): A question links to the ticket it is about
 - [UX-085](tickets/UX-085.md): Questions with the same answer are grouped
 - [UX-086](tickets/UX-086.md): A notepad per floor, sent as a batch
