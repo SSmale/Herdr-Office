@@ -259,6 +259,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("tickets-down-FA-3"), {"tickets": "down", "id": "FA-3"})
         self.assertEqual(self.parse("tickets-up-FA-3"), {"tickets": "up", "id": "FA-3"})
         self.assertEqual(self.parse("tickets-park-FA-3"), {"tickets": "park", "id": "FA-3"})
+        self.assertEqual(self.parse("tickets-comment-FA-3"), {"tickets": "comment", "id": "FA-3"})
         self.assertEqual(self.parse("tickets-floor-all"), {"tickets": "floor", "id": "all"})
         self.assertEqual(self.parse("tickets-view-docs"), {"tickets": "view", "id": "docs"})
         self.assertEqual(self.parse("tickets-doc-2"), {"tickets": "doc", "id": "2"})
