@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.3 (2026-12-19)
+
+### Other
+- Merge pull request #155 from SSmale/ba/fa-path-link
+- FA-033 unresolvable paths are plain text, not a null link
+
 ## 0.43.2 (2026-12-19)
 
 ### Other
