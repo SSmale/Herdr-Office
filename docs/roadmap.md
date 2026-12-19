@@ -2,6 +2,8 @@
 
 Updated 2026-12-19
 
+Bug fixes (category `fix`) rank high: they go before everything below, at priority 1. UX-088 is the first item under Now.
+
 ## Now: a community manager for the public repository
 About 2 days. The role is first for the Duux floor; the human's answers of 2026-12-15 are written in the tickets.
 Try it:
@@ -10,10 +12,20 @@ Try it:
 
 Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
 
+- [UX-088](tickets/UX-088.md): fix, the human cannot mark a gazette as read (first: fixes rank high)
 - [FA-020](tickets/FA-020.md): the community manager role
 - [FA-022](tickets/FA-022.md): its sprites
 - [FA-028](tickets/FA-028.md): Send button for its drafts on the panel (try-it step 2 needs it)
 - [FA-029](tickets/FA-029.md): the floor's GitHub App identity and a test post (after FA-028; needs your app and token)
+
+## Next: handle your messages and questions
+About 3 days (big). Order: UX-069, UX-064, UX-068, UX-065. All answered 2026-12-19.
+- [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack
+- [UX-064](tickets/UX-064.md): snailmail on any message
+- [UX-068](tickets/UX-068.md): follow up on or cancel a held message
+- [UX-065](tickets/UX-065.md): mark a question out of date
+
+Break room [UX-066](tickets/UX-066.md) is answered (priority 28) but needs [UX-041](tickets/UX-041.md) refined first.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).

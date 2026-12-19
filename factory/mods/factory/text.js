@@ -271,6 +271,16 @@ export const preselected = (choices, any) => {
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
 
+// Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
+// once the file agrees, so a refresh that began before the press cannot bring the paper back.
+export function withRead(editions, ids) {
+  return editions.map((e) => {
+    if (!ids.has(e.id)) return e;
+    if (e.read) { ids.delete(e.id); return e; }
+    return { ...e, read: true };
+  });
+}
+
 // The side-column fold: the newest unread edition and how many older ones are unread too, or null when all are read.
 export function foldOf(editions) {
   const unread = editions.filter((e) => !e.read);
