@@ -2,7 +2,7 @@
 
 Updated 2026-12-19
 
-Bug fixes (category `fix`) rank high: they go before everything below, at priority 1. Now: [UX-088](tickets/UX-088.md), the human cannot mark a gazette as read.
+Bug fixes (category `fix`) rank high: they go before everything below, at priority 1. UX-088 is the first item under Now.
 
 ## Now: a community manager for the public repository
 About 2 days. The role is first for the Duux floor; the human's answers of 2026-12-15 are written in the tickets.
@@ -12,6 +12,7 @@ Try it:
 
 Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
 
+- [UX-088](tickets/UX-088.md): fix, the human cannot mark a gazette as read (first: fixes rank high)
 - [FA-020](tickets/FA-020.md): the community manager role
 - [FA-022](tickets/FA-022.md): its sprites
 - [FA-028](tickets/FA-028.md): Send button for its drafts on the panel (try-it step 2 needs it)
