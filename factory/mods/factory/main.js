@@ -266,6 +266,7 @@ export default class Factory extends View {
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
+      try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
@@ -303,6 +304,7 @@ export default class Factory extends View {
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
+    if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -1634,6 +1636,16 @@ export default class Factory extends View {
     });
   }
 
+  // the header's Changelog: this machine's CHANGELOG.md, read like any other document (opens at once, works offline)
+  openChangelog(cx) {
+    const path = `${this.root}/CHANGELOG.md`;
+    return tracked(cx, async (cx) => {
+      this.docs = { title: "Changelog", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
+      this.note = "";
+      cx.notify();
+    });
+  }
+
   // the link to the file a text names
   linkTo(id, text) {
     return fileLink(id, this.file(text).replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx));
@@ -2020,6 +2032,8 @@ export default class Factory extends View {
           return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
+        .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
+        .child(button("changelog", "Changelog", (_e, cx) => this.openChangelog(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
