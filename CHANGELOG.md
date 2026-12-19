@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.41.5 (2026-12-19)
+
+### Other
+- Merge pull request #147 from SSmale/qa/ux-088
+- UX-088 checked, done
+
 ## 0.41.4 (2026-12-19)
 
 ### Other
