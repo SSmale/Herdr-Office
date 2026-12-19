@@ -326,7 +326,7 @@ export default class Factory extends View {
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
-    if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markRead(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
+    if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
@@ -497,7 +497,7 @@ export default class Factory extends View {
     cx.notify();
     if (this.demo) return;
     this.readIds.add(e.id);
-    return markGazetteRead(this.root, e.id).catch((err) => { this.readIds.delete(e.id); e.read = false; throw err; });
+    return markGazetteRead(this.root, e.id).catch((err) => { this.readIds.delete(e.id); e.read = false; this.note = `Could not mark the gazette read: ${err.message ?? err}`; cx.notify(); throw err; });
   }
 
   floorName(id) {
@@ -528,7 +528,7 @@ export default class Factory extends View {
       .when(at > 0, (el) => el.child(button("gazette-later", "Later edition", (_e, cx) => this.pressPaper("later", cx))))
       .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
       .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
-      .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx), true).px(10)));
+      .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx)?.catch(() => {}), true).px(10)));
     return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
       .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, today), 11, C.muted)).child(controls))
       .child(serif(label("The Factory Gazette", 38, C.ink)).font_bold().flex_none().flex().justify_center())
@@ -1037,7 +1037,7 @@ export default class Factory extends View {
   }
 
   // the message is read: it and its badge go (a message with no reply yet stays)
-  markRead(m) {
+  markSeen(m) {
     if (!m.reply) return;
     this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
     if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
@@ -1057,7 +1057,7 @@ export default class Factory extends View {
         throw new Error(this.followNote);
       }
       this.followUps.delete(m.id);
-      this.markRead(m);
+      this.markSeen(m);
       this.opened = null;
       this.note = "Reply sent";
       await this.refresh(cx);
@@ -1472,7 +1472,7 @@ export default class Factory extends View {
         .when(!todo && !!m.reply && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
-          .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markRead(m); this.opened = null; cx.notify(); })))
+          .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
