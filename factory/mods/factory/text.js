@@ -67,6 +67,7 @@ export function parseCommand(text) {
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
