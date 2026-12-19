@@ -31,6 +31,7 @@ Break room [UX-066](tickets/UX-066.md) is answered (priority 28) but needs [UX-0
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
 - [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
 - [FA-013](tickets/FA-013.md): Videos of finished features
