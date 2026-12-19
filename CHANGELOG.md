@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.1 (2026-12-19)
+
+### Other
+- Merge pull request #139 from SSmale/qa/fa-020-022
+- QA FA-020, FA-022 checked, rest to human
+
 ## 0.39.0 (2026-12-19)
 
 ### Features
