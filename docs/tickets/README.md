@@ -27,7 +27,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-020](UX-020.md) | Messages to an off floor wait in the mailbox | ready |
 | [UX-021](UX-021.md) | Select, copy and open links in the chat, nothing cut off | ready |
 | [UX-022](UX-022.md) | The chat opens scrolled to the newest message | ready |
-| [UX-023](UX-023.md) | Keep an agent's chat after /clear | ready |
+| [UX-023](UX-023.md) | Keep an agent's chat after /clear | done |
 | [UX-024](UX-024.md) | Long text is never cut off | ready |
 | [UX-025](UX-025.md) | Merge queue count per floor | idea |
 | [UX-026](UX-026.md) | Manager notes you can read back | idea |
@@ -72,8 +72,8 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-056](UX-056.md) | The terminal is opened only by its button or a permission prompt | ready |
 | [UX-057](UX-057.md) | A panel refresh is announced, can be refused, and loses no typed text | ready |
 | [UX-058](UX-058.md) | Desks and bubbles have one hit area each, the same on every floor | done |
-| [UX-059](UX-059.md) | The panel shows its version and links to the changelog | ready |
-| [UX-060](UX-060.md) | Send a comment to the business analyst from a ticket | review |
+| [UX-059](UX-059.md) | The panel shows its version and links to the changelog | done |
+| [UX-060](UX-060.md) | Send a comment to the business analyst from a ticket | done |
 | [UX-061](UX-061.md) | A setting for the desk shuffle | ready |
 | [UX-062](UX-062.md) | The chat shows every session of an agent, in one history | ready |
 | [UX-063](UX-063.md) | Tool commands are hidden in the chat, expandable | ready |
@@ -90,7 +90,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
 | [UX-071](UX-071.md) | The recommended answer is selected already | idea |
 | [UX-079](UX-079.md) | Opening a reply marks it read, no button | ready |
-| [UX-072](UX-072.md) | Full role names wherever a person reads a role | ready |
+| [UX-072](UX-072.md) | Full role names wherever a person reads a role | done |
 | [UX-073](UX-073.md) | Open in Finder on a file shown in the panel | idea |
 | [UX-074](UX-074.md) | Herdr over more than one window | idea |
 | [FA-022](FA-022.md) | Sprites for the community manager role | idea |
