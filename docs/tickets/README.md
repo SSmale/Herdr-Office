@@ -77,16 +77,16 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-061](UX-061.md) | A setting for the desk shuffle | ready |
 | [UX-062](UX-062.md) | The chat shows every session of an agent, in one history | ready |
 | [UX-063](UX-063.md) | Tool commands are hidden in the chat, expandable | ready |
-| [UX-064](UX-064.md) | Send a message as snailmail at any time, and see that it is | idea |
-| [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | idea |
+| [UX-064](UX-064.md) | Send a message as snailmail at any time, and see that it is | ready |
+| [UX-065](UX-065.md) | Mark a question out of date, and record why it lingered | ready |
 | [UX-066](UX-066.md) | A break room for reference and pinned answers | idea |
 | [UX-087](UX-087.md) | Read a role's text and the project's CLAUDE.md in the panel | idea |
 | [UX-084](UX-084.md) | A question links to the ticket it is about | idea |
 | [UX-085](UX-085.md) | Questions with the same answer are grouped | idea |
 | [UX-086](UX-086.md) | A notepad per floor, sent as a batch | idea |
 | [UX-067](UX-067.md) | A message the manager already answered is no longer shown as held | ready |
-| [UX-068](UX-068.md) | Follow up on, or cancel, a held message | idea |
-| [UX-069](UX-069.md) | NEEDS YOU opens as a stack with previous and next | idea |
+| [UX-068](UX-068.md) | Follow up on, or cancel, a held message | ready |
+| [UX-069](UX-069.md) | NEEDS YOU opens as a stack with previous and next | ready |
 | [UX-070](UX-070.md) | Every button shows a pressed and a working state | idea |
 | [UX-071](UX-071.md) | The recommended answer is selected already | idea |
 | [UX-079](UX-079.md) | Opening a reply marks it read, no button | ready |
@@ -105,3 +105,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-077](UX-077.md) | Undo replaces the pressed buttons, inline on the card | ready |
 | [UX-078](UX-078.md) | Tickets view section names all in Title Case | ready |
 | [UX-079](UX-079.md) | A file room for groups of notes that belong to no floor (merged into BL-092) | later |
+| [UX-088](UX-088.md) | Fix: the human cannot mark a gazette as read | ready |
