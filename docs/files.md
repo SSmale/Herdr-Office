@@ -6,6 +6,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 |---|---|
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
+| `factory/community.py` | The community manager's drafts (`state/<floor>/community/`): lists them for the panel's **Drafts** screen and posts one as a comment under the floor's GitHub App (`app_token` reference), then moves it to `sent/`; no token, no post |
 | `factory/reorder.py` | Up/Down and Park as later on a ticket in the panel: rewrites the `order:`, `priority:` or `status:` line of the files that change (no agent); leaves the outcome in `state/ticket-move.json` |
 | `docs/issues/` | Drafts of issues for other projects, not yet sent |
 | `factory/board.py`, `my/schedule.json` | The ticket list (`state/tickets.json`) and the documents the **Board** screen shows under Docs (`state/docs-<floor>.json`), and messages set for later |

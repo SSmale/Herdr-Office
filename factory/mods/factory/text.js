@@ -67,6 +67,9 @@ export function parseCommand(text) {
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
+  const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
+  if (ds) return { draftsSend: Number(ds[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup

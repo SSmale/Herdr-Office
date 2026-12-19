@@ -188,6 +188,10 @@ class Commands(unittest.TestCase):
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
+    def test_drafts_commands(self):
+        self.assertEqual(self.parse("drafts"), {"drafts": "open"})
+        self.assertEqual(self.parse("drafts-send-2"), {"draftsSend": 2})
+
     def test_a_screen(self):
         self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
 
