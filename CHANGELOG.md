@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.39.2 (2026-12-19)
+
+### Other
+- Merge pull request #140 from SSmale/ba/roadmap-next-now
+- roadmap Now lists FA-028 and FA-029; FA-029 rights match the decision
+
+## 0.39.1 (2026-12-19)
+
+### Other
+- Merge pull request #139 from SSmale/qa/fa-020-022
+- QA FA-020, FA-022 checked, rest to human
+
+## 0.39.0 (2026-12-19)
+
+### Features
+- FA-022 community manager sprites, ticket in review
+- FA-022 draw the community manager (CM) with the COMM sprites
+- FA-020 Community manager role, opt-in per floor, drafts only
+
+### Fixes
+- FA-020 drafts only without labels, valid status, follow-up tickets FA-028 and FA-029
+
+### Other
+- Merge pull request #138 from SSmale/feat/fa-022-community-sprites
+
 ## 0.38.3 (2026-12-19)
 
 ### Other
