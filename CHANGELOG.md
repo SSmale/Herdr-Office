@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.38.0 (2026-12-19)
+
+### Features
+- UX-060 Comment on a ticket opens the message box to the floor's analyst
+
+### Other
+- Merge pull request #133 from SSmale/feat/ux-060-ticket-comment
+- Merge branch 'main' into feat/ux-060-ticket-comment
+
 ## 0.37.0 (2026-12-19)
 
 ### Features
