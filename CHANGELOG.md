@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.1 (2026-12-19)
+
+### Fixes
+- UX-088 Mark as read did nothing: a second markRead method replaced the gazette one; rename it markSeen, show a failed mark
+- UX-088 a gazette marked read stays read when a slower refresh lands, and a failed mark shows
+
+### Other
+- Merge pull request #143 from SSmale/ux/ux-088-audit
+
 ## 0.41.0 (2026-12-19)
 
 ### Features
