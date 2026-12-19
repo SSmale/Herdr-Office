@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.1 (2026-12-19)
+
+### Other
+- Merge pull request #134 from SSmale/qa/close-ux-072-023-059-060
+- QA UX-072, UX-023, UX-059, UX-060 checked, done
+
 ## 0.38.0 (2026-12-19)
 
 ### Features
