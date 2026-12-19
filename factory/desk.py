@@ -15,6 +15,7 @@
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
   desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
   desk.py release <floor/name>    Send now: delivers a held message (to an off floor, or over the usage limit) at once
+  desk.py followup <floor> <agent> "<earlier>" "<its reply>" "<text>"   the reading dialog's Send reply
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
 
@@ -198,6 +199,25 @@ def post(factory, floor, text, tell, now, running=None, role="manager"):
     return tell(f"{floor}-{role}", f"INBOX {file}")
 
 
+def follow_up(factory, floor, to, earlier, reply, text, tell, now):
+    """The human answers an agent's reply: the file holds the earlier message, the reply and the new text.
+    It goes to the agent it was sent to, else the floor's manager. Nothing is kept if nobody was reached."""
+    text = text.strip()
+    if not text:
+        return False
+    inbox = factory / "inbox" / floor
+    inbox.mkdir(parents=True, exist_ok=True)
+    file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}-reply.md"
+    file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\nEarlier message from the human: {earlier}\n\n"
+                    f"Your reply: {reply}\n\nThe human now writes: {text}\n")
+    for who in dict.fromkeys([to, "manager"]):
+        if tell(f"{floor}-{who}", f"INBOX {file}"):
+            replies.sent(factory, floor, file.name, who, text, now)
+            return True
+    file.unlink()
+    return False
+
+
 MACHINE = re.compile(r"^\s*(<|[A-Z]{3,}( |:|$)|\[)")  # INBOX, ANSWER, HEALTH, DIGEST, TRIAGE, STAFF, IDEA, an <hc> tag
 
 
@@ -290,6 +310,14 @@ def main(args):
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])
         return 0
+    if args[:1] == ["followup"]:  # floor, agent, earlier message, its reply, new text
+        floor, to, earlier, said, text = (args[1:] + [""] * 5)[:5]
+        if floor not in ids or not text.strip():
+            print("needs a floor and a message")
+            return 1
+        ok = follow_up(FACTORY, floor, to or "manager", earlier, said, text, tell, time.time())
+        print("sent" if ok else f"not sent: neither {to} nor {floor}-manager could be reached")
+        return 0 if ok else 1
     if args[:1] == ["note"]:  # the UserPromptSubmit hook of a manager: prints what the agent needs to know
         floor, text = (args[1:2] or [""])[0], sys.stdin.read() if len(args) < 3 else " ".join(args[2:])
         file = note(FACTORY, floor, text, time.time()) if floor in ids else None

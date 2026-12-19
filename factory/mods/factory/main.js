@@ -262,6 +262,10 @@ export default class Factory extends View {
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
+    this.followUps = new Map(); // what is typed in each reading dialog's reply box, by message
+    this.followText = ""; // the open message's
+    this.followNote = ""; // why the last Send reply did not go
+    [this.followInput, this.putFollow] = textarea("Your reply", (text, cx) => { this.followText = text; if (this.opened) this.followUps.set(this.opened.id, text); cx.notify(); }, (cx) => this.sendFollow(cx));
     this.reply = ""; // what is typed in the answer dialog
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
@@ -318,6 +322,8 @@ export default class Factory extends View {
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
+    if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markRead(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
+    if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
@@ -1015,15 +1021,42 @@ export default class Factory extends View {
     return (this.order?.sent ?? []).filter((m) => m.floor === id && m.waiting).length;
   }
 
-  // opens the reading dialog; it changes nothing about the message
-  // opening a message with a reply counts it as read: it and its badge go, the dialog stays
+  // opens the reading dialog; it changes nothing about the message (Mark as read, or a sent reply, takes it off the list)
   read(m, cx) {
     this.opened = m;
-    if (m.reply) {
-      this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
-      if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
-    }
+    this.followText = this.followUps.get(m.id) ?? "";
+    this.followNote = "";
+    this.putFollow(this.followText);
     cx.notify();
+  }
+
+  // the message is read: it and its badge go (a message with no reply yet stays)
+  markRead(m) {
+    if (!m.reply) return;
+    this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
+  }
+
+  // answers the open message's reply: the agent it was sent to, else its manager, with the earlier exchange in the file.
+  // The old message stays listed until the send succeeds
+  sendFollow(cx) {
+    const m = this.opened, text = this.followText.trim();
+    if (!m || m.todo || !m.reply || !text || this.demo || checking()) return;
+    const earlier = m.text, said = m.reply.replace(/^([\w-]+): /, "");
+    return tracked(cx, async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "followup", m.floor, m.to, earlier, said, text], { cwd: this.root, timeout: 30000 });
+      if (out.code !== 0) {
+        this.followNote = (out.stdout || out.stderr).trim() || "not sent";
+        cx.notify();
+        throw new Error(this.followNote);
+      }
+      this.followUps.delete(m.id);
+      this.markRead(m);
+      this.opened = null;
+      this.note = "Reply sent";
+      await this.refresh(cx);
+      cx.notify();
+    });
   }
 
   // a to-do in the same reading window, whole: it scrolls, selects and copies, and its files are links
@@ -1429,7 +1462,11 @@ export default class Factory extends View {
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => (/^https?:/.test(url) ? exec("open", [url]) : this.file(url) && this.openFile(url, cx)))))
+        .when(!todo && !!m.reply, (e) => e.child(boxed(Textarea.new(this.followInput)).text_size(13)))
+        .when(!todo && !!m.reply && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
         .child(h_flex().flex_none().gap(6).justify_end()
+          .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
+          .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markRead(m); this.opened = null; cx.notify(); })))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }

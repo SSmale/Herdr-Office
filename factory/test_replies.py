@@ -250,3 +250,43 @@ class Replies(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FollowUp(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.factory = Path(self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def go(self, tell, to="dev", reply="dev: done, which colour?"):
+        return desk.follow_up(self.factory, "lamp", to, "Make it red", reply, "Blue please", tell, 2000)
+
+    def test_it_goes_to_the_same_agent_with_the_earlier_exchange(self):
+        said = []
+        self.assertTrue(self.go(lambda name, message: said.append((name, message)) or True))
+        self.assertEqual([n for n, _ in said], ["lamp-dev"])
+        file = Path(said[0][1].split(" ", 1)[1])
+        body = file.read_text()
+        for part in ("Make it red", "dev: done, which colour?", "Blue please"):
+            self.assertIn(part, body)
+
+    def test_it_is_listed_to_whoever_got_it(self):
+        self.go(lambda name, message: True)
+        (item,) = replies.listing(self.factory, ["lamp"])
+        self.assertEqual((item["to"], item["reply"], item["text"]), ("dev", "", "Blue please"))
+
+    def test_an_agent_that_cannot_be_reached_hands_it_to_the_manager(self):
+        said = []
+        self.assertTrue(self.go(lambda name, message: said.append(name) or name == "lamp-manager"))
+        self.assertEqual(said, ["lamp-dev", "lamp-manager"])
+        self.assertEqual(replies.listing(self.factory, ["lamp"])[0]["to"], "manager")
+
+    def test_nobody_reached_leaves_nothing_behind(self):
+        self.assertFalse(self.go(lambda name, message: False))
+        self.assertEqual(replies.listing(self.factory, ["lamp"]), [])
+        self.assertEqual(list((self.factory / "inbox").glob("**/*.md")), [])
+
+    def test_empty_text_is_not_sent(self):
+        self.assertFalse(desk.follow_up(self.factory, "lamp", "dev", "a", "b", "  ", lambda *a: True, 2000))
