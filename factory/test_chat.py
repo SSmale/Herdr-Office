@@ -1,5 +1,8 @@
 import json
+import os
+import subprocess
 import sys
+import time
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +19,64 @@ def user(text, uuid, parent=None, **more):
 
 def assistant(blocks, uuid, parent=None, **more):
     return json.dumps({"type": "assistant", "uuid": uuid, "parentUuid": parent, "message": {"content": blocks}, **more})
+
+
+def write_session(folder, name, agent, texts, stamp="2026-01-01T10:00:00.000Z"):
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [json.dumps({"type": "system", "agentName": agent, "timestamp": stamp})]
+    rows += [user(t, f"{name}{i}", f"{name}{i - 1}" if i else None) for i, t in enumerate(texts)]
+    (folder / f"{name}.jsonl").write_text("\n".join(rows))
+
+
+class Kept(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.home, self.state = Path(self.tmp.name) / "home", Path(self.tmp.name) / "state"
+        self.project = chat.project_dir("/work", self.home)
+
+    def page(self):
+        return chat.chat("dev", "/work", home=self.home, floor="f", state=self.state)
+
+    def test_earlier_entries_survive_a_clear(self):
+        write_session(self.project, "one", "dev", ["before the clear " + TOKEN])
+        self.assertEqual([e["text"] for e in self.page()["entries"]], ["before the clear " + TOKEN])
+        (self.project / "one.jsonl").unlink()  # /clear: the old session is gone
+        write_session(self.project, "two", "dev", ["after"], "2026-01-02T10:00:00.000Z")
+        got = self.page()["entries"]
+        self.assertEqual([e.get("text") for e in got], ["before the clear " + TOKEN, "", "after"])
+        self.assertEqual(got[1]["kind"], "session")
+
+    def test_kept_only_under_state_and_ignored_by_git(self):
+        write_session(self.project, "one", "dev", ["hi"])
+        self.page()
+        files = [p for p in Path(self.tmp.name).rglob("*.json")]
+        self.assertTrue(files and all(self.state in p.parents for p in files))
+        repo = Path(__file__).resolve().parent.parent
+        out = subprocess.run(["git", "check-ignore", "-q", "factory/state/f/chat/dev/one.json"], cwd=repo)
+        self.assertEqual(out.returncode, 0)
+
+    def test_no_floor_keeps_nothing(self):
+        write_session(self.project, "one", "dev", ["hi"])
+        chat.chat("dev", "/work", home=self.home)
+        self.assertFalse(self.state.exists())
+
+    def test_old_entries_are_removed(self):
+        write_session(self.project, "one", "dev", ["old"])
+        self.page()
+        (self.project / "one.jsonl").unlink()
+        kept = next(self.state.rglob("one.json"))
+        old = time.time() - 40 * 86400
+        os.utime(kept, (old, old))
+        self.assertFalse(self.page()["found"])
+        self.assertFalse(kept.exists())
+
+    def test_newest_200_of_the_kept_history(self):
+        write_session(self.project, "one", "dev", [f"m{i}" for i in range(250)])
+        self.page()
+        (self.project / "one.jsonl").unlink()
+        got = self.page()
+        self.assertEqual((len(got["entries"]), got["start"], got["more"]), (200, 50, True))
 
 
 class Chat(unittest.TestCase):

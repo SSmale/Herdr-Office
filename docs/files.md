@@ -15,7 +15,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
-| `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; nothing it reads is saved |
+| `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; each session is also kept under `factory/state/<floor>/chat/<agent>/` (this machine only) so earlier sessions still show after `/clear`, removed after `CHAT_KEEP_DAYS` (default 30) days |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
