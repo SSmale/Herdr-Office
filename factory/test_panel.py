@@ -283,6 +283,19 @@ class Newspaper(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_an_edition_marked_read_stays_read_when_a_slower_refresh_lands(self):
+        # a refresh that read the file before the press carries read:false; the press must win until the file agrees
+        out = self.js('const ed = [{id: "a", read: false}, {id: "b", read: false}, {id: "c", read: true}]; const ids = new Set(["a"]); const r = withRead(ed, ids); [r.map((e) => e.read), [...ids], withRead([{id: "a", read: true}], ids).length, [...ids]]')
+        self.assertEqual(out[0], [True, False, True])
+        self.assertEqual(out[1], ["a"])
+        self.assertEqual(out[3], [])  # the file now says read: the press is no longer remembered
+
+    def test_the_read_button_keeps_the_press_and_checks_the_result(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.readIds.add(e.id)", main)
+        self.assertIn("withRead(editions, this.readIds)", main)
+        self.assertIn("out.code !== 0", (SOURCE.parent / "status.js").read_text())
+
     def test_its_commands(self):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})

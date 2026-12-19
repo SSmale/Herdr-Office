@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -238,6 +238,7 @@ export default class Factory extends View {
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
+    this.readIds = new Set(); // editions marked read here that the file may not show yet
     this.gazette = p.demo && p.gazette ? SAMPLE_GAZETTE.map((e) => ({ ...e })) : []; // the newspaper's editions, newest first
     this.paper = null; // the id of the edition laid open over the floor area
     this.offered = new Set(); // editions already laid open once: Minimise keeps one folded
@@ -437,7 +438,7 @@ export default class Factory extends View {
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
     if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
-      this.gazette = editions;
+      this.gazette = withRead(editions, this.readIds);
       this.offer();
       this.live = live;
       this.state = state;
@@ -477,7 +478,7 @@ export default class Factory extends View {
   pressPaper(what, cx) {
     const here = this.openEdition();
     if (what === "minimise") this.paper = null;
-    else if (what === "read") { if (here) this.markRead(here, cx); }
+    else if (what === "read") { if (here) this.markRead(here, cx)?.catch(() => {}); }
     else if (what === "earlier" || what === "later") {
       const i = here ? this.gazette.indexOf(here) + (what === "earlier" ? 1 : -1) : 0;
       this.paper = this.gazette[i]?.id ?? here?.id ?? null;
@@ -494,7 +495,9 @@ export default class Factory extends View {
     e.read = true;
     this.paper = null;
     cx.notify();
-    if (!this.demo) return markGazetteRead(this.root, e.id).catch(() => { e.read = false; cx.notify(); });
+    if (this.demo) return;
+    this.readIds.add(e.id);
+    return markGazetteRead(this.root, e.id).catch((err) => { this.readIds.delete(e.id); e.read = false; throw err; });
   }
 
   floorName(id) {

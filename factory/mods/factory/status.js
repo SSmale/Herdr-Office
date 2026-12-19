@@ -134,5 +134,6 @@ export async function gazetteEditions(root) {
 }
 
 export async function markGazetteRead(root, id) {
-  return exec("python3", ["-I", `${root}/factory/gazette.py`, "read", id], { cwd: root, timeout: 30000 });
+  const out = await exec("python3", ["-I", `${root}/factory/gazette.py`, "read", id], { cwd: root, timeout: 30000 });
+  if (out.code !== 0) throw new Error(`could not mark read: ${(out.stderr || "").trim().slice(0, 80)}`);
 }
