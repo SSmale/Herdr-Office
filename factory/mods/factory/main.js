@@ -1725,7 +1725,7 @@ export default class Factory extends View {
     return tracked(cx, async (cx) => {
       let failed = "";
       try {
-        const out = await exec("python3", ["-I", `${this.root}/factory/community.py`, "send", floor, d.file], { cwd: `${this.root}/factory`, timeout: 60000 });
+        const out = await exec("python3", ["-I", `${this.root}/factory/community.py`, "send", floor, d.file, d.hash], { cwd: `${this.root}/factory`, timeout: 60000 });
         const said = (out.stdout || out.stderr).trim().split("\n").pop();
         if (out.code) failed = said || `Could not send ${d.file}`;
         else if (this.cm) this.cm.note = said;

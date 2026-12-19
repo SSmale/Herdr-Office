@@ -21,7 +21,7 @@ class ListTest(unittest.TestCase):
     def test_lists_drafts_with_link_and_reply(self):
         d = floor_dir({"1-widgets-7.md": f"{LINK}\nThanks! Which version?\n", "notes.txt": "x"})
         got = community.drafts(d)
-        self.assertEqual(got, [{"file": "1-widgets-7.md", "link": LINK, "reply": "Thanks! Which version?", "repo": "acme/widgets", "number": 7}])
+        self.assertEqual(got, [{"file": "1-widgets-7.md", "hash": community.digest("Thanks! Which version?"), "link": LINK, "reply": "Thanks! Which version?", "repo": "acme/widgets", "number": 7}])
 
     def test_skips_drafts_without_a_github_link(self):
         d = floor_dir({"a.md": "no link here\nhello", "b.md": "https://evil.example/acme/widgets/issues/1\nhi"})
@@ -33,6 +33,35 @@ class ListTest(unittest.TestCase):
     def test_pull_link(self):
         d = floor_dir({"a.md": "https://github.com/acme/widgets/pull/12\nNice"})
         self.assertEqual(community.drafts(d)[0]["number"], 12)
+
+
+class HardeningTest(unittest.TestCase):
+    def test_edited_since_read_is_refused(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello"})
+        seen = community.drafts(d)[0]["hash"]
+        (d / "community" / "a.md").write_text(f"{LINK}\nSomething else")
+        posted = []
+        ok, _ = community.send(d, "a.md", lambda: (SECRET, ""), lambda *a: posted.append(a) or "", seen=seen)
+        self.assertFalse(ok)
+        self.assertEqual(posted, [])
+
+    def test_unchanged_draft_posts(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello"})
+        ok, _ = community.send(d, "a.md", lambda: (SECRET, ""), lambda *a: "", seen=community.drafts(d)[0]["hash"])
+        self.assertTrue(ok)
+
+    def test_dot_repo_refused(self):
+        d = floor_dir({"a.md": "https://github.com/../x/issues/1\nhi"})
+        self.assertEqual(community.drafts(d), [])
+
+    def test_draft_is_already_moved_while_posting(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello"})
+        during = []
+        community.send(d, "a.md", lambda: (SECRET, ""), lambda *a: during.append((d / "community" / "a.md").exists()) or "")
+        self.assertEqual(during, [False])
+
+    def test_redirects_are_not_followed(self):
+        self.assertIsNone(community._NoRedirect().redirect_request(None, None, 302, "", {}, "https://x"))
 
 
 class SendTest(unittest.TestCase):
