@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.6 (2026-12-19)
+
+### Other
+- Merge pull request #158 from SSmale/ba/ux-sprite-sizes
+- UX-089 investigate sprite sizes
+
 ## 0.43.5 (2026-12-19)
 
 ### Other
