@@ -12,7 +12,8 @@ Try it:
 
 Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
 
-- [UX-088](tickets/UX-088.md): fix, the human cannot mark a gazette as read (first: fixes rank high)
+- [UX-088](tickets/UX-088.md): fix, the human cannot mark a gazette as read (done)
+- [FA-031](tickets/FA-031.md): proxy product owner and no re-asking (merged, waits for QA)
 - [FA-020](tickets/FA-020.md): the community manager role
 - [FA-022](tickets/FA-022.md): its sprites
 - [FA-028](tickets/FA-028.md): Send button for its drafts on the panel (try-it step 2 needs it)
