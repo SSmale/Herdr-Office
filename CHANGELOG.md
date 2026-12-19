@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.41.1 (2026-12-19)
+
+### Fixes
+- UX-088 Mark as read did nothing: a second markRead method replaced the gazette one; rename it markSeen, show a failed mark
+- UX-088 a gazette marked read stays read when a slower refresh lands, and a failed mark shows
+
+### Other
+- Merge pull request #143 from SSmale/ux/ux-088-audit
+
+## 0.41.0 (2026-12-19)
+
+### Features
+- FA-029 community.py check, GitHub App setup steps, ticket in review
+
+### Other
+- Merge pull request #142 from SSmale/feat/fa-029-app-token
+- Merge branch 'main' into feat/fa-029-app-token
+- FA-029 rights say comment and labels; token wording says what the guard really does
+- FA-029 the app may comment and add labels, not merge, close or change code
+
+## 0.40.0 (2026-12-19)
+
+### Features
+- FA-028 Drafts screen and Send button for community manager drafts
+
+### Fixes
+- FA-028 merge ux audit, community.py runs under python3 -I
+- FA-028 send only the reply shown, move before posting, never follow redirects
+- FA-028 Send asks to confirm, only the sent draft shows Sending, Posted note survives reload
+
+### Other
+- Merge pull request #141 from SSmale/feat/fa-028-send-button
+- Merge branch 'main' into feat/fa-028-send-button
+
+## 0.39.2 (2026-12-19)
+
+### Other
+- Merge pull request #140 from SSmale/ba/roadmap-next-now
+- roadmap Now lists FA-028 and FA-029; FA-029 rights match the decision
+
 ## 0.39.1 (2026-12-19)
 
 ### Other

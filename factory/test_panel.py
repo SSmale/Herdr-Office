@@ -188,6 +188,10 @@ class Commands(unittest.TestCase):
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
+    def test_drafts_commands(self):
+        self.assertEqual(self.parse("drafts"), {"drafts": "open"})
+        self.assertEqual(self.parse("drafts-send-2"), {"draftsSend": 2})
+
     def test_a_screen(self):
         self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
 
@@ -228,11 +232,11 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
 
     def test_a_failed_reply_leaves_the_message_listed_until_a_send_succeeds(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        read = panel[panel.index("  read(m, cx) {"):panel.index("  markRead(m)")]
+        read = panel[panel.index("  read(m, cx) {"):panel.index("  markSeen(m)")]
         self.assertNotIn("afterOpening", read)
         send = panel[panel.index("  sendFollow(cx) {"):]
         send = send[:send.index("\n  }\n")]
-        self.assertLess(send.index("throw new Error"), send.index("this.markRead(m)"))
+        self.assertLess(send.index("throw new Error"), send.index("this.markSeen(m)"))
 
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
@@ -278,6 +282,25 @@ class Newspaper(unittest.TestCase):
         pre, _, expr = body.rpartition(";")
         script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_edition_marked_read_stays_read_when_a_slower_refresh_lands(self):
+        # a refresh that read the file before the press carries read:false; the press must win until the file agrees
+        out = self.js('const ed = [{id: "a", read: false}, {id: "b", read: false}, {id: "c", read: true}]; const ids = new Set(["a"]); const r = withRead(ed, ids); [r.map((e) => e.read), [...ids], withRead([{id: "a", read: true}], ids).length, [...ids]]')
+        self.assertEqual(out[0], [True, False, True])
+        self.assertEqual(out[1], ["a"])
+        self.assertEqual(out[3], [])  # the file now says read: the press is no longer remembered
+
+    def test_no_two_methods_of_the_panel_share_a_name(self):
+        # a second markRead silently replaced the gazette one, so Mark as read did nothing
+        import collections, re
+        names = re.findall(r"^  (?:async )?([A-Za-z_]\w*)\(.*\) \{$", (SOURCE.parent / "main.js").read_text(), re.M)
+        self.assertEqual([n for n, c in collections.Counter(names).items() if c > 1], [])
+
+    def test_the_read_button_keeps_the_press_and_checks_the_result(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.readIds.add(e.id)", main)
+        self.assertIn("withRead(editions, this.readIds)", main)
+        self.assertIn("out.code !== 0", (SOURCE.parent / "status.js").read_text())
 
     def test_its_commands(self):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})

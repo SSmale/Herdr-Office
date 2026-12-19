@@ -67,6 +67,9 @@ export function parseCommand(text) {
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
+  const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
+  if (ds) return { draftsSend: Number(ds[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
@@ -267,6 +270,16 @@ export const preselected = (choices, any) => {
 // The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
+
+// Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
+// once the file agrees, so a refresh that began before the press cannot bring the paper back.
+export function withRead(editions, ids) {
+  return editions.map((e) => {
+    if (!ids.has(e.id)) return e;
+    if (e.read) { ids.delete(e.id); return e; }
+    return { ...e, read: true };
+  });
+}
 
 // The side-column fold: the newest unread edition and how many older ones are unread too, or null when all are read.
 export function foldOf(editions) {
