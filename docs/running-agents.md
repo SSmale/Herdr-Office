@@ -61,8 +61,8 @@ app's name and never your login. Agents never get this token: it is read only wh
 
 1. On GitHub: **Settings, Developer settings, GitHub Apps, New GitHub App**. Name it as it should appear on posts, untick
    **Webhook / Active**. Under **Repository permissions** give *Issues: Read and write* and *Pull requests: Read and
-   write* (the least that allows a comment) and nothing else: no Contents, no Administration, so it cannot merge, close or
-   label by design here. Then **Create GitHub App**.
+   write* (the least that allows a comment) and nothing else: no Contents, no Administration. It can comment and add labels;
+   it cannot merge, close or change code. Then **Create GitHub App**.
 2. **Install App** on a test repository only (*Only select repositories*).
 3. Make an installation token (an hour's life) and store it, typed at the prompt, never in a file or message:
    `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w`
