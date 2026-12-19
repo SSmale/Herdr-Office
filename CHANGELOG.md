@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.37.0 (2026-12-19)
+
+### Features
+- UX-008 factory.reader-seen presses Mark as read in the reading dialog
+- panel: reply to an agent's reply from the reading dialog (UX-008)
+
+### Fixes
+- UX-008 keep the old message listed until the reply is sent, restore the docs link handler
+
+### Other
+- Merge pull request #132 from SSmale/feat/ux-008-reply-dialog
+- Merge branch 'main' into feat/ux-008-reply-dialog
+- QA UX-008 checked, two defects
+
 ## 0.36.0 (2026-12-19)
 
 ### Features
