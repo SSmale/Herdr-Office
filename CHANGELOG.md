@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.3 (2026-12-19)
+
+### Other
+- Merge pull request #136 from SSmale/ba/roadmap-next-now
+- roadmap Now = community manager; Future and options list the missing tickets
+
 ## 0.38.2 (2026-12-19)
 
 ### Other
