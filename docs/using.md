@@ -43,6 +43,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   unnamed is refused once, as a reminder. After 15 minutes with no reply it shows WAITING (`◌` on its
   floor) and the timer asks the floor's manager once to review it: answer it, nudge the agent, or close it as "no answer needed"; **Stop waiting** removes that marker for good and keeps the message. The panel cannot tell whether an agent has
   read it.
+  Once a message has a reply, its reading dialog gets a box and **Send reply** (`herdr-app do factory.reply-send [text]`). The reply goes to the agent the message was sent to, or that floor's manager if it cannot be reached (`desk.py followup`); the inbox file holds your earlier message, the agent's reply and your new text. The new message is listed under YOUR MESSAGES and the dialog closes. If nobody could be reached the dialog stays open with your text and says so. Each message keeps its own typed text while the panel runs.
 - **CI:** a floor turns red when its default branch or an open merge request has a failing pipeline (GitLab through
   `glab`, GitHub through `gh`). Support is told about a broken default branch if the floor is running.
 - **Usage:** under the building: how much of your 5-hour and weekly limits is used, and the work rate (percent of

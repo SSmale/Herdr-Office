@@ -209,6 +209,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("reply-send"), {"followSend": ""})
+        self.assertEqual(self.parse("reply-send Blue please"), {"followSend": "Blue please"})
 
     def test_open_a_message(self):
         self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
