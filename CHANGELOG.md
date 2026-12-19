@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.42.3 (2026-12-19)
+
+### Other
+- Merge pull request #151 from SSmale/ba/roadmap-demo
+- Next is the break room with settings, UX-041 and UX-066 ready
+- roadmap Now is the messages cluster; small-wins demo accepted
+
 ## 0.42.2 (2026-12-19)
 
 ### Other
