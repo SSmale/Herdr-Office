@@ -73,6 +73,8 @@ export function parseCommand(text) {
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
+  if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
+  if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
@@ -94,6 +96,38 @@ export function parseCommand(text) {
   }
   const m = text.match(/^(floor|board|history|ask|chat|bubble|product)-(.+)$/);
   return m ? { screen: m[1], id: m[2] } : null;
+}
+
+// The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
+// `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
+// one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
+export const stackKey = (f, q) => `${f.id}|${q.from}|${q.text}`;
+export const stackOf = (keys) => ({ items: keys.map((key, idx) => ({ key, idx, done: false })), at: 0 });
+export function stackView(stack, live) {
+  const items = stack.items.filter((i) => i.done || live.includes(i.key));
+  const n = items.findIndex((i) => i.idx >= stack.at);
+  return { items, n: n < 0 ? items.length - 1 : n };
+}
+// Previous (-1) or Next (1): the key now on show, or null at the end
+export function stackMove(stack, live, dir) {
+  const { items, n } = stackView(stack, live);
+  const to = items[n + dir];
+  if (!to) return null;
+  stack.at = to.idx;
+  return to.key;
+}
+// marks one answered; if it was on show, moves to the next open one and returns its key, or null: the box closes
+export function stackAnswered(stack, live, key) {
+  const it = stack.items.find((i) => i.key === key);
+  if (!it) return undefined;
+  it.done = true; // first: a held (dismissed) one is no longer live, and must still count as on show
+  const { items, n } = stackView(stack, live);
+  const onShow = !!items[n] && items[n].key === key;
+  if (!onShow) return undefined;
+  const next = items.slice(n + 1).find((i) => !i.done);
+  if (!next) return null;
+  stack.at = next.idx;
+  return next.key;
 }
 
 // Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
