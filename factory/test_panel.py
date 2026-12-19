@@ -185,6 +185,9 @@ class Commands(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_changelog_command(self):
+        self.assertEqual(self.parse("changelog"), {"changelog": True})
+
     def test_a_screen(self):
         self.assertEqual(self.parse("history-lamp"), {"screen": "history", "id": "lamp"})
 
