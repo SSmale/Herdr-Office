@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.2 (2026-12-19)
+
+### Other
+- Merge pull request #154 from SSmale/ba/roadmap-cm-done
+- community manager accepted, FA-020, 022, 028, 029 done
+
 ## 0.43.1 (2026-12-19)
 
 ### Other
