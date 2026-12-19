@@ -13,6 +13,8 @@
   "res": "researcher",
   "sec": "security",
   "pkg": "packager",
+  "cm": "community manager",
+  "community-manager": "community manager",
   "packager": "packager",
   "caretaker": "caretaker",
   "front-desk": "front desk",
