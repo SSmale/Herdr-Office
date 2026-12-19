@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.43.0 (2026-12-19)
+
+### Features
+- NEEDS YOU count opens the questions as a stack with previous and next
+
+### Fixes
+- dismissing in the answer stack opens the next question
+
+### Other
+- Merge pull request #152 from SSmale/dev/UX-069
+- Merge branch 'main' into dev/UX-069
+
+## 0.42.3 (2026-12-19)
+
+### Other
+- Merge pull request #151 from SSmale/ba/roadmap-demo
+- Next is the break room with settings, UX-041 and UX-066 ready
+- roadmap Now is the messages cluster; small-wins demo accepted
+
 ## 0.42.2 (2026-12-19)
 
 ### Other
