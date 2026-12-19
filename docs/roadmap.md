@@ -6,12 +6,14 @@ Updated 2026-12-19
 About 2 days. The role is first for the Duux floor; the human's answers of 2026-12-15 are written in the tickets.
 Try it:
 1. On the Duux floor, the community manager desk shows in the panel with its own sprite. (FA-022)
-2. Once a day, after the analyst's triage, it drafts replies to ranked issues and pull requests; you press Send on the panel and the post appears under the app's name, never yours. (FA-020)
+2. Once a day, after the analyst's triage, it drafts replies to ranked issues and pull requests; the panel lists them and you press Send, and the post appears under the app's name, never yours. (FA-020, FA-028, FA-029)
 
 Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
 
 - [FA-020](tickets/FA-020.md): the community manager role
 - [FA-022](tickets/FA-022.md): its sprites
+- [FA-028](tickets/FA-028.md): Send button for its drafts on the panel (try-it step 2 needs it)
+- [FA-029](tickets/FA-029.md): the floor's GitHub App identity and a test post (after FA-028; needs your app and token)
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
