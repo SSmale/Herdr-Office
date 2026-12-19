@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.4 (2026-12-19)
+
+### Other
+- Merge pull request #156 from SSmale/ba/fa-token-128
+- Merge branch 'main' into ba/fa-token-128
+- FA-034 app token saved whole, not cut at 128 characters
+
 ## 0.43.3 (2026-12-19)
 
 ### Other
