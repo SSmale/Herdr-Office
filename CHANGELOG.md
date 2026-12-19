@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.41.0 (2026-12-19)
+
+### Features
+- FA-029 community.py check, GitHub App setup steps, ticket in review
+
+### Other
+- Merge pull request #142 from SSmale/feat/fa-029-app-token
+- Merge branch 'main' into feat/fa-029-app-token
+- FA-029 rights say comment and labels; token wording says what the guard really does
+- FA-029 the app may comment and add labels, not merge, close or change code
+
 ## 0.40.0 (2026-12-19)
 
 ### Features
