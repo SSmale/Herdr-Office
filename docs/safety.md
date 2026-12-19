@@ -19,6 +19,8 @@ commands, and agents may write only their inbox and state folders inside the fac
 guard itself fails, the command is refused. The building manager runs without this guard, since it does the pushing
 and pull requests you ask for.
 
+**Chat history:** the panel's chat is kept on this machine under `factory/state/<floor>/chat/` (gitignored; `factory/check.sh` fails if anything under `factory/state/` is committed), so it survives `/clear`. It holds what was said to and by the agent, which may be private: tool lines and results go through the token redaction, message text does not. Entries not written to for `CHAT_KEEP_DAYS` days (default 30) are removed. Do not copy `factory/state/` into a public repository.
+
 **GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
