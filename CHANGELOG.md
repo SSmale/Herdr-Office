@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.41.2 (2026-12-19)
+
+### Other
+- Merge pull request #144 from SSmale/ba/roadmap-next-now
+- merge origin/main into ba/roadmap-next-now
+- roadmap Now lists UX-088
+- messages cluster ready in Next, UX-066 answers recorded
+- UX-088 priority 1, fix bugs rank high
+- UX-088 fix ticket, gazette cannot be marked read
+
+## 0.41.1 (2026-12-19)
+
+### Fixes
+- UX-088 Mark as read did nothing: a second markRead method replaced the gazette one; rename it markSeen, show a failed mark
+- UX-088 a gazette marked read stays read when a slower refresh lands, and a failed mark shows
+
+### Other
+- Merge pull request #143 from SSmale/ux/ux-088-audit
+
 ## 0.41.0 (2026-12-19)
 
 ### Features
