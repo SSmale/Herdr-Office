@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -237,6 +237,8 @@ export default class Factory extends View {
     this.draft = "";
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
+    this.stack = null; // the questions the header count opened as a stack to move through (text.js stackOf)
+    this.stackRows = new Map(); // stack key -> { f, q }
     if (p.demo) this.order = { questions: [], todos: [], sent: SAMPLE_SENT };
     this.readIds = new Set(); // editions marked read here that the file may not show yet
     this.gazette = p.demo && p.gazette ? SAMPLE_GAZETTE.map((e) => ({ ...e })) : []; // the newspaper's editions, newest first
@@ -309,6 +311,7 @@ export default class Factory extends View {
     const cmd = parseCommand(text);
     if (!cmd) return;
     if (cmd.top) { this.openTop(cx); return; }
+    if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
@@ -818,6 +821,7 @@ export default class Factory extends View {
     this.docs = null;
     this.ticketList = null;
     this.answering = null;
+    this.stack = null;
     this.opened = null;
     this.view = id;
     if (!this.draft.trim()) { this.target = id; this.role = "manager"; } // a half-typed message keeps its recipient
@@ -942,7 +946,7 @@ export default class Factory extends View {
   }
 
   keep() {
-    if (this.answering) this.drafts.set(this.draftKey(this.answering), { reply: this.reply, picked: this.picked });
+    if (this.answering && !this.answering.done) this.drafts.set(this.draftKey(this.answering), { reply: this.reply, picked: this.picked });
   }
 
   pick(picked) {
@@ -954,14 +958,14 @@ export default class Factory extends View {
   answered(of) {
     const key = this.draftKey(of);
     this.drafts.delete(key);
-    if (this.answering && this.draftKey(this.answering) === key) this.answering = null;
+    this.leave(of);
   }
 
   dismiss(f, q, cx) {
     const id = this.idOf(f, q);
     if (!id) return this.desk("dismiss", id, "Dismissed", cx);
     this.hold("dismiss", id, "Dismissed", cx, () => this.answered({ f, q }));
-    if (this.answering && this.draftKey(this.answering) === this.draftKey({ f, q })) this.answering = null; // its draft stays for Undo
+    this.leave({ f, q }); // its draft stays for Undo
   }
 
   // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
@@ -993,10 +997,53 @@ export default class Factory extends View {
 
   // the header's total: questions waiting for you over every floor; pressing it opens the one at the top of NEEDS YOU
   openTop(cx) {
-    const row = this.visible(this.askRows())[0];
-    if (!row?.q) return;
-    this.open(row.f.id, cx);
-    this.show(row.f, row.q);
+    const rows = this.visible(this.askRows()).filter((r) => r.q);
+    if (!rows.length) return;
+    this.open(rows[0].f.id, cx);
+    this.stackRows = new Map(rows.map((r) => [stackKey(r.f, r.q), r]));
+    this.stack = stackOf(rows.map((r) => stackKey(r.f, r.q)));
+    this.show(rows[0].f, rows[0].q);
+  }
+
+  // the stack's keys still waiting for you (answered elsewhere drops out)
+  stackLive() {
+    return this.visible(this.askRows()).filter((r) => r.q).map((r) => stackKey(r.f, r.q));
+  }
+
+  // opens the stack's question with this key: answered ones read-only
+  showStack(key) {
+    const row = this.stackRows.get(key);
+    const it = this.stack.items.find((i) => i.key === key);
+    if (!row) return;
+    if (it?.done) this.answering = { f: row.f, q: row.q, done: true };
+    else this.show(row.f, row.q);
+  }
+
+  // Undo of a dismissed one: it is open again, in the stack and in the box
+  stackReopen(f, q) {
+    const it = this.stack?.items.find((i) => i.key === stackKey(f, q));
+    if (it) it.done = false;
+    this.show(f, q);
+  }
+
+  // Previous (-1) or Next (1) in the stack
+  stackGo(dir, cx) {
+    if (!this.stack || !this.answering) return;
+    this.keep();
+    const key = stackMove(this.stack, this.stackLive(), dir);
+    if (key) this.showStack(key);
+    cx.notify();
+  }
+
+  // the question in the box is finished: the next open one takes its place, and after the last the box closes
+  leave(of) {
+    const key = stackKey(of.f, of.q);
+    const on = this.answering && this.draftKey(this.answering) === this.draftKey(of);
+    const next = this.stack ? stackAnswered(this.stack, this.stackLive(), key) : undefined;
+    if (!on) return;
+    if (next) { this.showStack(next); return; }
+    this.answering = null;
+    if (next === null) this.stack = null;
   }
 
   visible(rows) {
@@ -1924,6 +1971,7 @@ export default class Factory extends View {
   // every ticked choice, in the order offered, then "Other" and anything typed
   sendAnswer(cx) {
     const asked = this.answering, { todo } = asked;
+    if (asked.done) return; // an answered one is shown to read only
     if (todo) {
       if (this.reply.trim()) return this.desk("reply", todo, "Message sent", cx, this.reply.trim(), () => this.answered(asked));
       return;
@@ -2100,18 +2148,24 @@ export default class Factory extends View {
 
   // the whole question, any choices offered after " | ", and a box for your own words
   dialog() {
-    const { f, q, todo } = this.answering;
+    const { f, q, todo, done } = this.answering;
+    // the stack the header count opened: where this one stands, and Previous / Next
+    const stack = this.stack && !todo ? stackView(this.stack, this.stackLive()) : null;
+    const held = done && [...this.pending.items].find(([, p]) => p.id === this.idOf(f, q));
     // a to-do is shown whole, with nothing to tick
     const { question, why, any, choices } = todo ? { question: lines(q.text).join("\n\n"), why: "", any: false, choices: [] } : parseQuestion(q.text);
     const permit = /\[permit \w+\]$/.test(question); // only its own choices can allow anything
-    const rows = choices.length && !permit ? [...choices.filter((c) => c.label !== OTHER), { label: OTHER, consequence: "Say what below" }] : choices;
+    const rows = done ? [] : choices.length && !permit ? [...choices.filter((c) => c.label !== OTHER), { label: OTHER, consequence: "Say what below" }] : choices;
     const toggle = (name, on, cx) => {
       this.pick(on ? this.picked.filter((c) => c !== name) : any ? [...this.picked, name] : [name]);
       cx.notify();
     };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(todo ? `Message ${f.name} · ${roleName(q.from)} about your to-do` : `${f.name} · ${roleName(q.from)} asks`, 13, C.muted).font_semibold())
+        .child(h_flex().w_full().gap(8).items_center()
+          .child(div().flex_1().min_w(0).child(label(todo ? `Message ${f.name} · ${roleName(q.from)} about your to-do` : `${f.name} · ${roleName(q.from)} ${done ? "was asked" : "asks"}`, 13, C.muted).font_semibold()))
+          .when(!!stack, (e) => e.child(label(`${stack.n + 1} of ${stack.items.length}`, 13, C.ink).font_semibold())))
+        .when(done, (e) => e.child(label(held ? "Dismissed. It is still undoable for a few seconds." : "Answered. It is shown to read only.", 12, C.green)))
         .child(scrolls("question", Math.max(160, this.size.height - 340), v_flex().gap(10).pr(10)
           .child(label(question, 14, C.ink))
           .when(!!why, (e) => e.child(label(`Why: ${why}`, 12, C.ink)))
@@ -2128,12 +2182,16 @@ export default class Factory extends View {
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
         .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
-        .child(boxed(Textarea.new(this.replyInput)).text_size(13))
+        .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
-          .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; cx.notify(); }))
-          .when(!todo, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
-          .child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx)))));
+          .when(!!stack, (row) => row
+            .child(button("stack-prev", "Previous", (_e, cx) => this.stackGo(-1, cx)))
+            .child(button("stack-next", "Next", (_e, cx) => this.stackGo(1, cx))))
+          .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; this.stack = null; cx.notify(); }))
+          .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
+          .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
+          .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }
 
   render() {

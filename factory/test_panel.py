@@ -271,10 +271,47 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_top(self):
         self.assertEqual(self.parse("top"), {"top": True})
 
+    def test_stack_buttons(self):
+        self.assertEqual(self.parse("stack-prev"), {"stack": -1})
+        self.assertEqual(self.parse("stack-next"), {"stack": 1})
+
     def test_close_and_nonsense(self):
         self.assertEqual(self.parse("close"), {"close": True})
         self.assertIsNone(self.parse("chat-send"))
         self.assertIsNone(self.parse("rm -rf"))
+
+
+class Stack(unittest.TestCase):
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    MAKE = 'const s = stackOf(["a","b","c"]); '
+
+    def test_opens_on_the_first_in_order_with_its_position(self):
+        out = self.js(self.MAKE + 'const v = stackView(s, ["a","b","c"]); [v.items.map((i) => i.key), v.n, v.items.length]')
+        self.assertEqual(out, [["a", "b", "c"], 0, 3])
+
+    def test_next_and_previous_stop_at_the_ends(self):
+        out = self.js(self.MAKE + 'const l = ["a","b","c"]; [stackMove(s, l, -1), stackMove(s, l, 1), stackMove(s, l, 1), stackMove(s, l, 1), stackMove(s, l, -1)]')
+        self.assertEqual(out, [None, "b", "c", None, "b"])
+
+    def test_answering_opens_the_next_and_the_last_closes(self):
+        out = self.js(self.MAKE + 'const l = ["a","b","c"]; [stackAnswered(s, l, "a"), stackAnswered(s, l, "b"), stackAnswered(s, l, "c")]')
+        self.assertEqual(out, ["b", "c", None])
+
+    def test_answered_stays_for_previous_and_counts(self):
+        out = self.js(self.MAKE + 'const l = ["b","c"]; stackAnswered(s, ["a","b","c"], "a"); const v = stackView(s, l); [v.items.map((i) => [i.key, !!i.done]), v.n, stackMove(s, l, -1)]')
+        self.assertEqual(out, [[["a", True], ["b", False], ["c", False]], 1, "a"])
+
+    def test_a_question_answered_elsewhere_drops_out_and_the_position_holds(self):
+        out = self.js(self.MAKE + 'stackMove(s, ["a","b","c"], 1); const v = stackView(s, ["a","c"]); [v.items.map((i) => i.key), v.n, v.items.length]')
+        self.assertEqual(out, [["a", "c"], 1, 2])
+
+    def test_dropping_out_before_the_one_on_show_keeps_it_on_show(self):
+        out = self.js(self.MAKE + 'stackMove(s, ["a","b","c"], 1); stackMove(s, ["a","b","c"], 1); const v = stackView(s, ["b","c"]); [v.items[v.n].key, v.n]')
+        self.assertEqual(out, ["c", 1])
 
 
 class Newspaper(unittest.TestCase):
