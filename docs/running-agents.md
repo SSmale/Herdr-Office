@@ -57,7 +57,8 @@ credentials: `GH_TOKEN` limits `gh` only, and the deploy key below covers SSH.
 ### A GitHub App for the community manager's posts
 
 Replies sent from the **Drafts** screen (`factory/community.py`) are posted as the floor's own GitHub App, so they show the
-app's name and never your login. Agents never get this token: it is read only when you press Send.
+app's name and never your login. Only the Send step reads this token; agents are not given it, and the guard blocks the usual ways of reading it, but it
+is not a vault.
 
 1. On GitHub: **Settings, Developer settings, GitHub Apps, New GitHub App**. Name it as it should appear on posts, untick
    **Webhook / Active**. Under **Repository permissions** give *Issues: Read and write* and *Pull requests: Read and
