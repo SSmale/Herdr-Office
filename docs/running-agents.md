@@ -65,7 +65,22 @@ is not a vault.
    write* (the least that allows a comment) and nothing else: no Contents, no Administration. It can comment and add labels;
    it cannot merge, close or change code. Then **Create GitHub App**.
 2. **Install App** on a test repository only (*Only select repositories*).
-3. Make an installation token (an hour's life) and store it, typed at the prompt, never in a file or message:
+3. Make an installation token (an hour's life). On the app's settings page note the **App ID** and press **Generate a
+   private key** (a `.pem` downloads; keep it out of the repository). The **installation id** is the number at the end of
+   the address of the app's install page (`github.com/settings/installations/<id>`). Then in Terminal:
+
+   ```sh
+   APP_ID=<app id>; INSTALL_ID=<installation id>; KEY=<path to the .pem>
+   b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+   now=$(date +%s)
+   h=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+   p=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
+   s=$(printf '%s.%s' "$h" "$p" | openssl dgst -sha256 -sign "$KEY" | b64)
+   curl -s -X POST -H "Authorization: Bearer $h.$p.$s" -H "Accept: application/vnd.github+json" \
+     "https://api.github.com/app/installations/$INSTALL_ID/access_tokens"
+   ```
+
+   The answer holds `"token": "ghs_..."`. Store it, typed (pasted) at the prompt, never in a file or message:
    `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w`
 4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
