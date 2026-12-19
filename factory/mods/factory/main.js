@@ -242,6 +242,7 @@ export default class Factory extends View {
     this.paper = null; // the id of the edition laid open over the floor area
     this.offered = new Set(); // editions already laid open once: Minimise keeps one folded
     this.opened = null; // the sent message open in the reading dialog
+    this.cm = null; // the community manager drafts on show: { floor, name, list, note }
     this.docs = null; // the documents on show: { title, tabs, files, at }, `at` the paths opened, newest last
     this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
@@ -310,6 +311,8 @@ export default class Factory extends View {
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
+    if (cmd.drafts) { this.openDrafts(cx); return; }
+    if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.sendDraft(d, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -326,7 +329,7 @@ export default class Factory extends View {
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
       else if (cmd.tickets === "backlog") this.showTickets(cx, { sub: "backlog" });
@@ -481,7 +484,7 @@ export default class Factory extends View {
     } else {
       if (this.demo && !this.gazette.length) this.gazette = SAMPLE_GAZETTE.map((e) => ({ ...e })); // sample data, on request
       this.paper = (this.gazette.find((e) => !e.read) ?? this.gazette[0])?.id ?? null;
-      this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = null;
+      this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
     }
     if (this.paper) { this.closed = false; this.adding = false; }
     cx.notify();
@@ -1702,6 +1705,56 @@ export default class Factory extends View {
     });
   }
 
+  // the community manager's drafts for the floor in view: a script lists them, Send posts one under the floor's GitHub App (no agent)
+  openDrafts(cx) {
+    const floor = this.floors.find((f) => f.id === this.view);
+    if (!floor) return;
+    return tracked(cx, async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/community.py`, "list", floor.id], { cwd: `${this.root}/factory`, timeout: 30000 });
+      if (out.code) throw new Error((out.stdout || out.stderr).trim().split("\n").pop() || "Could not list the drafts");
+      this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
+      this.cm = { floor: floor.id, name: floor.name, list: JSON.parse(out.stdout || "[]"), note: this.cm?.floor === floor.id ? this.cm.note : "" };
+      cx.notify();
+    });
+  }
+
+  sendDraft(d, cx) {
+    if (checking() || this.demo || !this.cm || this.cm.sending) return;
+    const floor = this.cm.floor;
+    this.cm.sending = true;
+    return tracked(cx, async (cx) => {
+      let failed = "";
+      try {
+        const out = await exec("python3", ["-I", `${this.root}/factory/community.py`, "send", floor, d.file], { cwd: `${this.root}/factory`, timeout: 60000 });
+        const said = (out.stdout || out.stderr).trim().split("\n").pop();
+        if (out.code) failed = said || `Could not send ${d.file}`;
+        else if (this.cm) this.cm.note = said;
+      } catch (e) { failed = `Could not send ${d.file}: ${e.message ?? e}`; }
+      if (this.cm) { this.cm.sending = false; if (failed) this.cm.note = failed; }
+      cx.notify();
+      if (failed) throw new Error(failed);
+      this.openDrafts(cx);
+    });
+  }
+
+  draftsView() {
+    const { name, list, note, sending } = this.cm;
+    return v_flex().id("drafts").flex_1().min_h(0).p(8).bg(C.navy)
+      .child(v_flex().flex_1().min_h(0).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label(`Drafts · ${name}`, 14, C.ink).font_semibold().truncate())
+          .child(div().flex_1())
+          .child(button("drafts-close", "Close", (_e, cx) => { this.cm = null; cx.notify(); })))
+        .when(!!note, (e) => e.child(label(note, 11, /^Posted/.test(note) ? C.ink : C.red)))
+        .child(v_flex().id("drafts-list").flex_1().min_h(0).gap(8).overflow_y_scrollbar()
+          .children(list.length ? list.map((d, i) => v_flex().gap(4).p(10).rounded(8).bg(C.white).border(1).border_color(C.navy)
+            .child(h_flex().gap(6).items_center()
+              .child(label(d.link, 12, C.ink).font_semibold().truncate().flex_1())
+              .child(button(`drafts-send-${i + 1}`, sending ? "Sending…" : "Send", (_e, cx) => this.sendDraft(d, cx))))
+            .child(label(d.reply, 13, C.ink).w_full().min_w(0).whitespace_normal()))
+            : [label("No drafts waiting for this floor", 12, C.muted)])));
+  }
+
   // the link to the file a text names
   linkTo(id, text) {
     return fileLink(id, this.file(text).replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx));
@@ -2067,6 +2120,7 @@ export default class Factory extends View {
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
+      .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", "Drafts", (_e, cx) => this.openDrafts(cx))))
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
@@ -2102,7 +2156,8 @@ export default class Factory extends View {
             .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
           .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
       })
-      .when(!this.chat && !!this.docs, (e) => e.child(this.docsView()))
+      .when(!this.chat && !!this.cm, (e) => e.child(this.draftsView()))
+      .when(!this.chat && !this.cm && !!this.docs, (e) => e.child(this.docsView()))
       .when(!this.chat && !this.docs && !!this.ticketList, (e) => e.child(this.ticketsView()))
       .when(!this.chat && !this.docs && !this.ticketList && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !!this.opened, (e) => e.child(this.reader()))
