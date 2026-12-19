@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.4 (2026-12-19)
+
+### Other
+- Merge pull request #146 from SSmale/qa/fa-028
+- Merge branch 'main' into qa/fa-028
+- QA FA-029 checked, real post to human
+- FA-028 status human
+- QA FA-028 checked, real post to human
+
 ## 0.41.3 (2026-12-19)
 
 ### Fixes
