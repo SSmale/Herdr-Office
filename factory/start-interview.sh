@@ -2,7 +2,7 @@
 # Starts (or finds) the agent that interviews you for factory/my/profile.md, and prints its terminal's address.
 # With a floor id, it interviews you for that floor's product page (factory/my/briefs/<floor>.md) instead.
 # The panel shows that terminal; it is also in the Claude app as "interviewer" if you are away from the Mac.
-# It has no shell, and may write only the profile without asking you.
+# It has no shell, and may write only that one file without asking you.
 set -eu
 factory=$(cd "$(dirname "$0")" && pwd)
 hc=$HOME/.local/bin/hc
@@ -25,7 +25,7 @@ if ! "$hc" get "$name" --json 2>/dev/null | grep -q '"state":"live"'; then
   "$hc" run --bg --no-parent --name "$name" --cwd "$factory/my" \
     claude --remote-control "$name" --name "$name" --model sonnet --effort low --permission-mode default \
     --tools Read,Write,Edit,AskUserQuestion --strict-mcp-config --setting-sources project,local \
-    --allowedTools "Edit(/$factory/my/profile.md)" \
+    --allowedTools "Edit(/$file)" \
     --append-system-prompt "$(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/interviewer.md")" \
     "$start" >/dev/null
 fi
