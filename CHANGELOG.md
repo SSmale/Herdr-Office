@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.2 (2026-12-19)
+
+### Other
+- Merge pull request #144 from SSmale/ba/roadmap-next-now
+- merge origin/main into ba/roadmap-next-now
+- roadmap Now lists UX-088
+- messages cluster ready in Next, UX-066 answers recorded
+- UX-088 priority 1, fix bugs rank high
+- UX-088 fix ticket, gazette cannot be marked read
+
 ## 0.41.1 (2026-12-19)
 
 ### Fixes
