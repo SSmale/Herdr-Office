@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.40.0 (2026-12-19)
+
+### Features
+- FA-028 Drafts screen and Send button for community manager drafts
+
+### Fixes
+- FA-028 merge ux audit, community.py runs under python3 -I
+- FA-028 send only the reply shown, move before posting, never follow redirects
+- FA-028 Send asks to confirm, only the sent draft shows Sending, Posted note survives reload
+
+### Other
+- Merge pull request #141 from SSmale/feat/fa-028-send-button
+- Merge branch 'main' into feat/fa-028-send-button
+
 ## 0.39.2 (2026-12-19)
 
 ### Other
