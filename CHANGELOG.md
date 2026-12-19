@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.43.5 (2026-12-19)
+
+### Other
+- Merge pull request #157 from SSmale/ba/fa-app-token-mint
+- FA-035 mint the community manager app token at Send time
+
 ## 0.43.4 (2026-12-19)
 
 ### Other
