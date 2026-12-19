@@ -2,31 +2,30 @@
 
 Updated 2026-12-19
 
-Bug fixes (category `fix`) rank high: they go before everything below, at priority 1. UX-088 is the first item under Now.
+Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
-## Now: a community manager for the public repository
-About 2 days. The role is first for the Duux floor; the human's answers of 2026-12-15 are written in the tickets.
-Try it:
-1. On the Duux floor, the community manager desk shows in the panel with its own sprite. (FA-022)
-2. Once a day, after the analyst's triage, it drafts replies to ranked issues and pull requests; the panel lists them and you press Send, and the post appears under the app's name, never yours. (FA-020, FA-028, FA-029)
-
-Not in it: other floors (off by default), free posting without your Send, merging, closing or changing code. Creating the GitHub App and its token is your step; it becomes a to-do when the dev reaches it.
-
-- [UX-088](tickets/UX-088.md): fix, the human cannot mark a gazette as read (done)
-- [FA-031](tickets/FA-031.md): proxy product owner and no re-asking (merged, waits for QA)
-- [FA-020](tickets/FA-020.md): the community manager role
-- [FA-022](tickets/FA-022.md): its sprites
-- [FA-028](tickets/FA-028.md): Send button for its drafts on the panel (try-it step 2 needs it)
-- [FA-029](tickets/FA-029.md): the floor's GitHub App identity and a test post (after FA-028; needs your app and token)
-
-## Next: handle your messages and questions
+## Now: handle your messages and questions
 About 3 days (big). Order: UX-069, UX-064, UX-068, UX-065. All answered 2026-12-19.
+Try it:
+1. Click the `N for you` count: the questions open as a stack with Previous, Next and `n of m`; the box closes after the last. (UX-069)
+2. Turn on `Send later` beside Send: the message is held with a mailbox mark until the next timer run or Send now; the toggle is remembered per box type. (UX-064)
+3. On a held message press Cancel or Follow up. (UX-068)
+4. Press `Out of date` on a question: it leaves Needs you and the floor manager is told. (UX-065)
+
+Not in it: choosing a release time per message, editing a held message, automatic ageing of questions.
+
 - [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack
 - [UX-064](tickets/UX-064.md): snailmail on any message
 - [UX-068](tickets/UX-068.md): follow up on or cancel a held message
 - [UX-065](tickets/UX-065.md): mark a question out of date
 
-Break room [UX-066](tickets/UX-066.md) is answered (priority 28) but needs [UX-041](tickets/UX-041.md) refined first.
+## Waiting for you
+Built, waits for you to try: the community manager ([FA-020](tickets/FA-020.md), [FA-022](tickets/FA-022.md), [FA-028](tickets/FA-028.md), [FA-029](tickets/FA-029.md); FA-029 needs your GitHub App and token), and [FA-031](tickets/FA-031.md) (proxy product owner, in review).
+
+## Next: a break room with settings
+About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
+- [UX-041](tickets/UX-041.md): Settings page (limits, pace, weight, ignore the weekly limit)
+- [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
