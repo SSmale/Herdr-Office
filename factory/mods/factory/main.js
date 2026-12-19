@@ -407,6 +407,7 @@ export default class Factory extends View {
     }
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
     if (!floor) return;
+    if (screen === "product") { this.open(floor.id, cx); return this.productPage(floor, cx, true); }
     this.open(floor.id, cx);
     this.history = null;
     if (screen === "board") this.showTickets(cx, { floor: floor.id });
@@ -1986,6 +1987,29 @@ export default class Factory extends View {
     });
   }
 
+  // a floor's product page: a page that exists opens as a document; without one (or from `do factory.product-<floor>`,
+  // which is the interview itself) the interview starts, seeding the draft first, shown over the panel
+  productPage(floor, cx, interview = false) {
+    if (checking() || this.demo) return;
+    const path = `${this.root}/factory/my/briefs/${floor.id}.md`;
+    this.note = "Opening the product page…";
+    cx.notify();
+    return tracked(cx, async (cx) => {
+      try {
+        const text = interview ? null : await readTextFile(path).catch(() => null);
+        if (text !== null) {
+          this.docs = { title: "Product page", tabs: [], files: { [path]: text }, at: [path] };
+        } else {
+          this.peek({ address: (await this.script("start-interview.sh", [floor.id])).split("\n").pop() });
+        }
+        this.note = "";
+      } catch (e) {
+        this.note = e.message ?? `${e}`;
+      }
+      cx.notify();
+    });
+  }
+
   // starts a floor's agents, or restarts those that are not busy
   power(floor, restart, cx) {
     if (checking() || this.demo || this.powering) return;
@@ -2135,6 +2159,7 @@ export default class Factory extends View {
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", "Drafts", (_e, cx) => this.openDrafts(cx))))
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
+      .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))

@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which l
 import fresh  # noqa: E402
 import holding  # noqa: E402
 import permit  # noqa: E402
+import proxy  # noqa: E402
 import question as asking  # noqa: E402
 import replies  # noqa: E402
 import todo  # noqa: E402
@@ -155,6 +156,12 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
         return False
     if mine:
         replies.sent(factory, q["floor"], file.name, q["from"], f"{asked.split(' | ')[0]} → {answer}", now)
+    if mine and word == "ANSWER" and not permit.key_of(q):  # the proxy owner learns from it (factory/proxy.py)
+        try:
+            found = asking.parse(asked)
+            proxy.log(factory, q["floor"], found["question"], answer, found["why"], now)
+        except OSError:
+            pass  # never stops an answer from being sent
     if list_file:
         tick(factory, q, list_file)
     return True
