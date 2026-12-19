@@ -54,6 +54,24 @@ credentials: `GH_TOKEN` limits `gh` only, and the deploy key below covers SSH.
    `GH_TOKEN` environment variable. If it says there is no login, the Keychain entry was not found: the start-up
    warning names the service. To replace a token, run the `security` command again with `-U` added.
 
+### A GitHub App for the community manager's posts
+
+Replies sent from the **Drafts** screen (`factory/community.py`) are posted as the floor's own GitHub App, so they show the
+app's name and never your login. Agents never get this token: it is read only when you press Send.
+
+1. On GitHub: **Settings, Developer settings, GitHub Apps, New GitHub App**. Name it as it should appear on posts, untick
+   **Webhook / Active**. Under **Repository permissions** give *Issues: Read and write* and *Pull requests: Read and
+   write* (the least that allows a comment) and nothing else: no Contents, no Administration, so it cannot merge, close or
+   label by design here. Then **Create GitHub App**.
+2. **Install App** on a test repository only (*Only select repositories*).
+3. Make an installation token (an hour's life) and store it, typed at the prompt, never in a file or message:
+   `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w`
+4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
+5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
+6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
+   reply), open **Drafts**, press **Send** twice. The comment shows the app's name. A token that has expired answers
+   "GitHub refused the token": store a fresh one (step 3).
+
 ### Watching a repository for new issues and pull requests
 
 The timer runs `factory/triage.py`, which once a day (the first time it can from 06:00) looks at each floor that has

@@ -115,3 +115,24 @@ class SendTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckTest(unittest.TestCase):
+    def test_check_names_repos_and_never_the_token(self):
+        ok, msg = community.check(lambda: (SECRET, ""), lambda token: (["acme/widgets"], ""))
+        self.assertTrue(ok)
+        self.assertIn("acme/widgets", msg)
+        self.assertNotIn(SECRET, msg)
+
+    def test_check_without_token_says_so(self):
+        ok, msg = community.check(lambda: ("", "no app_token reference"), lambda token: self.fail("called"))
+        self.assertFalse(ok)
+        self.assertIn("app_token", msg)
+
+    def test_check_failure_hides_token(self):
+        ok, msg = community.check(lambda: (SECRET, ""), lambda token: ([], f"HTTP 401 {SECRET}"))
+        self.assertFalse(ok)
+        self.assertNotIn(SECRET, msg)
+
+    def test_check_command_is_known(self):
+        self.assertEqual(community.main(["check", "../x"]), 2)
