@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.41.3 (2026-12-19)
+
+### Fixes
+- FA-030 the merge refusal names no pipe or redirect and no --yes/-y
+
+### Other
+- Merge pull request #145 from SSmale/fix/fa-030-merge-message
+- merge main into fix/fa-030-merge-message
+
 ## 0.41.2 (2026-12-19)
 
 ### Other
