@@ -312,7 +312,7 @@ export default class Factory extends View {
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.drafts) { this.openDrafts(cx); return; }
-    if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.sendDraft(d, cx); return; }
+    if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -1712,16 +1712,24 @@ export default class Factory extends View {
     return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/community.py`, "list", floor.id], { cwd: `${this.root}/factory`, timeout: 30000 });
       if (out.code) throw new Error((out.stdout || out.stderr).trim().split("\n").pop() || "Could not list the drafts");
+      const note = this.cm?.floor === floor.id ? this.cm.note : ""; // read before the screens are cleared, so a "Posted" note survives the reload
       this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
-      this.cm = { floor: floor.id, name: floor.name, list: JSON.parse(out.stdout || "[]"), note: this.cm?.floor === floor.id ? this.cm.note : "" };
+      this.cm = { floor: floor.id, name: floor.name, list: JSON.parse(out.stdout || "[]"), note };
       cx.notify();
     });
+  }
+
+  // Send posts publicly and cannot be taken back: the first press arms the draft, the second sends it
+  pressSend(d, cx) {
+    if (!this.cm || this.cm.sending) return;
+    if (this.cm.armed !== d.file) { this.cm.armed = d.file; this.cm.note = ""; cx.notify(); return; }
+    this.sendDraft(d, cx);
   }
 
   sendDraft(d, cx) {
     if (checking() || this.demo || !this.cm || this.cm.sending) return;
     const floor = this.cm.floor;
-    this.cm.sending = true;
+    this.cm.sending = d.file; this.cm.armed = null;
     return tracked(cx, async (cx) => {
       let failed = "";
       try {
@@ -1730,7 +1738,7 @@ export default class Factory extends View {
         if (out.code) failed = said || `Could not send ${d.file}`;
         else if (this.cm) this.cm.note = said;
       } catch (e) { failed = `Could not send ${d.file}: ${e.message ?? e}`; }
-      if (this.cm) { this.cm.sending = false; if (failed) this.cm.note = failed; }
+      if (this.cm) { this.cm.sending = null; if (failed) this.cm.note = failed; }
       cx.notify();
       if (failed) throw new Error(failed);
       this.openDrafts(cx);
@@ -1738,7 +1746,7 @@ export default class Factory extends View {
   }
 
   draftsView() {
-    const { name, list, note, sending } = this.cm;
+    const { name, list, note, sending, armed } = this.cm;
     return v_flex().id("drafts").flex_1().min_h(0).p(8).bg(C.navy)
       .child(v_flex().flex_1().min_h(0).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -1750,7 +1758,9 @@ export default class Factory extends View {
           .children(list.length ? list.map((d, i) => v_flex().gap(4).p(10).rounded(8).bg(C.white).border(1).border_color(C.navy)
             .child(h_flex().gap(6).items_center()
               .child(label(d.link, 12, C.ink).font_semibold().truncate().flex_1())
-              .child(button(`drafts-send-${i + 1}`, sending ? "Sending…" : "Send", (_e, cx) => this.sendDraft(d, cx))))
+              .when(armed === d.file && !sending, (e) => e.child(label("Posts publicly", 11, C.red)))
+              .when(armed === d.file && !sending, (e) => e.child(button(`drafts-cancel-${i + 1}`, "Cancel", (_e, cx) => { this.cm.armed = null; cx.notify(); })))
+              .child(button(`drafts-send-${i + 1}`, sending === d.file ? "Sending…" : armed === d.file ? "Confirm send" : "Send", (_e, cx) => this.pressSend(d, cx))))
             .child(label(d.reply, 13, C.ink).w_full().min_w(0).whitespace_normal()))
             : [label("No drafts waiting for this floor", 12, C.muted)])));
   }

@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -62,6 +64,13 @@ class HardeningTest(unittest.TestCase):
 
     def test_redirects_are_not_followed(self):
         self.assertIsNone(community._NoRedirect().redirect_request(None, None, 302, "", {}, "https://x"))
+
+
+class IsolatedRunTest(unittest.TestCase):
+    def test_send_runs_under_python_dash_I(self):
+        out = subprocess.run([sys.executable, "-I", str(Path(community.__file__)), "send", "nofloor", "a.md"], capture_output=True, text=True)
+        self.assertNotIn("Traceback", out.stderr)
+        self.assertEqual(out.returncode, 1)
 
 
 class SendTest(unittest.TestCase):

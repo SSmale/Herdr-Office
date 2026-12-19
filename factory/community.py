@@ -17,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 FACTORY = Path(__file__).resolve().parent
+sys.path.insert(0, str(FACTORY))  # the panel runs this with -I, which leaves it out
 LINK = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d+)/?$")
 
 
