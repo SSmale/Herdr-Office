@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.2 (2026-12-19)
+
+### Other
+- Merge pull request #135 from SSmale/qa/index-fix-ux-023-059-060-072
+- ticket files UX-023, UX-059, UX-060, UX-072 status done
+- ticket index shows UX-023, UX-059, UX-060, UX-072 done
+
 ## 0.38.1 (2026-12-19)
 
 ### Other
