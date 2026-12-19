@@ -319,6 +319,7 @@ export default class Factory extends View {
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
+    if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markRead(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }

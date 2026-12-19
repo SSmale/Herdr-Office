@@ -209,6 +209,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
         self.assertEqual(self.parse("reply-send"), {"followSend": ""})
         self.assertEqual(self.parse("reply-send Blue please"), {"followSend": "Blue please"})
 
