@@ -37,6 +37,10 @@ class MergeAfterCd(unittest.TestCase):
         self.assertIsNone(self.refusal("glab mr merge 5"))
         self.assertIsNone(self.refusal("cd ../other && glab mr view 5"))
 
+    def test_the_refusal_names_pipe_redirect_and_yes(self):
+        for command in ("glab mr merge -y", "glab mr merge 5 6 --yes", "glab mr merge"):
+            self.assertIn("no pipe or redirect, no --yes/-y", self.refusal(command), command)
+
 
 class GitHub(unittest.TestCase):
     def read(self, state="OPEN", checks=()):

@@ -337,7 +337,7 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
         if verb in ("merge", "accept"):
             numbers = [a.lstrip("!") for a in args[2:] if a.lstrip("!").isdigit()]
             if tool != "glab" or len(numbers) != 1:
-                return "merge one request at a time, in exactly this form: glab mr merge <number>, run from the floor checkout (no -R, no --yes, no extra flags)"
+                return "merge one request at a time, in exactly this form: glab mr merge <number>, run from the floor checkout (no -R, no pipe or redirect, no --yes/-y, no extra flags)"
             if not (green(numbers[0], cwd, repo, True) if named else green(numbers[0], cwd, repo)):
                 return f"!{numbers[0]} has no green pipeline on its latest commit"
             if tested and not signed(numbers[0], cwd, repo):
