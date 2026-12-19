@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.35.0 (2026-12-19)
+
+### Features
+- UX-023 keep an agent's chat on this machine so it survives /clear
+
+### Other
+- Merge pull request #130 from SSmale/feat/ux-023-chat-keep
+
 ## 0.34.0 (2026-12-18)
 
 ### Features

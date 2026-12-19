@@ -38,6 +38,7 @@ herdr-app do layout.switch --name factory
 [running agents](docs/running-agents.md).
 
 **What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; backed up with the private repository, never in the public copy).
+**Chat is kept locally:** each agent's chat is also saved under `factory/state/` (gitignored, this machine only) so it survives `/clear`; see [safety](docs/safety.md).
 `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from the examples:
 change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.
 

@@ -10,7 +10,7 @@
 
 Entry: {"kind": "said"|"wrote"|"tool", "text": ..., "paths": [{text, path}: existing files the text names],
 "failed": bool, "output": the tool's result (tools), "cut": bool}. Nothing is cut under 20000 characters. The transcript holds private
-text: it is only printed to the caller, never saved anywhere. The format is Claude Code's own: what is not understood is
+text: it is printed to the caller and kept under factory/state/<floor>/chat/ (gitignored, this machine only; CHAT_KEEP_DAYS, default 30, sets how long) so it outlives /clear. The format is Claude Code's own: what is not understood is
 skipped. Tool subjects pass through redact.clean.
 """
 import json
@@ -18,6 +18,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
@@ -33,6 +34,8 @@ REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 HC_TAG = re.compile(r'<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
 KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query", "prompt")
 HC = os.path.expanduser("~/.local/bin/hc")
+STATE = Path(__file__).resolve().parent / "state"  # gitignored: the kept chat never leaves this machine
+KEEP_DAYS = 30  # kept entries older than this are removed; the human sets it with CHAT_KEEP_DAYS
 
 
 def subject(args, limit=SUBJECT):
@@ -219,30 +222,97 @@ def transcript(agent, cwd, home=None):
     return next((p for p in files if names(p, agent)), None)
 
 
-def chat(agent, cwd, home=None, before=None):
+def keep_days():
+    try:
+        return max(1, int(os.environ.get("CHAT_KEEP_DAYS", KEEP_DAYS)))
+    except ValueError:
+        return KEEP_DAYS
+
+
+def kept_folder(floor, agent, state=STATE):
+    """Where this agent's chat is kept: state/<floor>/chat/<agent>/, one file per session."""
+    clean = lambda name: re.sub(r"[^A-Za-z0-9._-]", "_", name).lstrip(".") or "_"
+    return Path(state) / clean(floor) / "chat" / clean(agent)
+
+
+def remember(folder, stem, since, found):
+    """Write a session's entries (already redacted) to the kept folder, only when they changed."""
+    target = folder / f"{stem}.json"
+    data = json.dumps({"since": since, "entries": found})
+    try:
+        if target.exists() and target.read_text() == data:
+            return
+        folder.mkdir(parents=True, exist_ok=True)
+        target.write_text(data)
+    except OSError:
+        pass
+
+
+def forget(folder, days, now=None):
+    """Remove kept sessions not written to for `days` days."""
+    cutoff = (now or time.time()) - days * 86400
+    for path in folder.glob("*.json"):
+        try:
+            if path.stat().st_mtime < cutoff:
+                path.unlink()
+        except OSError:
+            pass
+
+
+def recall(folder, live):
+    """[(since, entries)] for kept sessions whose transcript is no longer there."""
+    out = []
+    for path in folder.glob("*.json"):
+        if path.stem in live:
+            continue
+        try:
+            data = json.loads(path.read_text())
+            if isinstance(data, dict) and isinstance(data.get("entries"), list):
+                out.append((str(data.get("since") or ""), data["entries"]))
+        except (OSError, ValueError):
+            continue
+    return sorted(out, key=lambda x: x[0])
+
+
+def chat(agent, cwd, home=None, before=None, floor="", state=STATE):
     """One page (LIMIT entries) of the agent's whole history: the newest, or the one ending before entry `before`.
-    `start` is the page's first entry's place in the history, `more` whether older entries remain."""
+    `start` is the page's first entry's place in the history, `more` whether older entries remain. With a `floor`,
+    each session is also kept under state/ (this machine only), and sessions whose transcript is gone (after /clear)
+    still show, until they are older than keep_days()."""
     files = transcripts(agent, cwd, home)
-    if not files:
+    folder = kept_folder(floor, agent, state) if floor else None
+    if folder:
+        forget(folder, keep_days())
+    if not files and not (folder and any(folder.glob("*.json"))):
         return {"found": False, "entries": []}
-    everything, newest = [], []
+    sessions, newest = [], []
     for path in files:
         with open(path, errors="replace") as f:
             newest = f.readlines()
+        found, since = entries(newest), started(path)
+        if folder and found:
+            remember(folder, path.stem, since, found)
+        sessions.append((since, found))
+    if folder:
+        sessions = sorted(sessions + recall(folder, {p.stem for p in files}), key=lambda x: x[0])
+    everything = []
+    for since, found in sessions:
         if everything:
-            everything.append({"kind": "session", "text": "", "since": started(path)})
-        everything.extend(entries(newest))
+            everything.append({"kind": "session", "text": "", "since": since})
+        everything.extend(found)
     end = len(everything) if before is None else max(0, min(before, len(everything)))
     start = max(0, end - LIMIT)
     out = {"found": True, "entries": everything[start:end], "start": start, "more": start > 0}
     if before is None:
-        out["running"] = running(newest)
+        out["running"] = running(newest) if files else None
     return out
 
 
 def folder_of(agent):
+    """(working folder, floor) of the agent."""
     out = subprocess.run([HC, "get", agent], capture_output=True, text=True, timeout=10)
-    return json.loads(out.stdout).get("cwd") or ""
+    got = json.loads(out.stdout)
+    return got.get("cwd") or "", (got.get("labels") or {}).get("floor") or ""
 
 
 def main(argv):
@@ -253,7 +323,8 @@ def main(argv):
         print(__doc__)
         return 2
     try:
-        result = chat(argv[2], folder_of(argv[2]), before=before)
+        cwd, floor = folder_of(argv[2])
+        result = chat(argv[2], cwd, before=before, floor=floor)
     except (OSError, ValueError, subprocess.SubprocessError):
         result = {"found": False, "entries": []}
     print(json.dumps(result))
