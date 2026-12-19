@@ -29,7 +29,7 @@ def resolve(ref, run=_run):
     elif ref.startswith("op://"):
         argv = ["op", "read", ref]
     else:
-        return "", 'gh_token must be "keychain:<service>" or "op://vault/item/field"'
+        return "", 'the token reference must be "keychain:<service>" or "op://vault/item/field"'
     try:
         done = run(argv)
     except (OSError, subprocess.SubprocessError):

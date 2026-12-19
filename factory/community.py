@@ -2,6 +2,7 @@
 """The community manager's drafts, and the Send button behind them.
 
   community.py list <floor id>             prints the floor's drafts as JSON
+  community.py check <floor id>            says whether the floor's app token works and which repositories it reaches (posts nothing)
   community.py send <floor id> <file> [hash]  posts one draft as a comment, under the floor's GitHub App only
 
 A draft is `state/<floor>/community/<name>.md`: the item's link on the first line, the reply below it. A sent draft moves
@@ -90,6 +91,30 @@ def send(floor_dir, name, get_token, poster=post, seen=None):
     return True, f"Posted to {d['repo']}#{d['number']}"
 
 
+def repos(token):
+    """(repository names the app token reaches, ""), or ([], short reason). Never holds the token."""
+    req = urllib.request.Request("https://api.github.com/installation/repositories?per_page=100",
+                                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "factory"})
+    try:
+        data = json.load(urllib.request.build_opener(_NoRedirect).open(req, timeout=30))
+        return [r["full_name"] for r in data.get("repositories", [])], ""
+    except urllib.error.HTTPError as e:
+        return [], f"GitHub refused the token (HTTP {e.code}); an installation token lasts one hour"
+    except (OSError, ValueError, KeyError, TypeError):
+        return [], "could not reach GitHub"
+
+
+def check(get_token, lister=repos):
+    """(ok, message): the app token is read and tried against GitHub; nothing is posted."""
+    token, why = get_token()
+    if not token:
+        return False, f"No GitHub App token for this floor ({why or 'no app_token reference'})"
+    names, err = lister(token)
+    if err:
+        return False, err.replace(token, "***")
+    return True, "App token works for: " + (", ".join(names) or "no repository (install the app on one)")
+
+
 def app_token(floor):
     import ghtoken
     token, warn = ghtoken.resolve(ghtoken.reference(floor, key="app_token"))
@@ -103,6 +128,10 @@ def main(argv):
     if len(argv) == 2 and argv[0] == "list":
         print(json.dumps(drafts(FACTORY / "state" / argv[1])))
         return 0
+    if len(argv) == 2 and argv[0] == "check":
+        ok, msg = check(lambda: app_token(argv[1]))
+        print(msg)
+        return 0 if ok else 1
     if len(argv) in (3, 4) and argv[0] == "send":
         ok, msg = send(FACTORY / "state" / argv[1], argv[2], lambda: app_token(argv[1]), seen=argv[3] if len(argv) == 4 else None)
         print(msg)
