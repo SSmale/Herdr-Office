@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.2 (2026-12-19)
+
+### Other
+- Merge pull request #140 from SSmale/ba/roadmap-next-now
+- roadmap Now lists FA-028 and FA-029; FA-029 rights match the decision
+
 ## 0.39.1 (2026-12-19)
 
 ### Other
