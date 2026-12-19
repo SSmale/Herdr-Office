@@ -92,7 +92,7 @@ export function parseCommand(text) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
     return send ? { send: send[1] } : null;
   }
-  const m = text.match(/^(floor|board|history|ask|chat|bubble)-(.+)$/);
+  const m = text.match(/^(floor|board|history|ask|chat|bubble|product)-(.+)$/);
   return m ? { screen: m[1], id: m[2] } : null;
 }
 

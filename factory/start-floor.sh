@@ -116,7 +116,8 @@ into the repository, tickets, commit messages or anything sent outside this mach
 $(cat "$factory/roles/_increments.md")" ;; esac
   prompt=$(printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g")
   case $role in BA | MGR) prompt="$prompt
-$(cat "$factory/roles/_tickets.md")" ;; esac
+$(cat "$factory/roles/_tickets.md")
+$(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_product-owner.md")" ;; esac
   [ "$role" != MGR ] || prompt="$prompt
 $(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_meetings.md")"
   [ "$role" != MGR ] || [ -z "$merge_token" ] || prompt="$prompt

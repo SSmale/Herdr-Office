@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
-  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--re <ANSWER or INBOX file>]...
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
 """
 import argparse
 import hashlib
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import proxy  # noqa: E402
 import question as asking  # noqa: E402
 import redact  # noqa: E402
 import replies  # noqa: E402
@@ -62,6 +63,18 @@ def incomplete(state, questions):
     return said
 
 
+def repeated(factory, floor, questions, dropped, reworded):
+    """Questions that ask again what is open or answered on this floor (proxy.similar). A match is let through when
+    --drop closes it in the same report or --reword-of names it."""
+    said = []
+    for text in questions:
+        for line in proxy.similar(factory, floor, text):
+            if not any(proxy.names(w, line) for w in dropped + reworded):
+                said.append(f"{text.split(' | ')[0]!r} repeats {line.strip()!r}")
+                break
+    return said
+
+
 def clashing(state, todos):
     """To-dos that touch what an open one already does, refused once: sent again unchanged, both stand."""
     path = state / "refused.json"
@@ -86,6 +99,7 @@ def main():
     args.add_argument("--note", action="append", default=[])
     args.add_argument("--todo", action="append", default=[])
     args.add_argument("--drop", action="append", default=[])
+    args.add_argument("--reword-of", action="append", default=[], help="words of an earlier question this one really changes the scope of")
     args.add_argument("--re", action="append", default=[], help="the ANSWER or INBOX file this report replies to")
     a = args.parse_args()
     a.result = redact.clean(a.result)
@@ -116,6 +130,10 @@ def main():
                    "add `--re <file>` if this report replies to it, otherwise run the same command again")
     state = factory / "state" / floor
     state.mkdir(parents=True, exist_ok=True)
+    again = repeated(factory, floor, a.ask, [w for w in a.drop if w.strip()], [w for w in a.reword_of if w.strip()])
+    if again:
+        args.error("nothing was reported. " + ". ".join(again) + ". If it is the same question, act on that answer or wait for the open one. "
+                   "If it is a different question, add --reword-of \"<at least two words of the old one>\"; to replace your own open one, --drop it")
     lacking = incomplete(state, a.ask)
     if lacking:
         args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "

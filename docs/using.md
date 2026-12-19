@@ -2,6 +2,16 @@
 
 The panel, your profile, tickets and how agents report. [Back to the README](../README.md).
 
+## Product page
+**Product page** (on a floor's controls) opens the page as a document once it exists; the first time it starts an interview for that floor, about eight questions, and writes
+`factory/my/briefs/<floor>.md`: who it is for, the goal, v1 scope, non-goals, principles, hard limits and defaults for common
+choices. The first time, the page is seeded as a draft from the floor's answered questions; a page that exists is kept.
+`herdr-app do factory.product-<floor>` always starts the interview (to update the page). Every answer you give in the panel is also appended to
+`factory/my/briefs/<floor>.decisions.md`. The manager and BA read both (`proxy.py show <floor>`) and answer from them
+what the page already settles; `report.py` refuses an `--ask` that repeats an open or answered question or logged decision
+(`proxy.py similar`), unless it carries `--reword-of "<words>"` or drops the old one. Money, security, privacy and
+anything hard to undo still always go to you (`proxy.py gate`). Both files are personal and never committed.
+
 ## Your profile
 **Your profile** (top of the panel) starts a short interview and shows it over the panel: what you know, your tech
 stack, what you want to learn and avoid, how much you want explained, and your ways of working (commits, branching,
