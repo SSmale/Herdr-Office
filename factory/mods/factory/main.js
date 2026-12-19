@@ -1015,22 +1015,24 @@ export default class Factory extends View {
     return (this.order?.sent ?? []).filter((m) => m.floor === id && m.waiting).length;
   }
 
-  // opens the reading dialog; it changes nothing about the message
-  // opening a message with a reply counts it as read: it and its badge go, the dialog stays
+  // opens the reading dialog; it changes nothing about the message (Mark as read, or a sent reply, takes it off the list)
   read(m, cx) {
     this.opened = m;
     this.followText = this.followUps.get(m.id) ?? "";
     this.followNote = "";
     this.putFollow(this.followText);
-    if (m.reply) {
-      this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
-      if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
-    }
     cx.notify();
   }
 
+  // the message is read: it and its badge go (a message with no reply yet stays)
+  markRead(m) {
+    if (!m.reply) return;
+    this.order = { ...this.order, sent: afterOpening(this.order.sent, m) };
+    if (!this.demo && !checking()) exec("python3", ["-I", `${this.root}/factory/desk.py`, "seen", m.id], { cwd: this.root, timeout: 30000 });
+  }
+
   // answers the open message's reply: the agent it was sent to, else its manager, with the earlier exchange in the file.
-  // The old message went when it was opened (read), so a send that fails keeps only the typed text
+  // The old message stays listed until the send succeeds
   sendFollow(cx) {
     const m = this.opened, text = this.followText.trim();
     if (!m || m.todo || !m.reply || !text || this.demo || checking()) return;
@@ -1043,6 +1045,7 @@ export default class Factory extends View {
         throw new Error(this.followNote);
       }
       this.followUps.delete(m.id);
+      this.markRead(m);
       this.opened = null;
       this.note = "Reply sent";
       await this.refresh(cx);
@@ -1457,6 +1460,7 @@ export default class Factory extends View {
         .when(!todo && !!m.reply && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
+          .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markRead(m); this.opened = null; cx.notify(); })))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
@@ -1651,7 +1655,7 @@ export default class Factory extends View {
         // TextView draws in the app theme's text colours, so it gets that theme's background
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`doc-${path}`, files[path]).raw_html(false).selectable().scrollable()
-            .on_link_click((url, cx) => this.followText(url, cx)))));
+            .on_link_click((url, cx) => this.follow(url, cx)))));
   }
 
   // a text file of the factory's (or its design notes) that a to-do or question names; opened in the editor, never run

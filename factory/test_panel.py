@@ -215,12 +215,20 @@ class Commands(unittest.TestCase):
     def test_open_a_message(self):
         self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
 
-    def test_opening_reads_a_replied_message_and_keeps_an_unanswered_one(self):
+    def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """
 const sent = [{ id: "a", reply: "ok" }, { id: "b", reply: "" }];
 console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent[1])]));"""
         out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(out, [[{"id": "b", "reply": ""}], [{"id": "a", "reply": "ok"}, {"id": "b", "reply": ""}]])
+
+    def test_a_failed_reply_leaves_the_message_listed_until_a_send_succeeds(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        read = panel[panel.index("  read(m, cx) {"):panel.index("  markRead(m)")]
+        self.assertNotIn("afterOpening", read)
+        send = panel[panel.index("  sendFollow(cx) {"):]
+        send = send[:send.index("\n  }\n")]
+        self.assertLess(send.index("throw new Error"), send.index("this.markRead(m)"))
 
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
