@@ -108,3 +108,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-088](UX-088.md) | Fix: the human cannot mark a gazette as read | ready |
 | [FA-032](FA-032.md) | A script that prunes merged branches, dry-run by default | ready |
 | [FA-033](FA-033.md) | A path that does not exist is plain text, not a link that opens "null" | ready |
+| [FA-034](FA-034.md) | Saving the app token no longer cuts it at 128 characters | ready |
