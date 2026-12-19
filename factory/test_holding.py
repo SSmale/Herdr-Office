@@ -31,6 +31,11 @@ class Mailbox(unittest.TestCase):
         self.assertEqual(self.told, [])
         self.assertEqual([h["id"].split("/")[0] for h in mailbox.listing(self.f, ["a"])], ["a"])
 
+    def test_post_to_the_analyst_is_addressed_to_the_analyst(self):
+        desk.post(self.f, "a", "Comment on T-1", self.tell, 0, running={"a"}, role="ba")
+        held = next((self.f / "inbox" / "a").glob("*.md")).read_text()
+        self.assertIn("to: a-ba", held)
+
     def test_over_the_limit_holds_a_running_floor_and_timer_releases_when_under(self):
         self.limits(80)
         desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})

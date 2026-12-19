@@ -11,6 +11,7 @@
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
   desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+  desk.py post-ba <floor> "<text>"  the same, to the floor's business analyst (a Comment on a ticket)
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
   desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
   desk.py release <floor/name>    Send now: delivers a held message (to an off floor, or over the usage limit) at once
@@ -183,18 +184,18 @@ def dismiss(factory, q, tell, now):
     return told
 
 
-def post(factory, floor, text, tell, now, running=None):
-    """Saves what the human typed and tells the floor's manager. The file is kept either way.
+def post(factory, floor, text, tell, now, running=None, role="manager"):
+    """Saves what the human typed and tells the floor's manager (or another role, e.g. the analyst). The file is kept either way.
     running: the floors with a manager; a message to another, or sent over the usage limit, is held (holding.py)."""
     inbox = factory / "inbox" / floor
     inbox.mkdir(parents=True, exist_ok=True)
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
-    replies.sent(factory, floor, file.name, "manager", text, now)
+    replies.sent(factory, floor, file.name, role, text, now)
     if running is not None and holding.must_queue(factory, floor, running, now):
-        holding.hold(file, f"{floor}-manager", f"INBOX {file}")
+        holding.hold(file, f"{floor}-{role}", f"INBOX {file}")
         return True
-    return tell(f"{floor}-manager", f"INBOX {file}")
+    return tell(f"{floor}-{role}", f"INBOX {file}")
 
 
 MACHINE = re.compile(r"^\s*(<|[A-Z]{3,}( |:|$)|\[)")  # INBOX, ANSWER, HEALTH, DIGEST, TRIAGE, STAFF, IDEA, an <hc> tag
@@ -301,13 +302,14 @@ def main(args):
                 print("Open on this floor. If the message answers or finishes any, close it in that report with --drop \"<words from it>\":")
                 print("\n".join(f"- {item}" for item in open_items if item))
         return 0
-    if args[:1] == ["post"]:
+    if args[:1] in (["post"], ["post-ba"]):
+        role = "ba" if args[0] == "post-ba" else "manager"
         floor, text = (args[1:2] or [""])[0], " ".join(args[2:]).strip()
         if floor not in ids or not text:
             print("needs a floor and a message")
             return 1
-        ok = post(FACTORY, floor, text, tell, time.time(), running_floors())
-        print("sent" if ok else f"saved, but {floor}-manager was not told: it is not running or is showing a prompt")
+        ok = post(FACTORY, floor, text, tell, time.time(), running_floors(), role)
+        print("sent" if ok else f"saved, but {floor}-{role} was not told: it is not running or is showing a prompt")
         return 0 if ok else 1
     if args[:1] in (["reply"], ["give"], ["dismiss"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
         print("only the human answers")

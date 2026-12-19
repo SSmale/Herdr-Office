@@ -233,6 +233,7 @@ export default class Factory extends View {
     this.closed = !!p.closed; // floor panel hidden
     this.view = p.start ?? null; // the selected floor id
     this.target = null; // the floor the inbox sends to
+    this.role = "manager"; // who on it ("ba" after Comment on a ticket)
     this.draft = "";
     this.note = "";
     this.answering = null; // the question open in the dialog: { f, q }
@@ -327,6 +328,7 @@ export default class Factory extends View {
       else if (cmd.tickets === "view" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: cmd.id });
       else if (cmd.tickets === "doc" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: "docs", doc: Number(cmd.id) });
       else if (cmd.tickets === "park") this.moveTicket("park", cmd.id, cx);
+      else if (cmd.tickets === "comment") { const t = (this.ticketList ?? []).flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.commentOn(t, cx); }
       else if (cmd.tickets === "fold") { this.foldTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "more") { this.moreTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
@@ -805,7 +807,7 @@ export default class Factory extends View {
     this.answering = null;
     this.opened = null;
     this.view = id;
-    if (!this.draft.trim()) this.target = id; // a half-typed message keeps its recipient
+    if (!this.draft.trim()) { this.target = id; this.role = "manager"; } // a half-typed message keeps its recipient
     this.closed = false;
     this.note = "";
     cx.notify();
@@ -816,7 +818,8 @@ export default class Factory extends View {
     const text = this.draft.trim();
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
     if (!text || !floor) return;
-    return this.desk("post", floor.id, `Sent to ${floor.id}-manager`, cx, text, () => { this.putDraft(""); this.draft = ""; });
+    const role = this.role === "ba" ? "ba" : "manager";
+    return this.desk(role === "ba" ? "post-ba" : "post", floor.id, `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; });
   }
 
   // desk.py's id for a question on show
@@ -1500,6 +1503,21 @@ export default class Factory extends View {
     });
   }
 
+  // Comment: the inbox box, to that floor's analyst, started with the ticket; a half-typed message is kept and added to
+  commentOn(t, cx) {
+    const floor = [...this.floors, BUILDING].find((f) => f.id === t.floor) ?? [...this.floors, BUILDING].find((f) => f.id === this.tix?.floor);
+    if (!floor) return;
+    const start = `Comment on ${t.id} (${t.title}): `;
+    const text = this.draft.trim() ? `${this.draft.trimEnd()}\n\n${start}` : start;
+    this.target = floor.id;
+    this.role = "ba";
+    this.draft = text;
+    this.putDraft(text);
+    this.ticketList = null; this.tix = null; this.docs = null;
+    this.note = "";
+    cx.notify();
+  }
+
   openTicket(t, cx) {
     this.docs = { title: "Ticket", tabs: [], files: { [t.file]: t.text }, at: [t.file] };
     this.note = "";
@@ -1521,6 +1539,7 @@ export default class Factory extends View {
         .child(button(`tickets-up-${t.id}`, "Up", (_e, cx) => this.moveTicket("up", t.id, cx)))
         .child(button(`tickets-down-${t.id}`, "Down", (_e, cx) => this.moveTicket("down", t.id, cx))))
       .when(park && !["doing", "review", "check", "done", "later"].includes(t.lane), (r) => r.child(button(`tickets-park-${t.id}`, "Park as later", (_e, cx) => this.moveTicket("park", t.id, cx))))
+      .child(button(`tickets-comment-${t.id}`, "Comment", (_e, cx) => this.commentOn(t, cx)))
       .child(label(titleCase(t.status), 11, C.muted).flex_none().max_w(120).whitespace_normal());
   }
 
@@ -1780,10 +1799,10 @@ export default class Factory extends View {
     const top = v_flex().flex_none().p(10).gap(10)
       .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
-        .on_click((_e, cx) => { this.target = f.id; this.note = ""; cx.notify(); })
+        .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
-      .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}` : "SEND", (_e, cx) => this.send(cx), true))
+      .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const fold = this.fold();
