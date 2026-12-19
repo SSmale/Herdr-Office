@@ -19,8 +19,7 @@ Not in it: choosing a release time per message, editing a held message, automati
 - [UX-068](tickets/UX-068.md): follow up on or cancel a held message
 - [UX-065](tickets/UX-065.md): mark a question out of date
 
-## Waiting for you
-Built, waits for you to try: the community manager ([FA-020](tickets/FA-020.md), [FA-022](tickets/FA-022.md), [FA-028](tickets/FA-028.md), [FA-029](tickets/FA-029.md); FA-029 needs your GitHub App and token), and [FA-031](tickets/FA-031.md) (proxy product owner, in review).
+Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
 ## Next: a break room with settings
 About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
