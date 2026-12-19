@@ -22,9 +22,10 @@ Not in it: choosing a release time per message, editing a held message, automati
 ## Waiting for you
 Built, waits for you to try: the community manager ([FA-020](tickets/FA-020.md), [FA-022](tickets/FA-022.md), [FA-028](tickets/FA-028.md), [FA-029](tickets/FA-029.md); FA-029 needs your GitHub App and token), and [FA-031](tickets/FA-031.md) (proxy product owner, in review).
 
-## Next: not picked yet
-The human picks it (asked 2026-12-19).
-Break room [UX-066](tickets/UX-066.md) is answered (priority 28) but needs [UX-041](tickets/UX-041.md) refined first.
+## Next: a break room with settings
+About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
+- [UX-041](tickets/UX-041.md): Settings page (limits, pace, weight, ignore the weekly limit)
+- [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
