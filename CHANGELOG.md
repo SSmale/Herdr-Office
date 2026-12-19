@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.42.0 (2026-12-19)
+
+### Features
+- FA-031 interviewer may edit the floor's product page without asking (permission change, needs the human's OK)
+- FA-031 proxy product owner, a product page and decisions log per floor
+
+### Other
+- Merge pull request #148 from SSmale/feat/fa-031-proxy-po
+- Merge remote-tracking branch 'origin/main' into mgr/fa-031-update
+- FA-031 adds a no-re-ask check
+- FA-031 proxy product owner ticket
+
+## 0.41.5 (2026-12-19)
+
+### Other
+- Merge pull request #147 from SSmale/qa/ux-088
+- UX-088 checked, done
+
+## 0.41.4 (2026-12-19)
+
+### Other
+- Merge pull request #146 from SSmale/qa/fa-028
+- Merge branch 'main' into qa/fa-028
+- QA FA-029 checked, real post to human
+- FA-028 status human
+- QA FA-028 checked, real post to human
+
+## 0.41.3 (2026-12-19)
+
+### Fixes
+- FA-030 the merge refusal names no pipe or redirect and no --yes/-y
+
+### Other
+- Merge pull request #145 from SSmale/fix/fa-030-merge-message
+- merge main into fix/fa-030-merge-message
+
+## 0.41.2 (2026-12-19)
+
+### Other
+- Merge pull request #144 from SSmale/ba/roadmap-next-now
+- merge origin/main into ba/roadmap-next-now
+- roadmap Now lists UX-088
+- messages cluster ready in Next, UX-066 answers recorded
+- UX-088 priority 1, fix bugs rank high
+- UX-088 fix ticket, gazette cannot be marked read
+
 ## 0.41.1 (2026-12-19)
 
 ### Fixes

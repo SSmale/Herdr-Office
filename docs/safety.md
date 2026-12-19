@@ -81,3 +81,8 @@ text only, so keep a `main` ruleset that requires a pull request.
 
 **Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and
 adds a note and a Mac notification when it merges.
+
+## The proxy product owner
+A floor's product page (`factory/my/briefs/<floor>.md`) and decisions log let the manager and BA settle a question the
+human already answered. They never settle one that touches money, security, privacy or anything hard to undo: `proxy.py gate`
+sends those to the human, and an agent that is unsure treats it as one. Both files are personal and never committed.

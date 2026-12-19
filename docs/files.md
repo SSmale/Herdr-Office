@@ -5,7 +5,8 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | Path | What it is |
 |---|---|
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
-| `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes |
+| `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes; with a floor id it interviews you for that floor's product page |
+| `factory/proxy.py`, `roles/_product-owner.md`, `my/briefs/<floor>.md`, `<floor>.decisions.md` | The proxy product owner: a floor's product page (under 60 lines) and the append-only log of your answers (written when you answer in the panel). `proxy.py show\|log\|seed\|gate\|similar\|path`. Personal: never committed. The shared role text is added to the BA and manager |
 | `factory/community.py` | The community manager's drafts (`state/<floor>/community/`): lists them for the panel's **Drafts** screen and posts one as a comment under the floor's GitHub App (`app_token` reference), then moves it to `sent/`; no token, no post; `check <floor>` tries the token and posts nothing |
 | `factory/reorder.py` | Up/Down and Park as later on a ticket in the panel: rewrites the `order:`, `priority:` or `status:` line of the files that change (no agent); leaves the outcome in `state/ticket-move.json` |
 | `docs/issues/` | Drafts of issues for other projects, not yet sent |

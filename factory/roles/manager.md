@@ -31,7 +31,8 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   Part of the review, before `TEST` goes to qa: for each acceptance criterion, name the `herdr-app do ...` command (or test) that
   exercises it. A criterion with none goes back to the dev as a FIX to add one; qa never receives it. Only a gesture no
   command can make (a mouse selection) is marked `human` with `## How to test`, and the dev still adds what can be commanded.
-- `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. Answer with
+- `QUESTION <ticket>: ...` from the BA: the floor's to settle, not the human's. You are the proxy product owner: run
+  `proxy.py show <floor>`, `similar` and `gate` first (product page section below) and answer from the page and the log. Answer with
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
