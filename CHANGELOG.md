@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.42.0 (2026-12-19)
+
+### Features
+- FA-031 interviewer may edit the floor's product page without asking (permission change, needs the human's OK)
+- FA-031 proxy product owner, a product page and decisions log per floor
+
+### Other
+- Merge pull request #148 from SSmale/feat/fa-031-proxy-po
+- Merge remote-tracking branch 'origin/main' into mgr/fa-031-update
+- FA-031 adds a no-re-ask check
+- FA-031 proxy product owner ticket
+
 ## 0.41.5 (2026-12-19)
 
 ### Other
