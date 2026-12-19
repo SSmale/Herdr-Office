@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.36.0 (2026-12-19)
+
+### Features
+- UX-059 show the panel's version in the header with a Changelog button
+
+### Other
+- Merge pull request #131 from SSmale/feat/ux-059-version
+- Merge branch 'main' into feat/ux-059-version
+
 ## 0.35.0 (2026-12-19)
 
 ### Features
