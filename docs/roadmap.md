@@ -29,6 +29,7 @@ About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (fix, ready, priority 2)
 - [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, ready, priority 2)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)

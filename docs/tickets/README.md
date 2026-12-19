@@ -109,3 +109,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-032](FA-032.md) | A script that prunes merged branches, dry-run by default | ready |
 | [FA-033](FA-033.md) | A path that does not exist is plain text, not a link that opens "null" | ready |
 | [FA-034](FA-034.md) | Saving the app token no longer cuts it at 128 characters | ready |
+| [FA-035](FA-035.md) | The community manager app token is minted at Send time | ready |
