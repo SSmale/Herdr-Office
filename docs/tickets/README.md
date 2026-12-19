@@ -106,3 +106,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-078](UX-078.md) | Tickets view section names all in Title Case | ready |
 | [UX-079](UX-079.md) | A file room for groups of notes that belong to no floor (merged into BL-092) | later |
 | [UX-088](UX-088.md) | Fix: the human cannot mark a gazette as read | ready |
+| [FA-032](FA-032.md) | A script that prunes merged branches, dry-run by default | ready |
