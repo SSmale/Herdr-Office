@@ -301,6 +301,11 @@ class Stack(unittest.TestCase):
         out = self.js(self.MAKE + 'const l = ["a","b","c"]; [stackAnswered(s, l, "a"), stackAnswered(s, l, "b"), stackAnswered(s, l, "c")]')
         self.assertEqual(out, ["b", "c", None])
 
+    def test_dismissing_one_that_is_no_longer_live_still_opens_the_next(self):
+        # Dismiss hides the card at once, so the key is already out of the live list when the stack steps on
+        out = self.js(self.MAKE + 'const l = ["b","c"]; [stackAnswered(s, l, "a"), stackView(s, l).items.map((i) => i.key)]')
+        self.assertEqual(out, ["b", ["a", "b", "c"]])
+
     def test_answered_stays_for_previous_and_counts(self):
         out = self.js(self.MAKE + 'const l = ["b","c"]; stackAnswered(s, ["a","b","c"], "a"); const v = stackView(s, l); [v.items.map((i) => [i.key, !!i.done]), v.n, stackMove(s, l, -1)]')
         self.assertEqual(out, [[["a", True], ["b", False], ["c", False]], 1, "a"])

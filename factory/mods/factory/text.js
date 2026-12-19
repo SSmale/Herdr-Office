@@ -120,9 +120,9 @@ export function stackMove(stack, live, dir) {
 export function stackAnswered(stack, live, key) {
   const it = stack.items.find((i) => i.key === key);
   if (!it) return undefined;
+  it.done = true; // first: a held (dismissed) one is no longer live, and must still count as on show
   const { items, n } = stackView(stack, live);
   const onShow = !!items[n] && items[n].key === key;
-  it.done = true;
   if (!onShow) return undefined;
   const next = items.slice(n + 1).find((i) => !i.done);
   if (!next) return null;
