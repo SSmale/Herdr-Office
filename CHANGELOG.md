@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.42.2 (2026-12-19)
+
+### Other
+- Merge pull request #150 from SSmale/ba/roadmap-fa032
+- roadmap lists FA-032 under Future
+
 ## 0.42.1 (2026-12-19)
 
 ### Other
