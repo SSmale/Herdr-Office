@@ -13,18 +13,9 @@ Version: see `VERSION` and [CHANGELOG.md](CHANGELOG.md).
 Sample data, shown by `"demo": true` in the layout's props. `python3 factory/shots.py` retakes them (and the ones in
 [docs/using.md](docs/using.md)).
 
-## Needs
-Herdr.app and `hc` (herdr-core, not the Homebrew `herdr`), Claude Code, git.
-
-## First-time setup
-```sh
-factory/setup.sh              # your settings in factory/my/, and the files that need this folder's path
-mkdir -p ~/.config/herdr-app/mods ~/.config/herdr-app/layouts
-ln -s "$PWD/factory/mods/factory" ~/.config/herdr-app/mods/factory
-ln -s "$PWD/factory/layouts/factory.json" ~/.config/herdr-app/layouts/factory.json
-herdr-app do layout.switch --name factory
-```
-`ctrl-shift-l` cycles back to other layouts.
+## Install
+Setting up a new machine, step by step, for an agent or a person: [docs/install.md](docs/install.md). It covers what to
+install, logins, `factory/setup.sh`, the panel, the first floor and how to check it works.
 
 **After a reboot:** agents stop; your files, worktrees and state stay. Open Herdr, then run `factory/start-all.sh` (floors, front desk, caretaker, timer, building manager). A floor that cannot start (Home Assistant has no path) is reported and skipped; the rest still start. Chats start fresh.
 
@@ -37,7 +28,7 @@ herdr-app do layout.switch --name factory
 **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see
 [running agents](docs/running-agents.md).
 
-**What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; backed up with the private repository, never in the public copy).
+**What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; this machine only: an instance may back it up in its own private repository, never in the public copy; *changes with the instance-files decision*, see [install](docs/install.md#where-each-kind-of-file-lives)).
 **Chat is kept locally:** each agent's chat is also saved under `factory/state/` (gitignored, this machine only) so it survives `/clear`; see [safety](docs/safety.md).
 `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from the examples:
 change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.
@@ -45,6 +36,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 ## Where to read more
 | Page | What is in it |
 |---|---|
+| [docs/install.md](docs/install.md) | Setting up on a new machine, for an agent to follow; work-machine notes |
 | [docs/using.md](docs/using.md) | The panel, your profile, a floor's product page, tickets and the board, the managers' history, how agents report |
 | [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next, later ideas |
 | [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token), the caretaker, meetings, the phone |
