@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.43.10 (2026-12-20)
+
+### Fixes
+- sprite test finds the mod in either folder and reads hit.js
+
+### Other
+- Merge pull request #162 from SSmale/fix/ux-089-sprite-fix2
+- Merge branch 'main' into fix/ux-089-sprite-fix2
+
 ## 0.43.9 (2026-12-20)
 
 ### Other
