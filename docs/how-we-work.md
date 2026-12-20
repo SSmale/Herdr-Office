@@ -7,6 +7,7 @@ time and the agents' tokens well, and to leave a trail someone can pick up month
 | Fact | Lives in |
 |---|---|
 | What the factory does, how to run it | [README.md](../README.md) |
+| How to set it up on a new machine | [install.md](install.md) |
 | What is left to build | [docs/tickets/](tickets/): one ticket per item |
 | Why a choice was made | [adr/](adr/) |
 | Rules for working here | [CLAUDE.md](../CLAUDE.md) |
@@ -41,6 +42,13 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
 - [ ] Nothing is left behind: everything committed on the work branch and every branch pushed where the floor allows it; anything that cannot be is reported as blocked
+
+## Where files live
+Package files are committed and shared. `factory/my/`, `factory/state/`, `factory/inbox/` and `private/` are this machine's:
+never in the public copy, and `state/` is never committed anywhere. An instance may track `factory/my/` in its own
+private repository as a backup *(changes with the instance-files decision, [options K](options.md))*. The human's own
+checkout of a floor's project is theirs; the factory only fast-forwards it when that loses nothing *(changes with
+[FA-036](tickets/FA-036.md))*. See [install.md](install.md#where-each-kind-of-file-lives).
 
 ## Safety changes need the human
 Changes to `factory/guard.py`, `permit.py`, hooks, permissions or budget ceilings need the human's OK before they

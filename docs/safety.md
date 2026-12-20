@@ -5,6 +5,8 @@ What agents may push and merge, and how you allow more. [Back to the README](../
 **Permissions:** agents start in auto mode, so Claude Code approves most actions itself. Any prompt it still
 raises shows under "Needs you".
 
+**Where your files live:** `factory/my/`, `factory/state/`, `factory/inbox/` and `private/` stay on this machine and out of the public copy; a private instance repository may back up `factory/my/` *(changes with the instance-files decision, [options K](options.md))*. Tokens live in the Keychain only. See [install](install.md#where-each-kind-of-file-lives).
+
 **Reading:** a manager may read anything in this folder (briefs in `factory/my/briefs/`, docs) except `private/`; other
 agents read only their project, their floor's state and inbox. It applies when an agent is started.
 
