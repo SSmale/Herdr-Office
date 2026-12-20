@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.9 (2026-12-20)
+
+### Other
+- Merge pull request #161 from SSmale/fix/ux-089-sprite-sizes
+- Merge branch 'main' into fix/ux-089-sprite-sizes
+- desk sprite sizes are consistent; UX-089 findings
+
 ## 0.43.8 (2026-12-20)
 
 ### Fixes
