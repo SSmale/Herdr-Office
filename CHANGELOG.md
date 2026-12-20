@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.13 (2026-12-20)
+
+### Other
+- Merge pull request #165 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- UX-090 check new files are not already in the repo
+
 ## 0.43.12 (2026-12-20)
 
 ### Other
