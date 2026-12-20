@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.16 (2026-12-20)
+
+### Other
+- Merge pull request #168 from SSmale/dev/FA-037
+- Merge branch 'main' into dev/FA-037
+- fix what the install trial tripped on; FA-037 in review
+- install guide for an agent, and docs match where files live
+
 ## 0.43.15 (2026-12-20)
 
 ### Other
