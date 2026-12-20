@@ -113,8 +113,8 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-089](UX-089.md) | Investigate: sprite sizes look off in the panel | ready |
 | [UX-090](UX-090.md) | New floor manager, BA and developer desk sprites | ready |
 | [FA-036](FA-036.md) | The floor manager keeps the checkout clean and on an up-to-date main | ready |
-| [FA-037](FA-037.md) | An install guide an agent can follow, and docs that match the way of working | ready |
+| [FA-037](FA-037.md) | An install guide an agent can follow, and docs that match the way of working | review |
 | [FA-038](FA-038.md) | The my folder ignores itself, so a private backup tracks it without -f | ready |
-| [FA-039](FA-039.md) | Docs that do not assume one provider, and a page on what is Claude-specific | ready |
-| [FA-040](FA-040.md) | A guide to which tool and model suits each agent role | ready |
-| [FA-041](FA-041.md) | A clean seam for swapping the usage tracker, and a page on where things can be changed | ready |
+| [FA-039](FA-039.md) | Docs that do not assume one provider, and a page on what is Claude-specific | review |
+| [FA-040](FA-040.md) | A guide to which tool and model suits each agent role | review |
+| [FA-041](FA-041.md) | A clean seam for swapping the usage tracker, and a page on where things can be changed | review |

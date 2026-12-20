@@ -15,7 +15,7 @@ Sample data, shown by `"demo": true` in the layout's props. `python3 factory/sho
 
 ## Install
 Setting up a new machine, step by step, for an agent or a person: [docs/install.md](docs/install.md). It covers what to
-install, logins, `factory/setup.sh`, the panel, the first floor and how to check it works.
+install, logins, `factory/setup.sh`, the panel, the first floor and how to check it works. To change a part, or run with another tool, see [docs/extending.md](docs/extending.md) and [docs/providers.md](docs/providers.md).
 
 **After a reboot:** agents stop; your files, worktrees and state stay. Open Herdr, then run `factory/start-all.sh` (floors, front desk, caretaker, timer, building manager). A floor that cannot start (Home Assistant has no path) is reported and skipped; the rest still start. Chats start fresh.
 
@@ -36,6 +36,9 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 ## Where to read more
 | Page | What is in it |
 |---|---|
+| [docs/extending.md](docs/extending.md) | Where each part can be changed, and how to swap the usage tracker |
+| [docs/providers.md](docs/providers.md) | What is tied to Claude Code today: what it does, why, what replaces it |
+| [docs/models.md](docs/models.md) | Which model suits each role |
 | [docs/install.md](docs/install.md) | Setting up on a new machine, for an agent to follow; work-machine notes |
 | [docs/using.md](docs/using.md) | The panel, your profile, a floor's product page, tickets and the board, the managers' history, how agents report |
 | [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next, later ideas |
