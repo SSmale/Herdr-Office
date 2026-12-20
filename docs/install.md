@@ -116,3 +116,6 @@ Today:
 
 ## What an installer script would do
 Not written. It would: check step 1 and print the install command for what is missing, run `setup.sh`, make the two links of step 5, and offer `add_floor.py`. The logins and tokens would stay manual.
+
+## Changing a part, or using another tool
+See [extending](extending.md) for where each part can be changed and [providers](providers.md) for what is tied to Claude Code today.
