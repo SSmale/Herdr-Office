@@ -113,3 +113,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-089](UX-089.md) | Investigate: sprite sizes look off in the panel | ready |
 | [UX-090](UX-090.md) | New floor manager, BA and developer desk sprites | ready |
 | [FA-036](FA-036.md) | The floor manager keeps the checkout clean and on an up-to-date main | ready |
+| [FA-037](FA-037.md) | An install guide an agent can follow, and docs that match the way of working | ready |

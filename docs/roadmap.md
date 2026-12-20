@@ -19,6 +19,8 @@ Not in it: choosing a release time per message, editing a held message, automati
 - [UX-068](tickets/UX-068.md): follow up on or cancel a held message
 - [UX-065](tickets/UX-065.md): mark a question out of date
 
+High priority, asked for by you on 2026-12-20, goes first whatever the order above: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
+
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
 ## Next: a break room with settings
