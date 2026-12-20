@@ -100,3 +100,25 @@ Migration:
 - Public-repo user (nothing tracked): update the package; `setup.sh` (or the first gate run) writes `factory/my/.gitignore`. Nothing else changes. Until then the folder is unprotected, so the same change makes `check.sh` and the writers create it too.
 - Private-backup instance (like the building): after the update, delete the untracked `factory/my/.gitignore`; run `git add factory/my` once for new files (already tracked ones are untouched); `.gitignore` no longer has the `my/` line, so a package pull has nothing to conflict on. Keep `factory/state/` and `factory/inbox/` ignored.
 - Nothing is moved, so nothing needs a symlink and no agent loses its files. Going to E later would be a separate, ticketed move.
+
+## L. Not tied to one provider (research; tickets FA-039 and FA-040 ready, a port is an idea)
+The human has several models and tools from different providers at work and wants the docs not to assume Claude. Nothing in `docs/` or the tickets covers this yet (searched for provider, agnostic, codex, gemini, openai: only the art licence mentions other tools).
+
+**What is Claude-specific today** (read from the code, 2026-12-20):
+
+| Area | Where | What it relies on | Port would take |
+|---|---|---|---|
+| Starting an agent | `factory/start-floor.sh` and the other `start-*.sh` | the `claude` command and its flags: `--model`, `--effort`, `--permission-mode auto`, `--settings`, `--strict-mcp-config`, `--name` | a launcher per tool; the flags differ or do not exist |
+| Safety rules | `factory/claude-hooks.json` (from `examples/`), `guard.py`, `permit.py` | Claude Code hooks: PreToolUse, PostToolUse, UserPromptSubmit, Stop, Notification, statusLine; this is the main safety layer | the biggest part: a tool without such hooks cannot be fenced the same way; unknown for other tools |
+| Chat, tokens, audit | `chat.py`, `tokens.py`, `audit.py`, `promptlog.py` | Claude Code's transcript files under `~/.claude/projects/` | a reader per transcript format |
+| Budget and pace | `limits.py`, `budget.py` | the plan's usage limits, which Claude Code hands to its status line | another source of limits per provider, or a per-token budget instead |
+| Models | `factory/models.json`, role texts | names `sonnet`, `haiku`, `opus`; effort; context window; the roles tell an agent to start a subagent with a given model | a mapping from role to a model name per provider |
+| Project instructions | `CLAUDE.md` in every project, named in the role texts | Claude Code reads it on start | some tools read another file name (for example `AGENTS.md`); this is unverified here, check the tool's own docs |
+| Front desk | `desk.py`, Remote Control | the Claude app | out of scope for a port at first |
+| Not Claude-specific | Herdr, `hc`, the panel, tickets, roadmap, git flow, the role texts' content | | none |
+
+Plain reading: the workflow and documents are neutral; the launch, the hooks, the logs and the limits are not. A real port is large, mostly the safety hooks, and is not ticketed. It is one line in the Future list.
+
+**Work that can be done now (ready):**
+- [FA-039](tickets/FA-039.md): docs wording that says "the coding agent" and keeps Claude as the one supported tool, plus a page that lists the table above (what is tool-specific and what a port would take).
+- [FA-040](tickets/FA-040.md): a role-to-model and tool guide, with each claim sourced and unknowns marked.
