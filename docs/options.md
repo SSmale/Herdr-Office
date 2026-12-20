@@ -121,4 +121,5 @@ Plain reading: the workflow and documents are neutral; the launch, the hooks, th
 
 **Work that can be done now (ready):**
 - [FA-039](tickets/FA-039.md): docs wording that says "the coding agent" and keeps Claude as the one supported tool, plus a page that lists the table above (what is tool-specific and what a port would take).
+- [FA-041](tickets/FA-041.md): the usage numbers are already a seam (two files in `factory/state/`); it documents them as a contract, adds a check and a page on where each part can be changed. This is the first step of a port.
 - [FA-040](tickets/FA-040.md): a role-to-model and tool guide, with each claim sourced and unknowns marked.
