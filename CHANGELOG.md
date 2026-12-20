@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.14 (2026-12-20)
+
+### Other
+- Merge pull request #166 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- FA-037 install guide for an agent
+- options for where an instance's own files live
+
 ## 0.43.13 (2026-12-20)
 
 ### Other
