@@ -8,14 +8,14 @@ Do the steps in order. Each has the command, what good looks like, and what to d
 Commands run from the repository root (the folder holding `factory/`). `~` is the home folder.
 
 ## 1. Prerequisites
-Check each one. A missing one is installed by the human or with their OK (see [ask the human](#ask-the-human-do-not-guess)).
+Check each one. A check that prints nothing or exits non-zero means missing. (`\|\|` in the table is how markdown shows `||`: type `||`.) A missing one is installed by the human or with their OK (see [ask the human](#ask-the-human-do-not-guess)).
 
 | Need | Check | Good looks like | If not |
 |---|---|---|---|
 | Herdr.app | `command -v herdr-app` | prints a path | Install the Herdr app from its own site, then open it once |
 | `hc`, from herdr-core | `test -x ~/.local/bin/hc && ~/.local/bin/hc --help` | prints usage | Install herdr-core. The Homebrew package called `herdr` is a different program: if `brew list herdr` succeeds, that is not it |
 | Claude Code | `claude --version` | prints a version | Install Claude Code, then log in (step 2) |
-| git | `git --version` | prints a version | `xcode-select --install` (needs admin rights) |
+| git | `git --version` | prints a version (a popup asking to install developer tools means it is missing) | `xcode-select --install` (needs admin rights) |
 | python3 (3.9 or later, standard library only) | `python3 --version` | prints 3.9 or higher | Install Python 3 |
 | `gh` or `glab` | `command -v gh \|\| command -v glab` | prints a path | Only needed for floors with a remote. Install `gh` (GitHub) or `glab` (GitLab) |
 | `sips` | `command -v sips` | prints `/usr/bin/sips` | Part of macOS; used for the pictures. If missing the OS is damaged: ask the human |
@@ -34,7 +34,7 @@ Logging in is the human's: tell them what to run, and do not guess a password or
 git clone <the repository's address> factory-office && cd factory-office
 factory/setup.sh
 ```
-Good looks like: it ends with `Ready. Put your projects in factory/my/floors.json ...` and no `missing:` lines. A `missing:` line means go back to step 1 for that tool.
+Good looks like: exit code 0 and no `missing:` lines. It prints `Ready. ...` even when a tool is missing, so read the lines above it: a `missing:` line means go back to step 1 for that tool. The generated files and `factory/my/` are git-ignored, so `git status` stays clean.
 
 What `setup.sh` does, and writes:
 - makes `factory/my/`, `factory/layouts/`, `factory/state/` and `factory/inbox/`;
@@ -48,18 +48,18 @@ It is safe to run again: after moving the folder or changing an example, run it 
 ```sh
 CHECK_NO_PANEL=1 factory/check.sh
 ```
-Good looks like: it ends with `panel check skipped (CHECK_NO_PANEL)` and no error before it. On a machine with Herdr, run `factory/check.sh` without the variable; it also checks the panel and should end with no error.
+Good looks like: exit code 0 after about a minute, ending with `panel check skipped (CHECK_NO_PANEL)`. Lines such as `ResourceWarning`, `not a floor id` and `N ticket(s) changed` are normal. On a machine with Herdr, run `factory/check.sh` without the variable; it also checks the panel and should end with no error.
 If a test fails on a fresh copy, do not edit the tests: read the failing line, fix what it names (usually a missing tool or a path), and run again.
 
 ## 5. The panel and starting the agents
-These steps need the real Herdr app. A sandbox without it cannot run them: the building manager or the human tries them once.
+Do this after step 6, since `start-all.sh` needs a floor. These steps need the real Herdr app, open, and are done by the human or the building manager. A sandbox without it cannot run them: the building manager or the human tries them once.
 ```sh
 mkdir -p ~/.config/herdr-app/mods ~/.config/herdr-app/layouts
 ln -s "$PWD/factory/mods/factory" ~/.config/herdr-app/mods/factory
 ln -s "$PWD/factory/layouts/factory.json" ~/.config/herdr-app/layouts/factory.json
 herdr-app do layout.switch --name factory
 ```
-Good looks like: the Herdr window shows the office. `ctrl-shift-l` cycles back to other layouts. If `ln` says the file exists, a link is already there: check it points here with `ls -l ~/.config/herdr-app/mods/factory`.
+Good looks like: the Herdr window shows the office. `ctrl-shift-l` cycles back to other layouts. If `ln` says the file exists, a link is already there: check it points here with `ls -l ~/.config/herdr-app/mods/factory`; if it points elsewhere, replace it with `ln -sfn` and the same arguments.
 
 Then, with Herdr open and at least one floor (step 6): `factory/start-all.sh` starts every floor, the front desk, the caretaker, the timer and the building manager. Anything already running is left alone. A floor that cannot start is reported and skipped. After a reboot run it again; agents stop on reboot, files do not.
 
@@ -68,7 +68,7 @@ A floor is one project. Which projects become floors is the human's choice.
 ```sh
 python3 factory/add_floor.py "<name>" "<full path of the project's git repository>" "<one line about it>"
 ```
-Good looks like: it prints the floor id (the name in lower case with dashes). It adds the floor to `factory/my/floors.json`, gives it manual pace and an equal budget share, and makes its inbox. Failure messages say what is wrong (the path must exist and be a git repository, or hold some). You can also add a floor in the panel, or edit `factory/my/floors.json` by hand.
+Good looks like: it prints the floor id (the name in lower case with dashes). It adds the floor to `factory/my/floors.json`, gives it manual pace and an equal budget share, and makes its inbox. Failure messages say what is wrong (the path must exist and be a git repository, or a folder that holds git repositories). You can also add a floor in the panel, or edit `factory/my/floors.json` by hand.
 
 Add a remote only if the floor has one: `gh_repo` (or the GitLab equivalent) and `gh_token` in the floor's entry; see [running agents](running-agents.md). A floor with `"local": true` has no remote and you merge its branches.
 
@@ -77,7 +77,7 @@ Then start it with `factory/start-all.sh` (or `factory/start-floor.sh <floor-id>
 ## 7. Verify it works
 - `CHECK_NO_PANEL=1 factory/check.sh` passes (step 4).
 - `~/.local/bin/hc ls` lists the floor's agents after `start-all.sh`, and the panel shows them at their desks.
-- Send the building manager a message in the panel; a reply appears.
+- Send the building manager a message in the panel; a reply appears (a minute or two; if none, `hc ls` shows whether the agent is running, and `factory/start-all.sh` starts it).
 
 ## Common failures
 | What you see | Cause | Fix |
