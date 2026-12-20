@@ -109,10 +109,11 @@ def check(get_token, lister=repos):
     token, why = get_token()
     if not token:
         return False, f"No GitHub App token for this floor ({why or 'no app_token reference'})"
+    cut = ' (token is exactly 128 characters, probably cut short: store it with -w "$(pbpaste)")' if len(token) == 128 else ""
     names, err = lister(token)
     if err:
-        return False, err.replace(token, "***")
-    return True, "App token works for: " + (", ".join(names) or "no repository (install the app on one)")
+        return False, err.replace(token, "***") + cut
+    return True, "App token works for: " + (", ".join(names) or "no repository (install the app on one)") + cut
 
 
 def app_token(floor):
