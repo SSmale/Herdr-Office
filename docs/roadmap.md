@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-19
+Updated 2026-12-20
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
