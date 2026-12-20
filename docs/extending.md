@@ -14,6 +14,13 @@ A map for changing a part of the factory, for a person or an agent. [Back to the
 | The panel | `factory/mods/factory/` | the panel check in `factory/check.sh` | yes |
 | Generated files (`claude-hooks.json`, `front-desk-hooks.json`, `layouts/factory.json`) | edit the file in `factory/examples/`, then run `factory/setup.sh` | the generated file changed | yes |
 
+Every Claude-specific part, with what it does, why, and what replaces it, is listed in [providers](providers.md). To swap one:
+
+1. Find its entry there; note what it does and why, since the replacement must do the same job.
+2. Change only that file. Anything under hooks, `guard.py`, `permit.py` or permissions needs the human's OK first.
+3. Check with the command in the table above, then `factory/check.sh`.
+4. If the new part reads or writes a file other parts use (`limits.json`, `tokens.json`), keep that file's shape; then nothing else changes.
+
 Run `factory/check.sh` after any change (`CHECK_NO_PANEL=1` without Herdr).
 
 ## Usage numbers
