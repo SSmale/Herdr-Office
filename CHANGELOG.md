@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.17 (2026-12-20)
+
+### Other
+- Merge pull request #169 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- options L and FA-039, FA-040 for provider-neutral docs
+
 ## 0.43.16 (2026-12-20)
 
 ### Other
