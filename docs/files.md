@@ -4,6 +4,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 
 | Path | What it is |
 |---|---|
+| `docs/install.md` | The install guide for a new machine, written for an agent to follow |
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes; with a floor id it interviews you for that floor's product page |
 | `factory/proxy.py`, `roles/_product-owner.md`, `my/briefs/<floor>.md`, `<floor>.decisions.md` | The proxy product owner: a floor's product page (under 60 lines) and the append-only log of your answers (written when you answer in the panel). `proxy.py show\|log\|seed\|gate\|similar\|path`. Personal: never committed. The shared role text is added to the BA and manager |
@@ -38,6 +39,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
 | `factory/holding.py` | Messages held back: every panel message (`queue_panel` in `factory/my/budget.json`, default true), to a floor that is off, or sent while the 5-hour usage is at or over `hold_over` in `factory/my/budget.json` (default 75). The inbox file gets `status: held`; the timer releases it, one batched message per agent; `desk.py release <floor>/<name>` (Send now) delivers it at once |
 | `factory/desk.py followup` | Send reply in the reading dialog: the earlier message, the agent's reply and the new text go to the same agent (else the manager) as one inbox file |
+| `factory/inbox/<floor>/` | Messages to agents (never committed, this machine only) |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
 | `docs/theming.md` | How to change the panel's colours and pictures; says plainly that themes are not pluggable yet |
