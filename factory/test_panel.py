@@ -538,6 +538,23 @@ class Sign(unittest.TestCase):
         self.assertEqual(self.sign({}), "empty")
 
 
+class ResolveFile(unittest.TestCase):
+    def resolve(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(resolveFile({js(text)}, '/r')));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_full_path_in_the_repository_is_a_link(self):
+        self.assertEqual(self.resolve("see /r/docs/a.md now"), "/r/docs/a.md")
+        self.assertEqual(self.resolve("/r/factory/x/y.png"), "/r/factory/x/y.png")
+
+    def test_a_relative_path_is_plain_text_never_a_link(self):
+        self.assertIsNone(self.resolve("see docs/operations.md"))
+
+    def test_a_path_outside_the_repository_or_with_dots_is_plain_text(self):
+        self.assertIsNone(self.resolve("/other/docs/a.md"))
+        self.assertIsNone(self.resolve("/r/docs/../x.md"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

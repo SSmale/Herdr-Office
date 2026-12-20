@@ -350,3 +350,13 @@ export function plainLines(text) {
   while (out.length && !out[out.length - 1].text) out.pop();
   return out;
 }
+
+// The file a text names, as a path the panel may open: only a full path under the repository's factory/, design/ or
+// docs/ folder. A relative path is plain text (it may be no file at all, and opens "null"); report.py writes the
+// ones that exist in full.
+export function resolveFile(text, root) {
+  const found = text.match(/\/(?:[\w.-]+\/)*(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/);
+  const path = found ? found[0] : null;
+  if (!path || path.includes("..")) return null;
+  return [`${root}/factory/`, `${root}/design/`, `${root}/docs/`].some((d) => path.startsWith(d)) ? path : null;
+}

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -96,8 +96,8 @@ const follow = (from, url) => {
 };
 
 // the files a reply names, as links the reader opens
-const linkFiles = (text, root) => text.replace(/(^|[\s(])`?((?:\/[\w.-]+)*\/?(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g))\b`?/g,
-  (_all, before, path) => `${before}[${path.replace(`${root}/`, "")}](${path.startsWith("/") ? path : `${root}/${path}`})`);
+const linkFiles = (text, root) => text.replace(/(^|[\s(])`?(\/(?:[\w.-]+\/)*(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g))\b`?/g,
+  (all, before, path) => (resolveFile(path, root) ? `${before}[${path.replace(`${root}/`, "")}](${path})` : all));
 
 // the first web address in a text, without the punctuation after it
 const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, "");
@@ -1822,10 +1822,7 @@ export default class Factory extends View {
   }
 
   file(text) {
-    const path = text.match(/(?:\/[\w.-]+)*\/?(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/)?.[0];
-    if (!path || path.includes("..")) return null;
-    const full = path.startsWith("/") ? path : `${this.root}/${path}`;
-    return full.startsWith(`${this.root}/factory/`) || full.startsWith(`${this.root}/design/`) || full.startsWith(`${this.root}/docs/`) ? full : null;
+    return resolveFile(text, this.root);
   }
 
   copy(text, cx) {

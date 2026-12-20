@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import paths  # noqa: E402
 import proxy  # noqa: E402
 import question as asking  # noqa: E402
 import redact  # noqa: E402
@@ -134,6 +135,10 @@ def main():
     if again:
         args.error("nothing was reported. " + ". ".join(again) + ". If it is the same question, act on that answer or wait for the open one. "
                    "If it is a different question, add --reword-of \"<at least two words of the old one>\"; to replace your own open one, --drop it")
+    unknown = paths.refused_once(state, a.ask + a.todo + a.note, [factory.parent, Path.cwd()])
+    if unknown:
+        args.error("nothing was reported. " + "; ".join(unknown) + ". The human cannot open a relative path that is no file here; "
+                   "sent again unchanged, it goes through")
     lacking = incomplete(state, a.ask)
     if lacking:
         args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "
