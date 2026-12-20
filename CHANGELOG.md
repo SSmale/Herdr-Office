@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.18 (2026-12-20)
+
+### Other
+- Merge pull request #170 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- FA-041 usage tracker seam and where to change things
+
 ## 0.43.17 (2026-12-20)
 
 ### Other
