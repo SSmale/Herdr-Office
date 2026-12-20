@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.12 (2026-12-20)
+
+### Other
+- Merge pull request #164 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- FA-036 manager keeps the human's checkout clean
+
 ## 0.43.11 (2026-12-20)
 
 ### Other
