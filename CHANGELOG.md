@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.43.15 (2026-12-20)
+
+### Other
+- Merge pull request #167 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- FA-038 self-ignoring my folder (option C picked)
+
 ## 0.43.14 (2026-12-20)
 
 ### Other
