@@ -136,3 +136,28 @@ class CheckTest(unittest.TestCase):
 
     def test_check_command_is_known(self):
         self.assertEqual(community.main(["check", "../x"]), 2)
+
+
+class CutShortTest(unittest.TestCase):
+    HINT = 'token is exactly 128 characters, probably cut short: store it with -w "$(pbpaste)"'
+
+    def run_check(self, n, err=""):
+        fake = "x" * n
+        return fake, community.check(lambda: (fake, ""), lambda t: ([], err) if err else (["a/b"], ""))
+
+    def test_128_warns_on_failure_without_the_token(self):
+        fake, (ok, msg) = self.run_check(128, "GitHub refused the token (HTTP 401)")
+        self.assertFalse(ok)
+        self.assertIn(self.HINT, msg)
+        self.assertNotIn(fake, msg)
+
+    def test_128_warns_even_when_it_works(self):
+        fake, (ok, msg) = self.run_check(128)
+        self.assertTrue(ok)
+        self.assertIn(self.HINT, msg)
+        self.assertNotIn(fake, msg)
+
+    def test_other_lengths_stay_quiet(self):
+        for n in (127, 129, 200):
+            _, (ok, msg) = self.run_check(n, "GitHub refused the token (HTTP 401)")
+            self.assertNotIn("128", msg)
