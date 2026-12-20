@@ -34,6 +34,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, ready, priority 2)
 - [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (fix, ready, priority 4)
 - [UX-090](tickets/UX-090.md): New floor manager, BA and developer desk sprites (ui, ready, priority 5)
+- [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, ready, priority 3)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
 - [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
