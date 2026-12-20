@@ -114,3 +114,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-090](UX-090.md) | New floor manager, BA and developer desk sprites | ready |
 | [FA-036](FA-036.md) | The floor manager keeps the checkout clean and on an up-to-date main | ready |
 | [FA-037](FA-037.md) | An install guide an agent can follow, and docs that match the way of working | ready |
+| [FA-038](FA-038.md) | The my folder ignores itself, so a private backup tracks it without -f | ready |
