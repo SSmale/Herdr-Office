@@ -111,3 +111,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-034](FA-034.md) | Saving the app token no longer cuts it at 128 characters | ready |
 | [FA-035](FA-035.md) | The community manager app token is minted at Send time | ready |
 | [UX-089](UX-089.md) | Investigate: sprite sizes look off in the panel | ready |
+| [UX-090](UX-090.md) | New floor manager, BA and developer desk sprites | ready |
