@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.7 (2026-12-20)
+
+### Fixes
+- a relative path that is no file is refused once and shown as plain text
+
+### Other
+- Merge pull request #159 from SSmale/dev/FA-033
+
 ## 0.43.6 (2026-12-19)
 
 ### Other
