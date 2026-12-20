@@ -82,7 +82,7 @@ From https://github.com/IvoryHeart/herdr-world (MIT). The first ones are also li
 - [UX-083](tickets/UX-083.md), being refined: the newspaper also shows as an item on the building view. S
 - [UX-087](tickets/UX-087.md), idea: Role text and project CLAUDE.md buttons in the panel (split from full role names). S
 
-## K. Where an instance's own files live (research, nothing built; pick one)
+## K. Where an instance's own files live (decided 2026-12-20: option C, ticket [FA-038](tickets/FA-038.md))
 Problem: `factory/my/` (config, floors, budget, profile) must never reach a public repository, yet an instance that backs itself up in a private repository wants it tracked. Today `factory/my/` is one line in the package's `.gitignore`. Result: edits to tracked files save, but a new file is silently untracked until `git add -f` (a trap), and editing `.gitignore` in the instance conflicts with every package pull. `factory/state/` and `factory/inbox/` are runtime files that are never tracked anywhere (the gate fails if `state/` is), so they stay in `.gitignore`; only `my/` is in question. About 20 scripts and 10 docs refer to `factory/my/`.
 
 | Option | Safe for a public-repo user | Convenient with a private backup | Cost and trade-offs |
