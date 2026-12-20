@@ -81,3 +81,22 @@ From https://github.com/IvoryHeart/herdr-world (MIT). The first ones are also li
 - [UX-082](tickets/UX-082.md), being refined: floors drop a markdown item in their folder and it shows once as a section in the next edition. M
 - [UX-083](tickets/UX-083.md), being refined: the newspaper also shows as an item on the building view. S
 - [UX-087](tickets/UX-087.md), idea: Role text and project CLAUDE.md buttons in the panel (split from full role names). S
+
+## K. Where an instance's own files live (research, nothing built; pick one)
+Problem: `factory/my/` (config, floors, budget, profile) must never reach a public repository, yet an instance that backs itself up in a private repository wants it tracked. Today `factory/my/` is one line in the package's `.gitignore`. Result: edits to tracked files save, but a new file is silently untracked until `git add -f` (a trap), and editing `.gitignore` in the instance conflicts with every package pull. `factory/state/` and `factory/inbox/` are runtime files that are never tracked anywhere (the gate fails if `state/` is), so they stay in `.gitignore`; only `my/` is in question. About 20 scripts and 10 docs refer to `factory/my/`.
+
+| Option | Safe for a public-repo user | Convenient with a private backup | Cost and trade-offs |
+|---|---|---|---|
+| A. Keep the shared `.gitignore` line | yes, in every clone | no: `-f` trap and pull conflicts | none; it is the problem |
+| B. `setup.sh` writes `.git/info/exclude` | only in clones where setup ran; a second clone or a manual `mkdir` is unprotected | yes: owner just leaves it out, nothing tracked to conflict | small; the safety is per clone, not per repo |
+| C. A self-ignoring folder: setup (and anything that creates `my/`) writes `factory/my/.gitignore` holding `*`; the package's `.gitignore` drops the `my/` line | yes once `my/` exists through the factory's own code; the gate also fails if a `my/` file is tracked while no private marker is set | yes: the owner deletes that one untracked file, then new files show up as ordinary untracked files, no `-f`, and no tracked file of the package changes, so no pull conflict | small: one helper called from `setup.sh`, `check.sh` and the writers; one test; docs |
+| D. `my/` as its own nested repo or submodule | yes (parent ignores it) | yes, and the backup is exactly `my/` | two repos to commit, submodule friction, agent worktrees do not contain it; more than the problem needs |
+| E. Move `my/` outside the package tree (for example a `HERDR_HOME` folder, default beside the checkout) | the safest: a public repo cannot contain it | yes: back that folder up however you like | largest: about 20 scripts, 10 docs, the panel, every worktree lookup; needs a migration and a symlink for the old path |
+| F. Pre-commit or pre-push hook that refuses `factory/my/` paths on a public remote | only where the hook is installed (hooks are not cloned) | no change | a good extra layer on top of any of the above, not a replacement |
+
+**Recommendation: C**, with F's check added to the gate we already run. Why: it fixes both complaints (no `-f`, no conflict) with one small change, needs no new dependency or second repository, and keeps safety in the folder itself so it travels with every clone. E is cleaner in the long run but is a week of path changes for the same day-to-day gain; revisit it only if more of the private files move out. Residual risk of C: someone creates `factory/my/` by hand before ever running the factory; the gate catches it (it already fails on tracked `state/` and on tokens), and the public copy is cut by `export.py`, which already leaves `my/` out.
+
+Migration:
+- Public-repo user (nothing tracked): update the package; `setup.sh` (or the first gate run) writes `factory/my/.gitignore`. Nothing else changes. Until then the folder is unprotected, so the same change makes `check.sh` and the writers create it too.
+- Private-backup instance (like the building): after the update, delete the untracked `factory/my/.gitignore`; run `git add factory/my` once for new files (already tracked ones are untouched); `.gitignore` no longer has the `my/` line, so a package pull has nothing to conflict on. Keep `factory/state/` and `factory/inbox/` ignored.
+- Nothing is moved, so nothing needs a symlink and no agent loses its files. Going to E later would be a separate, ticketed move.
