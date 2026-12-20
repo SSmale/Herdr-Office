@@ -3,8 +3,26 @@ import struct
 import unittest
 from pathlib import Path
 
-ASSETS = Path(__file__).resolve().parent.parent / "herdr-layout" / "mods" / "factory" / "assets" / "cut14"
-MAIN = ASSETS.parent.parent / "main.js"
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def mod_dir(root=ROOT):
+    """The panel mod folder: the package keeps it in herdr-layout/mods, an instance in factory/mods."""
+    for rel in ("herdr-layout/mods/factory", "factory/mods/factory"):
+        if (root / rel / "main.js").is_file():
+            return root / rel
+    raise FileNotFoundError("no panel mod folder")
+
+
+def mod_source(folder):
+    """main.js plus hit.js, where an instance keeps DESK."""
+    return "".join((folder / n).read_text() for n in ("main.js", "hit.js") if (folder / n).is_file())
+
+
+MOD = mod_dir()
+ASSETS = MOD / "assets" / "cut14"
 
 
 def size(path):
@@ -19,6 +37,19 @@ def desk_sets():
         if role.isupper() and state in ("idle", "working", "needs", "blocked", "empty"):
             sets.setdefault(role, {})[state] = size(p)
     return sets
+
+
+class FindsTheMod(unittest.TestCase):
+    def test_either_layout_and_hit_js(self):
+        for rel, extra in (("herdr-layout/mods/factory", False), ("factory/mods/factory", True)):
+            with tempfile.TemporaryDirectory() as t:
+                d = Path(t) / rel
+                d.mkdir(parents=True)
+                (d / "main.js").write_text("// main\n")
+                if extra:
+                    (d / "hit.js").write_text("export const DESK = [1, 2];\n")
+                self.assertEqual(mod_dir(Path(t)), d)
+                self.assertEqual("DESK" in mod_source(d), extra)
 
 
 class SpriteSizes(unittest.TestCase):
@@ -37,7 +68,7 @@ class SpriteSizes(unittest.TestCase):
 
     def test_desks_are_drawn_without_stretching(self):
         """The drawn width and height of a desk keep the painted shape (no squashed sprite)."""
-        text = MAIN.read_text()
+        text = mod_source(MOD)
         drawn = [(int(a), int(b)) for a, b in re.findall(r"img\(`(?:BOSS|CARE|DESK|BANK)-[^`]*`, \d+, \d+, (\d+), (\d+)\)", text)]
         drawn.append(tuple(int(v) for v in re.search(r"const DESK = \[(\d+), (\d+)\]", text).groups()))
         self.assertGreaterEqual(len(drawn), 5)
