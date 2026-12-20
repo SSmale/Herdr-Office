@@ -45,9 +45,9 @@ credentials: `GH_TOKEN` limits `gh` only, and the deploy key below covers SSH.
    permissions** give *Metadata: Read-only* (always on), *Pull requests: Read and write*, and *Administration: Read and
    write* only if agents must set topics. Pick the shortest expiry you can live with, then **Generate token** and keep
    the page open: it is shown once.
-2. In Terminal, store it in your Keychain. The `-w` at the end with no value makes `security` ask for it, so the token
-   is never in a file, your shell history or a message (paste it at the prompt, then again to confirm):
-   `security add-generic-password -s herdr-gh-<floor> -a "$USER" -w`
+2. Copy the token, then in Terminal store it in your Keychain from the clipboard, so it is never in a file, your shell
+   history or a message (the `-w` prompt cuts what you type at 128 characters, so do not type it there):
+   `security add-generic-password -s herdr-gh-<floor> -a "$USER" -w "$(pbpaste)"`, then clear the clipboard: `pbcopy < /dev/null`.
 3. In `factory/my/floors.json` give that floor `"gh_token": "keychain:herdr-gh-<floor>"`.
 4. Restart the floor's agents (`factory/restart-floor.sh <floor>`).
 5. Check: in one of that floor's agent terminals run `gh auth status`. It should say it is logged in with the
@@ -80,8 +80,10 @@ is not a vault.
      "https://api.github.com/app/installations/$INSTALL_ID/access_tokens"
    ```
 
-   The answer holds `"token": "ghs_..."`. Store it, typed (pasted) at the prompt, never in a file or message:
-   `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w`
+   The answer holds `"token": "ghs_..."`. Copy the token, then store it from the clipboard, never in a file or message
+   (the `-w` prompt cuts what you type at 128 characters and current tokens are longer, so GitHub would answer 401):
+   `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w "$(pbpaste)"`
+   Then clear the clipboard: `pbcopy < /dev/null`.
 4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
 6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
