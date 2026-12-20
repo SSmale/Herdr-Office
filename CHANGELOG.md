@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.43.19 (2026-12-20)
+
+### Other
+- Merge pull request #171 from SSmale/ba/ux-desk-sprites
+- Merge remote-tracking branch 'origin/main' into HEAD
+- every Claude-specific piece with what it does, why and what replaces it
+- install guide, providers, models and extending pages
+
 ## 0.43.18 (2026-12-20)
 
 ### Other
