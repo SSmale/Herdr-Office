@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.48.0 (2026-12-21)
+
+### Features
+- Settings page edits pace, weight, weekly max, head start and a timed weekly ignore (UX-041)
+
+### Other
+- Merge pull request #181 from SSmale/dev/UX-041
+- Merge origin/main into dev/UX-041
+- put historyView's comment back above it (UX-041 audit)
+
 ## 0.47.3 (2026-12-21)
 
 ### Other
