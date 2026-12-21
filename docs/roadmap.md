@@ -11,6 +11,8 @@ High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `doc
 
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
+Fixes, priority 1, ready: [UX-099](tickets/UX-099.md) the chat opens at the newest message; [UX-100](tickets/UX-100.md) the chat fits the pane.
+
 Fix, priority 1, ready: [UX-092](tickets/UX-092.md), Send now on a held message does not open the dialog.
 
 Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
