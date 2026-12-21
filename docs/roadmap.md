@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-20
+Updated 2026-12-21
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -22,6 +22,8 @@ Not in it: choosing a release time per message, editing a held message, automati
 High priority, asked for by you on 2026-12-20, goes first whatever the order above: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
 
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
+
+Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
 
 ## Next: a break room with settings
 About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.

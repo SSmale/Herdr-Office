@@ -53,6 +53,8 @@ export function parseCommand(text) {
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
+  const sb = text.match(/^send-button-(.+?)(-analyst)?$/); // the message box's send button: label, width, truncated or not (UX-091)
+  if (sb) return { sendButton: { id: sb[1], analyst: !!sb[2] } };
   const bs = text.match(/^button-state-(.+)$/); // a button's look: idle, pressed, working or "failed: <text>", put on the clipboard
   if (bs) return { buttonState: bs[1] };
   const slow = text.match(/^test-slow-(\d+)$/); // test only: a button whose action takes <ms>; `button-state-test-slow` shows its look
@@ -76,7 +78,7 @@ export function parseCommand(text) {
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
-  const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
+  const act = text.match(/^(dismiss|done|outdated)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
   const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
   if (rt) return { readTodo: Number(rt[1]) };
@@ -84,10 +86,20 @@ export function parseCommand(text) {
   if (om) return { openMessage: Number(om[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
+  const ch = text.match(/^cancel-held-(\d+)$/); // cancel the nth held message in YOUR MESSAGES (UX-068)
+  if (ch) return { cancelHeld: Number(ch[1]) };
+  const fh = text.match(/^follow-held-(\d+)$/); // follow up on the nth held message: opens the box with it quoted
+  if (fh) return { followHeld: Number(fh[1]) };
+  if (text === "undo-cancel") return { undoCancel: true }; // Undo of the last cancel
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
+  if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
+  const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
+  if (ao) return { answerOpen: Number(ao[1]) };
+  const later = text.match(/^later-(floor|answer)$/); // press the Send later toggle of that box (UX-064)
+  if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
   if (inbox) return { inboxSend: inbox[1] || "" };
   if (text.startsWith("chat-send")) {

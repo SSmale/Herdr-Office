@@ -60,6 +60,7 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
 let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: the one list
 const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
+const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -183,15 +184,17 @@ const pressed = (id, onClick, e, cx) => {
   cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
   cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
 };
+// the message box's send button text (UX-091)
+const sendLabel = (later, target, role) => { const who = target ? `${target.name.toUpperCase()}${role === "ba" ? " ANALYST" : ""}` : ""; return later ? (who ? `HOLD FOR LATER: ${who}` : "HOLD FOR LATER") : who ? `SEND TO ${who}` : "SEND"; };
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
   const working = lookOf(job) === "working";
   const press = (e, cx) => pressed(id, onClick, e, cx);
-  const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
+  const face = dark ? div().id(id).flex_none().max_w_full().overflow_hidden().px(12).py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
   return face.border_color(job?.failed ? C.red : C.navy).when(dark && !!job?.failed, (e) => e.bg(C.red)).opacity(working ? 0.5 : 1).on_click(press)
-    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink));
+    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink).truncate());
 };
 // runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
 const tracked = (cx, fn) => new Promise((resolve, reject) => {
@@ -250,6 +253,7 @@ export default class Factory extends View {
     this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
+    this.cancels = new Map(); // held messages just cancelled -> when their Undo ends (UX-068)
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
@@ -272,6 +276,7 @@ export default class Factory extends View {
     [this.followInput, this.putFollow] = textarea("Your reply", (text, cx) => { this.followText = text; if (this.opened) this.followUps.set(this.opened.id, text); cx.notify(); }, (cx) => this.sendFollow(cx));
     this.reply = ""; // what is typed in the answer dialog
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
+    this.later = { floor: false, answer: false }; // snailmail toggle, remembered per box type (UX-064)
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
@@ -296,7 +301,7 @@ export default class Factory extends View {
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.dropCancels(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -323,16 +328,23 @@ export default class Factory extends View {
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = nth(this.order?.todos ?? [], cmd.n, (x) => this.held(x.id)); if (t) this.hold("done", t.id, "Done", cx); return; }
       const row = nth(this.askRows(), cmd.n, ({ f, q }) => q && this.held(this.idOf(f, q)));
-      if (row?.q) this.dismiss(row.f, row.q, cx);
+      if (row?.q && cmd.act === "outdated") this.outdated(row.f, row.q, cx);
+      else if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
+    if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
+    if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
+    if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
+    if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
+    if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
@@ -374,6 +386,12 @@ export default class Factory extends View {
       const { id, ms, fail } = cmd.testButton;
       pressed(id, () => new Promise((resolve, reject) => cx.timer.after(fail ? 50 : Math.min(ms, 120000), () => (fail ? reject(new Error("test failure")) : resolve()))), null, cx);
       return;
+    }
+    if (cmd.sendButton) { // `send-button-<floor id>[-analyst]`: the send button's label and whether it fits the panel, estimated at 7.5 px a letter, put on the clipboard
+      const f = [...this.floors, BUILDING].find((x) => x.id === cmd.sendButton.id);
+      const text = sendLabel(this.later.floor, f, cmd.sendButton.analyst ? "ba" : "manager");
+      const need = Math.round(text.length * 7.5 + 24), room = Math.round(this.size.width - 20 - 2);
+      this.copy(`label: ${text}\nletters: ${text.length}\nwidth: ${need}\nroom: ${room}\nwraps: no\ntruncated: ${need > room ? "yes" : "no"}`, cx); return;
     }
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
@@ -836,7 +854,7 @@ export default class Factory extends View {
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
     if (!text || !floor) return;
     const role = this.role === "ba" ? "ba" : "manager";
-    return this.desk(role === "ba" ? "post-ba" : "post", floor.id, `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; });
+    return this.desk(role === "ba" ? "post-ba" : "post", floor.id, this.later.floor ? `Held for later: ${floor.id}-${role}` : `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; }, this.later.floor);
   }
 
   // desk.py's id for a question on show
@@ -966,6 +984,14 @@ export default class Factory extends View {
     if (!id) return this.desk("dismiss", id, "Dismissed", cx);
     this.hold("dismiss", id, "Dismissed", cx, () => this.answered({ f, q }));
     this.leave({ f, q }); // its draft stays for Undo
+  }
+
+  // Out of date (UX-065): the floor's manager is told to update or withdraw it, after the same undo window
+  outdated(f, q, cx) {
+    const id = this.idOf(f, q);
+    if (!id) return this.desk("outdated", id, "Marked out of date", cx);
+    this.hold("outdated", id, "Out of date", cx, () => this.answered({ f, q }));
+    this.leave({ f, q });
   }
 
   // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
@@ -1442,6 +1468,7 @@ export default class Factory extends View {
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
+          .child(button(`outdated-${i}`, "Out of date", (_e, cx) => this.outdated(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
@@ -1478,26 +1505,69 @@ export default class Factory extends View {
     return this.desk("release", m.id, "Sent", cx);
   }
 
+  // Cancel: a held message is never delivered (the file stays as a record); Undo for 10 seconds puts it back (UX-068)
+  cancelHeld(m, cx) {
+    if (checking() || this.demo) return;
+    return this.desk("cancel", m.id, "Cancelled", cx, "", () => this.cancels.set(m.id, Date.now() + UNDO_MS));
+  }
+
+  uncancel(id, cx) {
+    this.cancels.delete(id);
+    if (checking() || this.demo) return;
+    return this.desk("uncancel", id, "Held again", cx);
+  }
+
+  dropCancels(cx) {
+    for (const [id, due] of this.cancels) if (due <= Date.now()) { this.cancels.delete(id); cx.notify(); }
+  }
+
+  // Follow up: the box opens to the same recipient with the held message quoted; Send later keeps the new one held too
+  followHeld(m, cx) {
+    this.opened = this.answering = this.docs = this.ticketList = this.stack = null;
+    this.view = m.floor;
+    this.target = m.floor;
+    this.role = m.to === "ba" ? "ba" : "manager";
+    const quote = `Following up on my message: "${m.text.split("\n")[0].slice(0, 200)}"\n\n`;
+    const text = this.draft?.trim() ? `${this.draft.replace(/\s+$/, "")}\n\n${quote}` : quote; // never wipe what is already typed
+    this.draft = text;
+    this.putDraft(text);
+    this.closed = false;
+    cx.notify();
+  }
+
   // what you answered or sent, until you mark its reply as read
   messages() {
-    const rows = this.order?.sent ?? [];
+    const rows = (this.order?.sent ?? []).filter((m) => !m.cancelled || this.cancels.has(m.id));
+    const held = rows.filter((m) => m.held);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(h_flex().px(8).py(4).bg(C.navy).items_center()
-        .child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold())
+        .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length})`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
-      .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
+      .children(rows.map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
           .child(label(`${name(m.floor)} · ${roleName(m.to)}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
-          .when(!!m.held, (e) => e.child(tag(m.at ? `QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "QUEUED", C.gold, C.ink))
-            .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))))
-        .child(label(preview(m.text), 12, C.ink))))
+          .when(!!m.held, (e) => e.child(tag(m.at ? `✉ QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "✉ QUEUED", C.gold, C.ink))
+            ))
+        .child(label(preview(m.text), 12, C.ink))
+        .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // own row: three buttons do not fit beside the name and tags
+          .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
+          .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
+          .child(button(`follow-held-${held.indexOf(m) + 1}`, "Follow up", (_e, cx) => this.followHeld(m, cx)).bg(C.cream))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
+  }
+
+  // the slim row where a cancelled message was, for its ten seconds of Undo
+  cancelRow(m, name) {
+    return h_flex().id(`${name}-cancelled`).flex_none().gap(8).items_center().px(8).py(5).bg(C.navy)
+      .child(div().flex_1().min_w(0).child(label(`Cancelled. ${Math.max(1, Math.ceil(((this.cancels.get(m.id) ?? 0) - Date.now()) / 1000))}s`, 12, C.cream)))
+      .child(div().id("undo-cancel").flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.uncancel(m.id, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
   // one message and its reply, whole
@@ -1832,7 +1902,7 @@ export default class Factory extends View {
   }
 
   // park, done or reply, through the front desk's own code
-  desk(verb, id, said, cx, message, then) {
+  desk(verb, id, said, cx, message, then, hold = false) {
     if (checking() || this.demo) return;
     if (!id) {
       this.note = "This question has no id yet: answer it in the terminal";
@@ -1840,7 +1910,7 @@ export default class Factory extends View {
       return;
     }
     return tracked(cx, async (cx) => {
-      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(hold ? ["--hold"] : []), ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
       this.note = out.code === 0 ? said : (out.stdout || out.stderr).trim();
       if (out.code === 0) then?.();
       await this.refresh(cx);
@@ -1940,6 +2010,12 @@ export default class Factory extends View {
       .child(label(`Opus: ${this.floors.filter((f) => of(f).opus).map((f) => `${f.name} ${amount(of(f).opus)}`).join(", ") || "none today"}`, 11, C.muted));
   }
 
+  // Send later (snailmail): the toggle beside Send, remembered per box type
+  laterToggle(kind) {
+    const on = this.later[kind];
+    return button(`later-${kind}`, on ? "✉ Send later: on" : "✉ Send later", (_e, cx) => { this.later[kind] = !this.later[kind]; cx.notify(); }).bg(on ? C.gold : C.cream);
+  }
+
   inbox() {
     const targets = [...this.floors, BUILDING];
     const target = targets.find((f) => f.id === this.target);
@@ -1950,7 +2026,10 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
-      .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
+      .child(v_flex().flex_none().gap(6).items_start()
+        .child(button("send", sendLabel(this.later.floor, target, this.role), (_e, cx) => this.send(cx), true))
+        .child(this.laterToggle("floor")))
+      .when(this.later.floor, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const fold = this.fold();
@@ -1984,7 +2063,7 @@ export default class Factory extends View {
       return;
     }
     const answer = [...ticked, other ? `${OTHER}: ${typed}` : typed].filter(Boolean).join("; ");
-    if (answer) return this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered(asked));
+    if (answer) return this.desk("give", this.idOf(f, q), this.later.answer ? "Answer held for later" : "Answer sent", cx, answer, () => this.answered(asked), this.later.answer);
   }
 
   // runs one of the factory scripts and shows what it said
@@ -2180,15 +2259,18 @@ export default class Factory extends View {
           }))))
         .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
+        .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
-        .child(h_flex().flex_none().gap(6).justify_end()
+        .child(h_flex().flex_none().gap(6).justify_end().flex_wrap() // six buttons can be too wide for the dialog
           .when(!!stack, (row) => row
             .child(button("stack-prev", "Previous", (_e, cx) => this.stackGo(-1, cx)))
             .child(button("stack-next", "Next", (_e, cx) => this.stackGo(1, cx))))
           .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; this.stack = null; cx.notify(); }))
           .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
           .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
-          .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
+          .when(!todo && !done, (row) => row.child(button("dialog-outdated", "Out of date", (_e, cx) => this.outdated(f, q, cx))))
+          .when(!done && !todo, (row) => row.child(this.laterToggle("answer")))
+          .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : this.later.answer ? "Hold for later" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }
 
   render() {
