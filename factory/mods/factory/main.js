@@ -1939,7 +1939,6 @@ export default class Factory extends View {
     return job;
   }
 
-  // everything the managers reported, whole and timed, newest first: the human's window into the work done
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
   openSettings(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
@@ -2013,6 +2012,7 @@ export default class Factory extends View {
             label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))))));
   }
 
+  // everything the managers reported, whole and timed, newest first: the human's window into the work done
   historyView() {
     const all = [...this.floors, BUILDING];
     const f = all.find((x) => x.id === this.history.floor);
