@@ -11,6 +11,10 @@ High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `doc
 
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
+Fixes, priority 1, ready: [UX-099](tickets/UX-099.md) the chat opens at the newest message; [UX-100](tickets/UX-100.md) the chat fits the pane.
+
+Fix, priority 1, ready: [UX-092](tickets/UX-092.md), Send now on a held message does not open the dialog.
+
 Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
 
 ## Now: a break room with settings
@@ -33,11 +37,17 @@ Also waiting: [UX-026](tickets/UX-026.md) (manager notes you can read back) is a
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
 - [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, in review, priority 4)
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, in review, priority 7)
+- Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
+- Review plans and designs before the dev builds (a third-party mod does it; needs Node, d2): idea only. See [options P](options.md).
+- Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
+- [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
+- GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
 - [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (fix, ready, priority 2)
 - [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, ready, priority 2)

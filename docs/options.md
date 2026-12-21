@@ -124,3 +124,19 @@ Plain reading: the workflow and documents are neutral; the launch, the hooks, th
 - [FA-039](tickets/FA-039.md): docs wording that says "the coding agent" and keeps Claude as the one supported tool, plus a page that lists the table above (what is tool-specific and what a port would take).
 - [FA-041](tickets/FA-041.md): the usage numbers are already a seam (two files in `factory/state/`); it documents them as a contract, adds a check and a page on where each part can be changed. This is the first step of a port.
 - [FA-040](tickets/FA-040.md): a role-to-model and tool guide, with each claim sourced and unknowns marked.
+
+## M. GitLab as the default forge (idea only, not refined)
+Make GitLab the forge the factory talks to by default, instead of GitHub. Only an idea: nothing changes in how the factory works today, and nothing is ticketed or asked about. A draft design (ADR 0003, still Proposed, on the research floor's branch) compares polling `glab api` with the GitLab MCP server, GitLab CI and channels. The human's open question, for when it is picked: can a comment such as "@agent, look at changing X" route to the right agent, so a person does not pick up every comment?
+
+## N. Rethink the gazette's layout and content (idea; the human wants to think it over)
+Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX-033.md) (digests like a newspaper), [UX-082](tickets/UX-082.md) (floors feed a section), [UX-083](tickets/UX-083.md) (the newspaper on the building view). Fold into them or start a new ticket when the human has decided what it should look like and say.
+
+## O. Remote herdr instances that provide floors (idea only, not refined)
+The human's words: a remote instance of herdr should be able to provide floors, and there should be a way to tell a local herdr repo from a remote one, and one remote from another. Parked: nothing asked. Open for when it is picked: how a remote is reached and trusted (a safety and secrets matter, so the human decides), whether its floors show in the same panel, and a label or colour per instance. Related: [options L](#l-not-tied-to-one-provider-research-tickets-fa-039-and-fa-040-ready-a-port-is-an-idea) (one provider is not assumed), the building view [UX-083](tickets/UX-083.md).
+
+## P. Review plans and designs before the dev builds (idea; assessed, not refined)
+Seen: a third-party Herdr mod, `herdr-architect` on GitHub (MIT, macOS, small: 13 stars, no releases at 2026-12-21). The agent writes a plan as one Markdown file with D2 diagrams; a Plan tab shows it; the human comments on boxes and answers decisions; one button sends the review back; the plan is revised with the changes marked.
+- Fit: the loop is what the factory lacks before a dev starts (the human sees a design only as a finished change). It is also close to what the panel already does for questions and answers.
+- Cost against "avoid heavy dependencies": needs Node 20, `d2` and (optionally) `librsvg`, all new to this repository (Python, sh and the panel only). No npm packages, no network. Heavy for what it adds, and it is a second panel mod beside ours.
+- Options when picked: (a) try it as-is on one floor, per machine, like the tool check in [UX-101](tickets/UX-101.md) (nothing in the repository); (b) build the small part ourselves: the plan is a Markdown file in the ticket, the panel shows it, comments go back as a message, no diagrams or mermaid only (docs already use mermaid); (c) skip.
+- Recommended when picked: (b), or (a) as a trial first. Nothing here is asked now.
