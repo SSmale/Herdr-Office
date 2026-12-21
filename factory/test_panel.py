@@ -687,3 +687,21 @@ class SideColumn(unittest.TestCase):
         for box in ("this.tickets()", "this.notes()", "this.spend()"):
             self.assertIn(box, body)
         self.assertIn('id("floor-head")', body)
+
+
+class SelfReloadTest(unittest.TestCase):
+    def body(self, name):
+        text = (SOURCE.parent / "main.js").read_text()
+        start = text.index(f"\n  {name}(")
+        return text[start:text.index("\n  }\n", start)]
+
+    def test_human_started_reloads_run_the_command_after_saving(self):
+        for name in ("reloadNow", "countdown"):
+            body = self.body(name)
+            self.assertLess(body.index("saveDrafts"), body.index("selfReload"), name)
+        self.assertIn("layout.switch --name factory", self.body("selfReload"))
+        self.assertIn('"button"', self.body("reloadNow"))
+
+    def test_immediate_reload_does_not(self):
+        self.assertNotIn("selfReload", self.body("askReload"))
+        self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
