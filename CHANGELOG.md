@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.49.1 (2026-12-21)
+
+### Other
+- Merge pull request #183 from SSmale/chore/nvmrc-node-26
+- Merge branch 'main' into chore/nvmrc-node-26
+- pin Node 26.15.1 in .nvmrc, needed by the tests
+
 ## 0.49.0 (2026-12-21)
 
 ### Features
