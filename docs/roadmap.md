@@ -37,7 +37,7 @@ Also waiting: [UX-026](tickets/UX-026.md) (manager notes you can read back) is a
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
-- [FA-042](tickets/FA-042.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
+- [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
