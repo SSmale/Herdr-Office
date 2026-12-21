@@ -1566,7 +1566,7 @@ export default class Factory extends View {
       .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
-          .child(div().flex_1().min_w(0).overflow_hidden().child(label(`${name(m.floor)} · ${words(m.text)}`, 12, C.ink).whitespace_nowrap()))
+          .child(div().flex_1().min_w(0).overflow_hidden().child(label(`${name(m.floor)} · ${words(m.text)}`, 12, C.ink)))
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
           .when(!!m.held, (e) => e.child(tag("✉ QUEUED", C.gold, C.ink)))
