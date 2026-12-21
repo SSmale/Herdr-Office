@@ -61,6 +61,8 @@ let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: th
 const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
+const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
+const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
@@ -223,6 +225,8 @@ export default class Factory extends View {
     this.ci = {};
     this.apps = {}; // the floors' demos (this.demo is the panel's own sample data)
     this.usage = null;
+    this.pins = []; // starred answers and reports (pins.py), shown in the break room
+    this.breakroom = null; // the break room screen: { open: the pin shown whole, note }
     this.settings = null; // the Settings screen: { data from settings.py show, note }
     this.adding = !!p.adding; // the add-floor form is open
     this.form = { name: "", path: "", note: "" };
@@ -284,6 +288,7 @@ export default class Factory extends View {
     cx.spawn(async (cx) => {
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
+      await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
@@ -347,7 +352,8 @@ export default class Factory extends View {
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = null; return; }
+    if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
@@ -1594,6 +1600,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
           .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
+          .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text)))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
@@ -1941,7 +1948,7 @@ export default class Factory extends View {
 
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
   openSettings(cx) {
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = null;
     this.settings = { data: null, note: "" };
     return tracked(cx, async (cx) => { await this.loadSettings(cx); });
   }
@@ -2012,6 +2019,90 @@ export default class Factory extends View {
             label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))))));
   }
 
+  // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files
+  openBreakroom(cx) {
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = null;
+    this.breakroom = { open: -1, note: "" };
+    return tracked(cx, async (cx) => { await this.loadPins(cx); });
+  }
+
+  async loadPins(cx) {
+    try {
+      this.pins = this.demo ? SAMPLE_PINS : JSON.parse(await this.py("pins.py", ["show"]));
+    } catch (e) {
+      if (this.breakroom) this.breakroom = { ...this.breakroom, note: `Pins not read: ${e.message ?? e}` };
+    }
+    cx.notify();
+  }
+
+  isStarred(kind, floor, when, text) {
+    return this.pins.some((p) => p.kind === kind && p.floor === floor && p.when === when && p.text === text);
+  }
+
+  star(kind, floor, when, text, cx) {
+    if (checking() || this.demo) return;
+    return tracked(cx, async (cx) => {
+      try { await this.py("pins.py", ["toggle", kind, floor, when, text]); } catch (e) { this.note = e.message ?? `${e}`; }
+      await this.loadPins(cx);
+    });
+  }
+
+  starButton(id, kind, floor, when, text) {
+    const on = this.isStarred(kind, floor, when, text);
+    return button(id, on ? "★ Starred" : "☆ Star", (_e, cx) => this.star(kind, floor, when, text, cx)).when(on, (b) => b.bg(C.pale).border(2));
+  }
+
+  breakCommand(cmd, cx) {
+    const room = () => this.breakroom ?? this.openBreakroom(cx) ?? this.breakroom;
+    if (cmd.breakroom === "open") return this.openBreakroom(cx);
+    if (cmd.breakroom === "pin") { // star the nth answer you sent (`answer`) or the nth report of the open History (`report`)
+      if (cmd.kind === "answer") { const m = (this.order?.sent ?? [])[cmd.n - 1]; if (m) return this.star("answer", m.floor, `${m.id}`, m.text, cx); return; }
+      const e = (this.history?.days ?? []).flatMap((d) => d.entries.map((x) => ({ ...x, day: d.day })))[cmd.n - 1];
+      if (e) return this.star("report", this.history.floor, `${e.day} ${e.time}`, e.text, cx);
+      return;
+    }
+    room();
+    if (!this.breakroom) return;
+    if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) return this.star(p.kind, p.floor, p.when, p.text, cx); return; }
+    if (cmd.breakroom === "show") { this.breakroom = { ...this.breakroom, open: this.breakroom.open === cmd.n - 1 ? -1 : cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
+  }
+
+  // the command's way to open a reference file; a click goes through the link helper
+  readDoc(path, cx) {
+    return tracked(cx, async (cx) => {
+      this.docs = { title: "File", tabs: [], files: { [path]: await readTextFile(path) }, at: [path] };
+      cx.notify();
+    });
+  }
+
+  breakroomView() {
+    const b = this.breakroom;
+    const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+    const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+      .child(h_flex().gap(6).items_center()
+        .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name(p.floor)}  ·  ${p.when}`, 11, C.muted).font_semibold().flex_1().min_w(0))
+        .child(button(`pin-show-${i}`, b.open === i ? "Shorten" : "Open", (_e, cx) => { this.breakroom = { ...b, open: b.open === i ? -1 : i }; cx.notify(); }))
+        .child(button(`pin-unstar-${i}`, "★ Unstar", (_e, cx) => this.star(p.kind, p.floor, p.when, p.text, cx)).bg(C.pale)))
+      .child(label(b.open === i ? p.text : preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal());
+    return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label("Break room", 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); })))
+        .child(label("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository.", 12, C.muted).w_full().min_w(0).whitespace_normal())
+        .when(!!b.note, (e) => e.child(label(b.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
+        .child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+          .child(label("Reference", 12, C.muted).font_semibold())
+          .children(BREAK_LINKS.map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+            .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
+            .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, l.path))))
+          .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
+          .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
+          .children(this.pins.map(pin))));
+  }
+
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
   historyView() {
     const all = [...this.floors, BUILDING];
@@ -2019,6 +2110,8 @@ export default class Factory extends View {
     const days = this.history.days;
     const meet = this.history.tab === "meetings";
     const show = (tab) => (_e, cx) => { this.history = { ...this.history, tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; };
+    const flat = days.flatMap((d) => d.entries);
+    const n = (_d, e) => flat.indexOf(e) + 1;
     const card = (m) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(label(`${m.date}  ·  ${m.floor}`, 11, C.muted).font_semibold())
       .child(label(m.topic, 14, C.ink).font_semibold().w_full().min_w(0).whitespace_normal())
@@ -2044,7 +2137,8 @@ export default class Factory extends View {
             .child(label(d.day, 12, C.muted).font_semibold())
             .children(d.entries.map((e) => v_flex().w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
               .child(label(`${e.time}  ${roleName(e.who)}  ·  ${e.kind}`, 11, C.muted).font_semibold())
-              .child(label(e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())))))));
+              .child(label(e.text, 13, C.ink).w_full().min_w(0).whitespace_normal())
+              .child(h_flex().child(this.starButton(`star-report-${n(d, e)}`, "report", this.history.floor, `${d.day} ${e.time}`, e.text)))))))));
   }
 
   notes() {
@@ -2374,6 +2468,7 @@ export default class Factory extends View {
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
+      .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)))
       .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
@@ -2415,8 +2510,9 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !!this.opened, (e) => e.child(this.reader()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !!this.settings, (e) => e.child(this.settingsView()))
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !!this.breakroom, (e) => e.child(this.breakroomView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.breakroom, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
         .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)

@@ -358,6 +358,9 @@ class Newspaper(unittest.TestCase):
 
     def test_its_commands(self):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
+        self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
+        self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
+        self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
         self.assertIsNone(self.js('parseCommand("settings-set x")'))

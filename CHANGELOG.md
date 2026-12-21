@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.49.0 (2026-12-21)
+
+### Features
+- break room with Settings door, reference links and starred answers and reports kept on this machine (UX-066)
+
+### Fixes
+- load pins at start so the Star button shows the true state; pin Open/Shorten no longer reads as the room's Close (UX-066 audit)
+
+### Other
+- Merge pull request #182 from SSmale/ux/UX-066-audit
+
 ## 0.48.0 (2026-12-21)
 
 ### Features
