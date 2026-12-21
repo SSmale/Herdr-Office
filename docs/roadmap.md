@@ -4,6 +4,9 @@ Updated 2026-12-21
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
+## Done: a break room with settings
+Built: [UX-041](tickets/UX-041.md) the Settings page (limits, pace, weight, ignore the weekly limit) and [UX-066](tickets/UX-066.md) the break room with starred answers and reports.
+
 ## Done: handle your messages and questions
 Accepted by you on 2026-12-21: the question stack (UX-069), snailmail on any message (UX-064), follow up or cancel a held message (UX-068), mark a question out of date (UX-065).
 
@@ -21,22 +24,23 @@ Fix, priority 1, in review: [FA-042](tickets/FA-042.md), the community manager's
 
 Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
 
-## Now: a break room with settings
-About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
-Try it: open the break room, press the Settings door, change a floor's pace or weight and the weekly ignore; see it in History; star an answer and find it in the break room again.
+## Now: a quieter inbox
+About 3 days (big). Chosen and all answered 2026-12-21 (option D). Order: UX-049 (in review), UX-051, UX-052.
+Try it: reload the panel. Each message is one line (floor, first words, age) and folds like to-do; click a line to open it. Answer a question: it leaves the Messages list but stays in History. Open the Floor section: tickets, notes and tokens are in it, closed by default. Needs support shows only when it has something.
 
-Not in it: editing safety limits, guard rules or permissions.
+Not in it: dropping or flagging old messages (UX-050), message ages on questions and to-dos, manager notes you can read back (UX-026, ready, waits to be picked).
 
-- [UX-041](tickets/UX-041.md): Settings page (limits, pace, weight, ignore the weekly limit)
-- [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
-
-## Next: a quieter inbox
-About 3 days (big). Chosen and all answered 2026-12-21 (option D). Order: UX-049, UX-051, UX-052.
 - [UX-049](tickets/UX-049.md): one line per message, collapsible
 - [UX-051](tickets/UX-051.md): your answers out of the message list
 - [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
 
-Also waiting: [UX-026](tickets/UX-026.md) (manager notes you can read back) is already refined and waits on UX-041.
+## Next: not lose or miss things
+About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): both answered, ready.
+- [UX-104](tickets/UX-104.md): questions and to-dos show how old they are
+- [UX-105](tickets/UX-105.md): errors stay until closed, success notes clear by themselves
+- [UX-026](tickets/UX-026.md): manager notes you can read back (ready)
+
+Left out of it: sounds or phone push, attaching a long file to a question (both need your decision on what they cost or send out). Drafts across a panel restart are already built (saved every 3 seconds to `factory/state/drafts.json`, restored at start).
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).

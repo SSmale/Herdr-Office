@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.51.2 (2026-12-21)
+
+### Other
+- Merge pull request #190 from SSmale/ba/roadmap-now-quiet-inbox
+- Merge branch 'ba/roadmap-now-quiet-inbox' into mgr/roadmap-e
+- Merge remote-tracking branch 'origin/main' into ba/roadmap-now-quiet-inbox
+- UX-104 and UX-105 ready
+- Merge branch 'main' into ba/roadmap-now-quiet-inbox
+- Next is not lose or miss things (UX-104, UX-105)
+- roadmap moves the quieter inbox to Now; settings and break room done
+
+## 0.51.1 (2026-12-21)
+
+### Other
+- Merge pull request #189 from SSmale/qa/ux-049
+- UX-049 status done
+- QA moves UX-049 to done
+
+## 0.51.0 (2026-12-21)
+
+### Features
+- herdr-app do commands for the Messages fold and lines (UX-049)
+- Messages is one line each and folds, Needs support shows only when it has something (UX-049)
+
+### Other
+- Merge pull request #188 from SSmale/dev/UX-049
+- Merge branch 'main' into dev/UX-049
+- messages line, fold and side order; UX-049 to review
+
+## 0.50.3 (2026-12-21)
+
+### Other
+- Merge pull request #187 from SSmale/qa/ux-041-066-091
+- QA moves UX-041, UX-066, UX-091 to done
+
 ## 0.50.2 (2026-12-21)
 
 ### Other
