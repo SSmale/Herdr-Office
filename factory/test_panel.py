@@ -214,6 +214,7 @@ class Commands(unittest.TestCase):
 
     def test_send_buttons_have_commands(self):
         self.assertEqual(self.parse("answer-send"), {"answerSend": True})
+        self.assertEqual(self.parse("answer-outdated"), {"answerOutdated": True})
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
