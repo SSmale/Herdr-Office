@@ -126,7 +126,7 @@ class SendButtons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn('button("send",', panel)
         self.assertNotIn('div().id("send")', panel)
-        for call in ("releaseHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
+        for call in ("releaseHeld(m, cx) {", "cancelHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("return this.desk(", body[:1500], call)
 
@@ -216,6 +216,9 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("cancel-held-1"), {"cancelHeld": 1})
+        self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
+        self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
         self.assertEqual(self.parse("later-answer"), {"later": "answer"})

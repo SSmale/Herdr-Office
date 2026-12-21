@@ -2,7 +2,8 @@
 
 A held message is the inbox file itself with `status: held`, `to:` (who it is for) and `send:` (the text to tell them), so a
 panel restart loses nothing. The timer releases it once the floor is running and usage is under the setting (default 75%);
-`desk.py release <floor>/<name>` (Send now on the panel) delivers it at once.
+`desk.py release <floor>/<name>` (Send now on the panel) delivers it at once; `desk.py cancel <floor>/<name>` keeps it as `status: cancelled`
+(never delivered) and `desk.py uncancel` puts it back (Undo).
 """
 import json
 import re
@@ -77,6 +78,35 @@ def delivered(factory, floor, text):
 def listing(factory, floors):
     return [{"id": f"{floor}/{file.stem}", "floor": floor, "age": file.stat().st_mtime}
             for floor in floors for file in sorted((factory / "inbox" / floor).glob("*.md")) if is_held(file)]
+
+
+def _flip(factory, item, was, now):
+    floor, _, stem = item.partition("/")
+    file = factory / "inbox" / floor / f"{Path(stem).stem}.md"
+    try:
+        if not file.is_file() or head(file).get("status") != was:
+            return False
+        file.write_text(file.read_text().replace(f"\nstatus: {was}\n", f"\nstatus: {now}\n", 1))
+    except OSError:
+        return False
+    return True
+
+
+def cancel(factory, item):
+    """Cancels a held message (UX-068): the file stays as a record with `status: cancelled`, so neither the timer nor Send now delivers it."""
+    return _flip(factory, item, "held", "cancelled")
+
+
+def restore(factory, item):
+    """Undo of a cancel: back to held."""
+    return _flip(factory, item, "cancelled", "held")
+
+
+def is_cancelled(file):
+    try:
+        return head(file).get("status") == "cancelled"
+    except OSError:
+        return False
 
 
 def release(factory, item, tell):

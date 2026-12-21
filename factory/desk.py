@@ -15,6 +15,8 @@
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
   desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
   desk.py release <floor/name>    Send now: delivers a held message (to an off floor, or over the usage limit) at once
+  desk.py cancel <floor/name>     cancels a held message: kept as a record, never delivered (UX-068)
+  desk.py uncancel <floor/name>   Undo of cancel: held again
   desk.py followup <floor> <agent> "<earlier>" "<its reply>" "<text>"   the reading dialog's Send reply
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
@@ -311,6 +313,10 @@ def main(args):
     if args[:1] == ["release"]:  # Send now: a held message goes at once
         ok = holding.release(FACTORY, (args[1:2] or [""])[0], tell)
         print("sent" if ok else "not sent: nothing held under that id, or the agent is not running or is showing a prompt")
+        return 0 if ok else 1
+    if args[:1] in (["cancel"], ["uncancel"]):
+        ok = (holding.cancel if args[0] == "cancel" else holding.restore)(FACTORY, (args[1:2] or [""])[0])
+        print(args[0] + "led" if ok and args[0] == "cancel" else "held again" if ok else "nothing to do: not held under that id (already sent, or cancelled)")
         return 0 if ok else 1
     if args[:1] == ["seen"]:
         replies.seen(FACTORY, (args[1:2] or [""])[0])
