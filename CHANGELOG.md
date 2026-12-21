@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.44.0 (2026-12-21)
+
+### Features
+- send as snailmail from the floor box and answer dialog (UX-064)
+
+### Fixes
+- Send later toggle under the button, answer dialog reachable by command (UX-064)
+- snailmail note in the answer dialog; one mailbox tag, not HELD on every queued message (UX-064 audit)
+
+### Other
+- Merge pull request #173 from SSmale/dev/UX-064
+
 ## 0.43.19 (2026-12-20)
 
 ### Other
