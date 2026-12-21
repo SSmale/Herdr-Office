@@ -184,15 +184,17 @@ const pressed = (id, onClick, e, cx) => {
   cx?.timer?.after?.(WORKING_AFTER + 20, (cx2) => cx2.notify());
   cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
 };
+// the message box's send button text (UX-091)
+const sendLabel = (later, target, role) => { const who = target ? `${target.name.toUpperCase()}${role === "ba" ? " ANALYST" : ""}` : ""; return later ? (who ? `HOLD FOR LATER: ${who}` : "HOLD FOR LATER") : who ? `SEND TO ${who}` : "SEND"; };
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
   const working = lookOf(job) === "working";
   const press = (e, cx) => pressed(id, onClick, e, cx);
-  const face = dark ? div().id(id).flex_none().py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
+  const face = dark ? div().id(id).flex_none().max_w_full().overflow_hidden().px(12).py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
   return face.border_color(job?.failed ? C.red : C.navy).when(dark && !!job?.failed, (e) => e.bg(C.red)).opacity(working ? 0.5 : 1).on_click(press)
-    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink));
+    .child(label(working ? `${text} …` : job?.failed ? `${text}: ${job.failed.slice(0, 60)}` : text, dark ? 12 : 11, job?.failed ? (dark ? C.cream : C.red) : dark ? C.cream : C.ink).whitespace_nowrap());
 };
 // runs `fn` in a spawned task and returns a promise that settles when it does, for a button's onClick to return
 const tracked = (cx, fn) => new Promise((resolve, reject) => {
@@ -384,6 +386,12 @@ export default class Factory extends View {
       const { id, ms, fail } = cmd.testButton;
       pressed(id, () => new Promise((resolve, reject) => cx.timer.after(fail ? 50 : Math.min(ms, 120000), () => (fail ? reject(new Error("test failure")) : resolve()))), null, cx);
       return;
+    }
+    if (cmd.sendButton) { // `send-button-<floor id>[-analyst]`: the send button's label and whether it fits the panel, estimated at 7.5 px a letter, put on the clipboard
+      const f = [...this.floors, BUILDING].find((x) => x.id === cmd.sendButton.id);
+      const text = sendLabel(this.later.floor, f, cmd.sendButton.analyst ? "ba" : "manager");
+      const need = Math.round(text.length * 7.5 + 24), room = Math.round(this.size.width - 20 - 2);
+      this.copy(`label: ${text}\nletters: ${text.length}\nwidth: ${need}\nroom: ${room}\nwraps: no\ntruncated: ${need > room ? "yes" : "no"}`, cx); return;
     }
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
@@ -2019,7 +2027,7 @@ export default class Factory extends View {
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
       .child(v_flex().flex_none().gap(6).items_start()
-        .child(button("send", this.later.floor ? (target ? `HOLD FOR LATER: ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "HOLD FOR LATER") : target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
+        .child(button("send", sendLabel(this.later.floor, target, this.role), (_e, cx) => this.send(cx), true))
         .child(this.laterToggle("floor")))
       .when(this.later.floor, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))

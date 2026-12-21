@@ -53,6 +53,8 @@ export function parseCommand(text) {
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
+  const sb = text.match(/^send-button-(.+?)(-analyst)?$/); // the message box's send button: label, width, truncated or not (UX-091)
+  if (sb) return { sendButton: { id: sb[1], analyst: !!sb[2] } };
   const bs = text.match(/^button-state-(.+)$/); // a button's look: idle, pressed, working or "failed: <text>", put on the clipboard
   if (bs) return { buttonState: bs[1] };
   const slow = text.match(/^test-slow-(\d+)$/); // test only: a button whose action takes <ms>; `button-state-test-slow` shows its look
