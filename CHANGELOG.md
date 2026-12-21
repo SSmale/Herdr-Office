@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.50.3 (2026-12-21)
+
+### Other
+- Merge pull request #187 from SSmale/qa/ux-041-066-091
+- QA moves UX-041, UX-066, UX-091 to done
+
 ## 0.50.2 (2026-12-21)
 
 ### Other
