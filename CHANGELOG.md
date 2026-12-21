@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.53.1 (2026-12-21)
+
+### Fixes
+- the Reload button saves drafts, writes by:button and reloads the panel itself (UX-098)
+
+### Other
+- Merge pull request #193 from SSmale/dev/UX-098
+
 ## 0.53.0 (2026-12-21)
 
 ### Features
