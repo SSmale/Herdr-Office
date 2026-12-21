@@ -2252,7 +2252,7 @@ export default class Factory extends View {
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
         .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
-        .child(h_flex().flex_none().gap(6).justify_end()
+        .child(h_flex().flex_none().gap(6).justify_end().flex_wrap() // six buttons can be too wide for the dialog
           .when(!!stack, (row) => row
             .child(button("stack-prev", "Previous", (_e, cx) => this.stackGo(-1, cx)))
             .child(button("stack-next", "Next", (_e, cx) => this.stackGo(1, cx))))
