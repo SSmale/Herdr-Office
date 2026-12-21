@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.47.3 (2026-12-21)
+
+### Other
+- Merge pull request #180 from SSmale/ba/ux-desk-sprites
+- UX-049, UX-051, UX-052 ready with the human's answers
+- refine UX-049, UX-051, UX-052 as Next: a quieter inbox
+- Merge branch 'main' into ba/ux-desk-sprites
+- option B is already built
+- accept messages increment, break room with settings is Now
+- list UX-091 on the roadmap
+- UX-091 squashed send button
+- refine UX-026 manager notes with the human's six answers
+
 ## 0.47.2 (2026-12-21)
 
 ### Other
