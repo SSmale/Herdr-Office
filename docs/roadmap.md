@@ -4,31 +4,26 @@ Updated 2026-12-21
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
-## Now: handle your messages and questions
-About 3 days (big). Order: UX-069, UX-064, UX-068, UX-065. All answered 2026-12-19.
-Try it:
-1. Click the `N for you` count: the questions open as a stack with Previous, Next and `n of m`; the box closes after the last. (UX-069)
-2. Turn on `Send later` beside Send: the message is held with a mailbox mark until the next timer run or Send now; the toggle is remembered per box type. (UX-064)
-3. On a held message press Cancel or Follow up. (UX-068)
-4. Press `Out of date` on a question: it leaves Needs you and the floor manager is told. (UX-065)
+## Done: handle your messages and questions
+Accepted by you on 2026-12-21: the question stack (UX-069), snailmail on any message (UX-064), follow up or cancel a held message (UX-068), mark a question out of date (UX-065).
 
-Not in it: choosing a release time per message, editing a held message, automatic ageing of questions.
-
-- [UX-069](tickets/UX-069.md): NEEDS YOU opens as a stack
-- [UX-064](tickets/UX-064.md): snailmail on any message
-- [UX-068](tickets/UX-068.md): follow up on or cancel a held message
-- [UX-065](tickets/UX-065.md): mark a question out of date
-
-High priority, asked for by you on 2026-12-20, goes first whatever the order above: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
+High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
 
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
 Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
 
-## Next: a break room with settings
+## Now: a break room with settings
 About 3 days (big). Order: UX-041, then UX-066. All answered 2026-12-19.
+Try it: open the break room, press the Settings door, change a floor's pace or weight and the weekly ignore; see it in History; star an answer and find it in the break room again.
+
+Not in it: editing safety limits, guard rules or permissions.
+
 - [UX-041](tickets/UX-041.md): Settings page (limits, pace, weight, ignore the weekly limit)
 - [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
+
+## Next: to be picked
+Not chosen yet: the human is asked to pick one from [options](options.md). [UX-026](tickets/UX-026.md) (manager notes you can read back) is already refined and waits on UX-041.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
