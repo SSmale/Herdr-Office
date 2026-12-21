@@ -133,3 +133,10 @@ Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX
 
 ## O. Remote herdr instances that provide floors (idea only, not refined)
 The human's words: a remote instance of herdr should be able to provide floors, and there should be a way to tell a local herdr repo from a remote one, and one remote from another. Parked: nothing asked. Open for when it is picked: how a remote is reached and trusted (a safety and secrets matter, so the human decides), whether its floors show in the same panel, and a label or colour per instance. Related: [options L](#l-not-tied-to-one-provider-research-tickets-fa-039-and-fa-040-ready-a-port-is-an-idea) (one provider is not assumed), the building view [UX-083](tickets/UX-083.md).
+
+## P. Review plans and designs before the dev builds (idea; assessed, not refined)
+Seen: a third-party Herdr mod, `herdr-architect` on GitHub (MIT, macOS, small: 13 stars, no releases at 2026-12-21). The agent writes a plan as one Markdown file with D2 diagrams; a Plan tab shows it; the human comments on boxes and answers decisions; one button sends the review back; the plan is revised with the changes marked.
+- Fit: the loop is what the factory lacks before a dev starts (the human sees a design only as a finished change). It is also close to what the panel already does for questions and answers.
+- Cost against "avoid heavy dependencies": needs Node 20, `d2` and (optionally) `librsvg`, all new to this repository (Python, sh and the panel only). No npm packages, no network. Heavy for what it adds, and it is a second panel mod beside ours.
+- Options when picked: (a) try it as-is on one floor, per machine, like the tool check in [UX-101](tickets/UX-101.md) (nothing in the repository); (b) build the small part ourselves: the plan is a Markdown file in the ticket, the panel shows it, comments go back as a message, no diagrams or mermaid only (docs already use mermaid); (c) skip.
+- Recommended when picked: (b), or (a) as a trial first. Nothing here is asked now.
