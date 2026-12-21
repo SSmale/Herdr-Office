@@ -73,5 +73,78 @@ class MainTest(unittest.TestCase):
             self.assertEqual(ghtoken.reference("c", path), "")
 
 
+
+
+PEM = "-----" + "BEGIN RSA PRIVATE " + "KEY-----\nAAAA\n-----END RSA PRIVATE " + "KEY-----\n"
+
+
+class MintTest(unittest.TestCase):
+    def fake(self, seen):
+        def signer(pem, data):
+            seen["pem"], seen["data"] = pem, data
+            return b"\x01\x02sig"
+
+        def fetch(url, jwt):
+            seen["url"], seen["jwt"] = url, jwt
+            return "ghs_FRESH", ""
+        return signer, fetch
+
+    def test_signs_a_short_jwt_and_asks_for_an_installation_token(self):
+        import base64
+        import json
+        seen = {}
+        signer, fetch = self.fake(seen)
+        token, warn = ghtoken.mint("123", "456", PEM, signer, fetch, now=1000)
+        self.assertEqual((token, warn), ("ghs_FRESH", ""))
+        self.assertEqual(seen["url"], "https://api.github.com/app/installations/456/access_tokens")
+        head, payload, sig = seen["jwt"].split(".")
+        pad = lambda s: s + "=" * (-len(s) % 4)
+        self.assertEqual(json.loads(base64.urlsafe_b64decode(pad(head))), {"alg": "RS256", "typ": "JWT"})
+        self.assertEqual(json.loads(base64.urlsafe_b64decode(pad(payload))), {"iat": 940, "exp": 1540, "iss": "123"})
+        self.assertEqual(base64.urlsafe_b64decode(pad(sig)), b"\x01\x02sig")
+        self.assertEqual(seen["data"], f"{head}.{payload}".encode())
+
+    def test_failure_never_shows_the_key(self):
+        def signer(pem, data):
+            raise OSError(PEM)
+        token, warn = ghtoken.mint("1", "2", PEM, signer, lambda u, j: self.fail("called"))
+        self.assertEqual(token, "")
+        self.assertTrue(warn)
+        self.assertNotIn("AAAA", warn)
+
+    def test_rejects_ids_that_are_not_numbers(self):
+        token, warn = ghtoken.mint("1/../x", "2", PEM, lambda p, d: b"", lambda u, j: ("t", ""))
+        self.assertEqual(token, "")
+        self.assertTrue(warn)
+
+    def test_key_stored_as_hex_by_the_keychain_is_decoded(self):
+        token, _ = ghtoken.read_key("keychain:k", runner(PEM.encode().hex() + "\n"))
+        self.assertEqual(token, PEM)
+
+    def test_app_token_for_a_floor_mints_when_it_has_an_app_key_else_reads_the_reference(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/floors.json"
+            json.dump({"floors": [
+                {"id": "a", "app_id": "1", "app_installation": "2", "app_key": "keychain:k"},
+                {"id": "b", "app_token": "keychain:t"}, {"id": "c"}]}, open(path, "w"))
+            seen = {}
+            signer, fetch = self.fake(seen)
+            self.assertEqual(ghtoken.app_token("a", path, runner(PEM), signer, fetch), ("ghs_FRESH", ""))
+            self.assertEqual(ghtoken.app_token("b", path, runner("pasted")), ("pasted", ""))
+            self.assertEqual(ghtoken.app_token("c", path, runner("x")), ("", ""))
+
+    def test_half_set_app_key_says_what_is_missing(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = f"{d}/floors.json"
+            json.dump({"floors": [{"id": "a", "app_key": "keychain:k"}]}, open(path, "w"))
+            token, warn = ghtoken.app_token("a", path, runner(PEM))
+            self.assertEqual(token, "")
+            self.assertIn("app_id", warn)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.50.0 (2026-12-21)
+
+### Features
+- mint the community GitHub App token from the app's key so Send never meets an expired one (FA-042)
+
+### Other
+- Merge pull request #184 from SSmale/dev/FA-042
+- Merge branch 'main' into dev/FA-042
+- put the mint tests above the main guard and let _fetch survive a non-object reply (FA-042)
+
+## 0.49.1 (2026-12-21)
+
+### Other
+- Merge pull request #183 from SSmale/chore/nvmrc-node-26
+- Merge branch 'main' into chore/nvmrc-node-26
+- pin Node 26.15.1 in .nvmrc, needed by the tests
+
 ## 0.49.0 (2026-12-21)
 
 ### Features
