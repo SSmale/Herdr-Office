@@ -940,7 +940,7 @@ export default class Factory extends View {
     if (this.reloadAsk.due === null) return;
     if (this.reloadAsk.tick(Date.now())) {
       this.reloadAsk.done();
-      this.saveDrafts(cx).then(() => this.answerReload("go", cx));
+      this.saveDrafts(cx).then(() => this.answerReload("go", cx)).then(() => this.selfReload());
     }
     cx.notify();
   }
@@ -948,8 +948,14 @@ export default class Factory extends View {
   // the Reload button: go ahead now, whatever was refused before (the way out of "never")
   reloadNow(cx) {
     this.reloadAsk.pressed();
-    this.saveDrafts(cx).then(() => this.answerReload("go", cx));
+    this.saveDrafts(cx).then(() => this.answerReload("go", cx, "button")).then(() => this.selfReload());
     cx.notify();
+  }
+
+  // a reload the human started: switch the layout away and back, detached, about a second after this returns
+  selfReload() {
+    if (this.demo || checking() || !this.root) return;
+    exec("sh", ["-c", 'nohup sh -c "sleep 1; herdr-app do layout.switch --name main; herdr-app do layout.switch --name factory" >/dev/null 2>&1 &'], { cwd: this.root });
   }
 
   notNow(cx) {
@@ -958,10 +964,10 @@ export default class Factory extends View {
     cx.notify();
   }
 
-  async answerReload(answer, cx) {
+  async answerReload(answer, cx, by = null) {
     if (this.demo || checking() || !this.root) return;
     const now = Math.floor(Date.now() / 1000);
-    const text = `${JSON.stringify({ answer, at: now, refused: this.reloadAsk.refused, again_after: answer === "refused" || answer === "later" ? Math.ceil(this.reloadAsk.notBefore / 1000) : null })}\n`;
+    const text = `${JSON.stringify({ answer, ...(by ? { by } : {}), at: now, refused: this.reloadAsk.refused, again_after: answer === "refused" || answer === "later" ? Math.ceil(this.reloadAsk.notBefore / 1000) : null })}\n`;
     const path = `${this.root}/factory/state/reload.json`;
     try {
       this.onDisk.reload = await readTextFile(path);
