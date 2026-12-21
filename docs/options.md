@@ -140,3 +140,6 @@ Seen: a third-party Herdr mod, `herdr-architect` on GitHub (MIT, macOS, small: 1
 - Cost against "avoid heavy dependencies": needs Node 20, `d2` and (optionally) `librsvg`, all new to this repository (Python, sh and the panel only). No npm packages, no network. Heavy for what it adds, and it is a second panel mod beside ours.
 - Options when picked: (a) try it as-is on one floor, per machine, like the tool check in [UX-101](tickets/UX-101.md) (nothing in the repository); (b) build the small part ourselves: the plan is a Markdown file in the ticket, the panel shows it, comments go back as a message, no diagrams or mermaid only (docs already use mermaid); (c) skip.
 - Recommended when picked: (b), or (a) as a trial first. Nothing here is asked now.
+
+## Q. Small panel asks waiting in Future (not refined, nothing asked)
+From the human's ideas on 2026-12-21: [UX-093](tickets/UX-093.md) click off a dialog opens what you clicked; [UX-094](tickets/UX-094.md) New and Updated marks on NEEDS YOU and to-dos; [UX-095](tickets/UX-095.md) an Escalate button on a question, to-do or message. They are tickets in `refine`; they join Next only when the human picks an increment that holds them. Cut: UX-095 is the biggest (it reaches the floor and building managers).
