@@ -35,7 +35,7 @@ Not in it: dropping or flagging old messages (UX-050), message ages on questions
 - [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
 
 ## Next: not lose or miss things
-About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): in refinement, two questions asked.
+About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): both answered, ready.
 - [UX-104](tickets/UX-104.md): questions and to-dos show how old they are
 - [UX-105](tickets/UX-105.md): errors stay until closed, success notes clear by themselves
 - [UX-026](tickets/UX-026.md): manager notes you can read back (ready)
