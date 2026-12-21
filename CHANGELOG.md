@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.51.0 (2026-12-21)
+
+### Features
+- herdr-app do commands for the Messages fold and lines (UX-049)
+- Messages is one line each and folds, Needs support shows only when it has something (UX-049)
+
+### Other
+- Merge pull request #188 from SSmale/dev/UX-049
+- Merge branch 'main' into dev/UX-049
+- messages line, fold and side order; UX-049 to review
+
 ## 0.50.3 (2026-12-21)
 
 ### Other
