@@ -73,8 +73,6 @@ class MainTest(unittest.TestCase):
             self.assertEqual(ghtoken.reference("c", path), "")
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 PEM = "-----" + "BEGIN RSA PRIVATE " + "KEY-----\nAAAA\n-----END RSA PRIVATE " + "KEY-----\n"
@@ -146,3 +144,7 @@ class MintTest(unittest.TestCase):
             token, warn = ghtoken.app_token("a", path, runner(PEM))
             self.assertEqual(token, "")
             self.assertIn("app_id", warn)
+
+
+if __name__ == "__main__":
+    unittest.main()

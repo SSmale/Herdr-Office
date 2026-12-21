@@ -81,7 +81,8 @@ def _fetch(url, jwt):
         "Authorization": f"Bearer {jwt}", "Accept": "application/vnd.github+json", "User-Agent": "factory"})
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
-            return json.load(resp).get("token", ""), ""
+            data = json.load(resp)
+            return (data.get("token", "") if isinstance(data, dict) else ""), ""
     except urllib.error.HTTPError as e:
         return "", f"GitHub refused the app key (HTTP {e.code}); check app_id, app_installation and the key"
     except (OSError, ValueError):
