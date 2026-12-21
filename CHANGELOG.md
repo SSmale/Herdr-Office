@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.51.1 (2026-12-21)
+
+### Other
+- Merge pull request #189 from SSmale/qa/ux-049
+- UX-049 status done
+- QA moves UX-049 to done
+
 ## 0.51.0 (2026-12-21)
 
 ### Features
