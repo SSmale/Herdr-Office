@@ -7,7 +7,7 @@
 
 A draft is `state/<floor>/community/<name>.md`: the item's link on the first line, the reply below it. A sent draft moves
 to `community/sent/`. The post uses the token of the floor's `app_token` reference in floors.json (a keychain or 1Password
-reference, like `gh_token`), never the human's own login; without it nothing is posted. The token is never printed.
+reference, like `gh_token`), or minted fresh each time from `app_key`, `app_id` and `app_installation`, never the human's own login; without it nothing is posted. The token is never printed.
 """
 import hashlib
 import json
@@ -118,8 +118,7 @@ def check(get_token, lister=repos):
 
 def app_token(floor):
     import ghtoken
-    token, warn = ghtoken.resolve(ghtoken.reference(floor, key="app_token"))
-    return token, warn
+    return ghtoken.app_token(floor)
 
 
 def main(argv):
