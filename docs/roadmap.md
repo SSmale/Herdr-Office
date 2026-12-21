@@ -23,7 +23,7 @@ Not in it: editing safety limits, guard rules or permissions.
 - [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
 
 ## Next: a quieter inbox
-About 3 days (big). Chosen by you on 2026-12-21 (option D); questions open. Order: UX-049, UX-051, UX-052.
+About 3 days (big). Chosen and all answered 2026-12-21 (option D). Order: UX-049, UX-051, UX-052.
 - [UX-049](tickets/UX-049.md): one line per message, collapsible
 - [UX-051](tickets/UX-051.md): your answers out of the message list
 - [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
