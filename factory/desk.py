@@ -10,6 +10,7 @@
   desk.py reply <id> "<message>"  sends a message about a to-do, which stays open
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
+  desk.py outdated <id>           marks a question out of date: tells the floor's manager (STALE), logs it, closes it
   desk.py post [--hold] <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py post-ba <floor> "<text>"  the same, to the floor's business analyst (a Comment on a ticket)
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
@@ -195,6 +196,21 @@ def dismiss(factory, q, tell, now):
     return told
 
 
+def out_of_date(factory, q, tell, now):
+    """UX-065: the human marks a question out of date. The floor's manager is told (STALE) to update or withdraw it;
+    the mark is logged with the question's age and who asked, for the weekly review. Closed only if the manager heard."""
+    path = factory / "state" / q["floor"] / "questions.md"
+    age = int(now - path.stat().st_mtime) if path.exists() else 0  # the file's last change: the question's age at most
+    if not tell(f"{q['floor']}-manager", f"STALE {q['question']} (asked by {q['from']}): out of date; update or withdraw it, and report why it was still open"):
+        return False
+    log = factory / "state" / "stale.jsonl"
+    with log.open("a") as out:
+        out.write(json.dumps({"at": int(now), "floor": q["floor"], "from": q["from"], "question": q["question"],
+                              "age_s": max(age, 0)}) + "\n")
+    tick(factory, q, "questions.md")
+    return True
+
+
 def post(factory, floor, text, tell, now, running=None, role="manager", hold=False):
     """Saves what the human typed and tells the floor's manager (or another role, e.g. the analyst). The file is kept either way.
     running: the floors with a manager; a message to another, or sent over the usage limit, is held (holding.py).
@@ -356,10 +372,10 @@ def main(args):
         ok = post(FACTORY, floor, text, tell, time.time(), running_floors(), role, hold)
         print("sent" if ok else f"saved, but {floor}-{role} was not told: it is not running or is showing a prompt")
         return 0 if ok else 1
-    if args[:1] in (["reply"], ["give"], ["dismiss"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
+    if args[:1] in (["reply"], ["give"], ["dismiss"], ["outdated"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
         print("only the human answers")
         return 1
-    if args[:1] in (["park"], ["done"], ["reply"], ["give"], ["dismiss"]):  # from the panel too, so any floor
+    if args[:1] in (["park"], ["done"], ["reply"], ["give"], ["dismiss"], ["outdated"]):  # from the panel too, so any floor
         source = todos if args[0] in ("done", "reply") else questions
         item = next((x for x in source(FACTORY, ids) if x["id"] == (args[1:2] or [""])[0]), None)
         if not item:
@@ -375,6 +391,10 @@ def main(args):
             park(FACTORY, item)
             print("parked on the human's to-do list")
             return 0
+        if args[0] == "outdated":
+            ok = out_of_date(FACTORY, item, tell, time.time())
+            print("marked out of date" if ok else "not marked: the floor's manager could not be told, so the question stays open")
+            return 0 if ok else 1
         if args[0] == "dismiss":
             heard = dismiss(FACTORY, item, tell, time.time())
             print("dismissed" if heard else "dismissed; whoever asked could not be told")

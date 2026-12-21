@@ -326,7 +326,8 @@ export default class Factory extends View {
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = nth(this.order?.todos ?? [], cmd.n, (x) => this.held(x.id)); if (t) this.hold("done", t.id, "Done", cx); return; }
       const row = nth(this.askRows(), cmd.n, ({ f, q }) => q && this.held(this.idOf(f, q)));
-      if (row?.q) this.dismiss(row.f, row.q, cx);
+      if (row?.q && cmd.act === "outdated") this.outdated(row.f, row.q, cx);
+      else if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
@@ -976,6 +977,14 @@ export default class Factory extends View {
     this.leave({ f, q }); // its draft stays for Undo
   }
 
+  // Out of date (UX-065): the floor's manager is told to update or withdraw it, after the same undo window
+  outdated(f, q, cx) {
+    const id = this.idOf(f, q);
+    if (!id) return this.desk("outdated", id, "Marked out of date", cx);
+    this.hold("outdated", id, "Out of date", cx, () => this.answered({ f, q }));
+    this.leave({ f, q });
+  }
+
   // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
   // and the agent is told only when the time is up
   hold(verb, id, said, cx, then) {
@@ -1450,6 +1459,7 @@ export default class Factory extends View {
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
+          .child(button(`outdated-${i}`, "Out of date", (_e, cx) => this.outdated(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
@@ -2249,6 +2259,7 @@ export default class Factory extends View {
           .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; this.stack = null; cx.notify(); }))
           .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
           .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
+          .when(!todo && !done, (row) => row.child(button("dialog-outdated", "Out of date", (_e, cx) => this.outdated(f, q, cx))))
           .when(!done && !todo, (row) => row.child(this.laterToggle("answer")))
           .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : this.later.answer ? "Hold for later" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }

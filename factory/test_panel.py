@@ -205,6 +205,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("undo"), {"undo": True})
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
+        self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
