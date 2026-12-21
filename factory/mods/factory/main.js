@@ -1108,9 +1108,9 @@ export default class Factory extends View {
         .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
-  // sent messages on one floor with a reply not marked as read
+  // listed sent messages on one floor with a reply not marked as read (an answer the list no longer shows is not counted)
   unread(id) {
-    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply).length;
+    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply && m.listed !== false).length;
   }
 
   // sent messages on one floor still without a reply after 15 minutes (replies.py decides)

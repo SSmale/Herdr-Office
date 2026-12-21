@@ -242,6 +242,17 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(out, [[{"id": "b", "reply": ""}], [{"id": "a", "reply": "ok"}, {"id": "b", "reply": ""}]])
 
+    def test_the_reply_badge_counts_only_listed_messages(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        method = panel[panel.index("  unread(id) {"):]
+        method = method[:method.index("\n  }\n") + 4]
+        method = method.replace("this.order?.sent ?? []", "this.order.sent")  # the node here may be too old for ?. and ??
+        sent = [{"floor": "a", "reply": "x: long news", "listed": True}, {"floor": "a", "reply": "x: done", "listed": False},
+                {"floor": "a", "reply": "x: old"}, {"floor": "a", "reply": ""}, {"floor": "b", "reply": "x: y", "listed": True}]
+        script = f"const f = {{ order: {{ sent: {json.dumps(sent)} }}, {method} }};\nconsole.log(f.unread('a'));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.strip(), "2")
+
     def test_a_failed_reply_leaves_the_message_listed_until_a_send_succeeds(self):
         panel = (SOURCE.parent / "main.js").read_text()
         read = panel[panel.index("  read(m, cx) {"):panel.index("  markSeen(m)")]
