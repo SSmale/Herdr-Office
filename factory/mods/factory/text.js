@@ -98,6 +98,11 @@ export function parseCommand(text) {
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
   if (ao) return { answerOpen: Number(ao[1]) };
+  if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
+  const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
+  if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
+  const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History
+  if (bstar) return { breakroom: "pin", kind: bstar[1], n: Number(bstar[2]) };
   if (text === "settings") return { settings: "open" }; // the Settings screen (UX-041)
   const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
   if (set) return { settings: "set", key: set[1], value: set[2] };
