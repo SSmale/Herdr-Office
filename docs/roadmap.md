@@ -22,8 +22,13 @@ Not in it: editing safety limits, guard rules or permissions.
 - [UX-041](tickets/UX-041.md): Settings page (limits, pace, weight, ignore the weekly limit)
 - [UX-066](tickets/UX-066.md): break room with starred answers and reports, and the Settings door
 
-## Next: to be picked
-Not chosen yet: the human is asked to pick one from [options](options.md). [UX-026](tickets/UX-026.md) (manager notes you can read back) is already refined and waits on UX-041.
+## Next: a quieter inbox
+About 3 days (big). Chosen by you on 2026-12-21 (option D); questions open. Order: UX-049, UX-051, UX-052.
+- [UX-049](tickets/UX-049.md): one line per message, collapsible
+- [UX-051](tickets/UX-051.md): your answers out of the message list
+- [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
+
+Also waiting: [UX-026](tickets/UX-026.md) (manager notes you can read back) is already refined and waits on UX-041.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
