@@ -130,3 +130,6 @@ Make GitLab the forge the factory talks to by default, instead of GitHub. Only a
 
 ## N. Rethink the gazette's layout and content (idea; the human wants to think it over)
 Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX-033.md) (digests like a newspaper), [UX-082](tickets/UX-082.md) (floors feed a section), [UX-083](tickets/UX-083.md) (the newspaper on the building view). Fold into them or start a new ticket when the human has decided what it should look like and say.
+
+## O. Remote herdr instances that provide floors (idea only, not refined)
+The human's words: a remote instance of herdr should be able to provide floors, and there should be a way to tell a local herdr repo from a remote one, and one remote from another. Parked: nothing asked. Open for when it is picked: how a remote is reached and trusted (a safety and secrets matter, so the human decides), whether its floors show in the same panel, and a label or colour per instance. Related: [options L](#l-not-tied-to-one-provider-research-tickets-fa-039-and-fa-040-ready-a-port-is-an-idea) (one provider is not assumed), the building view [UX-083](tickets/UX-083.md).
