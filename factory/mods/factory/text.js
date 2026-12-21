@@ -84,6 +84,11 @@ export function parseCommand(text) {
   if (om) return { openMessage: Number(om[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
+  const ch = text.match(/^cancel-held-(\d+)$/); // cancel the nth held message in YOUR MESSAGES (UX-068)
+  if (ch) return { cancelHeld: Number(ch[1]) };
+  const fh = text.match(/^follow-held-(\d+)$/); // follow up on the nth held message: opens the box with it quoted
+  if (fh) return { followHeld: Number(fh[1]) };
+  if (text === "undo-cancel") return { undoCancel: true }; // Undo of the last cancel
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };

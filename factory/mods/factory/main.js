@@ -251,6 +251,7 @@ export default class Factory extends View {
     this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
+    this.cancels = new Map(); // held messages just cancelled -> when their Undo ends (UX-068)
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
     this.size = { width: 1280, height: 700 };
@@ -298,7 +299,7 @@ export default class Factory extends View {
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.dropCancels(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -337,6 +338,9 @@ export default class Factory extends View {
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
+    if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
+    if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
+    if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = null; return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
@@ -1482,26 +1486,69 @@ export default class Factory extends View {
     return this.desk("release", m.id, "Sent", cx);
   }
 
+  // Cancel: a held message is never delivered (the file stays as a record); Undo for 10 seconds puts it back (UX-068)
+  cancelHeld(m, cx) {
+    if (checking() || this.demo) return;
+    return this.desk("cancel", m.id, "Cancelled", cx, "", () => this.cancels.set(m.id, Date.now() + UNDO_MS));
+  }
+
+  uncancel(id, cx) {
+    this.cancels.delete(id);
+    if (checking() || this.demo) return;
+    return this.desk("uncancel", id, "Held again", cx);
+  }
+
+  dropCancels(cx) {
+    for (const [id, due] of this.cancels) if (due <= Date.now()) { this.cancels.delete(id); cx.notify(); }
+  }
+
+  // Follow up: the box opens to the same recipient with the held message quoted; Send later keeps the new one held too
+  followHeld(m, cx) {
+    this.opened = this.answering = this.docs = this.ticketList = this.stack = null;
+    this.view = m.floor;
+    this.target = m.floor;
+    this.role = m.to === "ba" ? "ba" : "manager";
+    const quote = `Following up on my message: "${m.text.split("\n")[0].slice(0, 200)}"\n\n`;
+    const text = this.draft?.trim() ? `${this.draft.replace(/\s+$/, "")}\n\n${quote}` : quote; // never wipe what is already typed
+    this.draft = text;
+    this.putDraft(text);
+    this.closed = false;
+    cx.notify();
+  }
+
   // what you answered or sent, until you mark its reply as read
   messages() {
-    const rows = this.order?.sent ?? [];
+    const rows = (this.order?.sent ?? []).filter((m) => !m.cancelled || this.cancels.has(m.id));
+    const held = rows.filter((m) => m.held);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(h_flex().px(8).py(4).bg(C.navy).items_center()
-        .child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold())
+        .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length})`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
-      .children(rows.map((m, i) => v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
+      .children(rows.map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
           .child(label(`${name(m.floor)} · ${roleName(m.to)}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
           .when(!!m.held, (e) => e.child(tag(m.at ? `✉ QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "✉ QUEUED", C.gold, C.ink))
-            .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))))
-        .child(label(preview(m.text), 12, C.ink))))
+            ))
+        .child(label(preview(m.text), 12, C.ink))
+        .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // own row: three buttons do not fit beside the name and tags
+          .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
+          .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
+          .child(button(`follow-held-${held.indexOf(m) + 1}`, "Follow up", (_e, cx) => this.followHeld(m, cx)).bg(C.cream))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
+  }
+
+  // the slim row where a cancelled message was, for its ten seconds of Undo
+  cancelRow(m, name) {
+    return h_flex().id(`${name}-cancelled`).flex_none().gap(8).items_center().px(8).py(5).bg(C.navy)
+      .child(div().flex_1().min_w(0).child(label(`Cancelled. ${Math.max(1, Math.ceil(((this.cancels.get(m.id) ?? 0) - Date.now()) / 1000))}s`, 12, C.cream)))
+      .child(div().id("undo-cancel").flex_none().px(10).py(3).rounded(5).bg(C.cream).border(1).border_color(C.gold).cursor_pointer()
+        .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.uncancel(m.id, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
   // one message and its reply, whole
