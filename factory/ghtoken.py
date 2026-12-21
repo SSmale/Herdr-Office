@@ -8,8 +8,12 @@
 A floor with no `gh_token` key prints nothing and no warning: it keeps the human's login.
 The token is never written to a file or log, and never put in a warning.
 """
+import base64
 import json
+import re
 import subprocess
+import time
+import urllib.request
 import sys
 from pathlib import Path
 
@@ -38,6 +42,82 @@ def resolve(ref, run=_run):
     if done.returncode != 0 or not token:
         return "", f"{argv[0]} found no token for {ref}"
     return token, ""
+
+
+def read_key(ref, run=_run):
+    """(private key text, warning) from a keychain or 1Password reference. The keychain may hand back a
+    multi-line secret as hex; that is decoded."""
+    text, warn = resolve(ref, run)
+    if text and "-----BEGIN" not in text:
+        try:
+            text = bytes.fromhex(text).decode()
+        except ValueError:
+            pass
+    return text, warn
+
+
+def _b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _sign(pem, data):
+    """RS256 signature by openssl. The key goes through a pipe, never a file or the command line."""
+    import os
+    r, w = os.pipe()
+    try:
+        os.write(w, pem.encode())
+        os.close(w)
+        done = subprocess.run(["openssl", "dgst", "-sha256", "-sign", f"/dev/fd/{r}"], input=data,
+                              capture_output=True, timeout=30, pass_fds=(r,))
+    finally:
+        os.close(r)
+    if done.returncode != 0 or not done.stdout:
+        raise OSError("openssl could not sign")
+    return done.stdout
+
+
+def _fetch(url, jwt):
+    req = urllib.request.Request(url, data=b"", method="POST", headers={
+        "Authorization": f"Bearer {jwt}", "Accept": "application/vnd.github+json", "User-Agent": "factory"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.load(resp).get("token", ""), ""
+    except urllib.error.HTTPError as e:
+        return "", f"GitHub refused the app key (HTTP {e.code}); check app_id, app_installation and the key"
+    except (OSError, ValueError):
+        return "", "could not reach GitHub to get an app token"
+
+
+def mint(app_id, installation, pem, signer=_sign, fetch=_fetch, now=None):
+    """(fresh installation token, warning). Signs a 10 minute app JWT with the key and trades it for a one hour
+    token. Neither the key nor the JWT is ever put in a warning."""
+    if not re.fullmatch(r"\d+", str(app_id)) or not re.fullmatch(r"\d+", str(installation)):
+        return "", "app_id and app_installation must be numbers"
+    now = int(time.time() if now is None else now)
+    head = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode())
+    body = _b64(json.dumps({"iat": now - 60, "exp": now + 540, "iss": str(app_id)}, separators=(",", ":")).encode())
+    try:
+        sig = signer(pem, f"{head}.{body}".encode())
+    except (OSError, subprocess.SubprocessError):
+        return "", "could not sign with the app key (is openssl there and the key a PEM?)"
+    token, warn = fetch(f"https://api.github.com/app/installations/{installation}/access_tokens",
+                        f"{head}.{body}.{_b64(sig)}")
+    return (token, "") if token else ("", warn or "GitHub gave no token")
+
+
+def app_token(floor, path=None, run=_run, signer=_sign, fetch=_fetch):
+    """The floor's GitHub App token. With `app_key` (a keychain/op reference to the app's .pem) plus `app_id` and
+    `app_installation` in floors.json a fresh one is minted each call; else the pasted `app_token` reference."""
+    key_ref = reference(floor, path, key="app_key")
+    if not key_ref:
+        return resolve(reference(floor, path, key="app_token"), run)
+    app_id, inst = reference(floor, path, key="app_id"), reference(floor, path, key="app_installation")
+    if not app_id or not inst:
+        return "", "app_key needs app_id and app_installation too"
+    pem, warn = read_key(key_ref, run)
+    if not pem:
+        return "", warn
+    return mint(app_id, inst, pem, signer, fetch)
 
 
 def reference(floor, path=None, key="gh_token"):

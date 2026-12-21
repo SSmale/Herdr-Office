@@ -85,6 +85,12 @@ is not a vault.
    `security add-generic-password -U -s herdr-app-<floor> -a "$USER" -w "$(pbpaste)"`
    Then clear the clipboard: `pbcopy < /dev/null`.
 4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
+   **No expiry to chase (recommended):** instead of pasting a token, store the app's private key once and let the
+   factory mint a fresh one-hour token each time it posts or checks. Store the `.pem` from the clipboard
+   (`security add-generic-password -U -s herdr-appkey-<floor> -a "$USER" -w "$(pbpaste)"`, then clear the clipboard),
+   and in step 4 give the floor `"app_id": "<app id>"`, `"app_installation": "<installation id>"` and
+   `"app_key": "keychain:herdr-appkey-<floor>"` (or `op://`) in place of `app_token`. Needs `openssl` (on macOS already);
+   the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
 6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
    reply), open **Drafts**, press **Send** twice. The comment shows the app's name. A token that has expired answers
