@@ -255,6 +255,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
 
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
+        self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
+        self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
@@ -648,3 +650,20 @@ class Preselected(unittest.TestCase):
         body = panel[panel.index("  show(f, q, todo)"):][:600]
         self.assertIn("preselected(asked.choices", body)
         self.assertIn("this.drafts.get(", body)
+
+
+class SideColumn(unittest.TestCase):
+    def test_messages_fold_and_a_message_is_one_line(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("  messages() {"):panel.index("  cancelRow(")]
+        self.assertIn("this.msgShut", body)
+        self.assertIn('id("messages-head")', body)
+        self.assertIn("ageOf(m.at)", body)
+
+    def test_order_and_needs_support_only_when_it_has_something(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        side = panel[panel.index('const rest = v_flex().id("side")'):][:600]
+        self.assertLess(side.index("NEEDS SUPPORT"), side.index("this.todo()"))
+        self.assertLess(side.index("this.todo()"), side.index("this.messages()"))
+        self.assertLess(side.index("this.messages()"), side.index("this.tickets()"))
+        self.assertIn("this.hasSupport()", side)

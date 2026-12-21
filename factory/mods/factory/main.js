@@ -137,6 +137,12 @@ const preview = (say = "") => {
   const text = say.split(" | ")[0];
   return text.length > 110 ? `${text.slice(0, 109)}…` : text;
 };
+// how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
+const ageOf = (at) => {
+  if (!at) return "";
+  const mins = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
+  return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
+};
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
@@ -390,6 +396,8 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
+    if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
     if (cmd.testButton) { // `test-slow-<ms>` / `test-fail`: press a test-only button through the shared helper, so its working, failed and "no reply" looks can be proved
       const { id, ms, fail } = cmd.testButton;
@@ -1544,31 +1552,37 @@ export default class Factory extends View {
     cx.notify();
   }
 
-  // what you answered or sent, until you mark its reply as read
+  // what you answered or sent, until you mark its reply as read: one line each, `floor · first words · age`; click opens it whole
   messages() {
     const rows = (this.order?.sent ?? []).filter((m) => !m.cancelled || this.cancels.has(m.id));
     const held = rows.filter((m) => m.held);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
+    const words = (text) => { const t = text.split("\n")[0]; return t.length > 40 ? `${t.slice(0, 39)}…` : t; };
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
-      .child(h_flex().px(8).py(4).bg(C.navy).items_center()
-        .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length})`, 13, C.cream).font_semibold())
+      .child(h_flex().id("messages-head").px(8).py(4).bg(C.navy).items_center().cursor_pointer()
+        .on_click((_e, cx) => { this.msgShut = !this.msgShut; cx.notify(); })
+        .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length}) ${this.msgShut ? "▸" : "▾"}`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
-      .children(rows.map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
+      .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
-          .child(label(`${name(m.floor)} · ${roleName(m.to)}`, 12, C.ink).font_semibold())
+          .child(div().flex_1().min_w(0).overflow_hidden().child(label(`${name(m.floor)} · ${words(m.text)}`, 12, C.ink)))
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
-          .when(!!m.held, (e) => e.child(tag(m.at ? `✉ QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "✉ QUEUED", C.gold, C.ink))
-            ))
-        .child(label(preview(m.text), 12, C.ink))
-        .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // own row: three buttons do not fit beside the name and tags
+          .when(!!m.held, (e) => e.child(tag("✉ QUEUED", C.gold, C.ink)))
+          .child(label(ageOf(m.at), 11, C.muted)))
+        .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // a held message keeps its three buttons, on a row of their own
           .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
           .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
           .child(button(`follow-held-${held.indexOf(m) + 1}`, "Follow up", (_e, cx) => this.followHeld(m, cx)).bg(C.cream))))))
-      .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
+      .when(!rows.length && !this.msgShut, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
+  }
+
+  // something blocked on any floor: NEEDS SUPPORT is drawn only then
+  hasSupport() {
+    return [...this.floors, BUILDING].some((f) => this.waiting(f, "blocked").length > 0);
   }
 
   // the slim row where a cancelled message was, for its ten seconds of Undo
@@ -2205,9 +2219,9 @@ export default class Factory extends View {
     const fold = this.fold();
     const rest = v_flex().id("side").flex_1().min_h(0).px(10).pb(10).gap(10).overflow_y_scrollbar()
       .when(!!fold, (e) => e.child(fold))
-      .child(this.messages())
+      .when(this.hasSupport(), (e) => e.child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose)))
       .child(this.todo())
-      .child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose))
+      .child(this.messages())
       .child(this.tickets())
       .child(this.notes())
       .child(this.spend());

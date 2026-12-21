@@ -60,6 +60,9 @@ export function parseCommand(text) {
   const slow = text.match(/^test-slow-(\d+)$/); // test only: a button whose action takes <ms>; `button-state-test-slow` shows its look
   if (slow) return { testButton: { id: "test-slow", ms: Number(slow[1]) } };
   if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
+  if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
+  const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
+  if (rd) return { messagesRead: Number(rd[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
   if (text === "tickets") return { tickets: "open" };
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
