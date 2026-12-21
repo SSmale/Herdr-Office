@@ -34,8 +34,13 @@ Not in it: dropping or flagging old messages (UX-050), message ages on questions
 - [UX-051](tickets/UX-051.md): your answers out of the message list
 - [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
 
-## Next: to be picked
-The human picks the following increment; nothing is refined yet. Candidates, with what each holds, are in [options](options.md): E (not lose or miss things: message ages, errors that stay, drafts kept), G (stretch the usage limit: one floor at a time, roles start only when needed), or the already refined manager notes ([UX-026](tickets/UX-026.md), now unblocked because the Settings page is done).
+## Next: not lose or miss things
+About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): in refinement, two questions asked.
+- [UX-104](tickets/UX-104.md): questions and to-dos show how old they are
+- [UX-105](tickets/UX-105.md): errors stay until closed, success notes clear by themselves
+- [UX-026](tickets/UX-026.md): manager notes you can read back (ready)
+
+Left out of it: sounds or phone push, attaching a long file to a question (both need your decision on what they cost or send out). Drafts across a panel restart are already built (saved every 3 seconds to `factory/state/drafts.json`, restored at start).
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
