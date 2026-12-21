@@ -92,6 +92,26 @@ class Replies(unittest.TestCase):
         [item] = self.listed()
         self.assertEqual((item["to"], item["text"]), ("dev", "which colour? → Gold"))
 
+    def test_an_answer_with_a_bare_reply_is_not_listed_but_one_that_says_more_is(self):
+        self.respond()
+        for said, shown in (("done", False), ("Ok.", False), ("carried on", False), ("I chose navy for the lid because the lamp base is gold, so it clashes", True)):
+            replies.reply(self.factory, "lamp", [next(iter((self.factory / "state" / "lamp" / "sent").glob("*.json"))).name], "dev", said)
+            self.assertEqual(self.listed()[0]["listed"], shown, said)
+
+    def test_a_note_you_wrote_stays_listed_and_an_answer_with_no_reply_yet_too(self):
+        self.post()
+        self.assertTrue(self.listed()[0]["listed"])
+        replies.reply(self.factory, "lamp", [next(iter((self.factory / "state" / "lamp" / "sent").glob("*.json"))).name], "manager", "done")
+        self.assertTrue(self.listed()[0]["listed"])
+        self.respond()
+        self.assertTrue(next(x for x in self.listed() if "→" in x["text"])["listed"])
+
+    def test_a_hidden_answer_is_found_in_history(self):
+        self.respond()
+        replies.reply(self.factory, "lamp", [next(iter((self.factory / "state" / "lamp" / "sent").glob("*.json"))).name], "dev", "done")
+        text = "".join(f.read_text() for f in (self.factory / "state" / "lamp" / "history").glob("*.md"))
+        self.assertIn("which colour? → Gold", text)
+
     def test_mark_all_as_read_drops_only_replied_items(self):
         answered, silent = self.post("first"), self.post("second", now=2000)
         replies.reply(self.factory, "lamp", [answered], "manager", "ok")
