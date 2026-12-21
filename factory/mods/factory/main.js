@@ -1508,7 +1508,8 @@ export default class Factory extends View {
     this.view = m.floor;
     this.target = m.floor;
     this.role = m.to === "ba" ? "ba" : "manager";
-    const text = `Following up on my message: "${m.text.split("\n")[0].slice(0, 200)}"\n\n`;
+    const quote = `Following up on my message: "${m.text.split("\n")[0].slice(0, 200)}"\n\n`;
+    const text = this.draft?.trim() ? `${this.draft.replace(/\s+$/, "")}\n\n${quote}` : quote; // never wipe what is already typed
     this.draft = text;
     this.putDraft(text);
     this.closed = false;
@@ -1523,7 +1524,7 @@ export default class Factory extends View {
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(h_flex().px(8).py(4).bg(C.navy).items_center()
-        .child(label(`YOUR MESSAGES (${rows.length})`, 13, C.cream).font_semibold())
+        .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length})`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
       .children(rows.map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(5).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
@@ -1533,10 +1534,12 @@ export default class Factory extends View {
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
           .when(!!m.held, (e) => e.child(tag(m.at ? `✉ QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "✉ QUEUED", C.gold, C.ink))
-            .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
-            .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
-            .child(button(`follow-held-${held.indexOf(m) + 1}`, "Follow up", (_e, cx) => this.followHeld(m, cx)).bg(C.cream))))
-        .child(label(preview(m.text), 12, C.ink))))
+            ))
+        .child(label(preview(m.text), 12, C.ink))
+        .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // own row: three buttons do not fit beside the name and tags
+          .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
+          .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
+          .child(button(`follow-held-${held.indexOf(m) + 1}`, "Follow up", (_e, cx) => this.followHeld(m, cx)).bg(C.cream))))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
   }
 
