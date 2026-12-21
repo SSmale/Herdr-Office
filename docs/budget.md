@@ -14,7 +14,7 @@ How much work agents do, and with which model. [Back to the README](../README.md
 
 The week is limited apart from the pace, the same for every floor: `week` in `budget.json` has `max` (the ceiling) and
 `head_start` (points ahead of an even pace), worked out as the 5-hour one is: the share of the window gone × `max` +
-`head_start`. `"ignore": true` disregards the weekly limit (it is still reported). The default is 95%, 10 points, not
+`head_start`. `"ignore": true` disregards the weekly limit (it is still reported). The Settings page's **Ignore until reset** stores the weekly reset's time instead of `true`: the limit is ignored until then and the setting clears itself. The hourly limit keeps applying. Pace, `weight`, `max`, `head_start` and the ignore can all be changed on the Settings page (`factory/settings.py`), which refuses out-of-range values and notes each change, old and new, in History. The default is 95%, 10 points, not
 ignored.
 
 The 5-hour figure is also spread evenly over its window (`five_hour_head_start`, 10 points ahead), so there is work

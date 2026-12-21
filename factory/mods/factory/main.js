@@ -61,6 +61,7 @@ let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: th
 const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -222,6 +223,7 @@ export default class Factory extends View {
     this.ci = {};
     this.apps = {}; // the floors' demos (this.demo is the panel's own sample data)
     this.usage = null;
+    this.settings = null; // the Settings screen: { data from settings.py show, note }
     this.adding = !!p.adding; // the add-floor form is open
     this.form = { name: "", path: "", note: "" };
     this.fields = Object.fromEntries([["name", "Name, as shown on the floor"], ["path", "Folder: a git repository, or one holding several"], ["note", "Anything the building manager should know"]]
@@ -345,7 +347,8 @@ export default class Factory extends View {
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = null; return; }
+    if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
       else if (cmd.tickets === "backlog") this.showTickets(cx, { sub: "backlog" });
@@ -1937,6 +1940,79 @@ export default class Factory extends View {
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
+  // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
+  openSettings(cx) {
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = null;
+    this.settings = { data: null, note: "" };
+    return tracked(cx, async (cx) => { await this.loadSettings(cx); });
+  }
+
+  async loadSettings(cx) {
+    if (!this.settings) return;
+    try {
+      const data = this.demo ? SAMPLE_SETTINGS : JSON.parse(await this.py("settings.py", ["show"]));
+      if (this.settings) this.settings = { ...this.settings, data };
+    } catch (e) {
+      if (this.settings) this.settings = { ...this.settings, note: `Settings not read: ${e.message ?? e}` };
+    }
+    cx.notify();
+  }
+
+  setSetting(key, value, cx) {
+    if (checking() || this.demo || !this.settings) return;
+    return tracked(cx, async (cx) => {
+      let note;
+      try {
+        note = (await this.py("settings.py", ["set", key, `${value}`])) === "changed" ? `Saved ${key}: ${value}` : "Already set";
+      } catch (e) {
+        note = e.message ?? `${e}`;
+      }
+      if (this.settings) this.settings = { ...this.settings, note };
+      await this.loadSettings(cx);
+      await this.refresh(cx);
+    });
+  }
+
+  // runs one of the factory's Python scripts (isolated) and returns what it printed
+  async py(name, args) {
+    const out = await exec("python3", ["-I", `${this.root}/factory/${name}`, ...args], { cwd: this.root, timeout: 30000 });
+    if (out.code !== 0) throw new Error(out.stderr.trim() || `${name} failed`);
+    return out.stdout.trim();
+  }
+
+  settingsView() {
+    const d = this.settings.data;
+    const set = (key, value) => (_e, cx) => this.setSetting(key, value, cx);
+    const step = (id, key, now, by, low, high) => h_flex().gap(4).items_center()
+      .child(button(`${id}-down`, "−", set(key, Math.max(low, now - by))))
+      .child(label(`${now}`, 13, C.ink).w(44).text_center())
+      .child(button(`${id}-up`, "+", set(key, Math.min(high, now + by))));
+    const row = (text, ...kids) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+      .child(label(text, 13, C.ink).font_semibold().flex_1().min_w(0)).children(kids);
+    const until = d && typeof d.week.ignore === "number" ? new Date(d.week.ignore * 1000).toLocaleString() : null;
+    return div().id("settings").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label("Settings", 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("settings-close", "Close", (_e, cx) => { this.settings = null; cx.notify(); })))
+        .child(label("Saved in factory/my/budget.json on this machine; the timer reads it on its next run. Safety limits, guard rules and permissions are not changed here.", 12, C.muted).w_full().min_w(0).whitespace_normal())
+        .when(!!this.settings.note, (e) => e.child(label(this.settings.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
+        .when(!d, (e) => e.child(label("Reading the settings…", 12, C.muted)))
+        .when(!!d, (e) => e.child(v_flex().id("settings-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+          .child(label(`Use now: 5 hours ${d.five === null ? "not seen yet" : `${Math.round(d.five)}%`}, week ${d.week_used === null ? "not seen yet" : `${Math.round(d.week_used)}%`}`, 13, C.ink))
+          .child(label("Week", 12, C.muted).font_semibold())
+          .child(row("Weekly ceiling (max, %)", step("week-max", "week.max", d.week.max, 5, 5, 100)))
+          .child(row("Head start (points ahead of an even pace)", step("week-head", "week.head_start", d.week.head_start, 5, 0, 100)))
+          .child(row(until ? `Weekly limit ignored until ${until}` : d.week.ignore === true ? "Weekly limit ignored" : "Ignore the weekly limit",
+            button("week-ignore", d.week.ignore ? "Stop ignoring" : "Ignore until reset", set("week.ignore", d.week.ignore ? "off" : "on"))))
+          .child(label("The hourly limit keeps applying. The ignore clears itself at the weekly reset.", 11, C.muted))
+          .child(label("Floors", 12, C.muted).font_semibold())
+          .children(d.floors.map((f) => row(f.id,
+            button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
+            label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))))));
+  }
+
   historyView() {
     const all = [...this.floors, BUILDING];
     const f = all.find((x) => x.id === this.history.floor);
@@ -2298,6 +2374,7 @@ export default class Factory extends View {
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
+      .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)))
       .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
       .child(close);
@@ -2337,8 +2414,9 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !!this.opened, (e) => e.child(this.reader()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !!this.settings, (e) => e.child(this.settingsView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
         .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
