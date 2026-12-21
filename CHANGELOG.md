@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.50.1 (2026-12-21)
+
+### Other
+- Merge pull request #185 from SSmale/ba/ux-desk-sprites
+- gateway wrapper is FA-045 in FA-043 and the roadmap
+- merge origin/main; gateway wrapper ticket becomes FA-045 (FA-042 taken on main)
+- UX-098 reported again, header Reload still does nothing
+- plan review before build as a Future idea
+- remote herdr instances as a Future idea
+- UX-019 ready, UX-101 tool check, UX-102 gazette times, gazette rethink as idea
+- UX-098 panel reloads itself, by:button as fallback
+- UX-099 chat scroll on open, UX-100 chat taller than the pane
+- UX-098 Reload button must write by button
+- UX-097 animated typing dev at a working desk
+- UX-095 escalate button, UX-096 to-do opens the dialog
+- FA-042, FA-043, FA-044 gateway launcher, usage and remote-control opt-out
+- GitLab as default forge, idea only, in options and Future
+- UX-094 new and updated marks on needs you and to-do
+- UX-093 click off a dialog to close it and open what was clicked
+- Merge branch 'main' into ba/ux-desk-sprites
+- UX-092 Send now must not open the dialog
+
 ## 0.50.0 (2026-12-21)
 
 ### Features
