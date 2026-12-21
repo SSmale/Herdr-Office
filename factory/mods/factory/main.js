@@ -326,12 +326,14 @@ export default class Factory extends View {
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
       if (cmd.act === "done") { const t = nth(this.order?.todos ?? [], cmd.n, (x) => this.held(x.id)); if (t) this.hold("done", t.id, "Done", cx); return; }
       const row = nth(this.askRows(), cmd.n, ({ f, q }) => q && this.held(this.idOf(f, q)));
-      if (row?.q) this.dismiss(row.f, row.q, cx);
+      if (row?.q && cmd.act === "outdated") this.outdated(row.f, row.q, cx);
+      else if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
     if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
+    if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
@@ -976,6 +978,14 @@ export default class Factory extends View {
     this.leave({ f, q }); // its draft stays for Undo
   }
 
+  // Out of date (UX-065): the floor's manager is told to update or withdraw it, after the same undo window
+  outdated(f, q, cx) {
+    const id = this.idOf(f, q);
+    if (!id) return this.desk("outdated", id, "Marked out of date", cx);
+    this.hold("outdated", id, "Out of date", cx, () => this.answered({ f, q }));
+    this.leave({ f, q });
+  }
+
   // Dismiss and Done act ten seconds later, so a slip can be undone: the card is hidden meanwhile
   // and the agent is told only when the time is up
   hold(verb, id, said, cx, then) {
@@ -1450,6 +1460,7 @@ export default class Factory extends View {
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
+          .child(button(`outdated-${i}`, "Out of date", (_e, cx) => this.outdated(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
           .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
           .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
@@ -2242,13 +2253,14 @@ export default class Factory extends View {
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
         .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
-        .child(h_flex().flex_none().gap(6).justify_end()
+        .child(h_flex().flex_none().gap(6).justify_end().flex_wrap() // six buttons can be too wide for the dialog
           .when(!!stack, (row) => row
             .child(button("stack-prev", "Previous", (_e, cx) => this.stackGo(-1, cx)))
             .child(button("stack-next", "Next", (_e, cx) => this.stackGo(1, cx))))
           .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; this.stack = null; cx.notify(); }))
           .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
           .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
+          .when(!todo && !done, (row) => row.child(button("dialog-outdated", "Out of date", (_e, cx) => this.outdated(f, q, cx))))
           .when(!done && !todo, (row) => row.child(this.laterToggle("answer")))
           .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : this.later.answer ? "Hold for later" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }

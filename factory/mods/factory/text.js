@@ -76,7 +76,7 @@ export function parseCommand(text) {
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
-  const act = text.match(/^(dismiss|done)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
+  const act = text.match(/^(dismiss|done|outdated)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
   const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
   if (rt) return { readTodo: Number(rt[1]) };
@@ -92,6 +92,7 @@ export function parseCommand(text) {
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
+  if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
   if (ao) return { answerOpen: Number(ao[1]) };
