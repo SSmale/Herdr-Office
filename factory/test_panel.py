@@ -212,6 +212,10 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))
 
+    def test_send_button_command(self):
+        self.assertEqual(self.parse("send-button-my-floor"), {"sendButton": {"id": "my-floor", "analyst": False}})
+        self.assertEqual(self.parse("send-button-herdr-analyst"), {"sendButton": {"id": "herdr", "analyst": True}})
+
     def test_send_buttons_have_commands(self):
         self.assertEqual(self.parse("answer-send"), {"answerSend": True})
         self.assertEqual(self.parse("answer-outdated"), {"answerOutdated": True})
