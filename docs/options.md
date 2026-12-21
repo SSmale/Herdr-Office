@@ -124,3 +124,6 @@ Plain reading: the workflow and documents are neutral; the launch, the hooks, th
 - [FA-039](tickets/FA-039.md): docs wording that says "the coding agent" and keeps Claude as the one supported tool, plus a page that lists the table above (what is tool-specific and what a port would take).
 - [FA-041](tickets/FA-041.md): the usage numbers are already a seam (two files in `factory/state/`); it documents them as a contract, adds a check and a page on where each part can be changed. This is the first step of a port.
 - [FA-040](tickets/FA-040.md): a role-to-model and tool guide, with each claim sourced and unknowns marked.
+
+## M. GitLab as the default forge (idea only, not refined)
+Make GitLab the forge the factory talks to by default, instead of GitHub. Only an idea: nothing changes in how the factory works today, and nothing is ticketed or asked about. A draft design (ADR 0003, still Proposed, on the research floor's branch) compares polling `glab api` with the GitLab MCP server, GitLab CI and channels. The human's open question, for when it is picked: can a comment such as "@agent, look at changing X" route to the right agent, so a person does not pick up every comment?
