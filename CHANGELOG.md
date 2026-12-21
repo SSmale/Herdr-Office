@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.47.1 (2026-12-21)
+
+### Fixes
+- send button label uses truncate, an API the panel already uses, so a narrow panel ends it in an ellipsis (UX-091 audit)
+
+### Other
+- Merge pull request #178 from SSmale/ux/UX-091-audit
+- Merge branch 'main' into ux/UX-091-audit
+
 ## 0.47.0 (2026-12-21)
 
 ### Features
