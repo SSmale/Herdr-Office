@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.47.0 (2026-12-21)
+
+### Features
+- factory.send-button-<floor> reports the send button's label and fit (UX-091)
+
+### Fixes
+- send button keeps its label on one line with padding (UX-091)
+
+### Other
+- Merge pull request #177 from SSmale/dev/UX-091
+
 ## 0.46.1 (2026-12-21)
 
 ### Other
