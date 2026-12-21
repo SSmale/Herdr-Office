@@ -288,6 +288,7 @@ export default class Factory extends View {
     cx.spawn(async (cx) => {
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
+      await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
@@ -2081,7 +2082,7 @@ export default class Factory extends View {
     const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
       .child(h_flex().gap(6).items_center()
         .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name(p.floor)}  ·  ${p.when}`, 11, C.muted).font_semibold().flex_1().min_w(0))
-        .child(button(`pin-show-${i}`, b.open === i ? "Close" : "Open", (_e, cx) => { this.breakroom = { ...b, open: b.open === i ? -1 : i }; cx.notify(); }))
+        .child(button(`pin-show-${i}`, b.open === i ? "Shorten" : "Open", (_e, cx) => { this.breakroom = { ...b, open: b.open === i ? -1 : i }; cx.notify(); }))
         .child(button(`pin-unstar-${i}`, "★ Unstar", (_e, cx) => this.star(p.kind, p.floor, p.when, p.text, cx)).bg(C.pale)))
       .child(label(b.open === i ? p.text : preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal());
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
