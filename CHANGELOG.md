@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.0 (2026-12-21)
+
+### Features
+- tickets, manager notes and tokens move into one folded Floor section (UX-052)
+
+### Other
+- Merge pull request #192 from SSmale/qa/ux-052
+- merge main into qa/ux-052
+- QA moves UX-052 to done
+
 ## 0.52.0 (2026-12-21)
 
 ### Features
