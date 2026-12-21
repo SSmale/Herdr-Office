@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.45.0 (2026-12-21)
+
+### Features
+- cancel or follow up on a queued message, with 10-second Undo (UX-068)
+
+### Fixes
+- held-message buttons on their own row, Follow up keeps typed text, count skips cancelled (UX-068 audit)
+
+### Other
+- Merge pull request #174 from SSmale/ux/UX-068-audit
+
 ## 0.44.0 (2026-12-21)
 
 ### Features
