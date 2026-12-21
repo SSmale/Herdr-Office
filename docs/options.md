@@ -32,10 +32,10 @@ The audit's own suggestion for what to do first.
 - Triage columns: Needs you, To review, In flight.
 
 ## E. Not lose or miss things (big)
-- Keep typed drafts across a panel restart.
+- Keep typed drafts across a panel restart. Already built (UX-057 and `saveDrafts`).
 - Sounds or phone push when a reply arrives.
-- UX 10: show how old each question, to-do and message is. M
-- UX 7: errors in red that stay; success notes that clear by themselves. S
+- UX 10: show how old each question, to-do and message is. M ([UX-104](tickets/UX-104.md); messages by UX-049)
+- UX 7: errors in red that stay; success notes that clear by themselves. S ([UX-105](tickets/UX-105.md))
 - Attach a longer file of detail to a question.
 
 ## F. Watch and steer agents from the panel (more than one increment)

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.52.0 (2026-12-21)
+
+### Features
+- your own answers leave the Messages list once their reply says nothing new; History keeps them (UX-051)
+
+### Fixes
+- the reply badge counts only listed messages (UX-051)
+
+### Other
+- Merge pull request #191 from SSmale/qa/ux-051
+- Merge branch 'main' into qa/ux-051
+- QA moves UX-051 to done
+
+## 0.51.2 (2026-12-21)
+
+### Other
+- Merge pull request #190 from SSmale/ba/roadmap-now-quiet-inbox
+- Merge branch 'ba/roadmap-now-quiet-inbox' into mgr/roadmap-e
+- Merge remote-tracking branch 'origin/main' into ba/roadmap-now-quiet-inbox
+- UX-104 and UX-105 ready
+- Merge branch 'main' into ba/roadmap-now-quiet-inbox
+- Next is not lose or miss things (UX-104, UX-105)
+- roadmap moves the quieter inbox to Now; settings and break room done
+
 ## 0.51.1 (2026-12-21)
 
 ### Other
