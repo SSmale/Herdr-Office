@@ -22,6 +22,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; each session is also kept under `factory/state/<floor>/chat/<agent>/` (this machine only) so earlier sessions still show after `/clear`, removed after `CHAT_KEEP_DAYS` (default 30) days |
 | `factory/settings.py` | The Settings page's reads and writes of `my/budget.json` (pace, weight, weekly `max`, `head_start`, ignore); refuses bad values |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
+| `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |
