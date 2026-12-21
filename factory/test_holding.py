@@ -95,6 +95,15 @@ class Mailbox(unittest.TestCase):
         self.assertEqual(len(self.told), 1)
         self.assertEqual(mailbox.listing(self.f, ["a"]), [])
 
+    def test_snailmail_is_held_on_a_running_floor_under_the_limit_and_send_now_delivers_it(self):
+        self.limits(10)
+        self.setting(queue_panel=False)
+        desk.post(self.f, "a", "later", self.tell, 0, running={"a"}, hold=True)
+        self.assertEqual(self.told, [])
+        self.assertEqual(len(mailbox.listing(self.f, ["a"])), 1)
+        self.assertTrue(mailbox.release(self.f, mailbox.listing(self.f, ["a"])[0]["id"], self.tell))
+        self.assertEqual(len(self.told), 1)
+
     def test_not_held_when_floor_runs_and_usage_is_low(self):
         self.limits(10)
         self.setting(queue_panel=False)

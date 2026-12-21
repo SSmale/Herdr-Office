@@ -10,7 +10,7 @@
   desk.py reply <id> "<message>"  sends a message about a to-do, which stays open
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
-  desk.py post <floor> "<text>"   the panel's inbox message to a floor's manager
+  desk.py post [--hold] <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py post-ba <floor> "<text>"  the same, to the floor's business analyst (a Comment on a ticket)
   desk.py note <floor>            (hook) what the human typed straight into a manager, stdin, goes through the inbox flow
   desk.py type <agent> "<text>"   the panel's chat box, typed to that agent; refused at a prompt, so Enter answers nothing
@@ -137,9 +137,10 @@ def reply(factory, item, message, tell, now):
     return record(factory, item, message, tell, now, "MESSAGE", None, mine=True)
 
 
-def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False, running=None):
+def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md", mine=False, running=None, hold=False):
     """tell(agent name, message) says whether it arrived. The question stays open if it did not.
-    mine: the human's own answer, so it is listed with what they sent."""
+    mine: the human's own answer, so it is listed with what they sent.
+    hold: the human chose snailmail (UX-064): held whatever the floor and the limit."""
     stamp = time.strftime("%Y-%m-%dT%H-%M-%S", time.gmtime(now)) + f"-{q['id']}"
     inbox = factory / "inbox" / q["floor"]
     inbox.mkdir(parents=True, exist_ok=True)
@@ -150,7 +151,7 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
     message = f"{word} {file}"
     if not list_file:
         message += " (the human wrote about your to-do; it stays on their list)"
-    if mine and running is not None and holding.must_queue(factory, q["floor"], running, now):
+    if mine and running is not None and (hold or holding.must_queue(factory, q["floor"], running, now)):
         holding.hold(file, f"{q['floor']}-{q['from']}", message)
     elif not (tell(f"{q['floor']}-{q['from']}", message) or tell(f"{q['floor']}-manager", message)):
         return False
@@ -167,7 +168,7 @@ def record(factory, q, answer, tell, now, word="ANSWER", list_file="questions.md
     return True
 
 
-def answer(factory, q, said, tell, now, panel, running=None):
+def answer(factory, q, said, tell, now, panel, running=None, hold=False):
     """The human's answer. A permission is granted here only from the panel; the app's is read from the box itself."""
     if permit.key_of(q):
         if panel:
@@ -178,7 +179,7 @@ def answer(factory, q, said, tell, now, panel, running=None):
             return False
         else:
             said = f"Not allowed. {said}"
-    return record(factory, q, said, tell, now, mine=True, running=running)
+    return record(factory, q, said, tell, now, mine=True, running=running, hold=hold)
 
 
 def dismiss(factory, q, tell, now):
@@ -192,15 +193,16 @@ def dismiss(factory, q, tell, now):
     return told
 
 
-def post(factory, floor, text, tell, now, running=None, role="manager"):
+def post(factory, floor, text, tell, now, running=None, role="manager", hold=False):
     """Saves what the human typed and tells the floor's manager (or another role, e.g. the analyst). The file is kept either way.
-    running: the floors with a manager; a message to another, or sent over the usage limit, is held (holding.py)."""
+    running: the floors with a manager; a message to another, or sent over the usage limit, is held (holding.py).
+    hold: the human chose snailmail (UX-064): held whatever the floor and the limit."""
     inbox = factory / "inbox" / floor
     inbox.mkdir(parents=True, exist_ok=True)
     file = inbox / f"{time.strftime('%Y-%m-%dT%H-%M-%S', time.gmtime(now))}.md"
     file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
     replies.sent(factory, floor, file.name, role, text, now)
-    if running is not None and holding.must_queue(factory, floor, running, now):
+    if running is not None and (hold or holding.must_queue(factory, floor, running, now)):
         holding.hold(file, f"{floor}-{role}", f"INBOX {file}")
         return True
     return tell(f"{floor}-{role}", f"INBOX {file}")
@@ -294,6 +296,8 @@ def skipped(factory=FACTORY):
 
 
 def main(args):
+    hold = "--hold" in args  # snailmail (UX-064): post and give keep the message in the mailbox
+    args = [a for a in args if a != "--hold"]
     ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
     if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
         ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
@@ -343,7 +347,7 @@ def main(args):
         if floor not in ids or not text:
             print("needs a floor and a message")
             return 1
-        ok = post(FACTORY, floor, text, tell, time.time(), running_floors(), role)
+        ok = post(FACTORY, floor, text, tell, time.time(), running_floors(), role, hold)
         print("sent" if ok else f"saved, but {floor}-{role} was not told: it is not running or is showing a prompt")
         return 0 if ok else 1
     if args[:1] in (["reply"], ["give"], ["dismiss"], ["answer"]) and not permit.human_may(permit.terminal(), ids):
@@ -371,7 +375,7 @@ def main(args):
             return 0
         said = " ".join(args[2:]).strip()
         if args[0] == "give" and said:
-            ok = answer(FACTORY, item, said, tell, time.time(), panel=True, running=set(running_floors()))
+            ok = answer(FACTORY, item, said, tell, time.time(), panel=True, running=set(running_floors()), hold=hold)
             print("sent" if ok else "not sent: nobody is running or free of a prompt, so the question stays open")
             return 0 if ok else 1
         if args[0] in ("reply", "give") and not said:

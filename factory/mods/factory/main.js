@@ -60,6 +60,7 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
 let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: the one list
 const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
+const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -272,6 +273,7 @@ export default class Factory extends View {
     [this.followInput, this.putFollow] = textarea("Your reply", (text, cx) => { this.followText = text; if (this.opened) this.followUps.set(this.opened.id, text); cx.notify(); }, (cx) => this.sendFollow(cx));
     this.reply = ""; // what is typed in the answer dialog
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
+    this.later = { floor: false, answer: false }; // snailmail toggle, remembered per box type (UX-064)
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
@@ -327,6 +329,8 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
+    if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
@@ -836,7 +840,7 @@ export default class Factory extends View {
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
     if (!text || !floor) return;
     const role = this.role === "ba" ? "ba" : "manager";
-    return this.desk(role === "ba" ? "post-ba" : "post", floor.id, `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; });
+    return this.desk(role === "ba" ? "post-ba" : "post", floor.id, this.later.floor ? `Held for later: ${floor.id}-${role}` : `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; }, this.later.floor);
   }
 
   // desk.py's id for a question on show
@@ -1494,7 +1498,7 @@ export default class Factory extends View {
           .child(label(`${name(m.floor)} · ${roleName(m.to)}`, 12, C.ink).font_semibold())
           .when(!!m.reply, (e) => e.child(tag("REPLIED", C.red, C.white)))
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
-          .when(!!m.held, (e) => e.child(tag(m.at ? `QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "QUEUED", C.gold, C.ink))
+          .when(!!m.held, (e) => e.child(tag(m.at ? `✉ QUEUED ${Math.max(0, Math.floor((Date.now() / 1000 - m.at) / 60))}m` : "✉ QUEUED", C.gold, C.ink))
             .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))))
         .child(label(preview(m.text), 12, C.ink))))
       .when(!rows.length, (e) => e.child(div().px(8).py(5).child(label("Nothing sent", 12, C.muted))));
@@ -1832,7 +1836,7 @@ export default class Factory extends View {
   }
 
   // park, done or reply, through the front desk's own code
-  desk(verb, id, said, cx, message, then) {
+  desk(verb, id, said, cx, message, then, hold = false) {
     if (checking() || this.demo) return;
     if (!id) {
       this.note = "This question has no id yet: answer it in the terminal";
@@ -1840,7 +1844,7 @@ export default class Factory extends View {
       return;
     }
     return tracked(cx, async (cx) => {
-      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(hold ? ["--hold"] : []), ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
       this.note = out.code === 0 ? said : (out.stdout || out.stderr).trim();
       if (out.code === 0) then?.();
       await this.refresh(cx);
@@ -1940,6 +1944,12 @@ export default class Factory extends View {
       .child(label(`Opus: ${this.floors.filter((f) => of(f).opus).map((f) => `${f.name} ${amount(of(f).opus)}`).join(", ") || "none today"}`, 11, C.muted));
   }
 
+  // Send later (snailmail): the toggle beside Send, remembered per box type
+  laterToggle(kind) {
+    const on = this.later[kind];
+    return button(`later-${kind}`, on ? "✉ Send later: on" : "✉ Send later", (_e, cx) => { this.later[kind] = !this.later[kind]; cx.notify(); }).bg(on ? C.gold : C.cream);
+  }
+
   inbox() {
     const targets = [...this.floors, BUILDING];
     const target = targets.find((f) => f.id === this.target);
@@ -1950,7 +1960,10 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
-      .child(button("send", target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
+      .child(v_flex().flex_none().gap(6).items_start()
+        .child(button("send", this.later.floor ? (target ? `HOLD FOR LATER: ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "HOLD FOR LATER") : target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
+        .child(this.laterToggle("floor")))
+      .when(this.later.floor, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
       .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
       .child(this.alerts("NEEDS YOU", "needs", C.gold, C.pale, Math.round((this.size.height - HEADER - 50) * 0.4)));
     const fold = this.fold();
@@ -1984,7 +1997,7 @@ export default class Factory extends View {
       return;
     }
     const answer = [...ticked, other ? `${OTHER}: ${typed}` : typed].filter(Boolean).join("; ");
-    if (answer) return this.desk("give", this.idOf(f, q), "Answer sent", cx, answer, () => this.answered(asked));
+    if (answer) return this.desk("give", this.idOf(f, q), this.later.answer ? "Answer held for later" : "Answer sent", cx, answer, () => this.answered(asked), this.later.answer);
   }
 
   // runs one of the factory scripts and shows what it said
@@ -2180,6 +2193,7 @@ export default class Factory extends View {
           }))))
         .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
+        .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(label(this.note, 11, C.muted)))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!!stack, (row) => row
@@ -2188,7 +2202,8 @@ export default class Factory extends View {
           .child(button("dialog-cancel", "Close", (_e, cx) => { this.answering = null; this.stack = null; cx.notify(); }))
           .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
           .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
-          .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
+          .when(!done && !todo, (row) => row.child(this.laterToggle("answer")))
+          .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : this.later.answer ? "Hold for later" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }
 
   render() {
