@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.47.2 (2026-12-21)
+
+### Other
+- Merge pull request #179 from SSmale/chore/nvmrc
+- Merge branch 'main' into chore/nvmrc
+- add .nvmrc pinning Node 22
+
 ## 0.47.1 (2026-12-21)
 
 ### Fixes
