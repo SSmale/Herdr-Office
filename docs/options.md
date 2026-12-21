@@ -8,6 +8,7 @@ One section per letter in the [roadmap](roadmap.md). Nothing here is refined exc
 - [UX-008](tickets/UX-008.md), ticket ready: reply from the message dialog. M
 
 ## B. Not slip up or miss that a floor is waiting (small)
+All four already built: [UX-015](tickets/UX-015.md), [UX-016](tickets/UX-016.md), [UX-017](tickets/UX-017.md), [UX-018](tickets/UX-018.md). Nothing left to pick here.
 The audit's own suggestion for what to do first.
 - UX 2: Dismiss and Done take one click with no way back; ask for a second press. S
 - UX 3: a floor's sign shows one state, so "blocked" hides "for you"; show both, with a total in the header. S Decided 2026-12-12: "for you" first, the rest after (e.g. "2 for you · 1 blocked"); no colour-only marker.

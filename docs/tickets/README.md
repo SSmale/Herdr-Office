@@ -61,10 +61,10 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-046](UX-046.md) | Backlog grouped and reordered | ready |
 | [UX-047](UX-047.md) | Send receipts | idea |
 | [UX-048](UX-048.md) | Answer permission prompts from the panel | idea |
-| [UX-049](UX-049.md) | Sidebar: one line per message, collapsible | idea |
+| [UX-049](UX-049.md) | Sidebar: one line per message, collapsible | ready |
 | [UX-050](UX-050.md) | Drop messages with no reply after a day | idea |
-| [UX-051](UX-051.md) | Leave your answers out of the message list | idea |
-| [UX-052](UX-052.md) | Move tickets, notes and tokens out of the inbox | idea |
+| [UX-051](UX-051.md) | Leave your answers out of the message list | ready |
+| [UX-052](UX-052.md) | Move tickets, notes and tokens out of the inbox | ready |
 | [UX-053](UX-053.md) | Triage columns: needs you, to review, in flight | idea |
 | [UX-054](UX-054.md) | Single "To: floor" picker | idea |
 | [FA-018](FA-018.md) | Ways of working are the same on every floor | idea |
