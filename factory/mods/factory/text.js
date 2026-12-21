@@ -88,6 +88,8 @@ export function parseCommand(text) {
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
+  const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
+  if (ao) return { answerOpen: Number(ao[1]) };
   const later = text.match(/^later-(floor|answer)$/); // press the Send later toggle of that box (UX-064)
   if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND

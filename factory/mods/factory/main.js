@@ -329,6 +329,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
     if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
@@ -1959,7 +1960,7 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.note = ""; cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
-      .child(h_flex().flex_none().gap(6).items_center()
+      .child(v_flex().flex_none().gap(6).items_start()
         .child(button("send", this.later.floor ? (target ? `HOLD FOR LATER: ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "HOLD FOR LATER") : target ? `SEND TO ${target.name.toUpperCase()}${this.role === "ba" ? " ANALYST" : ""}` : "SEND", (_e, cx) => this.send(cx), true))
         .child(this.laterToggle("floor")))
       .when(this.later.floor, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
