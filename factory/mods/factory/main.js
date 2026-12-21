@@ -396,6 +396,7 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.floorFold) { this.floorOpen = !this.floorOpen; cx.notify(); return; } // `floor-fold` presses the Floor heading
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
     if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
@@ -2164,6 +2165,16 @@ export default class Factory extends View {
       .when(!notes.length, (e) => e.child(label("No notes yet", 12, C.muted)));
   }
 
+  // Floor: tickets, manager notes and tokens in one section, closed until opened (UX-052)
+  floorSection() {
+    const open = !!this.floorOpen;
+    return v_flex().flex_none().gap(10)
+      .child(h_flex().id("floor-head").px(8).py(4).rounded(8).bg(C.navy).items_center().cursor_pointer()
+        .on_click((_e, cx) => { this.floorOpen = !this.floorOpen; cx.notify(); })
+        .child(label(`FLOOR ${open ? "▾" : "▸"}`, 13, C.cream).font_semibold()))
+      .when(open, (e) => e.child(this.tickets()).child(this.notes()).child(this.spend()));
+  }
+
   // what is in hand and next on the floor being looked at; the full board is a markdown file
   tickets() {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
@@ -2222,9 +2233,7 @@ export default class Factory extends View {
       .when(this.hasSupport(), (e) => e.child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose)))
       .child(this.todo())
       .child(this.messages())
-      .child(this.tickets())
-      .child(this.notes())
-      .child(this.spend());
+      .child(this.floorSection());
     return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 

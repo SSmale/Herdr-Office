@@ -61,6 +61,7 @@ export function parseCommand(text) {
   if (slow) return { testButton: { id: "test-slow", ms: Number(slow[1]) } };
   if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
+  if (text === "floor-fold") return { floorFold: true }; // the Floor heading: fold or open tickets, notes and tokens (UX-052)
   const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
   if (rd) return { messagesRead: Number(rd[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button

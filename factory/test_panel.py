@@ -268,6 +268,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
+        self.assertEqual(self.parse("floor-fold"), {"floorFold": True})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
@@ -676,5 +677,13 @@ class SideColumn(unittest.TestCase):
         side = panel[panel.index('const rest = v_flex().id("side")'):][:600]
         self.assertLess(side.index("NEEDS SUPPORT"), side.index("this.todo()"))
         self.assertLess(side.index("this.todo()"), side.index("this.messages()"))
-        self.assertLess(side.index("this.messages()"), side.index("this.tickets()"))
+        self.assertLess(side.index("this.messages()"), side.index("this.floorSection()"))
         self.assertIn("this.hasSupport()", side)
+
+    def test_floor_section_is_folded_and_holds_the_three_boxes(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("  floorSection() {"):panel.index("  // what is in hand")]
+        self.assertNotIn("this.floorOpen = true", panel)
+        for box in ("this.tickets()", "this.notes()", "this.spend()"):
+            self.assertIn(box, body)
+        self.assertIn('id("floor-head")', body)
