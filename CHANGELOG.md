@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.47.1 (2026-12-21)
+
+### Fixes
+- send button label uses truncate, an API the panel already uses, so a narrow panel ends it in an ellipsis (UX-091 audit)
+
+### Other
+- Merge pull request #178 from SSmale/ux/UX-091-audit
+- Merge branch 'main' into ux/UX-091-audit
+
+## 0.47.0 (2026-12-21)
+
+### Features
+- factory.send-button-<floor> reports the send button's label and fit (UX-091)
+
+### Fixes
+- send button keeps its label on one line with padding (UX-091)
+
+### Other
+- Merge pull request #177 from SSmale/dev/UX-091
+
+## 0.46.1 (2026-12-21)
+
+### Other
+- Merge pull request #176 from SSmale/qa/done-batch
+- QA moves UX-069, UX-064, UX-068, UX-065, FA-031, FA-034, FA-037 to done
+
+## 0.46.0 (2026-12-21)
+
+### Features
+- factory.answer-outdated presses the answer box's Out of date (UX-065)
+- mark a question out of date, logged with its age (UX-065)
+
+### Fixes
+- answer dialog buttons wrap now that Out of date joined them (UX-065 audit)
+
+### Other
+- Merge pull request #175 from SSmale/dev/UX-065
+
+## 0.45.0 (2026-12-21)
+
+### Features
+- cancel or follow up on a queued message, with 10-second Undo (UX-068)
+
+### Fixes
+- held-message buttons on their own row, Follow up keeps typed text, count skips cancelled (UX-068 audit)
+
+### Other
+- Merge pull request #174 from SSmale/ux/UX-068-audit
+
+## 0.44.0 (2026-12-21)
+
+### Features
+- send as snailmail from the floor box and answer dialog (UX-064)
+
+### Fixes
+- Send later toggle under the button, answer dialog reachable by command (UX-064)
+- snailmail note in the answer dialog; one mailbox tag, not HELD on every queued message (UX-064 audit)
+
+### Other
+- Merge pull request #173 from SSmale/dev/UX-064
+
+## 0.43.19 (2026-12-20)
+
+### Other
+- Merge pull request #171 from SSmale/ba/ux-desk-sprites
+- Merge remote-tracking branch 'origin/main' into HEAD
+- every Claude-specific piece with what it does, why and what replaces it
+- install guide, providers, models and extending pages
+
 ## 0.43.18 (2026-12-20)
 
 ### Other

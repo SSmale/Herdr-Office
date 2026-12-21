@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -566,6 +567,19 @@ class Desk(unittest.TestCase):
         self.assertIn("No answer is coming", Path(told[0][1].removeprefix("DISMISSED ")).read_text())
         self.assertFalse(desk.dismiss(self.factory, self.found[1], lambda *a: False, 0))
         self.assertEqual([q["question"] for q in desk.questions(self.factory, ["a"])], [])
+
+    def test_out_of_date_tells_the_manager_logs_age_and_closes(self):
+        told = []
+        self.assertFalse(desk.out_of_date(self.factory, self.found[0], lambda *a: False, 1000))
+        self.assertFalse((self.factory / "state" / "stale.jsonl").exists())
+        self.assertEqual(len(desk.questions(self.factory, ["a"])), 2)
+        self.assertTrue(desk.out_of_date(self.factory, self.found[0], lambda *a: told.append(a) or True, time.time() + 90))
+        self.assertEqual(told[0][0], "a-manager")
+        self.assertTrue(told[0][1].startswith("STALE "))
+        row = json.loads((self.factory / "state" / "stale.jsonl").read_text())
+        self.assertEqual((row["floor"], row["from"], row["question"]), ("a", self.found[0]["from"], self.found[0]["question"]))
+        self.assertGreaterEqual(row["age_s"], 90)
+        self.assertNotIn(self.found[0]["id"], [q["id"] for q in desk.questions(self.factory, ["a"])])
 
     def test_a_box_is_out_of_date_when_a_question_in_it_is_closed(self):
         desk.asked(self.factory, [q["id"] for q in self.found[:2]])

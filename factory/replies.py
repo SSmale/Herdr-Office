@@ -67,7 +67,8 @@ def listing(factory, floors, now=None):
     for item in items:
         # one stored before send times were kept has no `at`, and never waits
         item["held"] = holding.is_held(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
-        item["waiting"] = not item["reply"] and not item["held"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
+        item["cancelled"] = holding.is_cancelled(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
+        item["waiting"] = not item["cancelled"] and not item["reply"] and not item["held"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
     return items
 
 

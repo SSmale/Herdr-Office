@@ -95,6 +95,15 @@ class Mailbox(unittest.TestCase):
         self.assertEqual(len(self.told), 1)
         self.assertEqual(mailbox.listing(self.f, ["a"]), [])
 
+    def test_snailmail_is_held_on_a_running_floor_under_the_limit_and_send_now_delivers_it(self):
+        self.limits(10)
+        self.setting(queue_panel=False)
+        desk.post(self.f, "a", "later", self.tell, 0, running={"a"}, hold=True)
+        self.assertEqual(self.told, [])
+        self.assertEqual(len(mailbox.listing(self.f, ["a"])), 1)
+        self.assertTrue(mailbox.release(self.f, mailbox.listing(self.f, ["a"])[0]["id"], self.tell))
+        self.assertEqual(len(self.told), 1)
+
     def test_not_held_when_floor_runs_and_usage_is_low(self):
         self.limits(10)
         self.setting(queue_panel=False)
@@ -127,6 +136,50 @@ class Mailbox(unittest.TestCase):
         desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
         desk.note(self.f, "a", "other", 5)
         self.assertEqual(len(mailbox.listing(self.f, ["a"])), 1)
+
+
+class Cancel(Mailbox):
+    def queue(self):
+        self.limits(99)
+        desk.post(self.f, "a", "hi", self.tell, 0, running={"a"})
+        return mailbox.listing(self.f, ["a"])[0]["id"]
+
+    def test_a_cancelled_message_is_never_delivered_by_the_timer_or_send_now(self):
+        item = self.queue()
+        self.assertTrue(mailbox.cancel(self.f, item))
+        self.limits(0)
+        self.assertEqual(mailbox.sweep(self.f, {"a"}, self.tell), [])
+        self.assertFalse(mailbox.release(self.f, item, self.tell))
+        self.assertEqual(self.told, [])
+        self.assertEqual(mailbox.listing(self.f, ["a"]), [])
+
+    def test_the_cancelled_file_is_kept_with_its_status(self):
+        item = self.queue()
+        mailbox.cancel(self.f, item)
+        file = self.f / "inbox" / "a" / f"{item.partition('/')[2]}.md"
+        self.assertEqual(mailbox.head(file)["status"], "cancelled")
+        self.assertIn("hi", file.read_text())
+
+    def test_only_a_held_message_can_be_cancelled(self):
+        item = self.queue()
+        mailbox.release(self.f, item, self.tell)
+        self.assertFalse(mailbox.cancel(self.f, item))
+        self.assertFalse(mailbox.cancel(self.f, "a/nothing"))
+
+    def test_undo_puts_it_back_as_held(self):
+        item = self.queue()
+        mailbox.cancel(self.f, item)
+        self.assertTrue(mailbox.restore(self.f, item))
+        self.assertEqual([h["id"] for h in mailbox.listing(self.f, ["a"])], [item])
+        self.limits(0)
+        self.assertEqual(mailbox.sweep(self.f, {"a"}, self.tell), [item])
+
+    def test_the_sent_list_marks_it_cancelled(self):
+        item = self.queue()
+        mailbox.cancel(self.f, item)
+        row = next(r for r in replies.listing(self.f, ["a"]) if r["id"] == item)
+        self.assertTrue(row["cancelled"])
+        self.assertFalse(row["held"])
 
 
 if __name__ == "__main__":

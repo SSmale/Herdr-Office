@@ -126,7 +126,7 @@ class SendButtons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn('button("send",', panel)
         self.assertNotIn('div().id("send")', panel)
-        for call in ("releaseHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
+        for call in ("releaseHeld(m, cx) {", "cancelHeld(m, cx) {", "send(cx) {", "sendAnswer(cx) {"):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("return this.desk(", body[:1500], call)
 
@@ -205,17 +205,29 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("undo"), {"undo": True})
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
+        self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))
 
+    def test_send_button_command(self):
+        self.assertEqual(self.parse("send-button-my-floor"), {"sendButton": {"id": "my-floor", "analyst": False}})
+        self.assertEqual(self.parse("send-button-herdr-analyst"), {"sendButton": {"id": "herdr", "analyst": True}})
+
     def test_send_buttons_have_commands(self):
         self.assertEqual(self.parse("answer-send"), {"answerSend": True})
+        self.assertEqual(self.parse("answer-outdated"), {"answerOutdated": True})
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("cancel-held-1"), {"cancelHeld": 1})
+        self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
+        self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
+        self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
+        self.assertEqual(self.parse("later-floor"), {"later": "floor"})
+        self.assertEqual(self.parse("later-answer"), {"later": "answer"})
         self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
         self.assertEqual(self.parse("reply-send"), {"followSend": ""})
         self.assertEqual(self.parse("reply-send Blue please"), {"followSend": "Blue please"})
