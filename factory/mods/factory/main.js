@@ -397,7 +397,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
-    if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
+    if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
     if (cmd.testButton) { // `test-slow-<ms>` / `test-fail`: press a test-only button through the shared helper, so its working, failed and "no reply" looks can be proved
       const { id, ms, fail } = cmd.testButton;
@@ -1108,9 +1108,9 @@ export default class Factory extends View {
         .hover((st) => st.bg(C.white)).on_click((_e, cx) => this.undo(key, cx)).child(label("Undo", 13, C.ink).font_semibold()));
   }
 
-  // sent messages on one floor with a reply not marked as read
+  // listed sent messages on one floor with a reply not marked as read (an answer the list no longer shows is not counted)
   unread(id) {
-    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply).length;
+    return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply && m.listed !== false).length;
   }
 
   // sent messages on one floor still without a reply after 15 minutes (replies.py decides)
@@ -1554,7 +1554,7 @@ export default class Factory extends View {
 
   // what you answered or sent, until you mark its reply as read: one line each, `floor · first words · age`; click opens it whole
   messages() {
-    const rows = (this.order?.sent ?? []).filter((m) => !m.cancelled || this.cancels.has(m.id));
+    const rows = (this.order?.sent ?? []).filter((m) => m.listed !== false && (!m.cancelled || this.cancels.has(m.id)));
     const held = rows.filter((m) => m.held);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const tag = (text, bg, color) => div().px(5).rounded(6).bg(bg).child(label(text, 10, color).font_semibold());

@@ -8,9 +8,24 @@ import re
 import time
 from pathlib import Path
 
+import history
 import holding
 
 WAIT = 15 * 60  # seconds without a reply before an item shows as waiting
+
+
+BARE = {"", "done", "ok", "okay", "noted", "thanks", "thank you", "got it", "understood", "acknowledged", "ack", "yes", "no"}
+
+
+def says_nothing_new(reply):
+    """`agent: said` where `said` is only an acknowledgement or a few words: no news beyond the report naming the message (UX-051)."""
+    said = re.sub(r"[^a-z0-9 ]", "", reply.partition(":")[2].lower()).strip()
+    return said in BARE or len(said.split()) <= 3
+
+
+def is_listed(item):
+    """Whether the Messages list shows it: your own answer (`question → answer`) leaves once its reply says nothing new."""
+    return not (" → " in item["text"] and item["reply"] and says_nothing_new(item["reply"]))
 
 
 def path(factory, floor, name):
@@ -35,7 +50,10 @@ def reply(factory, floor, names, agent, said):
     for name in names:
         file = path(factory, floor, name) if Path(name).stem not in ("", "..") else None
         if file and file.is_file():
-            save(file, {**json.loads(file.read_text()), "reply": f"{agent}: {said}"})
+            item = {**json.loads(file.read_text()), "reply": f"{agent}: {said}"}
+            save(file, item)
+            if not is_listed(item):  # it leaves the list, so History keeps it
+                history.add(floor, agent, "answer", f"{item['text']}\n{said}", state=factory / "state")
             note = factory / "inbox" / floor / f"{Path(name).stem}.md"
             if note.is_file():  # so the board stops counting it as something to do
                 # a held copy was delivered by another way: it leaves held, so Send now and the timer skip it (UX-067)
@@ -66,6 +84,7 @@ def listing(factory, floors, now=None):
     items = [{"id": f"{floor}/{stem}", "floor": floor, **json.loads(file.read_text())} for stem, floor, file in sorted(found, reverse=True)]
     for item in items:
         # one stored before send times were kept has no `at`, and never waits
+        item["listed"] = is_listed(item)
         item["held"] = holding.is_held(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
         item["cancelled"] = holding.is_cancelled(factory / "inbox" / item["floor"] / f"{item['id'].rpartition('/')[2]}.md")
         item["waiting"] = not item["cancelled"] and not item["reply"] and not item["held"] and not item.get("quiet") and "at" in item and now - item["at"] >= WAIT
