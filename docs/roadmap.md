@@ -11,9 +11,13 @@ High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `doc
 
 Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
 
+Fix, priority 1, ready: [UX-098](tickets/UX-098.md), the header Reload button reloads the panel (it does nothing today, so the panel falls behind).
+
 Fixes, priority 1, ready: [UX-099](tickets/UX-099.md) the chat opens at the newest message; [UX-100](tickets/UX-100.md) the chat fits the pane.
 
 Fix, priority 1, ready: [UX-092](tickets/UX-092.md), Send now on a held message does not open the dialog.
+
+Fix, priority 1, in review: [FA-042](tickets/FA-042.md), the community manager's GitHub App token is minted on demand.
 
 Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
 
@@ -38,6 +42,9 @@ Also waiting: [UX-026](tickets/UX-026.md) (manager notes you can read back) is a
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
+- [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
+- [UX-096](tickets/UX-096.md): a to-do opens in the dialog when clicked (ui, ready, priority 14; after UX-092)
+- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md), [UX-095](tickets/UX-095.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos; an Escalate button (ui, refine, priority 8, 12, 13; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
