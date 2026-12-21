@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.46.1 (2026-12-21)
+
+### Other
+- Merge pull request #176 from SSmale/qa/done-batch
+- QA moves UX-069, UX-064, UX-068, UX-065, FA-031, FA-034, FA-037 to done
+
 ## 0.46.0 (2026-12-21)
 
 ### Features
