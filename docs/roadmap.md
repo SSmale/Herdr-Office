@@ -43,6 +43,8 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
 - [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, in review, priority 4)
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, in review, priority 7)
+- Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
+- [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
 - [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (fix, ready, priority 2)
