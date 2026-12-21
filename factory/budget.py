@@ -64,7 +64,8 @@ def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()
         elapsed = 1 - (reset - now) / WEEK if reset else 0
         most = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
         weekly, over = f"week {week:.0f}% used (pace allows {most:.0f}% by now)", week >= (limit["max"] if ci else most)
-        if limit.get("ignore"):
+        flag = limit.get("ignore")  # true, or the time until which the weekly limit is ignored (settings.py)
+        if flag is True or (isinstance(flag, (int, float)) and not isinstance(flag, bool) and flag > now):
             weekly, over = f"week {week:.0f}% used (weekly limit ignored)", False
     also = f"; {weekly}" if weekly else ""  # whoever reports the 5 hours reports the week with it
     if five is not None and five >= pace["five_hour_max"]:
