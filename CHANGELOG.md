@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.50.2 (2026-12-21)
+
+### Other
+- Merge pull request #186 from SSmale/ba/ux-desk-sprites
+- Merge branch 'main' into ba/ux-desk-sprites
+- list UX-093 to UX-098 and FA-042 on the roadmap and options
+
 ## 0.50.1 (2026-12-21)
 
 ### Other
