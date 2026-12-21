@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.46.0 (2026-12-21)
+
+### Features
+- factory.answer-outdated presses the answer box's Out of date (UX-065)
+- mark a question out of date, logged with its age (UX-065)
+
+### Fixes
+- answer dialog buttons wrap now that Out of date joined them (UX-065 audit)
+
+### Other
+- Merge pull request #175 from SSmale/dev/UX-065
+
 ## 0.45.0 (2026-12-21)
 
 ### Features
