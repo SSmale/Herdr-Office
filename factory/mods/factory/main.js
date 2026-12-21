@@ -396,6 +396,8 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
+    if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
     if (cmd.testButton) { // `test-slow-<ms>` / `test-fail`: press a test-only button through the shared helper, so its working, failed and "no reply" looks can be proved
       const { id, ms, fail } = cmd.testButton;
