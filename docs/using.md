@@ -155,4 +155,4 @@ that is already merged or closed, and looks for missing roles or agents, the sam
 days old, failing builds, an agent refused the same thing twice in a day and switched-off floors with questions. The building manager is told only of something new.
 
 ## How old a question or to-do is
-Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item.
+Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item. `herdr-app do factory.ages-sample` (demo) fills in three questions and three to-dos 5 minutes, 3 hours and 2 days old, so you can see the ages and the amber one.

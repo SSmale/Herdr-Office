@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#B8730A", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -137,14 +137,6 @@ const preview = (say = "") => {
   const text = say.split(" | ")[0];
   return text.length > 110 ? `${text.slice(0, 109)}…` : text;
 };
-// how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
-const ageOf = (at) => {
-  if (!at) return "";
-  const mins = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
-  return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
-};
-// amber once an item has waited over a day
-const stale = (at) => !!at && Date.now() / 1000 - at > 86400;
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
@@ -410,6 +402,7 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.agesSample) { this.agesSample(cx); return; } // `ages-sample` (demo): a question and a to-do of 5m, 3h and 2d, to see the age and the amber
     if (cmd.floorFold) { this.floorOpen = !this.floorOpen; cx.notify(); return; } // `floor-fold` presses the Floor heading
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
     if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
@@ -1077,6 +1070,19 @@ export default class Factory extends View {
 
   held(id) {
     return [...this.pending.items.values()].some((p) => p.id === id);
+  }
+
+  // demo: three questions and three to-dos raised 5 minutes, 3 hours and 2 days ago
+  agesSample(cx) {
+    const f = this.floors[0];
+    if (!f) return;
+    const now = Date.now() / 1000;
+    const at = [300, 3 * 3600, 2 * 86400].map((s) => now - s);
+    const questions = at.map((a, i) => ({ from: "ba", text: `Sample question ${i + 1}?`, at: a }));
+    this.state = { ...this.state, [f.id]: { ...(this.state[f.id] ?? {}), questions: questions.map(({ from, text }) => ({ from, text })) } };
+    this.order = { ...(this.order ?? {}), questions: questions.map((q) => ({ ...q, floor: f.id })),
+      todos: at.map((a, i) => ({ id: `age-${i}`, floor: f.id, from: "ba", text: `Sample to-do ${i + 1} | why | steps | done when`, at: a })) };
+    cx.notify();
   }
 
   // when a listed question was first seen (UX-104)

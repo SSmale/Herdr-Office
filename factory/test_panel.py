@@ -288,6 +288,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-height off"), {"chatHeight": "off"})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
+        self.assertEqual(self.parse("ages-sample"), {"agesSample": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
         self.assertEqual(self.parse("floor-fold"), {"floorFold": True})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
@@ -637,6 +638,10 @@ class ReloadPopup(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_age_labels_and_amber_after_a_day(self):
+        body = 'for (const s of [300, 3 * 3600, 2 * 86400, 86400, 86401]) out.push([ageOf(1000000 - s, 1000000), stale(1000000 - s, 1000000)]); out.push(ageOf(0), stale(0));'
+        self.assertEqual(self.run_js(body), [["5m", False], ["3h", False], ["2d", True], ["1d", False], ["1d", True], "", False])
+
     def test_empty_boxes_reload_at_once(self):
         self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
 
@@ -734,7 +739,8 @@ class ChatCommands(unittest.TestCase):
 class SideColumn(unittest.TestCase):
     def test_questions_and_todos_show_their_age_amber_after_a_day(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("const stale = (at)", panel)
+        self.assertIn("stale(t.at)", panel)
+        self.assertIn("this.agesSample(cx)", panel)
         self.assertIn("ageOf(this.askedAt(q))", panel)
         self.assertIn("ageOf(t.at)", panel)
         self.assertIn("stale(t.at)", panel)
