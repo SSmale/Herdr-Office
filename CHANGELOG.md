@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.57.0 (2026-12-22)
+
+### Features
+- UX-109 a break room item opens whole, with Back; breakroom-back and breakroom-fit commands
+
+### Fixes
+- break room reference links get full paths and linkTo guards a null path
+
+### Other
+- Merge pull request #203 from SSmale/dev/UX-109
+- Merge branch 'main' into dev/UX-109
+
 ## 0.56.1 (2026-12-22)
 
 ### Other
