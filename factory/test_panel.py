@@ -44,6 +44,31 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class DraftLink(unittest.TestCase):
+    def parse(self, url):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(draftLink({json.dumps(url)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_issue_or_pull_url_is_a_link_built_from_its_parts(self):
+        got = self.parse("https://github.com/acme/widgets/issues/7")
+        self.assertEqual((got["repo"], got["number"], got["kind"], got["label"]), ("acme/widgets", 7, "issue", "acme/widgets #7 (issue)"))
+        self.assertEqual(self.parse("https://github.com/acme/widgets/pull/12/")["kind"], "pull request")
+
+    def test_anything_else_is_not_a_link(self):
+        for url in ("javascript:alert(1)", "https://evil.example/acme/widgets/issues/1", "https://github.com/acme/widgets/issues/7 x",
+                    "https://github.com/acme/widgets/issues/7?a=b", "https://github.com/../widgets/issues/7", "", None):
+            self.assertIsNone(self.parse(url), url)
+
+    def test_the_drafts_screen_uses_it_and_a_command_presses_it(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("draftLink(d.link)", panel)
+        self.assertEqual(self.parse_cmd("draft-link-2"), {"draftsLink": 2})
+
+    def parse_cmd(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+
 class DocsView(unittest.TestCase):
     def lines(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(plainLines({json.dumps(text)})));"
