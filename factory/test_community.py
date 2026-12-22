@@ -23,7 +23,7 @@ class ListTest(unittest.TestCase):
     def test_lists_drafts_with_link_and_reply(self):
         d = floor_dir({"1-widgets-7.md": f"{LINK}\nThanks! Which version?\n", "notes.txt": "x"})
         got = community.drafts(d)
-        self.assertEqual(got, [{"file": "1-widgets-7.md", "hash": community.digest("Thanks! Which version?"), "link": LINK, "reply": "Thanks! Which version?", "repo": "acme/widgets", "number": 7}])
+        self.assertEqual(got, [{"file": "1-widgets-7.md", "hash": community.digest("Thanks! Which version?"), "link": LINK, "reply": "Thanks! Which version?", "repo": "acme/widgets", "number": 7, "kind": "issue"}])
 
     def test_skips_drafts_without_a_github_link(self):
         d = floor_dir({"a.md": "no link here\nhello", "b.md": "https://evil.example/acme/widgets/issues/1\nhi"})
@@ -35,6 +35,7 @@ class ListTest(unittest.TestCase):
     def test_pull_link(self):
         d = floor_dir({"a.md": "https://github.com/acme/widgets/pull/12\nNice"})
         self.assertEqual(community.drafts(d)[0]["number"], 12)
+        self.assertEqual(community.drafts(d)[0]["kind"], "pull request")
 
 
 class HardeningTest(unittest.TestCase):
