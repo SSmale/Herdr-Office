@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.5 (2026-12-22)
+
+### Other
+- Merge pull request #216 from SSmale/mgr/tickets-ux114
+- Merge branch 'main' into mgr/tickets-ux114
+- FA-057 public.py one-file publish guard
+- UX-114 reply box saves, UX-115 reload banner on top
+
 ## 0.60.4 (2026-12-22)
 
 ### Other
