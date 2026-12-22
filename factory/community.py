@@ -49,6 +49,21 @@ def drafts(floor_dir):
     return out
 
 
+def count(floor_dir):
+    """How many drafts wait for Send on a floor (the files themselves; Send moves one to sent/)."""
+    return len(drafts(floor_dir))
+
+
+def waiting(state, floors=None):
+    """{floor: n} for every floor under `state` with at least one draft waiting (only `floors` if given)."""
+    out = {}
+    for d in sorted(Path(state).glob("*/community")):
+        n = count(d.parent)
+        if n and (floors is None or d.parent.name in floors):
+            out[d.parent.name] = n
+    return out
+
+
 def post(repo, number, body, token):
     """Comment on the item as whoever owns the token; "" when it worked, else a short reason (never the token)."""
     req = urllib.request.Request(

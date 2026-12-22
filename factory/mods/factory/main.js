@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, breakFit, noteFail, noteDone, noteShown } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -338,6 +338,7 @@ export default class Factory extends View {
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.drafts) { this.openDrafts(cx); return; }
+    if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
@@ -1211,6 +1212,11 @@ export default class Factory extends View {
     return (this.order?.sent ?? []).filter((m) => m.floor === id && m.reply && m.listed !== false).length;
   }
 
+  // community drafts waiting for Send on one floor (desk.py counts the files)
+  draftCount(id) {
+    return this.order?.drafts?.[id] ?? 0;
+  }
+
   // sent messages on one floor still without a reply after 15 minutes (replies.py decides)
   unanswered(id) {
     return (this.order?.sent ?? []).filter((m) => m.floor === id && m.waiting).length;
@@ -1344,7 +1350,9 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.open(f.id, cx))
         .child(label(f.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
         .child(label(sum.text, Math.max(8, q(20)), sum.color).truncate())
-        .when(!!this.unread(f.id) || !!this.unanswered(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
+        .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
+          .when(!!this.draftCount(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.link)
+            .child(label(`✎ ${this.draftCount(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))
           .when(!!this.unanswered(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).border(1).border_color(C.ink).bg(C.gold)
             .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
           .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
@@ -1394,7 +1402,8 @@ export default class Factory extends View {
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
           .child(label(sum.text, 11, sum.color).truncate())
           .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)} replied`, 11, C.red).font_semibold()))
-          .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)} waiting`, 11, "#8A5A00").font_semibold()));
+          .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)} waiting`, 11, "#8A5A00").font_semibold()))
+          .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)} drafts`, 11, C.link).font_semibold()));
       }).concat([(() => {
         const mt = this.meetingSummary(), selected = this.view === MEETING.id && !this.closed;
         return v_flex().id("rail-meeting-room").flex_none().px(8).py(5).rounded(6).border(2)
@@ -2344,7 +2353,7 @@ export default class Factory extends View {
       .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
         .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.clearNote(); cx.notify(); })
-        .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
+        .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`, this.draftCount(f.id) && `✎ ${this.draftCount(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
       .child(v_flex().flex_none().gap(6).items_start()
         .child(button("send", sendLabel(this.later.floor, target, this.role), (_e, cx) => this.send(cx), true))
@@ -2626,7 +2635,7 @@ export default class Factory extends View {
       .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
-      .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", "Drafts", (_e, cx) => this.openDrafts(cx))))
+      .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", draftsButton(this.draftCount(floor.id)), (_e, cx) => this.openDrafts(cx))))
       .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
