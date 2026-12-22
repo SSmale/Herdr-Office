@@ -836,21 +836,21 @@ export default class Factory extends View {
       this.chatTries = 0;
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     }
-    return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+    return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8).overflow_hidden()
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).overflow_hidden()
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`Chat · ${roleName(c.role)} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("chat-tools", c.tools ? "Hide tool calls" : "Show tool calls", (_e, cx) => { this.toggleTools("all"); cx.notify(); }))
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
-        .child(this.nowBar())
+        .child(div().flex_none().max_h(96).overflow_hidden().child(this.nowBar()))
         .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.chatScroll).overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
         .when(c.newBelow, (e) => e.child(h_flex().flex_none().child(button("chat-new", "New messages ↓", (_e, cx) => this.jumpChat(cx)))))
         .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
-        .child(boxed(Textarea.new(this.chatInput)).text_size(13))
+        .child(boxed(Textarea.new(this.chatInput)).max_h(200).overflow_hidden().text_size(13))
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 

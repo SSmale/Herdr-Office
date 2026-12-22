@@ -686,6 +686,17 @@ class Preselected(unittest.TestCase):
         self.assertIn("this.drafts.get(", body)
 
 
+class ChatFitsPane(unittest.TestCase):
+    def test_only_the_entries_list_gives_way(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index('return div().id("chat")'):][:2600]
+        self.assertIn(".overflow_hidden()", body.split(".child(h_flex()")[0])
+        self.assertIn("flex_none().max_h(96)", body)
+        self.assertIn("max_h(200)", body)
+        self.assertIn('h_flex().flex_none().gap(6).items_center()', body)
+        self.assertIn('v_flex().id("chat-entries").flex_1().min_h(0)', body)
+
+
 class SideColumn(unittest.TestCase):
     def test_messages_fold_and_a_message_is_one_line(self):
         panel = (SOURCE.parent / "main.js").read_text()
