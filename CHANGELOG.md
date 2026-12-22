@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.54.0 (2026-12-22)
+
+### Features
+- chat-type reads its text back from the box and chat-height draws the panel short (UX-100)
+- chat-type fills the chat box without sending and chat-below shows New messages (UX-100)
+
+### Fixes
+- chat-height and chat-type are documented as one quoted word, a bare one says so, the box shrinks on a short panel and the sizes refresh (UX-100)
+- drop a test line that the generic chat- pattern contradicts (UX-100)
+- the chat is a column bounded by the window, and chat-fit proves it (UX-100)
+- the chat panel keeps its header and Send on screen at any pane height (UX-100)
+
+### Other
+- Merge pull request #196 from SSmale/dev/UX-100
+- Merge branch 'main' into dev/UX-100
+- the chat-type, chat-below and chat-height commands in using.md (UX-100)
+
 ## 0.53.3 (2026-12-22)
 
 ### Fixes
