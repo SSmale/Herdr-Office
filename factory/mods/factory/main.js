@@ -2014,7 +2014,8 @@ export default class Factory extends View {
 
   // the link to the file a text names
   linkTo(id, text) {
-    return fileLink(id, this.file(text).replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx));
+    const path = this.file(text); // null for a path outside the repository: shown as plain text, never a crash
+    return path ? fileLink(id, path.replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx)) : label(String(text), 12, C.muted);
   }
 
   file(text) {
@@ -2231,7 +2232,7 @@ export default class Factory extends View {
           .child(label("Reference", 12, C.muted).font_semibold())
           .children(BREAK_LINKS.map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
             .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
-            .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, l.path))))
+            .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`))))
           .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
           .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
           .children(this.pins.map(pin))));

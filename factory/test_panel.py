@@ -415,6 +415,12 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes")
         self.assertIn("whole: no", self.js('breakFit(1, "abcd", 2)'))
 
+    def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("return path ? fileLink(", main)
+        self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
+
     def test_the_newest_unread_edition_opens_once(self):
         eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
         self.assertEqual(self.js(eds + 'nextEdition(e, new Set())')["id"], "b")
