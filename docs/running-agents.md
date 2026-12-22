@@ -93,7 +93,7 @@ is not a vault.
    the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
 6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
-   reply), open **Drafts**, press **Send** twice. The comment shows the app's name. A token that has expired answers
+   reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
 
 ### Watching a repository for new issues and pull requests

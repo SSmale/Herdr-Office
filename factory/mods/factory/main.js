@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -339,6 +339,7 @@ export default class Factory extends View {
     if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.drafts) { this.openDrafts(cx); return; }
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
+    if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
@@ -1980,6 +1981,11 @@ export default class Factory extends View {
     });
   }
 
+  // opens a draft's item in the browser; in a check run its URL goes to the clipboard instead
+  openDraftLink(l, cx) {
+    if (checking()) this.copy(l.url, cx); else exec("open", [l.url]);
+  }
+
   // Send posts publicly and cannot be taken back: the first press arms the draft, the second sends it
   pressSend(d, cx) {
     if (!this.cm || this.cm.sending) return;
@@ -2006,6 +2012,14 @@ export default class Factory extends View {
     });
   }
 
+  // the item's link, opened only when it is a github.com issue or pull URL; otherwise plain text
+  draftLinkView(d, i) {
+    const l = draftLink(d.link);
+    if (!l) return label(d.link, 12, C.ink).font_semibold().truncate().flex_1();
+    return div().id(`draft-link-${i + 1}`).flex_1().min_w(0).cursor_pointer().on_click((_e, cx) => this.openDraftLink(l, cx))
+      .child(label(l.label, 12, C.link).font_semibold().underline().truncate());
+  }
+
   draftsView() {
     const { name, list, note, sending, armed } = this.cm;
     return v_flex().id("drafts").flex_1().min_h(0).p(8).bg(C.navy)
@@ -2018,7 +2032,7 @@ export default class Factory extends View {
         .child(v_flex().id("drafts-list").flex_1().min_h(0).gap(8).overflow_y_scrollbar()
           .children(list.length ? list.map((d, i) => v_flex().gap(4).p(10).rounded(8).bg(C.white).border(1).border_color(C.navy)
             .child(h_flex().gap(6).items_center()
-              .child(label(d.link, 12, C.ink).font_semibold().truncate().flex_1())
+              .child(this.draftLinkView(d, i))
               .when(armed === d.file && !sending, (e) => e.child(label("Posts publicly", 11, C.red)))
               .when(armed === d.file && !sending, (e) => e.child(button(`drafts-cancel-${i + 1}`, "Cancel", (_e, cx) => { this.cm.armed = null; cx.notify(); })))
               .child(button(`drafts-send-${i + 1}`, sending === d.file ? "Sending…" : armed === d.file ? "Confirm send" : "Send", (_e, cx) => this.pressSend(d, cx))))
