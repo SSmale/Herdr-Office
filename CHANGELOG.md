@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.6 (2026-12-22)
+
+### Fixes
+- roles: local-only floors merge reviewed branches themselves
+
+### Other
+- Merge pull request #217 from SSmale/docs/local-only-merge
+
 ## 0.60.5 (2026-12-22)
 
 ### Other
