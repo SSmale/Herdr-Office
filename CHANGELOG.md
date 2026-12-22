@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.9 (2026-12-22)
+
+### Other
+- Merge pull request #220 from SSmale/mgr/tickets-fa058b
+- FA-058 one GitLab token per floor
+
 ## 0.60.8 (2026-12-22)
 
 ### Other
