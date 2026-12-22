@@ -42,7 +42,8 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
-- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md), [UX-095](tickets/UX-095.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos; an Escalate button (ui, refine, priority 8, 12, 13; not refined, nothing asked)
+- [UX-095](tickets/UX-095.md): an Escalate button on questions, to-dos and messages; a WAITING message gets Escalate and Close (ui, ready, priority 6)
+- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos (ui, refine, priority 8, 12; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, merged, in check, priority 6)
@@ -52,6 +53,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
 - Allowing a merge takes one click, not two (flow, ready, priority 2): [FA-052](tickets/FA-052.md), role text only.
+- The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
