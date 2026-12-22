@@ -75,9 +75,12 @@ export function parseCommand(text) {
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
+  const dl = text.match(/^draft-link-(\d+)$/); // press the nth draft's link (the URL goes to the clipboard in a check run)
+  if (dl) return { draftsLink: Number(dl[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
@@ -417,4 +420,16 @@ export const breakFit = (n, text = "", shown = "") => {
 export const NOTE_LIFE = 5000;
 export const noteFail = (text) => (text ? { text, failed: true, until: 0 } : null);
 export const noteDone = (text, now) => (text ? { text, failed: false, until: now + NOTE_LIFE } : null);
+// a community draft's item link: only a github.com issue or pull URL, shown as "owner/name #n (issue|pull request)"
+// built from the matched parts alone, never from what the item says; anything else is null (not opened)
+export const draftLink = (url) => {
+  const m = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(issues|pull)\/(\d+)\/?$/.exec(String(url == null ? "" : url).trim());
+  if (!m || m[1].split("/").some((p) => p === "." || p === "..")) return null;
+  return { url: m[0], repo: m[1], number: Number(m[3]), kind: m[2] === "pull" ? "pull request" : "issue", label: `${m[1]} #${m[3]} (${m[2] === "pull" ? "pull request" : "issue"})` };
+};
+
 export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : null);
+
+// Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
+export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
+export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
