@@ -60,6 +60,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
+- [FA-060](tickets/FA-060.md): prune_branches also deletes local branches already in main (fix, ready, priority 3)
 - [FA-054](tickets/FA-054.md): `--re` accepts any inbox file, a blocked report must say what unblocks it, a report lists what is still unanswered (fix, ready, priority 1); [FA-055](tickets/FA-055.md): the timer chases a blocked agent with nothing open, and an unanswered message twice (flow, ready, priority 2; after FA-054)
 - [FA-056](tickets/FA-056.md): a Stop hook makes an agent continue once when a message is unanswered or it is blocked with nothing asked (safety, ready, priority 2; after FA-054; the human OK'd the hook change). See [options R](options.md).
 - [FA-057](tickets/FA-057.md): `public.py publish` stops over 20 changed files and takes `--only <path>` (safety, ready, priority 2)
