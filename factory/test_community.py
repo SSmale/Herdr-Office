@@ -38,6 +38,38 @@ class ListTest(unittest.TestCase):
         self.assertEqual(community.drafts(d)[0]["kind"], "pull request")
 
 
+class CountTest(unittest.TestCase):
+    def test_zero_n_and_down_after_send(self):
+        d = floor_dir({})
+        self.assertEqual(community.count(d), 0)
+        d = floor_dir({"a.md": f"{LINK}\nhi", "b.md": f"{LINK}\nyo", "c.md": "no link\nx"})
+        self.assertEqual(community.count(d), 2)
+        (d / "community" / "sent").mkdir()
+        (d / "community" / "a.md").rename(d / "community" / "sent" / "a.md")
+        self.assertEqual(community.count(d), 1)
+
+    def test_waiting_names_floors_with_drafts_only(self):
+        state = Path(tempfile.mkdtemp())
+        for floor, n in (("lamp", 2), ("shop", 0), ("bakery", 1)):
+            (state / floor / "community").mkdir(parents=True)
+            for i in range(n):
+                (state / floor / "community" / f"{i}.md").write_text(f"{LINK}\nhi")
+        self.assertEqual(community.waiting(state), {"bakery": 1, "lamp": 2})
+        self.assertEqual(community.waiting(state, {"lamp"}), {"lamp": 2})
+
+
+class OrderTest(unittest.TestCase):
+    def test_only_floors_with_cm_carry_a_count(self):
+        import desk
+        root = Path(tempfile.mkdtemp())
+        (root / "my").mkdir()
+        (root / "my" / "floors.json").write_text(json.dumps({"floors": [{"id": "lamp", "roles": ["DEV", "CM"]}, {"id": "shop", "roles": ["DEV"]}]}))
+        for floor in ("lamp", "shop"):
+            (root / "state" / floor / "community").mkdir(parents=True)
+            (root / "state" / floor / "community" / "a.md").write_text(f"{LINK}\nhi")
+        self.assertEqual(desk.drafts_waiting(root, ["lamp", "shop"]), {"lamp": 1})
+
+
 class HardeningTest(unittest.TestCase):
     def test_edited_since_read_is_refused(self):
         d = floor_dir({"a.md": f"{LINK}\nHello"})

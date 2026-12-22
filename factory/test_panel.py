@@ -224,6 +224,9 @@ class Commands(unittest.TestCase):
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
+    def test_draft_count_command(self):
+        self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
         self.assertEqual(self.parse("drafts-send-2"), {"draftsSend": 2})
@@ -652,6 +655,19 @@ class Sign(unittest.TestCase):
     def test_idle_and_empty(self):
         self.assertEqual(self.sign({"staffed": True}), "idle")
         self.assertEqual(self.sign({}), "empty")
+
+
+class DraftBadge(unittest.TestCase):
+    def run_js(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_button_reads_the_count_only_when_drafts_wait(self):
+        self.assertEqual(self.run_js("[draftsButton(0), draftsButton(3)]"), ["Drafts", "Drafts (3)"])
+
+    def test_clipboard_lists_each_floor(self):
+        self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
+        self.assertEqual(self.run_js("draftCounts({})"), "none")
 
 
 class ResolveFile(unittest.TestCase):

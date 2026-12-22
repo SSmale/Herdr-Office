@@ -75,6 +75,7 @@ export function parseCommand(text) {
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
@@ -428,3 +429,7 @@ export const draftLink = (url) => {
 };
 
 export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : null);
+
+// Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
+export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
+export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";

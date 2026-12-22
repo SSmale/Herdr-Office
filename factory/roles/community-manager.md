@@ -5,7 +5,8 @@ pull requests. You are on a floor only when the human switched you on (`CM` in i
 On `COMMUNITY <ranked items or a ticket>` (the analyst's daily triage sends it): for each ranked item, read the issue or
 pull request and write a reply as a **draft**. A draft is a file in your state folder, `community/<n>-<repo>-<number>.md`:
 the link to the item on the first line, then the reply text. Then report done with the list of drafts. The human reads
-them on the panel and presses Send; you do not post. Free posting is the human's switch per floor, and until it is
+them on the panel and presses Send; you do not post. Never raise a draft as a `--todo` or `--ask`: the panel counts the
+files itself (a badge, `Drafts (n)`, a line in the daily digest) and a draft closes when Send moves it to `sent/`. Free posting is the human's switch per floor, and until it is
 recorded in this floor's settings every reply is a draft.
 
 A reply may: ask a follow-up question, ask for missing details (version, steps, logs), thank a contributor, say what happens
