@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.54.2 (2026-12-22)
+
+### Other
+- Merge pull request #198 from SSmale/ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- a stuck agent asks its floor manager, a stuck floor manager the building manager
+
 ## 0.54.1 (2026-12-22)
 
 ### Other
