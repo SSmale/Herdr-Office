@@ -42,7 +42,8 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
-- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md), [UX-095](tickets/UX-095.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos; an Escalate button (ui, refine, priority 8, 12, 13; not refined, nothing asked)
+- [UX-095](tickets/UX-095.md): an Escalate button on questions, to-dos and messages; a WAITING message gets Escalate and Close (ui, ready, priority 6)
+- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos (ui, refine, priority 8, 12; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, merged, in check, priority 6)
@@ -50,8 +51,16 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
+- [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
+- [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
+- [FA-054](tickets/FA-054.md): `--re` accepts any inbox file, a blocked report must say what unblocks it, a report lists what is still unanswered (fix, ready, priority 1); [FA-055](tickets/FA-055.md): the timer chases a blocked agent with nothing open, and an unanswered message twice (flow, ready, priority 2; after FA-054)
+- [FA-056](tickets/FA-056.md): a Stop hook makes an agent continue once when a message is unanswered or it is blocked with nothing asked (safety, ready, priority 2; after FA-054; the human OK'd the hook change). See [options R](options.md).
+- [FA-057](tickets/FA-057.md): `public.py publish` stops over 20 changed files and takes `--only <path>` (safety, ready, priority 2)
+- [UX-113](tickets/UX-113.md): a new message while the chat is open does not make the list jump (fix, ready, priority 2)
+- [UX-114](tickets/UX-114.md): a reply typed in a message's reading box is kept through a reload (fix, ready, priority 1); [UX-115](tickets/UX-115.md): the reload banner shows above whatever is open (fix, ready, priority 2)
 - Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
 - Allowing a merge takes one click, not two (flow, ready, priority 2): [FA-052](tickets/FA-052.md), role text only.
+- The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
