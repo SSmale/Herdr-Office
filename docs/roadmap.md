@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-21
+Updated 2026-12-22
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -12,57 +12,55 @@ Accepted by you on 2026-12-21: the question stack (UX-069), snailmail on any mes
 
 High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
 
-Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
+Also done: [FA-031](tickets/FA-031.md) the proxy product owner; fixes [UX-098](tickets/UX-098.md) the Reload button reloads the panel, [UX-099](tickets/UX-099.md) the chat opens at the newest message, [UX-100](tickets/UX-100.md) the chat fits the pane, [UX-092](tickets/UX-092.md) Send now opens its dialog, [FA-042](tickets/FA-042.md) the community manager's app token is minted on demand, [UX-091](tickets/UX-091.md) the `Send to <floor>` button is no longer squashed.
 
-Fix, priority 1, ready: [UX-098](tickets/UX-098.md), the header Reload button reloads the panel (it does nothing today, so the panel falls behind).
+## Done: a quieter inbox, and not lose or miss things
+Accepted by you on 2026-12-22: one line per message and answers out of the list ([UX-049](tickets/UX-049.md), [UX-051](tickets/UX-051.md)), the Floor section ([UX-052](tickets/UX-052.md)), message ages on questions and to-dos ([UX-104](tickets/UX-104.md)), errors that stay until closed ([UX-105](tickets/UX-105.md)). Left out: dropping old messages (UX-050), sounds or phone push, attaching a long file to a question.
 
-Fixes, priority 1, ready: [UX-099](tickets/UX-099.md) the chat opens at the newest message; [UX-100](tickets/UX-100.md) the chat fits the pane.
+## Now: the break room and drafts work
+About 1 to 2 days (small). Decided 2026-12-22 from what you asked for that day.
+Try it: open a break room item (it shows whole, with Back); star a reply and find it kept; open Drafts (the issue or PR is a real link, a `✎ n` badge shows waiting drafts).
+Not in it: the larger floor and door pictures, copying commands, the weekly stop.
 
-Fix, priority 1, ready: [UX-092](tickets/UX-092.md), Send now on a held message does not open the dialog.
+- [UX-109](tickets/UX-109.md): a break room item opens whole (merged, in check)
+- [UX-110](tickets/UX-110.md): a star keeps the reply (doing)
+- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (doing)
+- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (ready)
 
-Fix, priority 1, in review: [FA-042](tickets/FA-042.md), the community manager's GitHub App token is minted on demand.
+## Next: safer and easier to use
+Ready, nothing open; the human picks the size.
+- [BL-166](tickets/BL-166.md): a full week stops everything (budget, priority 1)
+- [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
+- [UX-026](tickets/UX-026.md): manager notes you can read back
 
-Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
-
-## Now: a quieter inbox
-About 3 days (big). Chosen and all answered 2026-12-21 (option D). Order: UX-049 (in review), UX-051, UX-052.
-Try it: reload the panel. Each message is one line (floor, first words, age) and folds like to-do; click a line to open it. Answer a question: it leaves the Messages list but stays in History. Open the Floor section: tickets, notes and tokens are in it, closed by default. Needs support shows only when it has something.
-
-Not in it: dropping or flagging old messages (UX-050), message ages on questions and to-dos, manager notes you can read back (UX-026, ready, waits to be picked).
-
-- [UX-049](tickets/UX-049.md): one line per message, collapsible
-- [UX-051](tickets/UX-051.md): your answers out of the message list
-- [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
-
-## Next: not lose or miss things
-About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): both answered, ready.
-- [UX-104](tickets/UX-104.md): questions and to-dos show how old they are
-- [UX-105](tickets/UX-105.md): errors stay until closed, success notes clear by themselves
-- [UX-026](tickets/UX-026.md): manager notes you can read back (ready)
-
-Left out of it: sounds or phone push, attaching a long file to a question (both need your decision on what they cost or send out). Drafts across a panel restart are already built (saved every 3 seconds to `factory/state/drafts.json`, restored at start).
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- Break room and panel, later: [UX-107](tickets/UX-107.md) larger floor, [UX-108](tickets/UX-108.md) break room door (ready).
+- [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
-- [UX-096](tickets/UX-096.md): a to-do opens in the dialog when clicked (ui, ready, priority 14; after UX-092)
-- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md), [UX-095](tickets/UX-095.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos; an Escalate button (ui, refine, priority 8, 12, 13; not refined, nothing asked)
+- [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
+- [UX-095](tickets/UX-095.md): an Escalate button on questions, to-dos and messages; a WAITING message gets Escalate and Close (ui, ready, priority 6)
+- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos (ui, refine, priority 8, 12; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
-- [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
-- [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, in review, priority 4)
-- [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, in review, priority 7)
+- [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, merged, in check, priority 6)
+- [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, merged, in check, priority 4)
+- [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
-- Review plans and designs before the dev builds (a third-party mod does it; needs Node, d2): idea only. See [options P](options.md).
+- Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
+- Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
+- Allowing a merge takes one click, not two (flow, ready, priority 2): [FA-052](tickets/FA-052.md), role text only.
+- The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
-- [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (fix, ready, priority 2)
-- [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, ready, priority 2)
-- [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (fix, ready, priority 4)
+- [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (done)
+- [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, merged, in check)
+- [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (done)
 - [UX-090](tickets/UX-090.md): New floor manager, BA and developer desk sprites (ui, ready, priority 5)
 - [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, ready, priority 3)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
@@ -76,7 +74,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-025](tickets/UX-025.md): Merge queue count per floor
 - [UX-055](tickets/UX-055.md): Caretaker desk shows the metrics graphs
 - [FA-016](tickets/FA-016.md): Reference copy of the app
-- [FA-017](tickets/FA-017.md): Video of the office
+- [FA-017](tickets/FA-017.md): Video of the office (merged, in check)
 - [UX-026](tickets/UX-026.md): Manager notes you can read back
 - [UX-027](tickets/UX-027.md): Office life and themes
 - [UX-029](tickets/UX-029.md): Counts on History and Meetings

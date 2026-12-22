@@ -55,4 +55,8 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Leave nothing behind. Before you report done: `git status` is clean (everything committed on your work branch, no stray
   files) and, for the manager, every work branch is pushed where this floor allows pushing. Anything that cannot be
   (a refused command, a conflict, a failing check) is the one thing you report as blocked or needs-you, with the branch name.
+- Stuck on something a colleague could settle (an unclear ticket, a failing check you cannot explain, a choice that is not yours)?
+  Ask up the chain before the human: an agent sends its floor manager `hc send <floor>-manager "STUCK <ticket>: <what, tried>"`;
+  a floor manager sends the building manager `hc send building-manager "STUCK <floor> <ticket>: <what, tried>"`. Only what
+  only the human can do or decide (a login, a scope, money, direction) goes on as --ask or --todo, as before.
 - When your task is reported, stop. Do not look for more work.

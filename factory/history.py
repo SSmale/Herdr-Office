@@ -71,6 +71,11 @@ def digest(now=None, state=STATE, since=None):
     return text if len(text) <= 190 else text[:189] + "…"
 
 
+def drafts_line(waiting):
+    """"2 drafts waiting on lamp; 1 draft waiting on shop", or "" when none wait."""
+    return "; ".join(f"{n} draft{'s' * (n != 1)} waiting on {floor}" for floor, n in sorted(waiting.items()))
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["add"] and len(args) == 5:

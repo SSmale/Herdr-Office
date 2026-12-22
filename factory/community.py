@@ -19,7 +19,7 @@ from pathlib import Path
 
 FACTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(FACTORY))  # the panel runs this with -I, which leaves it out
-LINK = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d+)/?$")
+LINK = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/(issues|pull)/(\d+)/?$")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -37,7 +37,7 @@ def parse(path):
     if not m or any(part in (".", "..") for part in m.group(1).split("/")):
         return None
     reply = "\n".join(lines[1:]).strip()
-    return {"hash": digest(reply), "file": Path(path).name, "link": lines[0].strip(), "reply": reply, "repo": m.group(1), "number": int(m.group(2))}
+    return {"hash": digest(reply), "file": Path(path).name, "link": lines[0].strip(), "reply": reply, "repo": m.group(1), "number": int(m.group(3)), "kind": "pull request" if m.group(2) == "pull" else "issue"}
 
 
 def drafts(floor_dir):
@@ -46,6 +46,21 @@ def drafts(floor_dir):
         d = parse(p)
         if d:
             out.append(d)
+    return out
+
+
+def count(floor_dir):
+    """How many drafts wait for Send on a floor (the files themselves; Send moves one to sent/)."""
+    return len(drafts(floor_dir))
+
+
+def waiting(state, floors=None):
+    """{floor: n} for every floor under `state` with at least one draft waiting (only `floors` if given)."""
+    out = {}
+    for d in sorted(Path(state).glob("*/community")):
+        n = count(d.parent)
+        if n and (floors is None or d.parent.name in floors):
+            out[d.parent.name] = n
     return out
 
 

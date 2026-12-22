@@ -1,5 +1,161 @@
 # Changelog
 
+## 0.60.1 (2026-12-22)
+
+### Other
+- Merge pull request #212 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-095 Close removes the waiting message from the list
+- refine FA-053 idle floor nudge
+- UX-095 covers Escalate and Close on a waiting message
+
+## 0.60.0 (2026-12-22)
+
+### Features
+- UX-112 waiting drafts alert on their own: a badge on the floor, a count on Drafts, a line in the digest
+
+### Other
+- Merge pull request #211 from SSmale/dev/UX-112
+- merge main into dev/UX-112
+
+## 0.59.3 (2026-12-22)
+
+### Other
+- Merge pull request #210 from SSmale/ba/triage-closed
+- Merge remote-tracking branch 'origin/ba/triage-closed' into mgr/m210
+- UX-096 to-do as a title line, no Read button
+- Merge branch 'main' into ba/triage-closed
+- refine FA-052, one permit answer is the whole merge approval
+
+## 0.59.2 (2026-12-22)
+
+### Other
+- Merge pull request #208 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft FA-052 one click to allow a merge
+- refine FA-051 triage of closed items
+
+## 0.59.1 (2026-12-22)
+
+### Other
+- Merge pull request #209 from SSmale/ba/roadmap-roll
+- Merge branch 'main' into ba/roadmap-roll
+- roadmap rolls on, quieter inbox accepted
+
+## 0.59.0 (2026-12-22)
+
+### Features
+- UX-111 the Drafts screen shows the issue or pull request as a link you can open
+
+### Other
+- Merge pull request #207 from SSmale/dev/UX-111
+- merge main into dev/UX-111
+
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
+## 0.58.1 (2026-12-22)
+
+### Other
+- Merge pull request #205 from SSmale/ba/refine-tickets
+- merge main into ba/refine-tickets
+- refine UX-112 draft alerting
+- refine UX-111 drafts show the issue as a link
+- refine UX-110 star keeps the reply
+- FA-050 plan review ready, folding in the manager's suggestions
+- draft FA-050 plan review, our own version
+- refine UX-109 break room item opens whole
+- UX-107 note the support webp is static
+- refine UX-107 larger floor and UX-108 break room door
+- refine UX-106 copy command from panel
+- refine BL-166 week-full stops everything
+
+## 0.58.0 (2026-12-22)
+
+### Features
+- UX-105 failure notes stay until closed (red, with a x button); success notes clear after 5 seconds
+
+### Fixes
+- UX-105 restarted note template had a stray bracket
+
+### Other
+- Merge pull request #204 from SSmale/dev/UX-105
+
+## 0.57.0 (2026-12-22)
+
+### Features
+- UX-109 a break room item opens whole, with Back; breakroom-back and breakroom-fit commands
+
+### Fixes
+- break room reference links get full paths and linkTo guards a null path
+
+### Other
+- Merge pull request #203 from SSmale/dev/UX-109
+- Merge branch 'main' into dev/UX-109
+
+## 0.56.1 (2026-12-22)
+
+### Other
+- Merge pull request #202 from SSmale/qa/check-ux-098-fa-042
+- Merge branch 'main' into qa/check-ux-098-fa-042
+- UX-098, UX-099, UX-100 status done
+- UX-098, UX-099, UX-100 tried by hand and done
+- QA checks for UX-092, UX-098, UX-099, UX-100, FA-042
+
+## 0.56.0 (2026-12-22)
+
+### Features
+- ages-sample command and tests for the age and first-seen time
+- questions and to-dos show how long they have waited
+
+### Fixes
+- darker amber age for contrast, ageOf comment placed with its helper
+
+### Other
+- Merge pull request #201 from SSmale/ux/UX-104-audit
+- Merge branch 'main' into ux/UX-104-audit
+
+## 0.55.1 (2026-12-22)
+
+### Other
+- Merge pull request #199 from SSmale/ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- refresh the public herdr-layout mod (break room, COMM sprites) and add the break room props
+
+## 0.55.0 (2026-12-22)
+
+### Features
+- add the gazette shot to shots.py
+- draw a gazette edition as one fixed page
+
+### Fixes
+- gazette page labels in Title Case, larger section heads
+
+### Other
+- Merge pull request #200 from SSmale/ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+
+## 0.54.2 (2026-12-22)
+
+### Other
+- Merge pull request #198 from SSmale/ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- a stuck agent asks its floor manager, a stuck floor manager the building manager
+
+## 0.54.1 (2026-12-22)
+
+### Other
+- Merge pull request #197 from SSmale/ba/FA-043-gazette-page
+- ticket FA-046, the gazette edition as one fixed page
+
 ## 0.54.0 (2026-12-22)
 
 ### Features

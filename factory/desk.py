@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import community  # noqa: E402
 import fresh  # noqa: E402
 import holding  # noqa: E402
 import permit  # noqa: E402
@@ -93,6 +94,27 @@ def order(found, active):
     """Every question, ranked as the desk asks them, for the panel (which also shows skipped ones)."""
     return [{"floor": q["floor"], "from": q["from"], "text": q["line"].split(": ", 1)[1], "id": q.get("id", "")}
             for q in pick(found, set(), active, count=len(found))]
+
+
+def drafts_waiting(factory, ids):
+    """{floor: n} of community drafts waiting for Send, on floors with `CM` in their roles (UX-112)."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    cm = {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])}
+    return community.waiting(factory / "state", cm)
+
+
+def raised(factory, ids, now):
+    """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
+    path = factory / "state" / "raised.json"
+    try:
+        seen = json.loads(path.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    kept = {i: seen.get(i, int(now)) for i in ids}
+    if kept != seen:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(kept))
+    return kept
 
 
 def active_floors(factory=FACTORY):
@@ -318,9 +340,12 @@ def main(args):
     args = [a for a in args if a != "--hold"]
     ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
     if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
-        ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
-        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
-                          "sent": replies.listing(FACTORY, ids)}))
+        ranked, items = order(questions(FACTORY, ids), active_floors() | {"building"}), todos(FACTORY, ids)
+        at = raised(FACTORY, [x["id"] for x in ranked + items], time.time())
+        print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
+                          "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
+                          "sent": replies.listing(FACTORY, ids),
+                          "drafts": drafts_waiting(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
