@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.56.0 (2026-12-22)
+
+### Features
+- ages-sample command and tests for the age and first-seen time
+- questions and to-dos show how long they have waited
+
+### Fixes
+- darker amber age for contrast, ageOf comment placed with its helper
+
+### Other
+- Merge pull request #201 from SSmale/ux/UX-104-audit
+- Merge branch 'main' into ux/UX-104-audit
+
 ## 0.55.1 (2026-12-22)
 
 ### Other
