@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.53.3 (2026-12-22)
+
+### Fixes
+- the chat jump no longer leaves a dangling else, and a test parses the panel scripts (UX-099)
+- opening a chat keeps asking for the jump to the newest message until the view is there (UX-099)
+
+### Other
+- Merge pull request #195 from SSmale/dev/UX-099
+- Merge branch 'main' into dev/UX-099
+
 ## 0.53.2 (2026-12-22)
 
 ### Fixes
