@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.2 (2026-12-22)
+
+### Other
+- Merge pull request #213 from SSmale/res/unanswered-research
+- Merge branch 'main' into res/unanswered-research
+- research on preventing unanswered messages and unflagged blockers
+- research on alerting for community drafts
+
 ## 0.60.1 (2026-12-22)
 
 ### Other
