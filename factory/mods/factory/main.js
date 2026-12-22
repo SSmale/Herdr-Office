@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -1731,7 +1731,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
           .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
-          .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text)))
+          .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text, m.reply)))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
           .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
@@ -2184,24 +2184,24 @@ export default class Factory extends View {
     return this.pins.some((p) => p.kind === kind && p.floor === floor && p.when === when && p.text === text);
   }
 
-  star(kind, floor, when, text, cx) {
+  star(kind, floor, when, text, cx, reply = "") {
     if (checking() || this.demo) return;
     return tracked(cx, async (cx) => {
-      try { await this.py("pins.py", ["toggle", kind, floor, when, text]); } catch (e) { this.fail(e.message ?? `${e}`); }
+      try { await this.py("pins.py", ["toggle", kind, floor, when, text, ...(reply ? [reply] : [])]); } catch (e) { this.fail(e.message ?? `${e}`); }
       await this.loadPins(cx);
     });
   }
 
-  starButton(id, kind, floor, when, text) {
+  starButton(id, kind, floor, when, text, reply = "") {
     const on = this.isStarred(kind, floor, when, text);
-    return button(id, on ? "★ Starred" : "☆ Star", (_e, cx) => this.star(kind, floor, when, text, cx)).when(on, (b) => b.bg(C.pale).border(2));
+    return button(id, on ? "★ Starred" : "☆ Star", (_e, cx) => this.star(kind, floor, when, text, cx, reply)).when(on, (b) => b.bg(C.pale).border(2));
   }
 
   breakCommand(cmd, cx) {
     const room = () => this.breakroom ?? this.openBreakroom(cx) ?? this.breakroom;
     if (cmd.breakroom === "open") return this.openBreakroom(cx);
     if (cmd.breakroom === "pin") { // star the nth answer you sent (`answer`) or the nth report of the open History (`report`)
-      if (cmd.kind === "answer") { const m = (this.order?.sent ?? [])[cmd.n - 1]; if (m) return this.star("answer", m.floor, `${m.id}`, m.text, cx); return; }
+      if (cmd.kind === "answer") { const m = (this.order?.sent ?? [])[cmd.n - 1]; if (m) return this.star("answer", m.floor, `${m.id}`, m.text, cx, m.reply); return; }
       const e = (this.history?.days ?? []).flatMap((d) => d.entries.map((x) => ({ ...x, day: d.day })))[cmd.n - 1];
       if (e) return this.star("report", this.history.floor, `${e.day} ${e.time}`, e.text, cx);
       return;
@@ -2211,7 +2211,7 @@ export default class Factory extends View {
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
-    if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text)) : "open: none", cx); return; }
+    if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
   }
 
@@ -2226,7 +2226,7 @@ export default class Factory extends View {
   // one starred item on its own, whole: the reading window's text view scrolls, selects and copies
   pinView(p, i) {
     const name = [...this.floors, BUILDING].find((f) => f.id === p.floor)?.name ?? p.floor;
-    const body = linkFiles(shownOf(p.text).replace(/\n/g, "  \n"), this.root);
+    const body = linkFiles(pinBody(p), this.root);
     return div().id("pin-open").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
@@ -2247,7 +2247,8 @@ export default class Factory extends View {
         .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name(p.floor)}  ·  ${p.when}`, 11, C.muted).font_semibold().flex_1().min_w(0))
         .child(button(`pin-show-${i}`, "Open", (_e, cx) => { this.breakroom = { ...b, open: i }; cx.notify(); }))
         .child(button(`pin-unstar-${i}`, "★ Unstar", (_e, cx) => this.star(p.kind, p.floor, p.when, p.text, cx)).bg(C.pale)))
-      .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal());
+      .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal())
+      .when(!!pinReply(p), (e) => e.child(label(`Reply: ${preview(pinReply(p))}`, 13, C.muted).w_full().min_w(0).whitespace_normal()));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()

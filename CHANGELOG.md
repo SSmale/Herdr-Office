@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.61.0 (2026-12-22)
+
+### Features
+- UX-110 starring an answer keeps its reply; the break room item shows message and reply; breakroom-fit prints reply: yes|no
+
+### Other
+- Merge pull request #226 from SSmale/dev/UX-110
+- Merge branch 'main' into dev/UX-110
+- UX-110 criteria ticked with evidence
+- merge main into dev/UX-110
+
+## 0.60.13 (2026-12-22)
+
+### Other
+- Merge pull request #224 from SSmale/ba/triage-closed
+- resolve roadmap merge
+- merge main into ba/triage-closed
+- FA-063 one shared token-making script
+- FA-063 floor credentials also in 1Password
+- FA-062 GitLab managers open their own merge request
+- FA-061 refuse a duplicate to-do or question across floors
+- FA-060 prune_branches removes ancestors of main
+- FA-058 one GitLab token per floor
+- FA-058 one bot GitLab user for all floors
+- FA-059 ready, human OK'd the guard rule
+- FA-059 community manager labels command
+- FA-058 widened to every agent, priority 1, guard rules
+- FA-058 glab token isolation for GitLab floors
+- FA-057 public.py one-file publish guard
+- UX-114 reply box saves, UX-115 reload banner on top
+
+## 0.60.12 (2026-12-22)
+
+### Other
+- Merge pull request #223 from SSmale/ba/FA-062-glab-mr
+- FA-062 GitLab managers open their own merge request
+
 ## 0.60.11 (2026-12-22)
 
 ### Other
