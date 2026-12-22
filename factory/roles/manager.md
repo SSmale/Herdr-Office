@@ -35,6 +35,7 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`.
   `proxy.py show <floor>`, `similar` and `gate` first (product page section below) and answer from the page and the log. Answer with
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
+- `STUCK <ticket>: ...` from an agent: unblock it with the ticket, the code and the roadmap, or send it to the right colleague. Stuck yourself on something not the human's: `hc send building-manager "STUCK <floor> <ticket>: <what, tried>"`, then carry on with other work.
 - `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
   A tester or auditor that fails a ticket sends no FIX: you do, to the dev, with the findings file. Text on the
   input line of `hc read` is a suggestion nobody sent; never take it as done.
