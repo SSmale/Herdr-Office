@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.60.0 (2026-12-22)
+
+### Features
+- UX-112 waiting drafts alert on their own: a badge on the floor, a count on Drafts, a line in the digest
+
+### Other
+- Merge pull request #211 from SSmale/dev/UX-112
+- merge main into dev/UX-112
+
 ## 0.59.3 (2026-12-22)
 
 ### Other
