@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.62.0 (2026-12-22)
+
+### Features
+- FA-062 a GitLab floor's manager opens its own merge requests (open_mr), one guarded form
+
+### Other
+- Merge pull request #225 from SSmale/dev/FA-062
+- merge main into dev/FA-062
+
 ## 0.61.0 (2026-12-22)
 
 ### Features
