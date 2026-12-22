@@ -54,7 +54,13 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
     { floor: "garden", headline: "Answers can now run to several lines", text: "Enter sends, Shift+Enter starts a new line. Waiting to be tried on screen." },
     { floor: "garden", headline: "Chat view is ticketed", text: "Read an agent's conversation in the panel. Not started: budget first." },
     { floor: "notes", headline: "Held up: sign-in test fails", text: "The developer is on it. Nothing needed from you." }],
-  asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }] },
+  asks: [{ floor: "dairy", headline: "Which holidays do you close?", text: "analyst" }, { floor: "notes", headline: "Try search in the Notes App", text: "to-do" }],
+  page: { spend: "5-hour 22% · week 8% · 14% an hour",
+    needs: [{ floor: "dairy", text: "Which holidays do you close?" }, { floor: "notes", text: "Try search in the Notes App" }],
+    floors: [{ floor: "dairy", shipped: ["DA-012 Opening hours on the front page"], doing: ["DA-014 Holiday closing days (review)"], blocked: "" },
+      { floor: "notes", shipped: [], doing: ["NO-007 Search inside attachments (testing)"], blocked: "NO-009 sign-in test fails; the developer is on it" },
+      { floor: "garden", shipped: ["GA-003 Answers run to several lines", "GA-004 Chat view ticketed"], doing: [], blocked: "" }],
+    building: ["Added the security role to the notes floor", "Docker now points at Rancher Desktop"], footer: "Next edition 16:00 · timer: nothing stalled" } },
 { id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
   stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
 let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: the one list
@@ -259,6 +265,7 @@ export default class Factory extends View {
     this.readIds = new Set(); // editions marked read here that the file may not show yet
     this.gazette = p.demo && p.gazette ? SAMPLE_GAZETTE.map((e) => ({ ...e })) : []; // the newspaper's editions, newest first
     this.paper = null; // the id of the edition laid open over the floor area
+    if (p.demo && p.gazette && p.paper) this.paper = this.gazette[0]?.id ?? null;
     this.offered = new Set(); // editions already laid open once: Minimise keeps one folded
     this.opened = null; // the sent message open in the reading dialog
     this.cm = null; // the community manager drafts on show: { floor, name, list, note }
@@ -568,6 +575,31 @@ export default class Factory extends View {
   }
 
   // The paper laid open over the floor area (the mock-up's A): front page, then the columns
+  // The one-page edition: masthead, what needs you, a short block per floor, the building, a footer. Fixed size, no scrolling.
+  pageView(e, controls) {
+    const serif = (el) => el.font_family("Georgia"), pg = e.page;
+    const rule = () => div().flex_none().border_t(1).border_color("#BBB6A4");
+    const head = (t) => label(t, 10, C.muted).font_semibold().flex_none();
+    const line = (t, color = C.ink) => label(tidy(t, 120), 13, color).flex_none();
+    const floorBlock = (b) => {
+      const lines = [...b.shipped.map((t) => ["Shipped", t, "#2F6B3A"]), ...b.doing.map((t) => ["In progress", t, C.ink]), ...(b.blocked ? [["Blocked", b.blocked, "#A23A2A"]] : [])];
+      return v_flex().id(`pg-${b.floor}`).flex_none().gap(2).child(serif(label(this.floorName(b.floor), 16, C.ink)).font_bold())
+        .children(lines.length ? lines.map(([k, t, c], i) => h_flex().id(`pg-${b.floor}-${i}`).flex_none().gap(8).child(label(k, 11, c).font_semibold().w(76)).child(label(tidy(t, 100), 13, C.ink)))
+          : [label("quiet", 13, C.muted)]);
+    };
+    return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
+      .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, localDay()), 11, C.muted)).child(controls))
+      .child(serif(label("The Factory Gazette", 34, C.ink)).font_bold().flex_none().flex().justify_center())
+      .child(div().flex_none().border_t(3).border_b(1).border_color(C.ink).py(3).flex().justify_center()
+        .child(label(`${dayName(e.day || localDay())} · ${e.at} · since ${e.since} · ${pg.spend}`, 12, C.ink)))
+      .child(v_flex().id("pg-needs").flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
+        .child(head(pg.needs.length ? "NEEDS YOU" : "NOTHING NEEDS YOU")).children(pg.needs.map((n, i) => h_flex().id(`pg-need-${i}`).flex_none().gap(8)
+          .child(label(this.floorName(n.floor), 12, C.muted).font_semibold().w(76)).child(label(tidy(n.text, 100), 14, C.ink).font_bold()))))
+      .child(head("FLOORS")).children(pg.floors.map(floorBlock))
+      .child(rule()).child(head("THE BUILDING")).children(pg.building.length ? pg.building.map((t) => line(t)) : [label("quiet", 13, C.muted)])
+      .child(div().flex_1()).child(rule()).child(label(pg.footer, 11, C.muted).flex_none());
+  }
+
   paperView() {
     const e = this.openEdition();
     const stories = e.stories, asks = e.asks ?? [];
@@ -592,6 +624,7 @@ export default class Factory extends View {
       .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
       .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
       .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx)?.catch(() => {}), true).px(10)));
+    if (e.page) return this.pageView(e, controls);
     return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
       .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, today), 11, C.muted)).child(controls))
       .child(serif(label("The Factory Gazette", 38, C.ink)).font_bold().flex_none().flex().justify_center())
