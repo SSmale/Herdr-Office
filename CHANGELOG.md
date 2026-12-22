@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.60.10 (2026-12-22)
+
+### Other
+- Merge pull request #221 from SSmale/qa/UX-112
+- Merge branch 'main' into qa/UX-112
+- UX-112 checked
+
 ## 0.60.9 (2026-12-22)
 
 ### Other
