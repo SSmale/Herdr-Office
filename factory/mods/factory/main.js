@@ -832,8 +832,10 @@ export default class Factory extends View {
       if (this.chatTries > 0 && this.chatAtBottom()) this.chatJump = false;
       else if (this.chatTries >= JUMP_TRIES) this.chatJump = false;
       else { this.chatTries++; this.chatScroll.scroll_to_item(rows.length - 1); }
-    } else this.chatTries = 0;
-    else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
+    } else {
+      this.chatTries = 0;
+      if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
+    }
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()

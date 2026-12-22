@@ -1,7 +1,9 @@
 """The panel's text box helpers (factory/mods/factory/text.js), run with node."""
 import json
+import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -414,6 +416,17 @@ class ChatFollow(unittest.TestCase):
     def test_first_open_jumps_whatever_the_view_and_clears_the_button(self):
         self.assertEqual(self.follow(first=True, grew=True, newBelow=True), {"jump": True, "newBelow": False})
         self.assertEqual(self.follow(first=True, atBottom=False), {"jump": True, "newBelow": False})
+
+    def test_every_panel_script_parses(self):
+        ver = subprocess.run(["node", "-v"], capture_output=True, text=True).stdout.strip().lstrip("v").split(".")
+        if int(ver[0] or 0) < 14:
+            self.skipTest("node before 14 cannot read the panel's `?.`")
+        for js_file in sorted(SOURCE.parent.glob("*.js")):
+            copy = Path(tempfile.mkdtemp()) / js_file.name
+            text = re.sub(r"^import [^\n]*\n", "", js_file.read_text(), flags=re.M).replace("export default ", "").replace("export ", "")
+            copy.write_text(text)
+            r = subprocess.run(["node", "--check", str(copy)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f"{js_file.name}: {r.stderr}")
 
     def test_the_jump_is_retried_until_the_view_is_at_the_end(self):
         src = (SOURCE.parent / "main.js").read_text()
