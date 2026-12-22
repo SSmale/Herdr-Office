@@ -130,9 +130,6 @@ export function parseCommand(text) {
   return m ? { screen: m[1], id: m[2] } : null;
 }
 
-// The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
-// `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
-// one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
 // how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
 export const ageOf = (at, now = Date.now() / 1000) => {
   if (!at) return "";
@@ -141,6 +138,9 @@ export const ageOf = (at, now = Date.now() / 1000) => {
 };
 // amber once an item has waited over a day
 export const stale = (at, now = Date.now() / 1000) => !!at && now - at > 86400;
+// The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
+// `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
+// one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
 export const stackKey = (f, q) => `${f.id}|${q.from}|${q.text}`;
 export const stackOf = (keys) => ({ items: keys.map((key, idx) => ({ key, idx, done: false })), at: 0 });
 export function stackView(stack, live) {
