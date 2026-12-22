@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.58.0 (2026-12-22)
+
+### Features
+- UX-105 failure notes stay until closed (red, with a x button); success notes clear after 5 seconds
+
+### Fixes
+- UX-105 restarted note template had a stray bracket
+
+### Other
+- Merge pull request #204 from SSmale/dev/UX-105
+
 ## 0.57.0 (2026-12-22)
 
 ### Features
