@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61.0 (2026-12-22)
+
+### Features
+- UX-110 starring an answer keeps its reply; the break room item shows message and reply; breakroom-fit prints reply: yes|no
+
+### Other
+- Merge pull request #226 from SSmale/dev/UX-110
+- Merge branch 'main' into dev/UX-110
+- UX-110 criteria ticked with evidence
+- merge main into dev/UX-110
+
 ## 0.60.13 (2026-12-22)
 
 ### Other
