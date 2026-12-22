@@ -57,6 +57,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, in review, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
+- Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
