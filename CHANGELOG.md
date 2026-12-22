@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.55.0 (2026-12-22)
+
+### Features
+- add the gazette shot to shots.py
+- draw a gazette edition as one fixed page
+
+### Fixes
+- gazette page labels in Title Case, larger section heads
+
+### Other
+- Merge pull request #200 from SSmale/ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+
 ## 0.54.2 (2026-12-22)
 
 ### Other
