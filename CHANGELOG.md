@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
+## 0.58.1 (2026-12-22)
+
+### Other
+- Merge pull request #205 from SSmale/ba/refine-tickets
+- merge main into ba/refine-tickets
+- refine UX-112 draft alerting
+- refine UX-111 drafts show the issue as a link
+- refine UX-110 star keeps the reply
+- FA-050 plan review ready, folding in the manager's suggestions
+- draft FA-050 plan review, our own version
+- refine UX-109 break room item opens whole
+- UX-107 note the support webp is static
+- refine UX-107 larger floor and UX-108 break room door
+- refine UX-106 copy command from panel
+- refine BL-166 week-full stops everything
+
+## 0.58.0 (2026-12-22)
+
+### Features
+- UX-105 failure notes stay until closed (red, with a x button); success notes clear after 5 seconds
+
+### Fixes
+- UX-105 restarted note template had a stray bracket
+
+### Other
+- Merge pull request #204 from SSmale/dev/UX-105
+
 ## 0.57.0 (2026-12-22)
 
 ### Features
