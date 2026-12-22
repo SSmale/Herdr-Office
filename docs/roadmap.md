@@ -53,7 +53,9 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-054](tickets/FA-054.md): `--re` accepts any inbox file, a blocked report must say what unblocks it, a report lists what is still unanswered (fix, ready, priority 1); [FA-055](tickets/FA-055.md): the timer chases a blocked agent with nothing open, and an unanswered message twice (flow, ready, priority 2; after FA-054)
 - [FA-056](tickets/FA-056.md): a Stop hook makes an agent continue once when a message is unanswered or it is blocked with nothing asked (safety, ready, priority 2; after FA-054; the human OK'd the hook change). See [options R](options.md).
+- [FA-057](tickets/FA-057.md): `public.py publish` stops over 20 changed files and takes `--only <path>` (safety, ready, priority 2)
 - [UX-113](tickets/UX-113.md): a new message while the chat is open does not make the list jump (fix, ready, priority 2)
+- [UX-114](tickets/UX-114.md): a reply typed in a message's reading box is kept through a reload (fix, ready, priority 1); [UX-115](tickets/UX-115.md): the reload banner shows above whatever is open (fix, ready, priority 2)
 - Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
 - Allowing a merge takes one click, not two (flow, ready, priority 2): [FA-052](tickets/FA-052.md), role text only.
 - The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
