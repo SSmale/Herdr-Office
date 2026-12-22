@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.60.7 (2026-12-22)
+
+### Other
+- Merge pull request #218 from SSmale/mgr/tickets-fa058
+- Merge branch 'main' into mgr/tickets-fa058
+- FA-058 widened to every agent, priority 1, guard rules
+- Merge branch 'main' into mgr/tickets-fa058
+- FA-058 glab token isolation for GitLab floors
+
 ## 0.60.6 (2026-12-22)
 
 ### Fixes
