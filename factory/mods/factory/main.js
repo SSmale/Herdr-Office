@@ -434,8 +434,9 @@ export default class Factory extends View {
       if (link) this.openChatFile(link.path);
       return;
     }
+    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
     if (cmd.chatType !== undefined) { // `chat-type <text>`: fills the open chat's box and keeps it as a draft, nothing is sent
-      if (!this.chat) return;
+      if (!this.chat) { this.copy("chat-type: no chat is open; open one first (herdr-app do factory.chat-<agent name>)", cx); return; }
       this.chatDrafts.set(this.chat.name, cmd.chatType);
       this.putChat(cmd.chatType);
       this.chatInput.set_selected_range({ start: cmd.chatType.length, end: cmd.chatType.length });
@@ -731,6 +732,12 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // the tallest the message box may be: 200, less on a short panel so the header, the Now bar and Send keep their place
+  chatBoxMax() {
+    const h = this.heightCap ? Math.min(this.heightCap, this.size.height) : this.size.height;
+    return Math.max(60, Math.min(200, h - HEADER - 16 - 28 - 28 - 26 - 32 - 96));
+  }
+
   // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
   sendChat(cx) {
     const c = this.chat;
@@ -857,9 +864,9 @@ export default class Factory extends View {
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     }
     return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
-      .on_size_change((size, cx) => { this.chatBox = size; })
+      .on_size_change((size, cx) => { this.chatBox = size; cx.notify(); })
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).overflow_hidden()
-        .on_size_change((size, cx) => { this.chatCard = size; })
+        .on_size_change((size, cx) => { this.chatCard = size; cx.notify(); })
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`Chat · ${roleName(c.role)} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
@@ -872,7 +879,7 @@ export default class Factory extends View {
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
         .when(c.newBelow, (e) => e.child(h_flex().flex_none().child(button("chat-new", "New messages ↓", (_e, cx) => this.jumpChat(cx)))))
         .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
-        .child(boxed(Textarea.new(this.chatInput)).max_h(200).overflow_hidden().text_size(13))
+        .child(boxed(Textarea.new(this.chatInput)).max_h(this.chatBoxMax()).overflow_hidden().text_size(13))
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
