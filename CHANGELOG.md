@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.55.1 (2026-12-22)
+
+### Other
+- Merge pull request #199 from SSmale/ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- refresh the public herdr-layout mod (break room, COMM sprites) and add the break room props
+
 ## 0.55.0 (2026-12-22)
 
 ### Features
