@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
 ## 0.58.1 (2026-12-22)
 
 ### Other
