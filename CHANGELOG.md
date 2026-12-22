@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.3 (2026-12-22)
+
+### Other
+- Merge pull request #214 from SSmale/mgr/wording-leaks
+- remove wording that names a personal tool
+
 ## 0.60.2 (2026-12-22)
 
 ### Other
