@@ -18,6 +18,22 @@ class Pins(unittest.TestCase):
         self.assertEqual(pins.toggle("answer", "lamp", "10:00", "yes", self.d), "unstarred")
         self.assertEqual(pins.show(self.d), [])
 
+    def test_reply_is_stored_when_given(self):
+        pins.toggle("answer", "lamp", "10:00", "yes", self.d, reply="done", now=1)
+        self.assertEqual(pins.show(self.d)[0]["reply"], "done")
+        pins.toggle("answer", "lamp", "11:00", "no", self.d, now=2)
+        self.assertNotIn("reply", [p for p in pins.show(self.d) if p["when"] == "11:00"][0])
+
+    def test_reply_is_not_in_the_id(self):
+        pins.toggle("answer", "lamp", "10:00", "yes", self.d, reply="done", now=1)
+        self.assertTrue(pins.starred("answer", "lamp", "10:00", "yes", self.d))
+        self.assertEqual(pins.toggle("answer", "lamp", "10:00", "yes", self.d, reply="other"), "unstarred")
+        self.assertEqual(pins.show(self.d), [])
+
+    def test_old_pin_without_reply_loads(self):
+        (self.d / "pins.json").write_text('[{"id": "x", "kind": "answer", "floor": "a", "when": "1", "text": "t", "at": 1}]')
+        self.assertEqual(pins.show(self.d)[0]["text"], "t")
+
     def test_newest_first(self):
         pins.toggle("report", "a", "1", "old", self.d, now=1)
         pins.toggle("report", "a", "2", "new", self.d, now=2)
