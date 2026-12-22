@@ -579,13 +579,13 @@ export default class Factory extends View {
   pageView(e, controls) {
     const serif = (el) => el.font_family("Georgia"), pg = e.page;
     const rule = () => div().flex_none().border_t(1).border_color("#BBB6A4");
-    const head = (t) => label(t, 10, C.muted).font_semibold().flex_none();
+    const head = (t) => label(t, 11, C.muted).font_semibold().flex_none();
     const line = (t, color = C.ink) => label(tidy(t, 120), 13, color).flex_none();
     const floorBlock = (b) => {
-      const lines = [...b.shipped.map((t) => ["Shipped", t, "#2F6B3A"]), ...b.doing.map((t) => ["In progress", t, C.ink]), ...(b.blocked ? [["Blocked", b.blocked, "#A23A2A"]] : [])];
+      const lines = [...b.shipped.map((t) => ["Shipped", t, "#2F6B3A"]), ...b.doing.map((t) => ["In Progress", t, C.ink]), ...(b.blocked ? [["Blocked", b.blocked, "#A23A2A"]] : [])];
       return v_flex().id(`pg-${b.floor}`).flex_none().gap(2).child(serif(label(this.floorName(b.floor), 16, C.ink)).font_bold())
         .children(lines.length ? lines.map(([k, t, c], i) => h_flex().id(`pg-${b.floor}-${i}`).flex_none().gap(8).child(label(k, 11, c).font_semibold().w(76)).child(label(tidy(t, 100), 13, C.ink)))
-          : [label("quiet", 13, C.muted)]);
+          : [label("Quiet", 13, C.muted)]);
     };
     return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
       .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, localDay()), 11, C.muted)).child(controls))
@@ -595,8 +595,8 @@ export default class Factory extends View {
       .child(v_flex().id("pg-needs").flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
         .child(head(pg.needs.length ? "NEEDS YOU" : "NOTHING NEEDS YOU")).children(pg.needs.map((n, i) => h_flex().id(`pg-need-${i}`).flex_none().gap(8)
           .child(label(this.floorName(n.floor), 12, C.muted).font_semibold().w(76)).child(label(tidy(n.text, 100), 14, C.ink).font_bold()))))
-      .child(head("FLOORS")).children(pg.floors.map(floorBlock))
-      .child(rule()).child(head("THE BUILDING")).children(pg.building.length ? pg.building.map((t) => line(t)) : [label("quiet", 13, C.muted)])
+      .child(head("Floors")).children(pg.floors.map(floorBlock))
+      .child(rule()).child(head("The Building")).children(pg.building.length ? pg.building.map((t) => line(t)) : [label("Quiet", 13, C.muted)])
       .child(div().flex_1()).child(rule()).child(label(pg.footer, 11, C.muted).flex_none());
   }
 
