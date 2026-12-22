@@ -270,6 +270,9 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
         self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
+        self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
+        self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
+        self.assertEqual(self.parse("chat-height off"), {"chatHeight": "off"})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
@@ -707,6 +710,8 @@ class ChatCommands(unittest.TestCase):
         self.assertIn("this.putChat(cmd.chatType)", body.split("if (cmd.send")[0])
         self.assertNotIn("sendChat", body.split("if (cmd.send")[0])
         self.assertIn("this.chat.newBelow = true", body)
+        self.assertIn("this.chatInput.value().length", body)
+        self.assertIn("e.h(this.heightCap)", panel)
 
 
 class SideColumn(unittest.TestCase):

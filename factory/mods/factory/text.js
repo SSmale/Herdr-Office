@@ -117,6 +117,8 @@ export function parseCommand(text) {
   if (inbox) return { inboxSend: inbox[1] || "" };
   const typed = text.match(/^chat-type ([\s\S]+)$/); // fill the open chat's box without sending
   if (typed) return { chatType: typed[1] };
+  const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
+  if (ht) return { chatHeight: ht[1] };
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);

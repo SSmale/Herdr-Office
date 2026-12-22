@@ -68,7 +68,7 @@ const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DE
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
-const SIDE = 270, HEADER = 52, RAIL = 156;
+const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
 // sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
 const SAMPLE = [
@@ -384,8 +384,13 @@ export default class Factory extends View {
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatHeight) { // `chat-height <px|min|off>`: the panel is drawn that high (as a small window would), `chat-fit` then measures against it
+      this.heightCap = cmd.chatHeight === "off" ? null : cmd.chatHeight === "min" ? SMALLEST_H : Math.max(200, Number(cmd.chatHeight));
+      cx.notify();
+      return;
+    }
     if (cmd.chatFit) { // `chat-fit`: the window, the chat and its card heights on the clipboard, `fits: yes` when the card ends inside the window
-      const w = this.size?.height, b = this.chatBox?.height, k = this.chatCard?.height;
+      const w = this.heightCap ? Math.min(this.heightCap, this.size?.height) : this.size?.height, b = this.chatBox?.height, k = this.chatCard?.height;
       this.copy(`window ${w} chat ${b} card ${k} fits: ${this.chat && k !== undefined && k <= w - HEADER ? "yes" : "no"}`, cx);
       return;
     }
@@ -433,6 +438,8 @@ export default class Factory extends View {
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.chatType);
       this.putChat(cmd.chatType);
+      this.chatInput.set_selected_range({ start: cmd.chatType.length, end: cmd.chatType.length });
+      this.copy(`typed ${this.chatInput.value().length} of ${cmd.chatType.length} characters in the box`, cx); // what the box holds, read back from it
       cx.notify();
       return;
     }
@@ -2532,7 +2539,7 @@ export default class Factory extends View {
       : card("BUILDING OVERVIEW", h_flex().gap(4).child(add).child(shrink))
         .when(this.closed, (e) => e.flex_1().min_w(0)).when(!this.closed, (e) => e.w(leftW).flex_none())
         .child(this.building(leftW - 4, inner - 112)).child(this.meters());
-    return v_flex().id("factory").size_full().overflow_hidden().bg(C.surface)
+    return v_flex().id("factory").size_full().when(!!this.heightCap, (e) => e.h(this.heightCap)).overflow_hidden().bg(C.surface)
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .child(h_flex().h(HEADER).flex_none().px(16).gap(14).items_center().bg(C.navy)
         .child(v_flex()
