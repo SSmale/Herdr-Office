@@ -118,3 +118,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-039](FA-039.md) | Docs that do not assume one provider, and a page on what is Claude-specific | review |
 | [FA-040](FA-040.md) | A guide to which tool and model suits each agent role | review |
 | [FA-041](FA-041.md) | A clean seam for swapping the usage tracker, and a page on where things can be changed | review |
+| [FA-046](FA-046.md) | The gazette edition is one fixed page, filled by gazette.build | ready |
