@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.59.3 (2026-12-22)
+
+### Other
+- Merge pull request #210 from SSmale/ba/triage-closed
+- Merge remote-tracking branch 'origin/ba/triage-closed' into mgr/m210
+- UX-096 to-do as a title line, no Read button
+- Merge branch 'main' into ba/triage-closed
+- refine FA-052, one permit answer is the whole merge approval
+
 ## 0.59.2 (2026-12-22)
 
 ### Other
