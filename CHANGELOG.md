@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.60.1 (2026-12-22)
+
+### Other
+- Merge pull request #212 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-095 Close removes the waiting message from the list
+- refine FA-053 idle floor nudge
+- UX-095 covers Escalate and Close on a waiting message
+
 ## 0.60.0 (2026-12-22)
 
 ### Features
