@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.60.11 (2026-12-22)
+
+### Other
+- Merge pull request #222 from SSmale/mgr/tickets-fa060
+- Merge branch 'main' into mgr/tickets-fa060
+- FA-060 prune_branches removes ancestors of main
+
 ## 0.60.10 (2026-12-22)
 
 ### Other
