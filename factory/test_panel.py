@@ -442,8 +442,18 @@ class Newspaper(unittest.TestCase):
     def test_a_long_pin_opened_is_shown_whole(self):
         long = "x" * 3000
         out = self.js(f'breakFit(1, {json.dumps(long)}, shownOf({json.dumps(long)}))')
-        self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes")
+        self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes reply: no")
         self.assertIn("whole: no", self.js('breakFit(1, "abcd", 2)'))
+
+    def test_a_starred_answer_keeps_and_shows_its_reply(self):
+        pin = json.dumps({"text": "Ship it?", "reply": "manager: Yes, Friday."})
+        self.assertIn("reply: yes", self.js(f'breakFit(1, "Ship it?", "Ship it?", pinReply({pin}))'))
+        body = self.js(f'pinBody({pin})')
+        self.assertIn("Ship it?", body)
+        self.assertIn("**Reply**\n\nYes, Friday.", body)
+        self.assertEqual(self.js('pinBody({"text": "old pin"})'), "old pin")
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("m.text, m.reply)", main)
 
     def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
         main = (SOURCE.parent / "main.js").read_text()

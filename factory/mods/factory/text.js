@@ -410,10 +410,17 @@ export function resolveFile(text, root) {
 
 // the text a break room item draws when opened: all of it, in a reading view that scrolls (UX-109)
 export const shownOf = (text = "") => text;
+// the reply kept in a starred answer, as the reader shows it (without the "floor: " lead)
+export const pinReply = (p) => (p.reply || "").replace(/^([\w-]+): /, "");
+// the whole text of an opened item: the message, then its reply when it has one (UX-110)
+export const pinBody = (p) => {
+  const say = (t) => t.replace(/\n/g, "  \n");
+  return pinReply(p) ? `**You wrote**\n\n${say(shownOf(p.text))}\n\n---\n\n**Reply**\n\n${say(pinReply(p))}` : say(shownOf(p.text));
+};
 // `breakroom-fit`: which item is open, how long it is, how much is drawn, and whether all of it is
-export const breakFit = (n, text = "", shown = "") => {
+export const breakFit = (n, text = "", shown = "", reply = "") => {
   const drawn = typeof shown === "number" ? shown : shown.length;
-  return `open: ${n} length: ${text.length} shown: ${drawn} whole: ${drawn >= text.length ? "yes" : "no"}`;
+  return `open: ${n} length: ${text.length} shown: ${drawn} whole: ${drawn >= text.length ? "yes" : "no"} reply: ${reply ? "yes" : "no"}`;
 };
 
 // The panel's one note line (UX-105). A failure stays until closed or replaced; a success clears itself.
