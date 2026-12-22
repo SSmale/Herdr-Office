@@ -37,10 +37,357 @@ export function watch(state, typed, send) {
 // `herdr-app do factory.<text>`: which screen to open, or what to press. Nothing else is accepted.
 export function parseCommand(text) {
   if (text === "close") return { close: true };
+  if (text === "undo") return { undo: true };
+  if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
+  if (text === "chat-fit") return { chatFit: true }; // the chat card's height against the window's
+  if (text === "chat-tools") return { chatTools: "all" }; // the header's "Show tool calls" toggle
+  const run = text.match(/^chat-run-(\d+)$/); // open or close the nth run of tool calls, counting from 1
+  if (run) return { chatTools: Number(run[1]) };
+  const call = text.match(/^chat-call-(\d+)$/); // press Show on the nth entry's tool call (its number in the list, from 0)
+  if (call) return { chatCall: Number(call[1]) };
+  if (text === "chat-runs-more") return { chatRunsMore: true }; // press "Show more runs"
+  const more = text.match(/^chat-more-(\d+)$/); // press "Show more calls" on the nth run
+  if (more) return { chatMore: Number(more[1]) };
+  if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
+  const cp = text.match(/^chat-copy-(\d+)$/); // copy the nth message of the open chat to the clipboard, counting from 1
+  if (cp) return { chatCopy: Number(cp[1]) };
+  const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
+  if (nth) return { chatLink: Number(nth[1]) };
+  if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
+  const sb = text.match(/^send-button-(.+?)(-analyst)?$/); // the message box's send button: label, width, truncated or not (UX-091)
+  if (sb) return { sendButton: { id: sb[1], analyst: !!sb[2] } };
+  const bs = text.match(/^button-state-(.+)$/); // a button's look: idle, pressed, working or "failed: <text>", put on the clipboard
+  if (bs) return { buttonState: bs[1] };
+  const slow = text.match(/^test-slow-(\d+)$/); // test only: a button whose action takes <ms>; `button-state-test-slow` shows its look
+  if (slow) return { testButton: { id: "test-slow", ms: Number(slow[1]) } };
+  if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
+  if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
+  if (text === "floor-fold") return { floorFold: true }; // the Floor heading: fold or open tickets, notes and tokens (UX-052)
+  const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
+  if (rd) return { messagesRead: Number(rd[1]) };
+  if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button
+  if (text === "tickets") return { tickets: "open" };
+  if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
+  const tk = text.match(/^tickets-(fold|more|open|up|down|park|comment|floor|view|doc)-(.+)$/); // a section's fold, the ticket with that number, its Up/Down or Park as later, the floor, the Workflow/Backlog/Docs view, a document's tab
+  if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
+  if (text === "gazette") return { gazette: "open" }; // open the newest unread edition of the newspaper (the newest if all are read)
+  const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
+  if (gz) return { gazette: gz[1] };
+  if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
+  if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
+  const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
+  if (ds) return { draftsSend: Number(ds[1]) };
+  if (text === "changelog") return { changelog: true }; // press the header's Changelog link
+  if (text === "reload-now") return { reloadNow: true }; // press the Reload button
+  if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
+  if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
+  if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
+  if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
+  const act = text.match(/^(dismiss|done|outdated)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
+  if (act) return { act: act[1], n: Number(act[2]) };
+  const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
+  if (rt) return { readTodo: Number(rt[1]) };
+  const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1
+  if (om) return { openMessage: Number(om[1]) };
+  const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
+  if (now) return { release: Number(now[1]) };
+  const ch = text.match(/^cancel-held-(\d+)$/); // cancel the nth held message in YOUR MESSAGES (UX-068)
+  if (ch) return { cancelHeld: Number(ch[1]) };
+  const fh = text.match(/^follow-held-(\d+)$/); // follow up on the nth held message: opens the box with it quoted
+  if (fh) return { followHeld: Number(fh[1]) };
+  if (text === "undo-cancel") return { undoCancel: true }; // Undo of the last cancel
+  if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
+  const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
+  if (fr) return { followSend: fr[1] || "" };
+  if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
+  if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
+  const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
+  if (ao) return { answerOpen: Number(ao[1]) };
+  if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
+  const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
+  if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
+  const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History
+  if (bstar) return { breakroom: "pin", kind: bstar[1], n: Number(bstar[2]) };
+  if (text === "settings") return { settings: "open" }; // the Settings screen (UX-041)
+  const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
+  if (set) return { settings: "set", key: set[1], value: set[2] };
+  const later = text.match(/^later-(floor|answer)$/); // press the Send later toggle of that box (UX-064)
+  if (later) return { later: later[1] };
+  const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
+  if (inbox) return { inboxSend: inbox[1] || "" };
+  const typed = text.match(/^chat-type ([\s\S]+)$/); // fill the open chat's box without sending
+  if (typed) return { chatType: typed[1] };
+  const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
+  if (ht) return { chatHeight: ht[1] };
+  if (text === "chat-type" || text === "chat-height") return { usage: text }; // the CLI dropped the argument: say how to give it
+  if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
     return send ? { send: send[1] } : null;
   }
-  const m = text.match(/^(floor|board|history|ask|chat)-(.+)$/);
+  const m = text.match(/^(floor|board|history|ask|chat|bubble|product)-(.+)$/);
   return m ? { screen: m[1], id: m[2] } : null;
+}
+
+// The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
+// `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
+// one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
+export const stackKey = (f, q) => `${f.id}|${q.from}|${q.text}`;
+export const stackOf = (keys) => ({ items: keys.map((key, idx) => ({ key, idx, done: false })), at: 0 });
+export function stackView(stack, live) {
+  const items = stack.items.filter((i) => i.done || live.includes(i.key));
+  const n = items.findIndex((i) => i.idx >= stack.at);
+  return { items, n: n < 0 ? items.length - 1 : n };
+}
+// Previous (-1) or Next (1): the key now on show, or null at the end
+export function stackMove(stack, live, dir) {
+  const { items, n } = stackView(stack, live);
+  const to = items[n + dir];
+  if (!to) return null;
+  stack.at = to.idx;
+  return to.key;
+}
+// marks one answered; if it was on show, moves to the next open one and returns its key, or null: the box closes
+export function stackAnswered(stack, live, key) {
+  const it = stack.items.find((i) => i.key === key);
+  if (!it) return undefined;
+  it.done = true; // first: a held (dismissed) one is no longer live, and must still count as on show
+  const { items, n } = stackView(stack, live);
+  const onShow = !!items[n] && items[n].key === key;
+  if (!onShow) return undefined;
+  const next = items.slice(n + 1).find((i) => !i.done);
+  if (!next) return null;
+  stack.at = next.idx;
+  return next.key;
+}
+
+// Dismiss and Done wait out an undo window before they act. `hold` starts one, `undo` cancels it, and `expired`
+// hands back (and forgets) each that has run out, once: those are the ones to apply.
+// Opening a message that has a reply counts it as read: it leaves the list. One with no reply yet stays.
+export function afterOpening(sent, m) {
+  return m.reply ? sent.filter((x) => x.id !== m.id) : sent;
+}
+
+export class Pending {
+  constructor(ms) { this.ms = ms; this.items = new Map(); }
+  hold(key, item, now) { this.items.set(key, { ...item, due: now + this.ms }); }
+  undo(key) { return this.items.delete(key); }
+  expired(now, all = false) {
+    const out = [];
+    for (const [key, p] of [...this.items]) {
+      if (!all && p.due > now) continue;
+      this.items.delete(key);
+      out.push(p);
+    }
+    return out;
+  }
+}
+
+// The nth card (1-based) counted over every card as drawn, held ones too, so a command's number is the button's
+// number; a held card (its Undo row stands there) cannot be pressed.
+export function nth(rows, n, isHeld) {
+  const row = rows[n - 1];
+  return row && !isHeld(row) ? row : undefined;
+}
+
+// A floor sign's text: every state that applies, "for you" first, none with a count of 0.
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
+  const parts = [];
+  if (asks) parts.push(`${asks} for you`);
+  if (blocked) parts.push(`${blocked} blocked`);
+  if (ci) parts.push("CI failing");
+  if (working) parts.push(`${working} working`);
+  return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
+}
+
+// An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view
+// was at the newest message, `grew` whether there are more messages than before. The view jumps down on the first
+// read, or while at the bottom; scrolled up it stays and "New messages" shows. `newBelow` is that button's state so far.
+export function chatFollow({ first, atBottom, grew, newBelow }) {
+  if (first || atBottom) return { jump: true, newBelow: false };
+  return { jump: false, newBelow: newBelow || grew };
+}
+
+// A chat message as markdown for a TextView, which is the only text that can be selected and copied. Markdown marks in
+// it are escaped so the text shows as written (rendering it is not the aim); a line break stays one. A file the text
+// names (`paths`: [{text, path}], those that exist) becomes a link to its full path.
+const escapeMark = (s) => s.replace(/[\\`*_{}\[\]<>#|~&]/g, "\\$&");
+export function chatMarkdown(text, paths = []) {
+  const lines = (t) => escapeMark(t).replace(/^(\s*)(\d+)([.)])/gm, "$1$2\\$3").replace(/^(\s*)([-+=])(?=[\s=-]|$)/gm, "$1\\$2").replace(/\n/g, "  \n");
+  const known = new Map(paths.map((p) => [p.text, p.path]));
+  if (!known.size) return lines(text);
+  const names = [...known.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\w/.:~-])(${names.join("|")})(?![\\w/]|\\.\\w)`, "g");
+  let out = "", at = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    out += lines(text.slice(at, m.index)) + `[${escapeMark(m[1])}](${encodeURI(known.get(m[1]))})`;
+    at = m.index + m[1].length;
+  }
+  return out + lines(text.slice(at));
+}
+
+// A tool's result folded to its first `n` lines: { shown, more } where `more` is how many lines are hidden
+export function foldLines(text, n) {
+  let at = -1, total = 1; // walk the newlines once; a long result is never split into an array of lines
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) { if (total === n) at = i; total++; }
+  return at < 0 ? { shown: text, more: 0 } : { shown: text.slice(0, at), more: total - n };
+}
+
+// A whole tool result for one TextView: at most `n` lines, the rest named, so a huge result cannot stall a render
+export function capLines(text, n) {
+  const f = foldLines(text, n);
+  return f.more ? `${f.shown}\n… ${f.more} more lines: see the terminal` : text;
+}
+
+// Consecutive tool entries are one run: [{ run: false, i } | { run: true, idx, failed, names, title }] in order. The title is
+// "ran 4 commands, 1 failed"; the names are the tools in order, the first 3 and then +n.
+export function toolRuns(entries) {
+  const out = [];
+  entries.forEach((e, i) => {
+    if (e.kind !== "tool") return out.push({ run: false, i });
+    let r = out[out.length - 1];
+    if (!(r && r.run)) out.push(r = { run: true, idx: [], failed: 0 });
+    r.idx.push(i);
+    if (e.failed) r.failed++;
+  });
+  for (const r of out) {
+    if (!r.run) continue;
+    const names = r.idx.map((i) => (entries[i].text || "").slice(0, 40).split(" ")[0] || "tool"); // the first word only: a call can be megabytes
+    r.names = [...names.slice(0, 3), ...(names.length > 3 ? [`+${names.length - 3}`] : [])].join(", ");
+    r.title = `ran ${r.idx.length} command${r.idx.length === 1 ? "" : "s"}${r.failed ? `, ${r.failed} failed` : ""}`;
+  }
+  return out;
+}
+
+// A tool call as one plain line: cut to `max` characters BEFORE any regex, since a call's text can be megabytes
+export function callLine(text, max) {
+  const line = (text || "").slice(0, max * 3 + 1).replace(/\s+/g, " "); // blanks collapse, so keep room for them
+  return line.length > max ? `${line.slice(0, max)}…` : line;
+}
+
+// What an open chat draws of its runs of tool calls. `items` is toolRuns' result. A run is open when pressed (`pressed`:
+// Set of first-entry numbers) or, with `all`, when it is among the newest `opened` runs; older ones stay one row until
+// "Show more runs". An open run draws `perRun` calls (all once in `unlimited`), and the whole chat at most `maxRows`.
+// Returns [{ open, idx }] per item (null for a message) and `hidden`, the runs `all` left shut.
+export function planRuns(items, { all, pressed, start, opened, perRun, unlimited, maxRows }) {
+  const plan = items.map(() => null);
+  let rank = 0, left = maxRows, hidden = 0;
+  for (let n = items.length - 1; n >= 0; n--) {
+    const it = items[n];
+    if (!it.run) continue;
+    const ranked = rank++ < opened, open = pressed.has(start + it.idx[0]) || (all && ranked);
+    if (all && !ranked && !open) hidden++;
+    const take = open ? Math.max(0, Math.min(unlimited.has(start + it.idx[0]) ? it.idx.length : perRun, it.idx.length, left)) : 0;
+    left -= take;
+    plan[n] = { open, idx: it.idx.slice(0, take) };
+  }
+  return { plan, hidden };
+}
+
+// What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and
+// `chats` are lists of [key, value]. Empty things are left out, so a file with nothing in it means nothing to lose.
+export function draftsOf({ message = "", answers = [], chats = [] }) {
+  return {
+    message: message.trim() ? message : "",
+    answers: answers.filter(([, d]) => d && ((d.reply || "").trim() || (d.picked || []).length)),
+    chats: chats.filter(([, t]) => (t || "").trim()),
+  };
+}
+export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length);
+
+// A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
+// Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
+export class ReloadAsk {
+  constructor(countMs = 30000, waitMs = 600000, max = 3) { Object.assign(this, { countMs, waitMs, max, refused: 0, due: null, notBefore: 0 }); }
+  // "go" (reload now), "counting" (popup on), "later" (refused lately: ask after notBefore) or "never" (waits for Reload)
+  request(now, typed) {
+    if (this.due !== null) return "counting";
+    if (!typed) return "go";
+    if (this.refused >= this.max) return "never";
+    if (now < this.notBefore) return "later";
+    this.due = now + this.countMs;
+    return "counting";
+  }
+  left(now) { return this.due === null ? null : Math.max(0, Math.ceil((this.due - now) / 1000)); }
+  tick(now) { return this.due !== null && now >= this.due ? "go" : null; }
+  notNow(now) { this.due = null; this.refused += 1; this.notBefore = now + this.waitMs; }
+  pressed() { this.due = null; this.refused = 0; this.notBefore = 0; } // the Reload button: go ahead, forget refusals
+  done() { this.due = null; }
+}
+
+// The saved file's text for what is typed, and what a saved text puts back (never over what is already typed)
+export const draftsText = (typed) => `${JSON.stringify(typed)}\n`;
+export function restoredDrafts(text, { message = "", answers = new Map(), chats = new Map() } = {}) {
+  const d = JSON.parse(text);
+  return {
+    message: message || d.message || "",
+    answers: new Map([...(d.answers || []), ...answers]),
+    chats: new Map([...(d.chats || []), ...chats]),
+  };
+}
+
+// The choices ticked when a question opens: the ones marked recommended (only the first when one pick is allowed).
+export const preselected = (choices, any) => {
+  const marked = choices.filter((c) => c.recommended).map((c) => c.label);
+  return any ? marked : marked.slice(0, 1);
+};
+
+// The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
+// Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
+export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
+
+// Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
+// once the file agrees, so a refresh that began before the press cannot bring the paper back.
+export function withRead(editions, ids) {
+  return editions.map((e) => {
+    if (!ids.has(e.id)) return e;
+    if (e.read) { ids.delete(e.id); return e; }
+    return { ...e, read: true };
+  });
+}
+
+// The side-column fold: the newest unread edition and how many older ones are unread too, or null when all are read.
+export function foldOf(editions) {
+  const unread = editions.filter((e) => !e.read);
+  return unread.length ? { edition: unread[0], older: unread.length - 1 } : null;
+}
+
+// "Edition 2 of today · covers 06:00 to 16:00", or the day when it is not today
+// "2026-12-10" as "Thursday 10 December", read as parts so the time zone cannot shift the day
+export const dayName = (day) => {
+  const [y, m, d] = String(day).split("-").map(Number);
+  if (!y || !m || !d) return String(day);
+  const wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(y, m - 1, d).getDay()];
+  return `${wd} ${d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]}`;
+};
+export const editionLine = (e, today) => `Edition ${e.number || 1}${e.day === today ? " of today" : ` of ${dayName(e.day)}`} · covers ${(e.since || "").slice(-5)} to ${e.at}`;
+
+// One line of prose for the newspaper: list markers stripped, folded to one line, cut to `n` characters (editions already kept may hold raw markdown)
+export function tidy(text, n) {
+  const t = String(text == null ? "" : text).split("\n").map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)]|#+)\s+/, "")).join(" ").replace(/\s+/g, " ").replace(/^[-*+\s]+/, "").trim();
+  return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
+}
+
+// a document as plain lines, headings kept (no markdown rendering): [{ level, text }], level 0 for body text, 1 to 6 for a
+// heading, and an empty text for a blank line (several in a row make one)
+export function plainLines(text) {
+  const out = [];
+  for (const raw of String(text == null ? "" : text).replace(/\r/g, "").split("\n")) {
+    const h = raw.match(/^(#{1,6})\s+(.*)$/);
+    const line = h ? { level: h[1].length, text: h[2].trim() } : { level: 0, text: raw.replace(/\s+$/, "") };
+    if (!line.text && (!out.length || !out[out.length - 1].text)) continue;
+    out.push(line);
+  }
+  while (out.length && !out[out.length - 1].text) out.pop();
+  return out;
+}
+
+// The file a text names, as a path the panel may open: only a full path under the repository's factory/, design/ or
+// docs/ folder. A relative path is plain text (it may be no file at all, and opens "null"); report.py writes the
+// ones that exist in full.
+export function resolveFile(text, root) {
+  const found = text.match(/\/(?:[\w.-]+\/)*(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/);
+  const path = found ? found[0] : null;
+  if (!path || path.includes("..")) return null;
+  return [`${root}/factory/`, `${root}/design/`, `${root}/docs/`].some((d) => path.startsWith(d)) ? path : null;
 }

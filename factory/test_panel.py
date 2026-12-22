@@ -282,12 +282,15 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
+        self.assertEqual(self.parse("note-fail Send failed"), {"note": "fail", "text": "Send failed"})
+        self.assertEqual(self.parse("note-close"), {"note": "close"})
         self.assertEqual(self.parse("chat-height"), {"usage": "chat-height"})
         self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
         self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
         self.assertEqual(self.parse("chat-height off"), {"chatHeight": "off"})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
+        self.assertEqual(self.parse("ages-sample"), {"agesSample": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
         self.assertEqual(self.parse("floor-fold"), {"floorFold": True})
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
@@ -395,6 +398,9 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
+        self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
         self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
@@ -404,6 +410,18 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
         self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
         self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_a_long_pin_opened_is_shown_whole(self):
+        long = "x" * 3000
+        out = self.js(f'breakFit(1, {json.dumps(long)}, shownOf({json.dumps(long)}))')
+        self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes")
+        self.assertIn("whole: no", self.js('breakFit(1, "abcd", 2)'))
+
+    def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("return path ? fileLink(", main)
+        self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
 
     def test_the_newest_unread_edition_opens_once(self):
         eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
@@ -637,6 +655,10 @@ class ReloadPopup(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_age_labels_and_amber_after_a_day(self):
+        body = 'for (const s of [300, 3 * 3600, 2 * 86400, 86400, 86401]) out.push([ageOf(1000000 - s, 1000000), stale(1000000 - s, 1000000)]); out.push(ageOf(0), stale(0));'
+        self.assertEqual(self.run_js(body), [["5m", False], ["3h", False], ["2d", True], ["1d", False], ["1d", True], "", False])
+
     def test_empty_boxes_reload_at_once(self):
         self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
 
@@ -732,6 +754,14 @@ class ChatCommands(unittest.TestCase):
 
 
 class SideColumn(unittest.TestCase):
+    def test_questions_and_todos_show_their_age_amber_after_a_day(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("stale(t.at)", panel)
+        self.assertIn("this.agesSample(cx)", panel)
+        self.assertIn("ageOf(this.askedAt(q))", panel)
+        self.assertIn("ageOf(t.at)", panel)
+        self.assertIn("stale(t.at)", panel)
+
     def test_messages_fold_and_a_message_is_one_line(self):
         panel = (SOURCE.parent / "main.js").read_text()
         body = panel[panel.index("  messages() {"):panel.index("  cancelRow(")]
@@ -772,3 +802,28 @@ class SelfReloadTest(unittest.TestCase):
     def test_immediate_reload_does_not(self):
         self.assertNotIn("selfReload", self.body("askReload"))
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NoteLine(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + body
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_failure_persists_and_success_clears(self):
+        out = self.run_js("""
+const shown = (n, t) => { const s = noteShown(n, t); return s && s.text; };
+const f = noteFail("boom"), d = noteDone("Saved", 1000);
+console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown(d, 1000 + NOTE_LIFE), noteFail(""), noteDone("", 0)]));""")
+        self.assertEqual(out, ["boom", "Saved", None, None, None])
+
+    def test_no_call_site_sets_the_note_directly(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertEqual(re.findall(r"this\.note\s*=[^=]", panel), [])
+        for helper in ("fail(", "done(", "clearNote("):
+            self.assertIn(f"\n  {helper}", panel)
+
+    def test_the_tick_expires_notes_and_failures_have_a_close_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.noteTick(cx)", panel)
+        self.assertIn('"note-close"', panel)

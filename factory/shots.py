@@ -14,6 +14,7 @@ SHOTS = {  # name: panel props
     "meeting-room": {"demo": True, "start": "meeting-room"},
     "meetings": {"demo": True, "history": "building", "tab": "meetings"},
     "add-floor": {"demo": True, "adding": True},
+    "gazette": {"demo": True, "gazette": True, "paper": True},
 }
 
 

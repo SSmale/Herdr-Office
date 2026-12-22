@@ -62,6 +62,7 @@ export function parseCommand(text) {
   if (slow) return { testButton: { id: "test-slow", ms: Number(slow[1]) } };
   if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
+  if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "floor-fold") return { floorFold: true }; // the Floor heading: fold or open tickets, notes and tokens (UX-052)
   const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
   if (rd) return { messagesRead: Number(rd[1]) };
@@ -104,6 +105,7 @@ export function parseCommand(text) {
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
   if (ao) return { answerOpen: Number(ao[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
+  if (text === "breakroom-back" || text === "breakroom-fit") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
   if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
   const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History
@@ -115,6 +117,9 @@ export function parseCommand(text) {
   if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
   if (inbox) return { inboxSend: inbox[1] || "" };
+  const nt = text.match(/^note-(fail|done) ([\s\S]+)$/); // put a failure or a success on the note line (UX-105)
+  if (nt) return { note: nt[1], text: nt[2] };
+  if (text === "note-close" || text === "note-state") return { note: text.slice(5) }; // press its × / put its state on the clipboard
   const typed = text.match(/^chat-type ([\s\S]+)$/); // fill the open chat's box without sending
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
@@ -129,6 +134,14 @@ export function parseCommand(text) {
   return m ? { screen: m[1], id: m[2] } : null;
 }
 
+// how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
+export const ageOf = (at, now = Date.now() / 1000) => {
+  if (!at) return "";
+  const mins = Math.max(0, Math.floor((now - at) / 60));
+  return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
+};
+// amber once an item has waited over a day
+export const stale = (at, now = Date.now() / 1000) => !!at && now - at > 86400;
 // The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
 // `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
 // one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
@@ -391,3 +404,17 @@ export function resolveFile(text, root) {
   if (!path || path.includes("..")) return null;
   return [`${root}/factory/`, `${root}/design/`, `${root}/docs/`].some((d) => path.startsWith(d)) ? path : null;
 }
+
+// the text a break room item draws when opened: all of it, in a reading view that scrolls (UX-109)
+export const shownOf = (text = "") => text;
+// `breakroom-fit`: which item is open, how long it is, how much is drawn, and whether all of it is
+export const breakFit = (n, text = "", shown = "") => {
+  const drawn = typeof shown === "number" ? shown : shown.length;
+  return `open: ${n} length: ${text.length} shown: ${drawn} whole: ${drawn >= text.length ? "yes" : "no"}`;
+};
+
+// The panel's one note line (UX-105). A failure stays until closed or replaced; a success clears itself.
+export const NOTE_LIFE = 5000;
+export const noteFail = (text) => (text ? { text, failed: true, until: 0 } : null);
+export const noteDone = (text, now) => (text ? { text, failed: false, until: now + NOTE_LIFE } : null);
+export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : null);
