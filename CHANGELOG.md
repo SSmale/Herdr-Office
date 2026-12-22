@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.62.1 (2026-12-22)
+
+### Other
+- Merge pull request #227 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- FA-059 also creates labels (BL-173 merged in)
+
 ## 0.62.0 (2026-12-22)
 
 ### Features
