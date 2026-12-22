@@ -732,6 +732,13 @@ class ChatCommands(unittest.TestCase):
 
 
 class SideColumn(unittest.TestCase):
+    def test_questions_and_todos_show_their_age_amber_after_a_day(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("const stale = (at)", panel)
+        self.assertIn("ageOf(this.askedAt(q))", panel)
+        self.assertIn("ageOf(t.at)", panel)
+        self.assertIn("stale(t.at)", panel)
+
     def test_messages_fold_and_a_message_is_one_line(self):
         panel = (SOURCE.parent / "main.js").read_text()
         body = panel[panel.index("  messages() {"):panel.index("  cancelRow(")]

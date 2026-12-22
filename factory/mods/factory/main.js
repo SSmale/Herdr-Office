@@ -7,7 +7,7 @@ import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsag
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
 import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
 
-const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
+const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#B8730A", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
@@ -143,6 +143,8 @@ const ageOf = (at) => {
   const mins = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
   return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
 };
+// amber once an item has waited over a day
+const stale = (at) => !!at && Date.now() / 1000 - at > 86400;
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
@@ -1077,6 +1079,11 @@ export default class Factory extends View {
     return [...this.pending.items.values()].some((p) => p.id === id);
   }
 
+  // when a listed question was first seen (UX-104)
+  askedAt(q) {
+    return (this.order?.questions ?? []).find((r) => r.from === q.from && r.text === q.text)?.at;
+  }
+
   askRows() {
     const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, "needs"));
     const ranked = this.order?.questions ?? [];
@@ -1521,7 +1528,9 @@ export default class Factory extends View {
         .children(all.map(({ f, s, q }, i) => (q && this.undoRow(this.idOf(f, q), `${want}-${i}`)) || v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
-          .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
+          .child(h_flex().gap(6).justify_between()
+            .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
+            .when(!!q && !!this.askedAt(q), (e) => e.child(label(ageOf(this.askedAt(q)), 11, stale(this.askedAt(q)) ? C.amber : C.muted))))
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
@@ -1548,7 +1557,9 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
       .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
-        .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
+        .child(h_flex().gap(6).justify_between()
+          .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
+          .when(!!t.at, (e) => e.child(label(ageOf(t.at), 11, stale(t.at) ? C.amber : C.muted))))
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))
