@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.8 (2026-12-22)
+
+### Other
+- Merge pull request #219 from SSmale/mgr/tickets-fa059
+- FA-058 one bot GitLab user for all floors
+- FA-059 ready, human OK'd the guard rule
+- FA-059 community manager labels command
+
 ## 0.60.7 (2026-12-22)
 
 ### Other
