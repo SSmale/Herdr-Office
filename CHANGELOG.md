@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.60.4 (2026-12-22)
+
+### Other
+- Merge pull request #215 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-113 chat jump fix; FA-056 Stop hook ready with the human's OK
+- FA-054, FA-055 and idea FA-056 for unanswered messages and unflagged blockers
+
 ## 0.60.3 (2026-12-22)
 
 ### Other
