@@ -117,6 +117,9 @@ export function parseCommand(text) {
   if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
   if (inbox) return { inboxSend: inbox[1] || "" };
+  const nt = text.match(/^note-(fail|done) ([\s\S]+)$/); // put a failure or a success on the note line (UX-105)
+  if (nt) return { note: nt[1], text: nt[2] };
+  if (text === "note-close" || text === "note-state") return { note: text.slice(5) }; // press its × / put its state on the clipboard
   const typed = text.match(/^chat-type ([\s\S]+)$/); // fill the open chat's box without sending
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
@@ -409,3 +412,9 @@ export const breakFit = (n, text = "", shown = "") => {
   const drawn = typeof shown === "number" ? shown : shown.length;
   return `open: ${n} length: ${text.length} shown: ${drawn} whole: ${drawn >= text.length ? "yes" : "no"}`;
 };
+
+// The panel's one note line (UX-105). A failure stays until closed or replaced; a success clears itself.
+export const NOTE_LIFE = 5000;
+export const noteFail = (text) => (text ? { text, failed: true, until: 0 } : null);
+export const noteDone = (text, now) => (text ? { text, failed: false, until: now + NOTE_LIFE } : null);
+export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : null);

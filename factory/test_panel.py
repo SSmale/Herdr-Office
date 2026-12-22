@@ -282,6 +282,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
+        self.assertEqual(self.parse("note-fail Send failed"), {"note": "fail", "text": "Send failed"})
+        self.assertEqual(self.parse("note-close"), {"note": "close"})
         self.assertEqual(self.parse("chat-height"), {"usage": "chat-height"})
         self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
         self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
@@ -800,3 +802,28 @@ class SelfReloadTest(unittest.TestCase):
     def test_immediate_reload_does_not(self):
         self.assertNotIn("selfReload", self.body("askReload"))
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NoteLine(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + body
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_failure_persists_and_success_clears(self):
+        out = self.run_js("""
+const shown = (n, t) => { const s = noteShown(n, t); return s && s.text; };
+const f = noteFail("boom"), d = noteDone("Saved", 1000);
+console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown(d, 1000 + NOTE_LIFE), noteFail(""), noteDone("", 0)]));""")
+        self.assertEqual(out, ["boom", "Saved", None, None, None])
+
+    def test_no_call_site_sets_the_note_directly(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertEqual(re.findall(r"this\.note\s*=[^=]", panel), [])
+        for helper in ("fail(", "done(", "clearNote("):
+            self.assertIn(f"\n  {helper}", panel)
+
+    def test_the_tick_expires_notes_and_failures_have_a_close_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.noteTick(cx)", panel)
+        self.assertIn('"note-close"', panel)
