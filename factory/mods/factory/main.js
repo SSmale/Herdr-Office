@@ -5,9 +5,9 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
 
-const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
+const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
@@ -142,12 +142,6 @@ const OTHER = "Other";
 const preview = (say = "") => {
   const text = say.split(" | ")[0];
   return text.length > 110 ? `${text.slice(0, 109)}…` : text;
-};
-// how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
-const ageOf = (at) => {
-  if (!at) return "";
-  const mins = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
-  return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
 };
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
@@ -415,6 +409,7 @@ export default class Factory extends View {
       cx.notify();
       return;
     }
+    if (cmd.agesSample) { this.agesSample(cx); return; } // `ages-sample` (demo): a question and a to-do of 5m, 3h and 2d, to see the age and the amber
     if (cmd.floorFold) { this.floorOpen = !this.floorOpen; cx.notify(); return; } // `floor-fold` presses the Floor heading
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
     if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
@@ -1110,6 +1105,24 @@ export default class Factory extends View {
     return [...this.pending.items.values()].some((p) => p.id === id);
   }
 
+  // demo: three questions and three to-dos raised 5 minutes, 3 hours and 2 days ago
+  agesSample(cx) {
+    const f = this.floors[0];
+    if (!f) return;
+    const now = Date.now() / 1000;
+    const at = [300, 3 * 3600, 2 * 86400].map((s) => now - s);
+    const questions = at.map((a, i) => ({ from: "ba", text: `Sample question ${i + 1}?`, at: a }));
+    this.state = { ...this.state, [f.id]: { ...(this.state[f.id] ?? {}), questions: questions.map(({ from, text }) => ({ from, text })) } };
+    this.order = { ...(this.order ?? {}), questions: questions.map((q) => ({ ...q, floor: f.id })),
+      todos: at.map((a, i) => ({ id: `age-${i}`, floor: f.id, from: "ba", text: `Sample to-do ${i + 1} | why | steps | done when`, at: a })) };
+    cx.notify();
+  }
+
+  // when a listed question was first seen (UX-104)
+  askedAt(q) {
+    return (this.order?.questions ?? []).find((r) => r.from === q.from && r.text === q.text)?.at;
+  }
+
   askRows() {
     const rows = [...this.floors, BUILDING].flatMap((f) => this.waiting(f, "needs"));
     const ranked = this.order?.questions ?? [];
@@ -1554,7 +1567,9 @@ export default class Factory extends View {
         .children(all.map(({ f, s, q }, i) => (q && this.undoRow(this.idOf(f, q), `${want}-${i}`)) || v_flex().id(`${want}-${i}`).flex_none().px(8).py(5).gap(3)
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
-          .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
+          .child(h_flex().gap(6).justify_between()
+            .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
+            .when(!!q && !!this.askedAt(q), (e) => e.child(label(ageOf(this.askedAt(q)), 11, stale(this.askedAt(q)) ? C.amber : C.muted))))
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
@@ -1581,7 +1596,9 @@ export default class Factory extends View {
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
       .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
-        .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
+        .child(h_flex().gap(6).justify_between()
+          .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
+          .when(!!t.at, (e) => e.child(label(ageOf(t.at), 11, stale(t.at) ? C.amber : C.muted))))
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => { this.reading = this.reading === t.id ? "" : t.id; cx.notify(); })
           .children((this.reading === t.id ? lines(t.text) : [preview(t.text.split(" | ")[0])]).map((part) => label(part, 12, C.ink))))

@@ -62,6 +62,7 @@ export function parseCommand(text) {
   if (slow) return { testButton: { id: "test-slow", ms: Number(slow[1]) } };
   if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
+  if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "floor-fold") return { floorFold: true }; // the Floor heading: fold or open tickets, notes and tokens (UX-052)
   const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
   if (rd) return { messagesRead: Number(rd[1]) };
@@ -129,6 +130,14 @@ export function parseCommand(text) {
   return m ? { screen: m[1], id: m[2] } : null;
 }
 
+// how long ago a time in seconds was, as `5m`, `3h` or `2d`; nothing without one
+export const ageOf = (at, now = Date.now() / 1000) => {
+  if (!at) return "";
+  const mins = Math.max(0, Math.floor((now - at) / 60));
+  return mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`;
+};
+// amber once an item has waited over a day
+export const stale = (at, now = Date.now() / 1000) => !!at && now - at > 86400;
 // The answer stack: the questions waiting when the header's "for you" count was pressed, in the order of NEEDS YOU.
 // `at` is the place (in the order it opened) of the one on show. One answered in this sitting stays (done) for Previous;
 // one answered elsewhere (no longer in `live`) drops out, and the position is worked out again.
