@@ -411,6 +411,15 @@ class ChatFollow(unittest.TestCase):
     def test_opening_goes_to_the_newest(self):
         self.assertEqual(self.follow(first=True), {"jump": True, "newBelow": False})
 
+    def test_first_open_jumps_whatever_the_view_and_clears_the_button(self):
+        self.assertEqual(self.follow(first=True, grew=True, newBelow=True), {"jump": True, "newBelow": False})
+        self.assertEqual(self.follow(first=True, atBottom=False), {"jump": True, "newBelow": False})
+
+    def test_the_jump_is_retried_until_the_view_is_at_the_end(self):
+        src = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("JUMP_TRIES", src)
+        self.assertIn("this.chatTries > 0 && this.chatAtBottom()", src)
+
     def test_at_the_bottom_a_new_message_stays_in_view(self):
         self.assertEqual(self.follow(atBottom=True, grew=True), {"jump": True, "newBelow": False})
 

@@ -214,6 +214,7 @@ const CALL_LINE = 160; // characters of a tool call shown on its line in an open
 const RUNS_OPEN = 5; // runs "Show tool calls" opens (the newest), and each "Show more runs" adds
 const CHAT_ROWS = 150; // tool rows a chat draws in all
 const RUN_CALLS = 30; // calls an open run draws before "Show more calls"
+const JUMP_TRIES = 6; // frames a chat may spend scrolling to its newest message
 const OPEN_CALLS = 20; // calls with their result drawn at once in a chat: each is a TextView, hundreds ran the render out of time
 const OPEN_LINES = 200; // lines of one result drawn, however long
 const titleCase = (text) => String(text ?? "").replace(/\b[a-z]/g, (c) => c.toUpperCase()); // a name shown to the human: Title Case
@@ -276,6 +277,7 @@ export default class Factory extends View {
     this.chatNote = ""; // why the last send did not go
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
+    this.chatTries = 0; // frames spent on the jump
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
@@ -314,7 +316,7 @@ export default class Factory extends View {
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.dropCancels(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.dropCancels(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -824,7 +826,13 @@ export default class Factory extends View {
         .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
     }), ...unseen];
     rows.unshift(...earlier);
-    if (this.chatJump && rows.length) { this.chatJump = false; this.chatScroll.scroll_to_item(rows.length - 1); }
+    // scroll_to_item works from the rows' sizes of the last frame, which a list that has just got its rows lacks: the jump
+    // stays asked for until a later frame finds the view at the end (at most JUMP_TRIES frames, so it never fights the reader)
+    if (this.chatJump && rows.length) {
+      if (this.chatTries > 0 && this.chatAtBottom()) this.chatJump = false;
+      else if (this.chatTries >= JUMP_TRIES) this.chatJump = false;
+      else { this.chatTries++; this.chatScroll.scroll_to_item(rows.length - 1); }
+    } else this.chatTries = 0;
     else if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
