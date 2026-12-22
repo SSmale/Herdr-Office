@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-21
+Updated 2026-12-22
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -45,6 +45,7 @@ Left out of it: sounds or phone push, attaching a long file to a question (both 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do opens in the dialog when clicked (ui, ready, priority 14; after UX-092)

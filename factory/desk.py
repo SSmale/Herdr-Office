@@ -95,6 +95,20 @@ def order(found, active):
             for q in pick(found, set(), active, count=len(found))]
 
 
+def raised(factory, ids, now):
+    """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
+    path = factory / "state" / "raised.json"
+    try:
+        seen = json.loads(path.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    kept = {i: seen.get(i, int(now)) for i in ids}
+    if kept != seen:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(kept))
+    return kept
+
+
 def active_floors(factory=FACTORY):
     """Floors whose pace is not off."""
     config = json.loads((factory / "my" / "budget.json").read_text())
@@ -318,8 +332,10 @@ def main(args):
     args = [a for a in args if a != "--hold"]
     ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
     if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
-        ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
-        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
+        ranked, items = order(questions(FACTORY, ids), active_floors() | {"building"}), todos(FACTORY, ids)
+        at = raised(FACTORY, [x["id"] for x in ranked + items], time.time())
+        print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
+                          "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
                           "sent": replies.listing(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:

@@ -533,6 +533,13 @@ class Desk(unittest.TestCase):
         self.assertEqual(len(ranked), len(self.found))
         self.assertIn("merge? | yes | no", [r["text"] for r in ranked])
 
+    def test_a_question_or_to_do_keeps_the_time_it_was_first_seen(self):
+        ids = ["x1", "x2"]
+        self.assertEqual(desk.raised(self.factory, ids, 100), {"x1": 100, "x2": 100})
+        self.assertEqual(desk.raised(self.factory, ids + ["x3"], 200), {"x1": 100, "x2": 100, "x3": 200})
+        self.assertEqual(desk.raised(self.factory, ["x3"], 300), {"x3": 200})  # answered ones are forgotten
+        self.assertEqual(json.loads((self.factory / "state" / "raised.json").read_text()), {"x3": 200})  # and kept on disk
+
     def test_active_floors_and_critical_questions_come_first(self):
         def q(key, floor, text, asker="ba"):
             return {"id": key, "floor": floor, "from": asker, "question": text, "choices": []}
