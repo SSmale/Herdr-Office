@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.60.12 (2026-12-22)
+
+### Other
+- Merge pull request #223 from SSmale/ba/FA-062-glab-mr
+- FA-062 GitLab managers open their own merge request
+
 ## 0.60.11 (2026-12-22)
 
 ### Other
