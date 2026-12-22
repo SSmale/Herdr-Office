@@ -114,11 +114,20 @@ const j = (since, failed = null) => ({ since, failed });
 console.log(JSON.stringify([lookOf(undefined, 5), lookOf(j(0), 299), lookOf(j(0), 300), lookOf(j(0), 30000), lookOf(j(0, "boom"), 1)]));"""], capture_output=True, text=True)
         self.assertEqual(out.stdout.strip(), '["idle","pressed","working","failed: no reply","failed: boom"]', out.stderr)
 
+    def test_a_press_on_a_button_does_not_reach_the_row_around_it(self):
+        # UX-092: Send now, Cancel and Follow up sit inside a clickable row; they must not open its dialog
+        panel = (SOURCE.parent / "main.js").read_text()
+        helper = panel[panel.index("const button = (id"):panel.index("const tracked = ")]
+        self.assertIn("cx?.stop_propagation?.()", helper)
+        rows = panel[panel.index("  messages() {"):panel.index("  hasSupport()")]
+        for call in ("send-now-", "cancel-held-", "follow-held-"):
+            self.assertIn(f"button(`{call}", rows)  # all three are made by the shared button()
+
     def test_the_do_commands_press_through_the_same_handler_as_a_click(self):
         panel = (SOURCE.parent / "main.js").read_text()
         for call in ('pressed("send", ', 'pressed("dialog-send", ', 'pressed("chat-send", '):
             self.assertIn(call, panel)
-        self.assertIn("const press = (e, cx) => pressed(id, onClick, e, cx);", panel)
+        self.assertIn("pressed(id, onClick, e, cx);", panel)
 
 
 class SendButtons(unittest.TestCase):

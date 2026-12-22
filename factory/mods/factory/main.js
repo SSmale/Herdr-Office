@@ -198,7 +198,7 @@ const sendLabel = (later, target, role) => { const who = target ? `${target.name
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
   const working = lookOf(job) === "working";
-  const press = (e, cx) => pressed(id, onClick, e, cx);
+  const press = (e, cx) => { cx?.stop_propagation?.(); pressed(id, onClick, e, cx); }; // a button inside a clickable row must not also fire the row (UX-092)
   const face = dark ? div().id(id).flex_none().max_w_full().overflow_hidden().px(12).py(5).rounded(7).flex().justify_center().bg(C.navy).cursor_pointer()
       .hover((st) => st.bg(C.ink)).active((st) => st.bg(C.green))
     : div().id(id).flex_none().px(8).py(1).rounded(5).border(1).cursor_pointer().hover((st) => st.bg(C.white)).active((st) => st.bg(C.pale));
