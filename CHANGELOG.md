@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.60.3 (2026-12-22)
+
+### Other
+- Merge pull request #214 from SSmale/mgr/wording-leaks
+- remove wording that names a personal tool
+
+## 0.60.2 (2026-12-22)
+
+### Other
+- Merge pull request #213 from SSmale/res/unanswered-research
+- Merge branch 'main' into res/unanswered-research
+- research on preventing unanswered messages and unflagged blockers
+- research on alerting for community drafts
+
+## 0.60.1 (2026-12-22)
+
+### Other
+- Merge pull request #212 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-095 Close removes the waiting message from the list
+- refine FA-053 idle floor nudge
+- UX-095 covers Escalate and Close on a waiting message
+
+## 0.60.0 (2026-12-22)
+
+### Features
+- UX-112 waiting drafts alert on their own: a badge on the floor, a count on Drafts, a line in the digest
+
+### Other
+- Merge pull request #211 from SSmale/dev/UX-112
+- merge main into dev/UX-112
+
+## 0.59.3 (2026-12-22)
+
+### Other
+- Merge pull request #210 from SSmale/ba/triage-closed
+- Merge remote-tracking branch 'origin/ba/triage-closed' into mgr/m210
+- UX-096 to-do as a title line, no Read button
+- Merge branch 'main' into ba/triage-closed
+- refine FA-052, one permit answer is the whole merge approval
+
+## 0.59.2 (2026-12-22)
+
+### Other
+- Merge pull request #208 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft FA-052 one click to allow a merge
+- refine FA-051 triage of closed items
+
+## 0.59.1 (2026-12-22)
+
+### Other
+- Merge pull request #209 from SSmale/ba/roadmap-roll
+- Merge branch 'main' into ba/roadmap-roll
+- roadmap rolls on, quieter inbox accepted
+
+## 0.59.0 (2026-12-22)
+
+### Features
+- UX-111 the Drafts screen shows the issue or pull request as a link you can open
+
+### Other
+- Merge pull request #207 from SSmale/dev/UX-111
+- merge main into dev/UX-111
+
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
 ## 0.58.1 (2026-12-22)
 
 ### Other

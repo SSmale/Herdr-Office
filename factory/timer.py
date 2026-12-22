@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
+import community
 import desk
 import gazette
 import history
@@ -203,6 +204,8 @@ def send_digest(now=None, send=say.send, mark=None):
     else:
         before = datetime.datetime.fromisoformat(f"{now - datetime.timedelta(days=1):%Y-%m-%d}T{times[-1]}")
     text = history.digest(now, since=before)
+    waiting = history.drafts_line(community.waiting(FACTORY / "state"))
+    text = f"{text}; {waiting}" if text and waiting else text or waiting  # drafts are counted from the files, not reported
     if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
     edition = gazette.build(now, before, FACTORY / "state")
