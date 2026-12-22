@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.53.3 (2026-12-22)
+
+### Fixes
+- the chat jump no longer leaves a dangling else, and a test parses the panel scripts (UX-099)
+- opening a chat keeps asking for the jump to the newest message until the view is there (UX-099)
+
+### Other
+- Merge pull request #195 from SSmale/dev/UX-099
+- Merge branch 'main' into dev/UX-099
+
+## 0.53.2 (2026-12-22)
+
+### Fixes
+- a press on a button inside a clickable row no longer fires the row (UX-092)
+
+### Other
+- Merge pull request #194 from SSmale/dev/UX-092
+- Merge branch 'main' into dev/UX-092
+
 ## 0.53.1 (2026-12-21)
 
 ### Fixes
