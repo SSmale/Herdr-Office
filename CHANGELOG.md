@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.59.1 (2026-12-22)
+
+### Other
+- Merge pull request #209 from SSmale/ba/roadmap-roll
+- Merge branch 'main' into ba/roadmap-roll
+- roadmap rolls on, quieter inbox accepted
+
 ## 0.59.0 (2026-12-22)
 
 ### Features
