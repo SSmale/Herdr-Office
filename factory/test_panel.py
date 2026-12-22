@@ -276,6 +276,16 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
     def test_chat_scroll_commands(self):
+        self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
+        self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
+        self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
+        # the literal lines in docs/using.md: the command and its value are ONE quoted word
+        self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
+        self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
+        self.assertEqual(self.parse("chat-height"), {"usage": "chat-height"})
+        self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
+        self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
+        self.assertEqual(self.parse("chat-height off"), {"chatHeight": "off"})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
@@ -693,6 +703,32 @@ class Preselected(unittest.TestCase):
         body = panel[panel.index("  show(f, q, todo)"):][:600]
         self.assertIn("preselected(asked.choices", body)
         self.assertIn("this.drafts.get(", body)
+
+
+class ChatFitsPane(unittest.TestCase):
+    def test_only_the_entries_list_gives_way(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index('return v_flex().id("chat")'):][:2800]
+        self.assertIn(".overflow_hidden()", body.split(".child(h_flex()")[0])
+        self.assertIn("flex_none().max_h(96)", body)
+        self.assertIn("max_h(this.chatBoxMax())", body)
+        self.assertIn('h_flex().flex_none().gap(6).items_center()', body)
+        self.assertIn('v_flex().id("chat-entries").flex_1().min_h(0)', body)
+
+
+class ChatCommands(unittest.TestCase):
+    def test_type_fills_the_box_without_sending_and_below_sets_the_bar(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("if (cmd.chatType !== undefined)"):][:1300]
+        self.assertIn("this.putChat(cmd.chatType)", body.split("if (cmd.send")[0])
+        self.assertNotIn("sendChat", body.split("if (cmd.send")[0])
+        self.assertIn("this.chat.newBelow = true", body)
+        self.assertIn("this.chatInput.value().length", body)
+        self.assertIn("e.h(this.heightCap)", panel)
+        self.assertIn("max_h(this.chatBoxMax())", panel)
+        docs = (SOURCE.parents[3] / "docs" / "using.md").read_text()
+        for line in ('herdr-app do "factory.chat-type some long text"', 'herdr-app do "factory.chat-height min"', 'herdr-app do factory.chat-fit', 'herdr-app do "factory.chat-height off"', 'herdr-app do factory.chat-below'):
+            self.assertIn(line, docs)
 
 
 class SideColumn(unittest.TestCase):

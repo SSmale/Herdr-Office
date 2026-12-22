@@ -68,7 +68,7 @@ const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DE
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
-const SIDE = 270, HEADER = 52, RAIL = 156;
+const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
 // sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
 const SAMPLE = [
@@ -384,6 +384,16 @@ export default class Factory extends View {
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatHeight) { // `chat-height <px|min|off>`: the panel is drawn that high (as a small window would), `chat-fit` then measures against it
+      this.heightCap = cmd.chatHeight === "off" ? null : cmd.chatHeight === "min" ? SMALLEST_H : Math.max(200, Number(cmd.chatHeight));
+      cx.notify();
+      return;
+    }
+    if (cmd.chatFit) { // `chat-fit`: the window, the chat and its card heights on the clipboard, `fits: yes` when the card ends inside the window
+      const w = this.heightCap ? Math.min(this.heightCap, this.size?.height) : this.size?.height, b = this.chatBox?.height, k = this.chatCard?.height;
+      this.copy(`window ${w} chat ${b} card ${k} fits: ${this.chat && k !== undefined && k <= w - HEADER ? "yes" : "no"}`, cx);
+      return;
+    }
     if (cmd.chatTools) { // `chat-tools` is the header's "Show tool calls", `chat-run-<n>` presses the nth run of tool calls
       if (this.chat) this.toggleTools(cmd.chatTools);
       cx.notify();
@@ -424,6 +434,17 @@ export default class Factory extends View {
       if (link) this.openChatFile(link.path);
       return;
     }
+    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
+    if (cmd.chatType !== undefined) { // `chat-type <text>`: fills the open chat's box and keeps it as a draft, nothing is sent
+      if (!this.chat) { this.copy("chat-type: no chat is open; open one first (herdr-app do factory.chat-<agent name>)", cx); return; }
+      this.chatDrafts.set(this.chat.name, cmd.chatType);
+      this.putChat(cmd.chatType);
+      this.chatInput.set_selected_range({ start: cmd.chatType.length, end: cmd.chatType.length });
+      this.copy(`typed ${this.chatInput.value().length} of ${cmd.chatType.length} characters in the box`, cx); // what the box holds, read back from it
+      cx.notify();
+      return;
+    }
+    if (cmd.chatBelow) { if (this.chat) { this.chat.newBelow = true; cx.notify(); } return; } // `chat-below`: shows New messages ↓ as if one had come in
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
@@ -711,6 +732,12 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // the tallest the message box may be: 200, less on a short panel so the header, the Now bar and Send keep their place
+  chatBoxMax() {
+    const h = this.heightCap ? Math.min(this.heightCap, this.size.height) : this.size.height;
+    return Math.max(60, Math.min(200, h - HEADER - 16 - 28 - 28 - 26 - 32 - 96));
+  }
+
   // the box under a chat: types to this agent through desk.py, which refuses at a prompt. The text stays unless it went.
   sendChat(cx) {
     const c = this.chat;
@@ -836,21 +863,23 @@ export default class Factory extends View {
       this.chatTries = 0;
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     }
-    return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+    return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
+      .on_size_change((size, cx) => { this.chatBox = size; cx.notify(); })
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).overflow_hidden()
+        .on_size_change((size, cx) => { this.chatCard = size; cx.notify(); })
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`Chat · ${roleName(c.role)} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("chat-tools", c.tools ? "Hide tool calls" : "Show tool calls", (_e, cx) => { this.toggleTools("all"); cx.notify(); }))
           .child(button("chat-terminal", "Terminal", () => this.peek(c)))
           .child(button("chat-close", "Close", (_e, cx) => { this.chat = null; cx.notify(); })))
-        .child(this.nowBar())
+        .child(div().flex_none().max_h(96).overflow_hidden().child(this.nowBar()))
         .child(v_flex().id("chat-entries").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.chatScroll).overflow_y_scrollbar()
           .children(c.found === false ? [label("No conversation found for this agent: open the Terminal to see it", 12, C.muted)]
             : c.found === null ? [label("Loading…", 12, C.muted)] : rows))
         .when(c.newBelow, (e) => e.child(h_flex().flex_none().child(button("chat-new", "New messages ↓", (_e, cx) => this.jumpChat(cx)))))
         .when(!!this.chatNote, (e) => e.child(label(this.chatNote, 12, C.red).flex_none().w_full().min_w(0).whitespace_normal()))
-        .child(boxed(Textarea.new(this.chatInput)).text_size(13))
+        .child(boxed(Textarea.new(this.chatInput)).max_h(this.chatBoxMax()).overflow_hidden().text_size(13))
         .child(h_flex().flex_none().child(button("chat-send", "Send", (_e, cx) => this.sendChat(cx)))));
   }
 
@@ -2517,7 +2546,7 @@ export default class Factory extends View {
       : card("BUILDING OVERVIEW", h_flex().gap(4).child(add).child(shrink))
         .when(this.closed, (e) => e.flex_1().min_w(0)).when(!this.closed, (e) => e.w(leftW).flex_none())
         .child(this.building(leftW - 4, inner - 112)).child(this.meters());
-    return v_flex().id("factory").size_full().overflow_hidden().bg(C.surface)
+    return v_flex().id("factory").size_full().when(!!this.heightCap, (e) => e.h(this.heightCap)).overflow_hidden().bg(C.surface)
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .child(h_flex().h(HEADER).flex_none().px(16).gap(14).items_center().bg(C.navy)
         .child(v_flex()
@@ -2540,7 +2569,7 @@ export default class Factory extends View {
         return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
           .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
             .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
-          .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
+          .child(v_flex().flex_1().min_w(0).min_h(0).h_full().overflow_hidden().child(this.chatView())));
       })
       .when(!this.chat && !!this.cm, (e) => e.child(this.draftsView()))
       .when(!this.chat && !this.cm && !!this.docs, (e) => e.child(this.docsView()))
