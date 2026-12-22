@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.59.2 (2026-12-22)
+
+### Other
+- Merge pull request #208 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft FA-052 one click to allow a merge
+- refine FA-051 triage of closed items
+
 ## 0.59.1 (2026-12-22)
 
 ### Other
