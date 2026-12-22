@@ -143,3 +143,6 @@ Seen: a third-party Herdr mod, `herdr-architect` on GitHub (MIT, macOS, small: 1
 
 ## Q. Small panel asks waiting in Future (not refined, nothing asked)
 From the human's ideas on 2026-12-21: [UX-093](tickets/UX-093.md) click off a dialog opens what you clicked; [UX-094](tickets/UX-094.md) New and Updated marks on NEEDS YOU and to-dos; [UX-095](tickets/UX-095.md) an Escalate button on a question, to-do or message. They are tickets in `refine`; they join Next only when the human picks an increment that holds them. Cut: UX-095 is the biggest (it reaches the floor and building managers).
+
+## R. A Stop hook against unanswered messages (idea; held for the human's OK on hooks)
+From `docs/research/unanswered-and-unflagged.md` option D: [FA-056](tickets/FA-056.md). It would catch an agent that stops without reporting, which [FA-054](tickets/FA-054.md) and [FA-055](tickets/FA-055.md) cannot. It changes hooks, so nothing is built until the human says so; refine it only after those two are in use.
