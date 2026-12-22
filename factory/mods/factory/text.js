@@ -105,6 +105,7 @@ export function parseCommand(text) {
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
   if (ao) return { answerOpen: Number(ao[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
+  if (text === "breakroom-back" || text === "breakroom-fit") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
   if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
   const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History
@@ -400,3 +401,11 @@ export function resolveFile(text, root) {
   if (!path || path.includes("..")) return null;
   return [`${root}/factory/`, `${root}/design/`, `${root}/docs/`].some((d) => path.startsWith(d)) ? path : null;
 }
+
+// the text a break room item draws when opened: all of it, in a reading view that scrolls (UX-109)
+export const shownOf = (text = "") => text;
+// `breakroom-fit`: which item is open, how long it is, how much is drawn, and whether all of it is
+export const breakFit = (n, text = "", shown = "") => {
+  const drawn = typeof shown === "number" ? shown : shown.length;
+  return `open: ${n} length: ${text.length} shown: ${drawn} whole: ${drawn >= text.length ? "yes" : "no"}`;
+};

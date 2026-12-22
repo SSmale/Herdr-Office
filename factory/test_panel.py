@@ -396,6 +396,9 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
+        self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
         self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
@@ -405,6 +408,18 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
         self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
         self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_a_long_pin_opened_is_shown_whole(self):
+        long = "x" * 3000
+        out = self.js(f'breakFit(1, {json.dumps(long)}, shownOf({json.dumps(long)}))')
+        self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes")
+        self.assertIn("whole: no", self.js('breakFit(1, "abcd", 2)'))
+
+    def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("return path ? fileLink(", main)
+        self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
 
     def test_the_newest_unread_edition_opens_once(self):
         eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
