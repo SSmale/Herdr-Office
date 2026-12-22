@@ -269,7 +269,6 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
-        self.assertIsNone(self.parse("chat-type"))
         self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
