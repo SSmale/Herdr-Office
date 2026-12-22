@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.55.1 (2026-12-22)
+
+### Other
+- Merge pull request #199 from SSmale/ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- refresh the public herdr-layout mod (break room, COMM sprites) and add the break room props
+
+## 0.55.0 (2026-12-22)
+
+### Features
+- add the gazette shot to shots.py
+- draw a gazette edition as one fixed page
+
+### Fixes
+- gazette page labels in Title Case, larger section heads
+
+### Other
+- Merge pull request #200 from SSmale/ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+
+## 0.54.2 (2026-12-22)
+
+### Other
+- Merge pull request #198 from SSmale/ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- a stuck agent asks its floor manager, a stuck floor manager the building manager
+
+## 0.54.1 (2026-12-22)
+
+### Other
+- Merge pull request #197 from SSmale/ba/FA-043-gazette-page
+- ticket FA-046, the gazette edition as one fixed page
+
 ## 0.54.0 (2026-12-22)
 
 ### Features
