@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.62.2 (2026-12-22)
+
+### Other
+- Merge pull request #228 from SSmale/qa/UX-110-111-109
+- UX-109, UX-110, UX-111 checked; fix conflict markers in UX-110
+
 ## 0.62.1 (2026-12-22)
 
 ### Other
