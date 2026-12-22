@@ -51,6 +51,10 @@ class History(unittest.TestCase):
         self.assertNotIn("old", text)
 
 
+    def test_drafts_line_counts_waiting_drafts(self):
+        self.assertEqual(history.drafts_line({}), "")
+        self.assertEqual(history.drafts_line({"shop": 1, "lamp": 2}), "2 drafts waiting on lamp; 1 draft waiting on shop")
+
     def test_a_long_digest_cuts_each_entry_not_the_last_floors(self):
         floors = ["notes-app", "building", "lamp", "bakery", "herdr", "shop"]
         for floor in floors:
@@ -76,6 +80,10 @@ class Digest(unittest.TestCase):
                 self.assertEqual(len(sent), 1)
                 self.assertTrue(timer.send_digest(datetime.datetime(2026, 12, 10, 18, 0), send, mark))  # next day
                 self.assertIn("lamp 1: merged", sent[0])
+                (Path(d) / "state" / "shop" / "community").mkdir(parents=True)  # a draft waiting is named with no agent report
+                (Path(d) / "state" / "shop" / "community" / "a.md").write_text("https://github.com/a/b/issues/1\nhi")
+                self.assertTrue(timer.send_digest(datetime.datetime(2026, 12, 11, 18, 0), send, mark))
+                self.assertIn("1 draft waiting on shop", sent[-1])
             finally:
                 timer.history.digest, timer.FACTORY = real, real_f
 

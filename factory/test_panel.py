@@ -44,6 +44,31 @@ class Files(unittest.TestCase):
         self.assertEqual(panel.count("this.openFile("), 2)
 
 
+class DraftLink(unittest.TestCase):
+    def parse(self, url):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(draftLink({json.dumps(url)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_issue_or_pull_url_is_a_link_built_from_its_parts(self):
+        got = self.parse("https://github.com/acme/widgets/issues/7")
+        self.assertEqual((got["repo"], got["number"], got["kind"], got["label"]), ("acme/widgets", 7, "issue", "acme/widgets #7 (issue)"))
+        self.assertEqual(self.parse("https://github.com/acme/widgets/pull/12/")["kind"], "pull request")
+
+    def test_anything_else_is_not_a_link(self):
+        for url in ("javascript:alert(1)", "https://evil.example/acme/widgets/issues/1", "https://github.com/acme/widgets/issues/7 x",
+                    "https://github.com/acme/widgets/issues/7?a=b", "https://github.com/../widgets/issues/7", "", None):
+            self.assertIsNone(self.parse(url), url)
+
+    def test_the_drafts_screen_uses_it_and_a_command_presses_it(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("draftLink(d.link)", panel)
+        self.assertEqual(self.parse_cmd("draft-link-2"), {"draftsLink": 2})
+
+    def parse_cmd(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+
 class DocsView(unittest.TestCase):
     def lines(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(plainLines({json.dumps(text)})));"
@@ -199,6 +224,9 @@ class Commands(unittest.TestCase):
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
+    def test_draft_count_command(self):
+        self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
         self.assertEqual(self.parse("drafts-send-2"), {"draftsSend": 2})
@@ -282,6 +310,8 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
+        self.assertEqual(self.parse("note-fail Send failed"), {"note": "fail", "text": "Send failed"})
+        self.assertEqual(self.parse("note-close"), {"note": "close"})
         self.assertEqual(self.parse("chat-height"), {"usage": "chat-height"})
         self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
         self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
@@ -637,6 +667,19 @@ class Sign(unittest.TestCase):
         self.assertEqual(self.sign({}), "empty")
 
 
+class DraftBadge(unittest.TestCase):
+    def run_js(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_button_reads_the_count_only_when_drafts_wait(self):
+        self.assertEqual(self.run_js("[draftsButton(0), draftsButton(3)]"), ["Drafts", "Drafts (3)"])
+
+    def test_clipboard_lists_each_floor(self):
+        self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
+        self.assertEqual(self.run_js("draftCounts({})"), "none")
+
+
 class ResolveFile(unittest.TestCase):
     def resolve(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(resolveFile({js(text)}, '/r')));"
@@ -810,3 +853,28 @@ class SelfReloadTest(unittest.TestCase):
     def test_immediate_reload_does_not(self):
         self.assertNotIn("selfReload", self.body("askReload"))
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NoteLine(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + body
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_failure_persists_and_success_clears(self):
+        out = self.run_js("""
+const shown = (n, t) => { const s = noteShown(n, t); return s && s.text; };
+const f = noteFail("boom"), d = noteDone("Saved", 1000);
+console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown(d, 1000 + NOTE_LIFE), noteFail(""), noteDone("", 0)]));""")
+        self.assertEqual(out, ["boom", "Saved", None, None, None])
+
+    def test_no_call_site_sets_the_note_directly(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertEqual(re.findall(r"this\.note\s*=[^=]", panel), [])
+        for helper in ("fail(", "done(", "clearNote("):
+            self.assertIn(f"\n  {helper}", panel)
+
+    def test_the_tick_expires_notes_and_failures_have_a_close_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.noteTick(cx)", panel)
+        self.assertIn('"note-close"', panel)
