@@ -39,6 +39,7 @@ export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
+  if (text === "chat-fit") return { chatFit: true }; // the chat card's height against the window's
   if (text === "chat-tools") return { chatTools: "all" }; // the header's "Show tool calls" toggle
   const run = text.match(/^chat-run-(\d+)$/); // open or close the nth run of tool calls, counting from 1
   if (run) return { chatTools: Number(run[1]) };

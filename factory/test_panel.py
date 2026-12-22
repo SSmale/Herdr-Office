@@ -267,6 +267,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
     def test_chat_scroll_commands(self):
+        self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
@@ -689,7 +690,7 @@ class Preselected(unittest.TestCase):
 class ChatFitsPane(unittest.TestCase):
     def test_only_the_entries_list_gives_way(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        body = panel[panel.index('return div().id("chat")'):][:2600]
+        body = panel[panel.index('return v_flex().id("chat")'):][:2800]
         self.assertIn(".overflow_hidden()", body.split(".child(h_flex()")[0])
         self.assertIn("flex_none().max_h(96)", body)
         self.assertIn("max_h(200)", body)

@@ -384,6 +384,11 @@ export default class Factory extends View {
       else { this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
+    if (cmd.chatFit) { // `chat-fit`: the window, the chat and its card heights on the clipboard, `fits: yes` when the card ends inside the window
+      const w = this.size?.height, b = this.chatBox?.height, k = this.chatCard?.height;
+      this.copy(`window ${w} chat ${b} card ${k} fits: ${this.chat && k !== undefined && k <= w - HEADER ? "yes" : "no"}`, cx);
+      return;
+    }
     if (cmd.chatTools) { // `chat-tools` is the header's "Show tool calls", `chat-run-<n>` presses the nth run of tool calls
       if (this.chat) this.toggleTools(cmd.chatTools);
       cx.notify();
@@ -836,8 +841,10 @@ export default class Factory extends View {
       this.chatTries = 0;
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
     }
-    return div().id("chat").flex_1().min_h(0).min_w(0).flex().p(8).overflow_hidden()
+    return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
+      .on_size_change((size, cx) => { this.chatBox = size; })
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).overflow_hidden()
+        .on_size_change((size, cx) => { this.chatCard = size; })
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`Chat · ${roleName(c.role)} (${c.name})`, 15, C.ink).font_semibold())
           .child(div().flex_1())
@@ -2540,7 +2547,7 @@ export default class Factory extends View {
         return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
           .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
             .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
-          .child(v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().child(this.chatView())));
+          .child(v_flex().flex_1().min_w(0).min_h(0).h_full().overflow_hidden().child(this.chatView())));
       })
       .when(!this.chat && !!this.cm, (e) => e.child(this.draftsView()))
       .when(!this.chat && !this.cm && !!this.docs, (e) => e.child(this.docsView()))
