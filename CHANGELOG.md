@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.58.1 (2026-12-22)
+
+### Other
+- Merge pull request #205 from SSmale/ba/refine-tickets
+- merge main into ba/refine-tickets
+- refine UX-112 draft alerting
+- refine UX-111 drafts show the issue as a link
+- refine UX-110 star keeps the reply
+- FA-050 plan review ready, folding in the manager's suggestions
+- draft FA-050 plan review, our own version
+- refine UX-109 break room item opens whole
+- UX-107 note the support webp is static
+- refine UX-107 larger floor and UX-108 break room door
+- refine UX-106 copy command from panel
+- refine BL-166 week-full stops everything
+
 ## 0.58.0 (2026-12-22)
 
 ### Features
