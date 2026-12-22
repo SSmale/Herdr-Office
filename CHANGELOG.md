@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.59.0 (2026-12-22)
+
+### Features
+- UX-111 the Drafts screen shows the issue or pull request as a link you can open
+
+### Other
+- Merge pull request #207 from SSmale/dev/UX-111
+- merge main into dev/UX-111
+
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
 ## 0.58.1 (2026-12-22)
 
 ### Other
