@@ -2476,7 +2476,7 @@ export default class Factory extends View {
       try {
         const said = await this.script(restart ? "restart-floor.sh" : "start-floor.sh", [floor.id]);
         const left = said.split("\n").filter((l) => l.startsWith("left ")).length;
-        this.done(`${floor.name} ${restart ? "restarted" : "started"}${restart && left ? `); ${left} busy, left alone` : ""}`;
+        this.done(`${floor.name} ${restart ? "restarted" : "started"}${restart && left ? `; ${left} busy, left alone` : ""}`);
       } catch (e) {
         this.fail(e.message ?? `${e}`);
       }
