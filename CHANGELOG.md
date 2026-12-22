@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.53.2 (2026-12-22)
+
+### Fixes
+- a press on a button inside a clickable row no longer fires the row (UX-092)
+
+### Other
+- Merge pull request #194 from SSmale/dev/UX-092
+- Merge branch 'main' into dev/UX-092
+
 ## 0.53.1 (2026-12-21)
 
 ### Fixes
