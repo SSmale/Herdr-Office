@@ -115,6 +115,9 @@ export function parseCommand(text) {
   if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
   if (inbox) return { inboxSend: inbox[1] || "" };
+  const typed = text.match(/^chat-type ([\s\S]+)$/); // fill the open chat's box without sending
+  if (typed) return { chatType: typed[1] };
+  if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
     return send ? { send: send[1] } : null;

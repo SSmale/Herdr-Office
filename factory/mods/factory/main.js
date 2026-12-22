@@ -429,6 +429,14 @@ export default class Factory extends View {
       if (link) this.openChatFile(link.path);
       return;
     }
+    if (cmd.chatType !== undefined) { // `chat-type <text>`: fills the open chat's box and keeps it as a draft, nothing is sent
+      if (!this.chat) return;
+      this.chatDrafts.set(this.chat.name, cmd.chatType);
+      this.putChat(cmd.chatType);
+      cx.notify();
+      return;
+    }
+    if (cmd.chatBelow) { if (this.chat) { this.chat.newBelow = true; cx.notify(); } return; } // `chat-below`: shows New messages ↓ as if one had come in
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);

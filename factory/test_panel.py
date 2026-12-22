@@ -268,6 +268,9 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
 
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
+        self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
+        self.assertIsNone(self.parse("chat-type"))
+        self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
@@ -696,6 +699,15 @@ class ChatFitsPane(unittest.TestCase):
         self.assertIn("max_h(200)", body)
         self.assertIn('h_flex().flex_none().gap(6).items_center()', body)
         self.assertIn('v_flex().id("chat-entries").flex_1().min_h(0)', body)
+
+
+class ChatCommands(unittest.TestCase):
+    def test_type_fills_the_box_without_sending_and_below_sets_the_bar(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel[panel.index("if (cmd.chatType !== undefined)"):][:700]
+        self.assertIn("this.putChat(cmd.chatType)", body.split("if (cmd.send")[0])
+        self.assertNotIn("sendChat", body.split("if (cmd.send")[0])
+        self.assertIn("this.chat.newBelow = true", body)
 
 
 class SideColumn(unittest.TestCase):
