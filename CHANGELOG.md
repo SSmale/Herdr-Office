@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.54.1 (2026-12-22)
+
+### Other
+- Merge pull request #197 from SSmale/ba/FA-043-gazette-page
+- ticket FA-046, the gazette edition as one fixed page
+
 ## 0.54.0 (2026-12-22)
 
 ### Features
