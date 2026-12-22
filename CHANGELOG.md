@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.1 (2026-12-22)
+
+### Other
+- Merge pull request #202 from SSmale/qa/check-ux-098-fa-042
+- Merge branch 'main' into qa/check-ux-098-fa-042
+- UX-098, UX-099, UX-100 status done
+- UX-098, UX-099, UX-100 tried by hand and done
+- QA checks for UX-092, UX-098, UX-099, UX-100, FA-042
+
 ## 0.56.0 (2026-12-22)
 
 ### Features
