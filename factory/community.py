@@ -19,7 +19,7 @@ from pathlib import Path
 
 FACTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(FACTORY))  # the panel runs this with -I, which leaves it out
-LINK = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/(?:issues|pull)/(\d+)/?$")
+LINK = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)/(issues|pull)/(\d+)/?$")
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -37,7 +37,7 @@ def parse(path):
     if not m or any(part in (".", "..") for part in m.group(1).split("/")):
         return None
     reply = "\n".join(lines[1:]).strip()
-    return {"hash": digest(reply), "file": Path(path).name, "link": lines[0].strip(), "reply": reply, "repo": m.group(1), "number": int(m.group(2))}
+    return {"hash": digest(reply), "file": Path(path).name, "link": lines[0].strip(), "reply": reply, "repo": m.group(1), "number": int(m.group(3)), "kind": "pull request" if m.group(2) == "pull" else "issue"}
 
 
 def drafts(floor_dir):
