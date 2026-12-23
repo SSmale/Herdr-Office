@@ -13,6 +13,7 @@ const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle:
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
 const CUT = "mods/factory/assets/cut15";
+const ART_DIR = "mods/factory/assets/cut16"; // UX-133 mockup: the new windows, lanterns and remote slabs, drawn only by `do factory.art-demo`
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
 // where the windows are on the storey picture, front face then side face
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
@@ -143,6 +144,7 @@ const preview = (say = "") => {
   return text.length > 110 ? `${text.slice(0, 109)}…` : text;
 };
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
+const artPicture = (q) => (name, x, y, w, h) => image(`${ART_DIR}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
@@ -303,6 +305,7 @@ export default class Factory extends View {
         const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
         this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
       } catch { /* the original floor */ }
+      try { this.artDemo = (await exec("test", ["-f", `${this.root}/factory/${ART_DIR}/remote-fine.png`])).code === 0; } catch { this.artDemo = false; }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
@@ -1337,7 +1340,9 @@ export default class Factory extends View {
     const demo = this.towerDemo; // `do factory.tower-<n>[-red][-seats-<m>]`: n sample floors, for looking at the drawing (UX-119)
     const floors = demo ? Array.from({ length: demo.floors }, (_, i) => ({ id: `tower-${i}`, name: `Floor ${i + 1}`, tower: i })) : this.floors;
     const n = floors.length;
-    const seatsOf = (f) => f.tower === undefined ? this.seats(f) : Array.from({ length: demo.seats }, (_, i) => ({ role: "DEV", staffed: true, status: i === 9 ? "blocked" : ["working", "idle", "needs", "blocked"][i % 4] })); // the 10th always wants attention, so 9 vs 10 seats differ
+    const art = !!(demo?.art && this.artDemo && this.largeStorey);
+    const seatsOf = (f) => f.tower === undefined ? this.seats(f) : art ? Array.from({ length: demo.seats }, (_, i) => ({ role: "DEV", staffed: true, status: ["off", "idle", "working", "needs", "blocked"][(i + f.tower) % 5] })) // mockup: all five states on both faces
+      : Array.from({ length: demo.seats }, (_, i) => ({ role: "DEV", staffed: true, status: i === 9 ? "blocked" : ["working", "idle", "needs", "blocked"][i % 4] })); // the 10th always wants attention, so 9 vs 10 seats differ
     const redOf = (f) => f.tower === undefined ? this.ciRed(f) : demo.red && f.tower === 0;
     const large = this.largeStorey, plan = storeyPlan(large), WINDOWS = large ? WINDOWS_ART : plan.windows; // the painted windows, in the storey picture (large) or the old placed frame
     const X = 190, TOP = 8; // signs sit left of X
@@ -1347,7 +1352,7 @@ export default class Factory extends View {
     const width = X + (large ? 460 : 504), total = large ? tower.total : FLOORS + STEP * Math.max(0, n - 1) + 504;
     const k = Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
     const q = (v) => Math.round(v * k);
-    const img = picture(q);
+    const img = picture(q), artImg = artPicture(q);
     const scene = div().relative().w(q(width)).h(q(total));
     const top = [...floors].reverse(); // top storey first
     const oy = (j) => large ? tower.storeys[j + 1].y : FLOORS + j * STEP; // j = -1 is the Building's storey
@@ -1363,7 +1368,9 @@ export default class Factory extends View {
         const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
         continue;
       }
-      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
+      const remote = art && j < 2 ? (j === 0 ? "remote-fine" : "remote-broken") : null; // UX-133 mockup: the top floor is a FINE remote floor, the next a BROKEN one
+      if (remote) scene.child(artImg(remote, tower.storeys[j + 1].x, y, tower.size.w, tower.size.h));
+      else scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
@@ -1374,9 +1381,14 @@ export default class Factory extends View {
       shown.forEach((s, i) => {
         const on = s.staffed && LIT[s.status];
         if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
+          const b = paneBox(i);
+          if (art) { // UX-133 mockup: the new window sheet fitted over the hole (the piece is the frame plus a 16 px glow, 170 x 249 for a frame of 138 x 217)
+            const colour = { off: "off", idle: "blue", working: "green", needs: "yellow", blocked: "red" }[s.status], gw = b.w * 170 / 138, gh = b.h * 249 / 217;
+            scene.child(artImg(`win-${colour}-${i < 5 ? "l" : "r"}`, tower.storeys[j + 1].x + b.x - (gw - b.w) / 2, y + b.y - (gh - b.h) / 2, gw, gh));
+            return;
+          }
           const pane = paneOf(i, s.staffed ? s.status : null);
           if (!pane) return;
-          const b = paneBox(i);
           scene.child(img(pane, tower.storeys[j + 1].x + b.x, y + b.y, b.w, b.h));
           return;
         }
@@ -1389,6 +1401,10 @@ export default class Factory extends View {
             .child(label(LIT[s.status][1], Math.max(8, q(24)), C.ink).font_semibold()));
         }
       });
+    }
+    if (art) { // UX-133 mockup: a lantern each side of the Building's door, in the demo's colour, over the painted ones
+      const b = tower.boss, sx = b.w / 998, sy = b.h / 700, ly = oy(-1) + b.y;
+      [["l", 400], ["r", 593]].forEach(([side, ax]) => scene.child(artImg(`lantern-${demo.art}-${side}`, b.x + ax * sx - 28 * sx * 1.5, ly + 525 * sy - 45 * sy * 1.5, 56 * sx * 1.5, 84 * sy * 1.5)));
     }
     if (large) { const r = tower.pieces.roof; scene.child(img("rooftop", r.x, r.y, r.w, r.h)); }
     else { scene.child(img("storey-boss", X + 3, bossY, 422, 296)); scene.child(img("roof", X - 4, bossY - 17, 436, 262)); }
@@ -1403,7 +1419,7 @@ export default class Factory extends View {
         .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : redOf(f) ? C.red : C.navy).cursor_pointer()
         .on_click((_e, cx) => this.open(f.id, cx))
         .child(h_flex().gap(q(6)).items_center().min_w(0)
-          .when(large && j < 0 && !!lit, (e) => e.child(div().flex_none().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0]))) // the building manager's lamp, beside the name
+          .when(large && j < 0 && !!lit && !art, (e) => e.child(div().flex_none().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0]))) // the building manager's lamp, beside the name
           .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate().flex_1().min_w(0)))
         .child(h_flex().gap(q(6)).items_center().min_w(0)
           .child(label(sum.text, Math.max(8, q(large ? 16 : 20)), sum.color).truncate().flex_1().min_w(0))

@@ -116,8 +116,71 @@ def cut(sheet, out):
             print(f"pane-{colour}-{face}", x1 - x0 + 1, y1 - y0 + 1)
 
 
+# UX-133 (throwaway mockup, see docs/using.md): the new art sheets, cut quickly into assets/cut16 for `herdr-app do factory.art-demo`.
+def keep_part(img, x0, x1, y0, y1, grow=16):
+    """The biggest solid part inside the cell and what lies within `grow` px of its box (its glow); the stray dots outside are dropped."""
+    seen, best = set(), []
+    for yy in range(y0, y1):
+        for xx in range(x0, x1):
+            if img[yy][xx][3] > 200 and (xx, yy) not in seen:
+                seen.add((xx, yy))
+                stack, part = [(xx, yy)], []
+                while stack:
+                    x, y = stack.pop()
+                    part.append((x, y))
+                    for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if x0 <= q[0] < x1 and y0 <= q[1] < y1 and q not in seen and img[q[1]][q[0]][3] > 200:
+                            seen.add(q)
+                            stack.append(q)
+                best = max(best, part, key=len)
+    bx0, bx1, by0, by1 = min(x for x, _ in best), max(x for x, _ in best), min(y for _, y in best), max(y for _, y in best)
+    bx0, by0, bx1, by1 = max(x0, bx0 - grow), max(y0, by0 - grow), min(x1 - 1, bx1 + grow), min(y1 - 1, by1 + grow)
+    return [[img[y][x] if img[y][x][3] > 8 else (0, 0, 0, 0) for x in range(bx0, bx1 + 1)] for y in range(by0, by1 + 1)]
+
+
+def cut_sheet_grid(path, out, cols, rows_n, names):
+    img = png_rows(path)
+    h, w = len(img), len(img[0])
+    for r in range(rows_n):
+        for c in range(cols):
+            piece = keep_part(img, c * w // cols, (c + 1) * w // cols, r * h // rows_n, (r + 1) * h // rows_n)
+            png(out / f"{names[r]}-{'lr'[c]}.png", piece)
+            print(names[r], 'lr'[c], len(piece[0]), len(piece))
+
+
+def cut_remote(folder, out):
+    """remote-floors.jpg: two slabs on magenta (the captions are cropped off), scaled to the storey's body and set where the storey picture has it."""
+    img = pixels(folder / "remote-floors.jpg")
+    for name, x0, x1 in (("remote-fine", 0, 576), ("remote-broken", 576, 1152)):
+        keep = {(x, y) for y in range(0, 640) for x in range(x0, x1) if not pink(img[y][x], 130)}
+        for _ in range(2):
+            keep -= {(x, y) for x, y in keep if pink(img[y][x], 50) and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+        bx0, bx1, by0, by1 = min(x for x, _ in keep), max(x for x, _ in keep), min(y for _, y in keep), max(y for _, y in keep)
+        sw, sh = bx1 - bx0 + 1, by1 - by0 + 1
+        tw = 740  # the storey picture's body is 740 wide at art 208..947, from art 115 down
+        th = round(sh * tw / sw)
+        canvas = [[(0, 0, 0, 0)] * 1152 for _ in range(864)]
+        for y in range(th):
+            for x in range(tw):
+                sx, sy = bx0 + x * sw // tw, by0 + y * sh // th
+                if (sx, sy) in keep and 115 + y < 864:
+                    canvas[115 + y][208 + x] = (*img[sy][sx], 255)
+        png(out / f"{name}.png", canvas)
+        print(name, sw, sh, "->", tw, th)
+
+
+def cut_art(folder, out):
+    out.mkdir(parents=True, exist_ok=True)
+    cut_sheet_grid(folder / "windows.png", out, 2, 5, ["win-off", "win-blue", "win-green", "win-yellow", "win-red"])
+    cut_sheet_grid(folder / "balcony-lights.png", out, 2, 3, ["lantern-green", "lantern-amber", "lantern-red"])
+    cut_remote(folder, out)
+
+
 if __name__ == "__main__":
     here = Path(__file__).parent
+    if len(sys.argv) > 2 and sys.argv[1] == "art":  # python3 factory/cut_panes.py art <sheets folder>
+        cut_art(Path(sys.argv[2]), here / "mods" / "factory" / "assets" / "cut16")
+        sys.exit()
     folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut15"
     out.mkdir(parents=True, exist_ok=True)
     cut(folder / "window-panes-colours.jpeg", out)

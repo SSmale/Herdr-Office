@@ -99,6 +99,9 @@ export function parseCommand(text) {
   const tw = text.match(/^tower-(\d+)(-red)?(?:-seats-(\d+))?$/); // UX-119: draw a demo tower of n floors, CI red or not, m seats each
   if (tw) return { tower: { floors: Math.min(12, Number(tw[1])), red: !!tw[2], seats: Math.min(14, (tw[3] ? Number(tw[3]) : 9)) } };
   if (text === "roof-shot") return { tower: { floors: 3, red: false, seats: 9 } }; // UX-131: the roof on a 3 floor tower (tower-1, tower-9 and -red show the others)
+  // UX-133 (throwaway mockup, replaced by UX-129 to UX-132): the new art together on a 3 floor sample tower; the lanterns are green, amber or red
+  const ad = text.match(/^art-demo(?:-lanterns-(green|amber|red))?$/);
+  if (ad) return { tower: { floors: 3, red: false, seats: 9, art: ad[1] || "green" } };
   if (text === "tower-off") return { tower: null };
   if (text === "building") return { building: true }; // the building view: close what is open and clear any demo tower
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question

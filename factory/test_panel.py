@@ -87,6 +87,15 @@ class StoreyPlan(unittest.TestCase):
         self.assertTrue(got[3]["building"])
         self.assertEqual(got[4]["tower"]["floors"], 3)
 
+    def test_the_art_demo_commands(self):  # UX-133 mockup
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('art-demo'), parseCommand('art-demo-lanterns-red'), parseCommand('art-demo-lanterns-blue')]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[0]["tower"], {"floors": 3, "red": False, "seats": 9, "art": "green"})
+        self.assertEqual(got[1]["tower"]["art"], "red")
+        self.assertIsNone(got[2])
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("ART_DIR}/${name}.png", panel)  # the demo's art folder, apart from the normal building's
+
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("rooftop", panel)
