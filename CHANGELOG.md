@@ -1,5 +1,222 @@
 # Changelog
 
+## 0.71.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #248 from SSmale/fix/fa-054-report-replies
+- Merge branch 'main' into fix/fa-054-report-replies
+
+## 0.70.3 (2026-12-23)
+
+### Fixes
+- panel: fit tower roof, panes, foundation and Building storey to the art (UX-119 round 2)
+
+### Other
+- Merge pull request #251 from SSmale/mgr/ux-119-merge
+- Merge branch 'main' into mgr/ux-119-merge
+- UX-119 round 2 checked, done
+- one retro for the building view
+- Merge remote-tracking branch 'origin/main' into mgr/ux-119-merge
+
+## 0.70.2 (2026-12-23)
+
+### Other
+- Merge pull request #250 from SSmale/mgr/ux-119-round2
+- retro on why the building view shipped wrong, and the drawn-work definition of done
+- reopen UX-119 for round 2
+
+## 0.70.1 (2026-12-23)
+
+### Fixes
+- panel: the building manager gets its own storey with window panes, roof above it, so cards and storeys line up (UX-119 round 5)
+
+### Other
+- Merge pull request #247 from SSmale/mgr/ux-119
+- Merge branch 'main' into mgr/ux-119
+- UX-119 round 5 checked
+
+## 0.70.0 (2026-12-23)
+
+### Features
+- panel: window panes show a seat's state on its painted window; cut building art and panes ship in the package
+
+### Fixes
+- panel: a CI-red floor's wall is the red storey picture, with red panes
+- panel: count badges sit on the sign's second line so the floor name keeps its full width
+- panel: the building manager's lamp sits beside the Building name, not over the text
+- panel: tower roof is the top, windows use the painted centres, red only on windows, labels clear
+- panel: building tower pieces share one width and corner line
+
+### Other
+- Merge pull request #246 from SSmale/mgr/ux-119
+- merge main into UX-119
+
+## 0.69.2 (2026-12-23)
+
+### Other
+- Merge pull request #243 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- roadmap Next no longer lists done UX-026 and UX-106
+
+## 0.69.1 (2026-12-23)
+
+### Fixes
+- panel: a reply typed in a message's reading box is kept through a reload
+
+### Other
+- Merge pull request #244 from SSmale/fix/ux-114
+- Merge branch 'main' into fix/ux-114
+
+## 0.69.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #245 from SSmale/mgr/fa-054
+
+## 0.68.0 (2026-12-23)
+
+### Features
+- panel: place the larger storey flush and use measured window centres
+- panel: draw the larger storey when its pictures are on disk, else the original
+
+### Other
+- Merge pull request #242 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- UX-107 done (ux audit passed; art checked on the running checkout)
+- list the larger storey pictures in files.md
+- UX-107 built notes
+
+## 0.67.0 (2026-12-23)
+
+### Features
+- gazette: each edition carries a fixed one-page summary; the phone digest reuses it
+
+### Fixes
+- gazette: shipped comes from tickets whose status became done in git, not from report text
+
+### Other
+- Merge pull request #241 from SSmale/mgr/fa-046-done
+- FA-046 done (qa passed)
+- FA-046 QA evidence
+
+## 0.66.1 (2026-12-23)
+
+### Other
+- Merge pull request #240 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is UX-107 and FA-046
+
+## 0.66.0 (2026-12-23)
+
+### Features
+- UX-026 manager notes page with a floor switch, a per-floor cap and starred notes
+
+### Fixes
+- manager notes page labels in Title Case
+
+### Other
+- Merge pull request #239 from SSmale/ux/UX-026-audit
+- clean using.md (stray conflict markers on main, all features kept)
+- resolve using.md merge
+- Merge origin/main into ux/UX-026-audit
+- UX-026 done (qa and ux passed)
+
+## 0.65.0 (2026-12-23)
+
+### Features
+- UX-106 copy button for a command in a question or to-do
+
+### Fixes
+- a long command wraps in its row so Copy stays on screen
+
+### Other
+- Merge pull request #238 from SSmale/ux/UX-106-audit
+- Merge branch 'main' into ux/UX-106-audit
+- UX-106 done (qa and ux passed)
+
+## 0.64.1 (2026-12-23)
+
+### Other
+- Merge pull request #237 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap BL-166 done, Now is UX-106 and UX-026
+
+## 0.64.0 (2026-12-23)
+
+### Features
+- guard: a manager may update its own pull request branches; prune_branches removes merged ones
+
+### Other
+- Merge pull request #236 from SSmale/mgr/update-branch
+- Merge branch 'main' into mgr/update-branch
+
+## 0.63.4 (2026-12-23)
+
+### Other
+- Merge pull request #235 from SSmale/ba/triage-closed-2
+- Merge branch 'main' into ba/triage-closed-2
+- FA-065 is not ready, status later
+
+## 0.63.3 (2026-12-23)
+
+### Other
+- Merge pull request #234 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft ticket FA-065 merge requests and issues as communication
+
+## 0.63.2 (2026-12-23)
+
+### Other
+- Merge pull request #233 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft tickets UX-116 to UX-118 from the powertools idea
+- FA-064 not to be refined again
+
+## 0.63.1 (2026-12-23)
+
+### Other
+- Merge pull request #232 from SSmale/qa/BL-166-checked
+- Merge origin/main into qa/BL-166-checked
+- BL-166 checked, done
+
+## 0.63.0 (2026-12-23)
+
+### Features
+- BL-166 week-full banner demo command, desk answer/release tests
+- BL-166 a full week holds every message and stops the timer
+
+### Fixes
+- week-full banner wraps in the narrow column, Title Case
+
+### Other
+- Merge pull request #231 from SSmale/feat/bl-166-week-full
+- Merge branch 'main' into feat/bl-166-week-full
+
+## 0.62.4 (2026-12-23)
+
+### Other
+- Merge pull request #230 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is BL-166
+- FA-064 is being built elsewhere
+- FA-064 remote trust question parked
+
+## 0.62.3 (2026-12-23)
+
+### Other
+- Merge pull request #229 from SSmale/ba/triage-closed
+- roadmap Now labels match the tickets
+- Merge remote-tracking branch 'origin/main' into ba/triage-closed
+- FA-064 on the roadmap under Future
+- FA-064 floors on a remote machine (later)
+
 ## 0.62.2 (2026-12-22)
 
 ### Other

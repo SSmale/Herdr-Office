@@ -26,20 +26,19 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 ## Now: the larger floor and the gazette page
 About 1 day (small). Picked by the human 2026-12-23.
 Try it: the building view shows the larger floor; the gazette edition is one fixed page filled by gazette.build.
-Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
+Not in it: the break room door picture (UX-108).
 
-- [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
-- [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
-- [UX-107](tickets/UX-107.md): the larger floor in the building view
+Also done: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
+
+- [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof corners, panes on every hole, no red panes on CI fail, foundation line, the Building storey (priority 1, depends on UX-119)
+- [UX-107](tickets/UX-107.md): the larger floor in the building view (done)
 - [FA-046](tickets/FA-046.md): the gazette edition is one fixed page, filled by gazette.build
 
-## Next: easier to use
-Ready, nothing open.
-- [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
-- [UX-026](tickets/UX-026.md): manager notes you can read back
+## Next
+Nothing refined yet: the next increment is to be picked.
 
 ## Future
-Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; being built elsewhere, not here)
 - Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
@@ -92,7 +91,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-055](tickets/UX-055.md): Caretaker desk shows the metrics graphs
 - [FA-016](tickets/FA-016.md): Reference copy of the app
 - [FA-017](tickets/FA-017.md): Video of the office (merged, in check)
-- [UX-026](tickets/UX-026.md): Manager notes you can read back
 - [UX-027](tickets/UX-027.md): Office life and themes
 - [UX-029](tickets/UX-029.md): Counts on History and Meetings
 - [UX-030](tickets/UX-030.md): Floor order shown

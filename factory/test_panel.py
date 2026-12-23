@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -34,6 +35,108 @@ def run(steps):
 
 def js(value):
     return json.dumps(value)
+
+
+class StoreyPlan(unittest.TestCase):
+    def plan(self, large):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_without_the_large_pictures_the_original_floor_is_drawn(self):
+        p = self.plan("false")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey", "storey-red"], 428, 342, 8))
+
+    def test_with_them_the_large_floor_has_nine_windows_inside_its_picture(self):
+        p = self.plan("true")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey-large", "storey-large-red"], 432, 324, 9))
+        self.assertTrue(all(0 < x < 432 and 0 < y < 324 + p["dy"] for x, y in p["windows"]))
+        self.assertEqual((p["dy"], p["step"]), (83, 71))
+
+    def tower(self, n):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(towerPlan({n}, 190, 8)));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_the_tower_pieces_share_one_width_and_meet(self):
+        for n in (0, 1, 3, 7):
+            t = self.tower(n)
+            p = t["pieces"]
+            rim = p["roof"]["w"] * 1083 / 1092
+            self.assertAlmostEqual(rim, t["bodyW"], places=1)
+            # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
+            xs = {s["x"] for s in t["storeys"]}
+            self.assertLessEqual(len(xs), 1)
+            for a, b in zip(t["storeys"], t["storeys"][1:]):
+                self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
+            # the roof's left rim tip (art 272, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
+            rf = p["roof"]["w"] / 1092
+            if n:
+                self.assertAlmostEqual(p["roof"]["y"] + 272 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+            # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
+            if n:
+                lowest = t["storeys"][n - 1]
+                self.assertAlmostEqual(p["foundation"]["x"] + 563 * 0.375, lowest["x"] + 583 * 0.375, places=2)
+                self.assertAlmostEqual(p["foundation"]["y"] + 393 * 0.375, lowest["y"] + 690 * 0.375, places=2)
+            self.assertAlmostEqual((918 - 196) * 0.375, (939 - 216) * 0.375, delta=0.5)  # the walls are 722 and 723 art wide
+
+    def test_the_demo_tower_commands(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building')]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[0]["tower"], {"floors": 3, "red": True, "seats": 9})
+        self.assertEqual(got[1]["tower"], {"floors": 7, "red": False, "seats": 10})
+        self.assertIsNone(got[2]["tower"])
+        self.assertTrue(got[3]["building"])
+
+    def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("rooftop", panel)
+        self.assertIn("(no second picture over it)", panel)
+        self.assertIn("paneOf(i, s.staffed ? s.status : null)", panel)  # a CI-red floor never changes its panes
+        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: the red wall only
+        self.assertIn('img("storey-boss"', panel)  # the Building's own storey is the ornate one
+        self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
+        self.assertIn('img("foundation"', panel)
+
+    def test_the_building_has_its_own_storey_so_cards_and_storeys_line_up(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("towerPlan(n + 1, X, TOP)", panel)  # one storey more than the floors: the Building's
+        self.assertIn("tower.storeys[j + 1]", panel)  # floor j sits on storey j+1; storey 0 is the Building's
+        self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
+
+    def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working'), paneOf(4,'idle'), paneOf(5,'needs'), paneOf(8,'blocked'), paneOf(2,null), paneOf(2,'working',true)]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", None, "pane-green-l"])  # CI red never recolours a pane
+
+    def test_every_pane_is_on_its_painted_hole_within_one_pixel(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import windows_measure
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(Array.from({length: 9}, (_, i) => paneBox(i))));"
+        boxes = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        for name in ("storey-large", "storey-large-red"):
+            holes = windows_measure.holes(windows_measure.CUT / f"{name}.png")
+            self.assertEqual(len(holes), 9, name)
+            for i, ((cx, cy, w, h), b) in enumerate(zip(holes, boxes)):
+                k = 0.375
+                got = (b["x"] + b["w"] / 2, b["y"] + b["h"] / 2, b["w"], b["h"])
+                for g, want in zip(got, (cx * k, cy * k, w * k, h * k)):
+                    self.assertLessEqual(abs(g - want), 1, f"{name} window {i}: pane {got} hole {(cx * k, cy * k, w * k, h * k)}")
+                self.assertGreater(b["w"], 0)
+
+    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
+        t = self.tower(3)
+        b, st = t["boss"], t["storeys"][0]
+        self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
+        self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
+        self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
+        # its slab tip (art 222 of 700) sits on the storey's (298), its base (697) on the storey's (690)
+        sy = b["h"] / 700
+        self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
+        self.assertAlmostEqual(b["y"] + 697 * sy, 690 * 0.375, places=1)
+
+    def test_the_panel_picks_by_the_files_on_disk(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("storey-large-red", panel)
+        self.assertIn("storeyPlan(large)", panel)
 
 
 class Files(unittest.TestCase):
@@ -216,6 +319,25 @@ class Enter(unittest.TestCase):
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
+class WeekBanner(unittest.TestCase):
+    def banner(self, *args):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(weekBanner({', '.join(js(a) for a in args)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_banner_only_when_full_and_says_held_count_and_stop(self):
+        self.assertIsNone(self.banner(False, None, 3))
+        said = self.banner(True, 2_000_000_000, 3)
+        self.assertTrue(said.startswith("Week Full: messages wait until "))
+        self.assertIn("3 held", said)
+        self.assertIn("stop after this step", said)
+        self.assertIn("the reset", self.banner(True, None, 0))
+
+    def test_main_uses_the_banner_and_the_demo_flag(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("weekBanner(true", main)
+        self.assertIn("cmd.weekFullDemo", main)
+
+
 class Commands(unittest.TestCase):
     def parse(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
@@ -261,6 +383,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("week-full-demo"), {"weekFullDemo": True})
         self.assertEqual(self.parse("cancel-held-1"), {"cancelHeld": 1})
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
@@ -303,6 +426,11 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
+    def test_follow_commands(self):
+        self.assertEqual(self.parse("follow-type hi there"), {"followType": "hi there"})
+        self.assertEqual(self.parse("follow-type"), {"usage": "follow-type"})
+        self.assertEqual(self.parse("follow-state"), {"followState": True})
+
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
@@ -335,6 +463,10 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-runs-more"), {"chatRunsMore": True})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
+        self.assertEqual(self.parse("notes"), {"notes": "open"})
+        self.assertEqual(self.parse("notes-floor-lamp"), {"notes": "floor", "floor": "lamp"})
+        self.assertEqual(self.parse("notes-back"), {"notes": "back"})
+        self.assertEqual(self.parse("copy-command-2"), {"copyCommand": 2})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
         self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
@@ -730,7 +862,16 @@ class ReloadPopup(unittest.TestCase):
     def test_only_text_not_yet_sent_counts_as_typed(self):
         body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
         out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
-        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]], "replies": []}, True, False])
+
+    def test_a_typed_reply_is_kept_and_blank_ones_and_old_files_are_fine(self):
+        body = '''const d = draftsOf({ replies: [["m1", "  "], ["m2", "Blue"]] });
+        out.push(d.replies, hasDrafts(d));
+        const back = restoredDrafts(draftsText(d));
+        out.push([...back.replies]);
+        out.push([...restoredDrafts('{"message":"x","answers":[],"chats":[]}').replies]);
+        out.push(restoredDrafts(draftsText(d), { replies: new Map([["m2", "newer"]]) }).replies.get("m2"));'''
+        self.assertEqual(self.run_js(body), [[["m2", "Blue"]], True, [["m2", "Blue"]], [], "newer"])
 
     def test_commands(self):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
@@ -878,3 +1019,23 @@ console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("this.noteTick(cx)", panel)
         self.assertIn('"note-close"', panel)
+
+
+class Commands(unittest.TestCase):
+    def of(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(commandsOf({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_code_span_command_is_found(self):
+        self.assertEqual(self.of("Run `git push origin main` then wait."), ["git push origin main"])
+
+    def test_a_command_line_and_a_fenced_block_are_found_in_order(self):
+        text = "command: `make check`\n\n```sh\nbrew install node\n```\nand `python3 -I x.py`"
+        self.assertEqual(self.of(text), ["make check", "brew install node", "python3 -I x.py"])
+
+    def test_plain_prose_and_other_code_give_nothing(self):
+        for text in ("Run it in a terminal please", "Press `Send` now", "the `make` target", "use `foo bar`", "```\nhello world\n```", "", None):
+            self.assertEqual(self.of(text), [], text)
+
+    def test_a_repeat_is_listed_once(self):
+        self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])

@@ -20,7 +20,9 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
 | `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; each session is also kept under `factory/state/<floor>/chat/<agent>/` (this machine only) so earlier sessions still show after `/clear`, removed after `CHAT_KEEP_DAYS` (default 30) days |
+| `factory/notes.py` | The notes page's reads of `state/<floor>/notes.md`: the last N notes (N is `notes.cap` in `my/budget.json`), and the star marker `report.py --note "* text"` (tests: `factory/test_notes.py`) |
 | `factory/settings.py` | The Settings page's reads and writes of `my/budget.json` (pace, weight, weekly `max`, `head_start`, ignore); refuses bad values |
+| `factory/prune_branches.py` | Deletes work branches already merged on GitHub (local and remote); `--dry-run` lists them |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
@@ -36,7 +38,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
-| `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed) |
+| `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed); `build` adds the one-page `page` and `digest_text` the phone digest from it |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/promptlog.py`, `docs/permission-prompts.md` | Notification hook that logs each tool permission prompt (tool, command shape, floor, role, time) to `state/prompts.jsonl` (not committed); `promptlog.py report [days]` counts them. [The result](permission-prompts.md) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
@@ -46,6 +48,9 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/inbox/<floor>/` | Messages to agents (never committed, this machine only) |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
+| `factory/cut_panes.py` | Cuts the building pictures and the window panes (4 colours x 2 wall faces) from `design/sprites/` (painted on magenta) into `assets/cut14/`. |
+| `factory/windows_measure.py` | Finds the painted window holes in a storey picture (stdlib PNG reader); `test_panel.py` checks every pane against it. `python3 factory/windows_measure.py` prints them. |
+| `factory/mods/factory/assets/cut14/storey-large.png`, `storey-large-red.png`, `rooftop.png`, `foundation.png` | The building view's art: the storey (1152x864, drawn 432x324), the roof and the ground floor with its grey slab. Committed in the package; loaded when all of them and the eight panes are present; otherwise the panel draws `storey.png` / `storey-red.png`. `towerPlan` in `text.js` scales and places roof, storeys and base to one body width (277.5 drawn units) and one corner line, so walls continue between floors. A seat's state is the pane painted over its window, on the right wall face: green working, blue idle, yellow needs you, red blocked; a CI-failing floor changes its wall picture only, never its panes; no tags or tint. Each pane is sized and placed on its painted hole (`WINDOW_BOXES` in `text.js`, measured by `factory/windows_measure.py`; a test fails if one is over 1 px off). The Building's own top storey is `storey-boss.png` (no panes; its state is the lamp on its sign). The eight `pane-<colour>-<l\|r>.png` come from `design/sprites/window-panes-colours.jpeg`; `storey-large` from `storey-large-blue.jpg`, `storey-large-red` from `storey-large-red.jpg`, `rooftop` from `building-roof.jpg`, `foundation` from `building-foundation.jpg`; all cut by `python3 factory/cut_panes.py design/sprites`. |
 | `docs/theming.md` | How to change the panel's colours and pictures; says plainly that themes are not pluggable yet |
 | `factory/tickets/` | The building's backlog and ideas, one ticket per file, ordered by `priority:` (private: not in the public copy) |
 | `factory/backlog.md`, `factory/handover.md` | A pointer to the tickets in `docs/tickets/`, and notes for the building manager |
