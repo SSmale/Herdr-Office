@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.76.0 (2026-12-23)
+
+### Features
+- Gitea and GitLab floors and local merge, opt in (FA-068)
+
+### Other
+- Merge pull request #270 from SSmale/feat/fa-068
+- Merge branch 'main' into feat/fa-068
+
 ## 0.75.1 (2026-12-23)
 
 ### Other
