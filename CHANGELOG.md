@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.69.1 (2026-12-23)
+
+### Fixes
+- panel: a reply typed in a message's reading box is kept through a reload
+
+### Other
+- Merge pull request #244 from SSmale/fix/ux-114
+- Merge branch 'main' into fix/ux-114
+
 ## 0.69.0 (2026-12-23)
 
 ### Features
