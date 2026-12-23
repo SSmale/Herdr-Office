@@ -307,7 +307,7 @@ export default class Factory extends View {
       } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       await this.readUpdate(cx);
-      this.runUpdate("check", cx); // once at panel start; a failed fetch is silent
+      this.runUpdate("start", cx); // once at panel start, and only when my/auto-update is not off; a failed fetch is silent
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);

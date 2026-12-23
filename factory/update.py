@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Keeps this instance on the released version of `upstream`, in three visible steps: check, tell, apply.
 
+    update.py start        what the panel runs at start: checks only when the mode is not off
     update.py              what the timer runs every ten minutes: acts on the mode in factory/my/auto-update
     update.py check        fetch now (the panel's "Check for updates"); prints what is available
     update.py apply        apply the available update (the panel's "Update now"): the human's click
@@ -21,6 +22,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -37,7 +39,9 @@ SCRATCH = "update-scratch"
 # what needs the human's OK to change (CLAUDE.md): rules, hooks, permissions, budget ceilings
 GUARDED = ("factory/guard.py", "factory/permit.py", "factory/examples/claude-hooks.json",
            "factory/examples/front-desk-hooks.json", "factory/examples/budget.json", "factory/claude-hooks.json",
-           "factory/front-desk-hooks.json", "factory/settings", "factory/budget.py", "factory/hooks")
+           "factory/front-desk-hooks.json", "factory/settings", "factory/settings.py", "factory/budget.py",
+           "factory/hooks", "factory/limits.py", "factory/on-stop.sh", "factory/note.sh", "factory/promptlog.py",
+           "factory/tokens.py", "factory/setup.sh", "factory/check.sh", "factory/update.py")
 
 
 def mode(factory=FACTORY):
@@ -125,8 +129,9 @@ def check(root=None, state=None):
     latest = git("show", "upstream/main:VERSION", root=root).stdout.strip() or git("rev-parse", "--short", "upstream/main", root=root).stdout.strip()
     files = git("diff", "--name-only", "HEAD...upstream/main", root=root).stdout.split()
     log = git("show", "upstream/main:CHANGELOG.md", root=root).stdout
+    commit = git("rev-parse", "upstream/main", root=root).stdout.strip()
     state["available"] = {"version": latest, "from": current, "changelog": changelog_between(log, current, latest),
-                          "guard": guarded(files)}
+                          "guard": guarded(files), "commit": commit}
     return state
 
 
@@ -135,45 +140,57 @@ def clean(root=None):
 
 
 def gate(root=None):
+    """Runs the incoming tree's own gate in `root`."""
     path = "".join(f"{p}:" for p in sorted(Path.home().glob(".nvm/versions/node/*/bin"))[-1:])
-    return subprocess.run(["sh", str(FACTORY / "check.sh")], capture_output=True, text=True, cwd=root or ROOT,
+    return subprocess.run(["sh", str(Path(root or ROOT) / "factory" / "check.sh")], capture_output=True, text=True, cwd=root or ROOT,
                           env={**os.environ, "PATH": path + os.environ.get("PATH", "")}).returncode == 0
 
 
 def setup(root=None):
-    subprocess.run(["sh", str(FACTORY / "setup.sh")], capture_output=True, cwd=root or ROOT)
+    return subprocess.run(["sh", str(Path(root or ROOT) / "factory" / "setup.sh")], capture_output=True, cwd=root or ROOT).returncode == 0
 
 
-def apply(state, root=None, run_gate=gate, run_setup=setup):
-    """Applies the available update. Returns (state, message); a message not starting with 'updated' means nothing changed."""
+def apply(state, root=None, run_gate=gate, run_setup=setup, click=True):
+    """Applies the available update. Returns (state, message); a message not starting with 'updated' means nothing changed.
+    The merge and the gate run in a separate worktree, so the live tree is touched only by the final fast-forward.
+    The commit checked at `check` is the one merged; the guarded files are recomputed from the real merge, and an
+    unattended apply (click=False) refuses when any is touched."""
     avail = state.get("available")
     if not avail:
         return state, "nothing to apply"
     if not clean(root):
         return state, "the working tree has changes"
     branch = git("rev-parse", "--abbrev-ref", "HEAD", root=root).stdout.strip()
+    if branch == "HEAD":
+        return state, "not on a branch"
     head = git("rev-parse", "HEAD", root=root).stdout.strip()
     version = avail["version"]
-    git("branch", "-D", SCRATCH, root=root)
-    if git("checkout", "-q", "-b", SCRATCH, root=root).returncode:
-        return state, "could not make a scratch branch"
-
-    def back(reason):
-        git("merge", "--abort", root=root)
-        git("checkout", "-q", "-f", branch, root=root)
-        git("branch", "-D", SCRATCH, root=root)
-        return state, reason
-
-    if git("merge", "--no-edit", "upstream/main", root=root).returncode:
-        return back(f"merge of {version} conflicts")
-    if not run_gate(root):
-        return back(f"the gate failed after merging {version}; undone")
-    git("checkout", "-q", branch, root=root)
-    if git("merge", "--ff-only", SCRATCH, root=root).returncode:
-        return back(f"could not move {branch} to {version}")
-    git("branch", "-D", SCRATCH, root=root)
-    run_setup(root)
-    state = {**state, "previous": head, "updated": time.time(), "panel": True, "restart_from": time.time()}
+    target = avail.get("commit") or "upstream/main"
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = str(Path(tmp) / "tree")
+        if git("worktree", "add", "--detach", tree, head, root=root).returncode:
+            return state, "could not make a scratch worktree"
+        try:
+            if git("merge", "--no-edit", target, root=tree).returncode:
+                return state, f"merge of {version} conflicts"
+            merged = git("rev-parse", "HEAD", root=tree).stdout.strip()
+            touched = guarded(git("diff", "--name-only", head, merged, root=root).stdout.split())
+            if touched and not click:
+                return {**state, "available": {**avail, "guard": touched}}, f"{version} touches {', '.join(touched)}: needs a click"
+            if not run_gate(tree):
+                return state, f"the gate failed after merging {version}; undone"
+        finally:
+            git("worktree", "remove", "--force", tree, root=root)
+            git("worktree", "prune", root=root)
+    if git("merge", "--ff-only", merged, root=root).returncode:
+        return state, f"could not move {branch} to {version}"
+    if run_setup(root) is False:
+        git("reset", "--hard", head, root=root)
+        run_setup(root)
+        return state, f"setup failed after {version}; went back"
+    now = time.time()
+    state = {**state, "previous": head, "updated_to": merged, "branch": branch, "version": version, "updated": now,
+             "panel": True, "restart_from": now}
     state.pop("available", None)
     return state, f"updated to {version}"
 
@@ -184,11 +201,16 @@ def undo(state, root=None, run_setup=setup):
         return state, "nothing to undo"
     if not clean(root):
         return state, "the working tree has changes"
+    if git("rev-parse", "--abbrev-ref", "HEAD", root=root).stdout.strip() != state.get("branch") or \
+            git("rev-parse", "HEAD", root=root).stdout.strip() != state.get("updated_to"):
+        return state, "the branch has moved since the update; not undone"
     if git("reset", "--hard", previous, root=root).returncode:
         return state, "could not go back"
     run_setup(root)
-    state = {k: v for k, v in state.items() if k not in ("previous", "available")}
-    state.update({"panel": True, "restart_from": time.time()})
+    # the undone version is skipped, so `auto` does not apply it again
+    undone = state.get("version") or state.get("skipped", "")
+    state = {k: v for k, v in state.items() if k not in ("previous", "available", "updated_to", "branch", "version")}
+    state.update({"panel": True, "restart_from": time.time(), "skipped": undone})
     return state, f"went back to {previous[:8]}"
 
 
@@ -230,32 +252,37 @@ def open_todos():
     return False
 
 
-def agents(floors):
-    got = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True)
+def agents(floors, run=None):
+    """name -> (created seconds, state); a state that cannot be read is "unknown", never idle."""
+    run = run or (lambda *a: subprocess.run([HC, *a], capture_output=True, text=True).stdout)
+    got = type("R", (), {"stdout": run("ls", "--json")})
     out = {}
     for t in json.loads(got.stdout or "{}").get("terminals", []):
         name = t.get("name") if isinstance(t, dict) else None
         if not name or not (floor_of(name, floors) or name in ("building-manager", "building-care")):
             continue
-        info = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True)
         try:
-            info = json.loads(info.stdout)
-        except ValueError:
+            info = json.loads(run("get", name, "--json"))
+        except (ValueError, TypeError):
+            out[name] = (0, "unknown")  # created 0 would look stale: state unknown keeps it out of every restart
             continue
-        out[name] = (info.get("created_ms", 0) / 1000, (info.get("status") or {}).get("state") or "idle")
+        out[name] = (info.get("created_ms", 0) / 1000, (info.get("status") or {}).get("state") or "unknown")
     return out
 
 
-def restart(names, floors):
+def restart(names, floors, run=None):
+    """The building agents one by one through restart-agent.sh; a floor's agents through restart-floor.sh, once per
+    floor (it leaves the working or waiting ones alone; the next run asks again)."""
+    run = run or (lambda *a: subprocess.run(list(a), capture_output=True))
     done = set()
     for name in names:
         floor = floor_of(name, floors)
         if floor:
             if floor not in done:
-                subprocess.run(["sh", str(FACTORY / "restart-floor.sh"), floor], capture_output=True)
+                run("sh", str(FACTORY / "restart-floor.sh"), floor)
                 done.add(floor)
         else:  # detaches, so restarting the manager that runs this is safe
-            subprocess.run(["sh", str(FACTORY / "restart-agent.sh"), name], capture_output=True)
+            run("sh", str(FACTORY / "restart-agent.sh"), name)
 
 
 def restarts(state):
@@ -284,6 +311,12 @@ def report(message):
 def main(argv):
     word = argv[0] if argv else ""
     state = read_state()
+    if word == "start":  # the panel's start-up: no fetch at all while the mode is off
+        if mode() == "off":
+            return
+        state = check(state=state)
+        write_state(state)
+        return
     if word in ("check", "apply", "later", "undo"):  # a click: works in every mode but needs an upstream
         if word == "check":
             state = check(state=state)
@@ -311,7 +344,7 @@ def main(argv):
         write_state(state)
     avail = offered(state)
     if current == "auto" and may_auto(avail, waiting_for_human()):
-        state, msg = apply(state)
+        state, msg = apply(state, click=False)
         report(msg)
         if not msg.startswith("updated"):
             state["checked"] = time.time() - EVERY_HOURS * 3600 + 6 * 3600  # try again in six hours

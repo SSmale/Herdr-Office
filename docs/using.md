@@ -125,7 +125,7 @@ Off unless `factory/my/auto-update` exists. Its first word is the mode: `off` (d
 `ask` (tell, and apply when you click; an empty file means this) or `auto` (apply when safe). Nothing happens without a
 git remote named `upstream` (`git remote add upstream <url>`).
 
-- **Check**: at panel start and when the timer finds the last check older than a day; or press *Check for updates*
+- **Check**: at panel start (never when the mode is off) and when the timer finds the last check older than a day; or press *Check for updates*
   (`herdr-app do factory.update-check`).
 - **Tell**: a banner with the new version and its changelog, buttons *Update now* (`factory.update-now`) and *Later*
   (`factory.update-later`; the next version is offered again).

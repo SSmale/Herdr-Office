@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -167,8 +168,85 @@ class Apply(Repos):
         self.assertNotIn("previous", state)
         self.assertEqual(update.undo(state, self.me)[1], "nothing to undo")
 
+    def test_the_merge_is_of_the_checked_commit_not_whatever_upstream_became(self):
+        state = self.news()
+        commit(self.up, "c.txt", "3", "0.3.0", "newer")
+        subprocess.run(["git", "-C", str(self.me), "fetch", "-q", "upstream"], check=True)
+        state, msg = update.apply(state, self.me, lambda r: True, lambda r: None)
+        self.assertEqual(msg, "updated to 0.2.0")
+        self.assertFalse((self.me / "c.txt").exists())
+
+    def test_the_live_tree_is_untouched_while_the_gate_runs(self):
+        state = self.news()
+        seen = []
+        update.apply(state, self.me, lambda r: seen.append((str(r), (self.me / "b.txt").exists())) or True, lambda r: None)
+        self.assertNotEqual(seen[0][0], str(self.me))
+        self.assertFalse(seen[0][1])
+        self.assertEqual(subprocess.run(["git", "-C", str(self.me), "worktree", "list"], capture_output=True, text=True).stdout.count("\n"), 1)
+
+    def test_unattended_apply_refuses_a_guarded_file_found_in_the_real_merge(self):
+        commit(self.up, "factory/limits.py", "x", "0.2.0", "limits")
+        state = update.check(self.me, {})
+        state["available"]["guard"] = []  # a stale or wrong list does not matter: the merge is looked at
+        before = self.head()
+        state, msg = update.apply(state, self.me, lambda r: True, lambda r: None, click=False)
+        self.assertIn("needs a click", msg)
+        self.assertEqual(self.head(), before)
+        self.assertEqual(state["available"]["guard"], ["factory/limits.py"])
+        _, msg = update.apply(state, self.me, lambda r: True, lambda r: None)
+        self.assertEqual(msg, "updated to 0.2.0")
+
+    def test_a_failed_setup_goes_back(self):
+        state = self.news()
+        before = self.head()
+        _, msg = update.apply(state, self.me, lambda r: True, lambda r: False)
+        self.assertIn("setup failed", msg)
+        self.assertEqual(self.head(), before)
+
+    def test_undo_refuses_when_the_branch_has_moved_and_skips_the_version(self):
+        state, _ = update.apply(self.news(), self.me, lambda r: True, lambda r: None)
+        undone, _ = update.undo(dict(state), self.me, lambda r: None)
+        self.assertEqual(undone["skipped"], "0.2.0")
+        self.assertIsNone(update.offered({**undone, "available": {"version": "0.2.0"}}))
+        commit(self.me, "mine.txt", "x")
+        mine = self.head()
+        _, msg = update.undo(state, self.me, lambda r: None)
+        self.assertIn("moved", msg)
+        self.assertEqual(self.head(), mine)
+
+
+class Agents(unittest.TestCase):
+    def test_agents_reads_hc_and_an_unreadable_state_is_not_idle(self):
+        def run(*a):
+            if a[0] == "ls":
+                return json.dumps({"terminals": [{"name": "alpha-dev"}, {"name": "alpha-qa"}, {"name": "alpha-ux"}, {"name": "other-x"}, {"name": "building-manager"}]})
+            return {"alpha-dev": json.dumps({"created_ms": 5000, "status": {"state": "idle"}}),
+                    "alpha-qa": json.dumps({"created_ms": 5000, "status": {"state": "working"}}),
+                    "alpha-ux": "not json", "building-manager": json.dumps({"created_ms": 5000})}[a[1]]
+        got = update.agents(["alpha"], run)
+        self.assertEqual(got, {"alpha-dev": (5.0, "idle"), "alpha-qa": (5.0, "working"), "alpha-ux": (0, "unknown"),
+                               "building-manager": (5.0, "unknown")})
+        self.assertEqual(update.stale(got, 100), ["alpha-dev"])
+
+    def test_restart_uses_the_floor_once_and_restart_agent_for_the_building(self):
+        ran = []
+        update.restart(["alpha-dev", "alpha-qa", "building-manager"], ["alpha"], lambda *a: ran.append(a[1:]))
+        self.assertEqual([r[0].rsplit("/", 1)[1:] + list(r[1:]) for r in ran],
+                         [["restart-floor.sh", "alpha"], ["restart-agent.sh", "building-manager"]])
+
 
 class Main(unittest.TestCase):
+    def test_start_fetches_nothing_when_off(self):
+        called = []
+        real, real_mode = update.check, update.mode
+        update.check = lambda **k: called.append(1) or {}
+        update.mode = lambda: "off"
+        try:
+            update.main(["start"])
+        finally:
+            update.check, update.mode = real, real_mode
+        self.assertEqual(called, [])
+
     def test_off_fetches_nothing(self):
         called = []
         real = update.check
