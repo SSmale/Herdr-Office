@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.62.3 (2026-12-23)
+
+### Other
+- Merge pull request #229 from SSmale/ba/triage-closed
+- roadmap Now labels match the tickets
+- Merge remote-tracking branch 'origin/main' into ba/triage-closed
+- FA-064 on the roadmap under Future
+- FA-064 floors on a remote machine (later)
+
 ## 0.62.2 (2026-12-22)
 
 ### Other
