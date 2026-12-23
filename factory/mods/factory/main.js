@@ -1345,7 +1345,9 @@ export default class Factory extends View {
       shown.forEach((s, i) => {
         if (!s.staffed || !LIT[s.status]) return;
         const [wx, wy] = WINDOWS[i];
-        scene.child(img(`lit-${s.status}-${i}`, X + wx - 18, y + wy - 32, 36, 64));
+        // the larger storey has no lit pictures (they fit the original windows, and there is no ninth): a plain pane in the status colour
+        if (plan.lit) scene.child(img(`lit-${s.status}-${i}`, X + wx - 18, y + wy - 32, 36, 64));
+        else scene.child(div().absolute().left(q(X + wx - 10)).top(q(y + wy - 14)).w(q(20)).h(q(28)).rounded(2).bg(LIT[s.status][0]).opacity(0.85));
         // a mark as well as a colour on the ones that want attention
         if (LIT[s.status][1]) {
           scene.child(div().absolute().left(q(X + wx - 10)).top(q(y + wy - 13)).w(q(20)).h(q(26)).flex().items_center().justify_center()
@@ -1374,7 +1376,7 @@ export default class Factory extends View {
             .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
           .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
             .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold()))))));
-      scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + 170)).w(q(428)).h(q(STEP))
+      scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + plan.hitTop)).w(q(428)).h(q(plan.hitH))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
     // the meeting room: a sign on the lawn, with a green lamp while a meeting is on

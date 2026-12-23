@@ -481,6 +481,6 @@ export function commandsOf(text) {
 export const WINDOWS_SMALL = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 export const WINDOWS_LARGE = [[94, 244], [119, 256], [145, 269], [170, 283], [196, 295], [236, 292], [265, 277], [296, 262], [325, 247]];
 export function storeyPlan(large) {
-  return large ? { names: ["storey-large", "storey-large-red"], w: 432, h: 324, dx: -5, dy: 83, step: 71, windows: WINDOWS_LARGE }
-    : { names: ["storey", "storey-red"], w: 428, h: 342, dx: 0, dy: 0, step: 112, windows: WINDOWS_SMALL };
+  return large ? { names: ["storey-large", "storey-large-red"], w: 432, h: 324, dx: -5, dy: 83, step: 71, lit: false, hitTop: 195, hitH: 147, windows: WINDOWS_LARGE }
+    : { names: ["storey", "storey-red"], w: 428, h: 342, dx: 0, dy: 0, step: 112, lit: true, hitTop: 170, hitH: 112, windows: WINDOWS_SMALL };
 }
