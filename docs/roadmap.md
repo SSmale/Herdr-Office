@@ -23,17 +23,17 @@ Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](ticke
 ## Done: a full week stops everything
 Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limit reached nothing wakes or nudges an agent, your messages wait, and the panel says so.
 
-## Now: the larger floor and the gazette page
-About 1 day (small). Picked by the human 2026-12-23.
-Try it: the building view shows the larger floor; the gazette edition is one fixed page filled by gazette.build.
+## Done: the larger floor and the gazette page
+Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
+
+## Now: fixes after the larger floor
+Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), the Board opens (UX-121), the floor dropdown is gone (UX-122).
 Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
 
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
-- [UX-107](tickets/UX-107.md): the larger floor in the building view
-- [FA-046](tickets/FA-046.md): the gazette edition is one fixed page, filled by gazette.build
 
 ## Next: easier to use
 Ready, nothing open.
