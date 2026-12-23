@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.73.1 (2026-12-23)
+
+### Other
+- Merge pull request #263 from SSmale/mgr/land-ba-2
+- Merge main into the art tickets
+- UX-135 design sandbox window with dummy floors
+- UX-131 roof used as is
+- UX-134 dropped; art tickets read from the inbox, lanterns replace the sign lamp, roof as is
+- tickets UX-133 art demo state and UX-134 sprite ids and names
+- renumber the art tickets to UX-129 to UX-132 (UX-123 to UX-126 were taken)
+- tickets UX-123 to UX-126 for the four new building art sheets
+
+## 0.73.0 (2026-12-23)
+
+### Features
+- the Floor dropdown goes; the usage pane opens a Usage screen with tokens today (UX-122)
+
+### Other
+- Merge pull request #262 from SSmale/feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+
+## 0.72.7 (2026-12-23)
+
+### Other
+- Merge pull request #261 from SSmale/mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- what does not fit in the new building art sheets
+
+## 0.72.6 (2026-12-23)
+
+### Other
+- Merge pull request #260 from SSmale/mgr/land-art-tickets
+- Merge branch 'main' into mgr/land-art-tickets
+- art tickets UX-129 to UX-132
+
+## 0.72.5 (2026-12-23)
+
+### Other
+- Merge pull request #259 from SSmale/mgr/ux121-done
+- rerun CI (timing test flaked)
+- Merge branch 'qa/ux-121-done' into mgr/ux121-done
+- UX-121 status done
+- UX-121 checked, done
+
 ## 0.72.4 (2026-12-23)
 
 ### Other
