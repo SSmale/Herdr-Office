@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.84.1 (2026-12-23)
+
+### Other
+- Merge pull request #284 from SSmale/qa/fa-075-077-checked
+- Merge branch 'main' into qa/fa-075-077-checked
+- FA-075, FA-076, FA-077 checked, done
+
 ## 0.84.0 (2026-12-23)
 
 ### Features
