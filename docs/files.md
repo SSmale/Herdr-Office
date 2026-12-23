@@ -35,7 +35,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
 | `factory/gitea_tickets.py` | Turns a Gitea issue into ticket text and back (labels `status/*`, `priority/*`), for floors with `"gitea"` |
-| `factory/gitea_review.py` | Gitea pull request review: who gets a review (the `Author:` dev, or a tagged `@dev<n>`), no self-approval, the review as line comments plus one summary, and `poll <floor>` that sends new human comments to the dev |
+| `factory/gitea_review.py` | Gitea pull request review: who gets a review (the `Author:` dev, or a tagged `@dev<n>`), no self-approval, the review as line comments plus one summary, and `poll <floor>` / `poll-all` (run by the timer) that send new human comments to the dev |
 | `factory/roles/_gitea.md`, `_gitlab.md`, `_local-merge.md` | Floor options: pull requests with `tea` on the building's Gitea, merge requests with `glab` on GitLab, and a local floor whose manager merges into main (`"gitea"`, `"gitlab"`, `"merge"` in `floors.json`; see [safety](safety.md)) |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |
