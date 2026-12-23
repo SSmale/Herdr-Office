@@ -18,6 +18,16 @@ value = floor.get(sys.argv[3])
 print(" ".join(value) if isinstance(value, list) else "yes" if value is True else "no" if value is False else value or "")
 ' "$factory/my/floors.json" "$floor" "$1"
 }
+machine=$(setting machine)
+if [ -n "$machine" ]; then # a floor on another machine: read-only unless its node_agents flag is on and the node's guard matches
+  roles=$(python3 -I -c '
+import json, sys
+f = next(f for f in json.load(open(sys.argv[1]))["floors"] if f["id"] == sys.argv[2])
+print(" ".join(f.get("roles", ["BA"])))' "$factory/my/floors.json" "$floor")
+  # shellcheck disable=SC2086
+  python3 -I "$factory/remote.py" start "$floor" $roles || exit 1
+  exit 0
+fi
 project=$(setting path)
 repos=$(setting repos) # several repositories under the path; empty when the path is one
 merge=$(setting merge)
@@ -70,7 +80,7 @@ start() { # name role-label role-file first-task (model and effort come from mod
     mkdir -p "$tree" # one folder per agent, holding a worktree of each repository
     for repo in $repos; do worktree "$project/$repo" "$tree/$repo"; done
   fi
-  chosen=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1]))[sys.argv[2]]; print(m["model"], m.get("effort", ""))' "$factory/models.json" "$1")
+  chosen=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); m = m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]; print(m["model"], m.get("effort", ""))' "$factory/models.json" "$1")
   model=${chosen% *} effort=${chosen#* }
   name=$floor-$1 role=$2 prompt=$(cat "$factory/roles/_floor-rules.md" "$factory/roles/$3.md") task=$4
   prompt="$prompt
@@ -187,6 +197,9 @@ print(" ".join(floor.get("roles", ["BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFR
 has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 ! has DEV || start dev DEV dev ""
+for r in $roles; do # more devs: DEV2, DEV3, ...: each its own agent <floor>-dev<n>, desk, chat and budget line
+  case $r in DEV[0-9]*) start "$(echo "$r" | tr A-Z a-z)" DEV dev "" ;; esac
+done
 ! has BA || start ba BA business-analyst ""
 ! has QA || start qa QA qa ""
 ! has UX || start ux UX ux-designer ""

@@ -25,6 +25,7 @@
 Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
 questions (security, production, failing builds; then merges and blocks; planning last).
 """
+import base64
 import hashlib
 import json
 import os
@@ -299,7 +300,51 @@ def stale(factory, found):
     return bool(set(ids) - {q["id"] for q in found})
 
 
+def remote_floor(name, floors=None):
+    """The floor of a machine that an agent named <floor>-<role> belongs to, or None."""
+    if floors is None:
+        try:
+            floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+        except (OSError, ValueError):
+            return None
+    return next((f for f in floors if f.get("machine") and name.startswith(f["id"] + "-")), None)
+
+
+def remote_tell(floor, name, message, run, root=None):
+    """Tells an agent on a node. A file the message names (INBOX/ANSWER <file>) is copied to the node's inbox first and the path
+    made the node's own, since the node cannot read this machine's. run(argv) is the floor's hc; returns its stdout or None."""
+    root = Path(root or FACTORY)
+    try:
+        listing = json.loads(run(["ls", "--json"]) or "{}")
+        found = next(t for t in listing.get("terminals", []) if t.get("name") == name and t["address"].startswith(floor["machine"] + "/"))
+        if (found.get("status") or "") == "blocked":
+            return False
+    except (StopIteration, ValueError, KeyError):
+        return False
+    base = floor.get("node_factory") or (floor.get("checkout") or "").rstrip("/") + "/factory"
+    for word in message.split():
+        path = Path(word)
+        if path.is_absolute() and path.is_file() and root / "inbox" in path.parents:
+            there = f"{base}/inbox/{floor['id']}/{path.name}"
+            body = base64.b64encode(path.read_bytes()).decode()  # in the command, as a hub's exec passes no stdin
+            if run(["exec", "--on", floor["machine"], "sh", "-c", f"mkdir -p '{base}/inbox/{floor['id']}' && echo {body} | base64 -d > '{there}'"]) is None:
+                return False
+            message = message.replace(word, there)
+    return run(["send", found["address"], message]) is not None
+
+
 def tell(name, message):
+    floor = remote_floor(name)
+    if floor:
+        via = floor.get("via") or []
+
+        def run(argv):
+            try:
+                done = subprocess.run([*via, "hc" if via else HC, *argv], capture_output=True, text=True, timeout=30)
+                return done.stdout if done.returncode == 0 else None
+            except (OSError, subprocess.SubprocessError):
+                return None
+        return remote_tell(floor, name, message, run)
     got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
     # a message ends with Enter, which would answer a prompt the agent is showing
     if got.returncode or (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
@@ -308,18 +353,30 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+def hc_for(target, floors=None):
+    """The hc to run for a terminal: this machine's, or for `machine/tN` that floor's own (its `via`, a hub that reaches the node)."""
+    if "/" not in target:
+        return [HC]
+    if floors is None:
+        floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+    via = next((f.get("via") for f in floors if f.get("machine") and target.startswith(f["machine"] + "/")), None)
+    return [*via, "hc"] if via else [HC]
+
+
 def type_to(name, text):
     """Types text to one agent's terminal. Returns (sent, why not). Never at a prompt: the Enter would answer it."""
+    hc = hc_for(name)
     text = " ".join(text.split())  # a line break would send early
     if not text:
         return False, "nothing to send"
-    got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+    got = subprocess.run([*hc, "get", name, "--json"], capture_output=True, text=True, timeout=30)
     if got.returncode:
         return False, f"not sent: {name} is not running"
     if (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
         return False, f"not sent: {name} is showing a prompt, and Enter would answer it. Use its terminal"
-    fresh.clear(name, idle=3600)
-    if subprocess.run([HC, "send", name, text], capture_output=True, timeout=30).returncode:
+    if "/" not in name:
+        fresh.clear(name, idle=3600)
+    if subprocess.run([*hc, "send", name, text], capture_output=True, timeout=30).returncode:
         return False, f"not sent: hc could not reach {name}"
     return True, "sent"
 
@@ -327,7 +384,12 @@ def type_to(name, text):
 def running_floors():
     out = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     names = [t.get("name") or "" for t in json.loads(out.stdout).get("terminals", [])]
-    return [n.removesuffix("-manager") for n in names if n.endswith("-manager")]  # building-manager gives "building"
+    found = [n.removesuffix("-manager") for n in names if n.endswith("-manager")]  # building-manager gives "building"
+    try:  # a floor on a node is always counted: its manager is reached through that floor's hc
+        found += [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"] if f.get("machine") and f.get("node_agents")]
+    except (OSError, ValueError):
+        pass
+    return found
 
 
 def skipped(factory=FACTORY):
