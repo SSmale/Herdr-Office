@@ -51,7 +51,7 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
 
 ## Next: easier to use
-Nothing refined yet: UX-106 and UX-026 are done. The next increment is picked after the Now work above.
+Nothing refined yet. The next increment is picked after the Now work above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
