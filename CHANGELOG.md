@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.64.1 (2026-12-23)
+
+### Other
+- Merge pull request #237 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap BL-166 done, Now is UX-106 and UX-026
+
 ## 0.64.0 (2026-12-23)
 
 ### Features
