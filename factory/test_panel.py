@@ -344,6 +344,11 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
+    def test_follow_commands(self):
+        self.assertEqual(self.parse("follow-type hi there"), {"followType": "hi there"})
+        self.assertEqual(self.parse("follow-type"), {"usage": "follow-type"})
+        self.assertEqual(self.parse("follow-state"), {"followState": True})
+
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
@@ -775,7 +780,16 @@ class ReloadPopup(unittest.TestCase):
     def test_only_text_not_yet_sent_counts_as_typed(self):
         body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
         out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
-        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]], "replies": []}, True, False])
+
+    def test_a_typed_reply_is_kept_and_blank_ones_and_old_files_are_fine(self):
+        body = '''const d = draftsOf({ replies: [["m1", "  "], ["m2", "Blue"]] });
+        out.push(d.replies, hasDrafts(d));
+        const back = restoredDrafts(draftsText(d));
+        out.push([...back.replies]);
+        out.push([...restoredDrafts('{"message":"x","answers":[],"chats":[]}').replies]);
+        out.push(restoredDrafts(draftsText(d), { replies: new Map([["m2", "newer"]]) }).replies.get("m2"));'''
+        self.assertEqual(self.run_js(body), [[["m2", "Blue"]], True, [["m2", "Blue"]], [], "newer"])
 
     def test_commands(self):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'

@@ -363,6 +363,13 @@ export default class Factory extends View {
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
+    if (cmd.followType !== undefined) { // `follow-type <text>`: fills the open message's reply box and keeps it, nothing is sent
+      if (!this.opened?.reply) { this.copy("follow-type: no message with a reply box is open; open one first (herdr-app do factory.open-message-<n>)", cx); return; }
+      this.followText = cmd.followType; this.putFollow(cmd.followType); this.followUps.set(this.opened.id, cmd.followType);
+      this.followInput.set_selected_range({ start: cmd.followType.length, end: cmd.followType.length });
+      this.copy(`typed ${this.followInput.value().length} of ${cmd.followType.length} characters`, cx); return;
+    }
+    if (cmd.followState) { this.copy(this.opened?.reply ? `typed ${this.followInput.value().length} of ${(this.followUps.get(this.opened.id) ?? "").length} characters` : "no message with a reply box is open", cx); return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
@@ -459,7 +466,7 @@ export default class Factory extends View {
       if (link) this.openChatFile(link.path);
       return;
     }
-    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
+    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" || cmd.usage === "follow-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
     if (cmd.chatType !== undefined) { // `chat-type <text>`: fills the open chat's box and keeps it as a draft, nothing is sent
       if (!this.chat) { this.copy("chat-type: no chat is open; open one first (herdr-app do factory.chat-<agent name>)", cx); return; }
       this.chatDrafts.set(this.chat.name, cmd.chatType);
@@ -987,7 +994,7 @@ export default class Factory extends View {
   // what is typed and not sent: saved under factory/state (gitignored, never leaves this machine) every few seconds,
   // when a reload countdown ends, and put back when the panel starts
   typed() {
-    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts] });
+    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts], replies: [...this.followUps] });
   }
 
   async saveDrafts(cx) {
@@ -1007,10 +1014,12 @@ export default class Factory extends View {
     try {
       this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`);
       if (!this.onDisk.drafts) return;
-      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts });
+      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts, replies: this.followUps });
       if (d.message && d.message !== this.draft) { this.draft = d.message; this.putDraft(d.message); }
       this.drafts = d.answers;
       this.chatDrafts = d.chats;
+      this.followUps = d.replies;
+      if (this.opened && !this.followText && this.followUps.get(this.opened.id)) { this.followText = this.followUps.get(this.opened.id); this.putFollow(this.followText); }
       cx.notify();
     } catch (e) {
       this.fail(`Saved drafts not read: ${e.message ?? e}`);
