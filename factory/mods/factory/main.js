@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -291,6 +291,7 @@ export default class Factory extends View {
     this.followNote = ""; // why the last Send reply did not go
     [this.followInput, this.putFollow] = textarea("Your reply", (text, cx) => { this.followText = text; if (this.opened) this.followUps.set(this.opened.id, text); cx.notify(); }, (cx) => this.sendFollow(cx));
     this.reply = ""; // what is typed in the answer dialog
+    this.copied = null; // the command last copied in the dialog (UX-106)
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
     this.later = { floor: false, answer: false }; // snailmail toggle, remembered per box type (UX-064)
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
@@ -435,6 +436,11 @@ export default class Factory extends View {
       cx.notify(); return;
     }
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
+    if (cmd.copyCommand) { // `copy-command-<n>`: press Copy on the nth command of the open question or to-do
+      const c = this.answering && commandsOf(this.answering.q.text)[cmd.copyCommand - 1];
+      if (c) this.copyCommand(cmd.copyCommand, c, cx);
+      return;
+    }
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
       if (entry?.text) this.copy(entry.text, cx);
@@ -2049,6 +2055,13 @@ export default class Factory extends View {
     return path ? fileLink(id, path.replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx)) : label(String(text), 12, C.muted);
   }
 
+  // UX-106: a command is copied, never run; the button reads Copied until the dialog changes
+  copyCommand(n, command, cx) {
+    cx.write_to_clipboard(command);
+    this.copied = `${this.draftKey(this.answering)}#${n}`;
+    cx.notify();
+  }
+
   file(text) {
     return resolveFile(text, this.root);
   }
@@ -2617,6 +2630,9 @@ export default class Factory extends View {
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
         .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
+        .children(commandsOf(q.text).map((c, i) => h_flex().id(`command-${i + 1}`).flex_none().w_full().gap(6).items_center().px(8).py(4).rounded(6).bg(C.white).border(1).border_color(C.navy)
+          .child(div().flex_1().min_w(0).child(label(c, 12, C.ink)))
+          .child(button(`copy-command-${i + 1}`, this.copied === `${this.draftKey(this.answering)}#${i + 1}` ? "Copied" : "Copy", (_e, cx) => this.copyCommand(i + 1, c, cx)))))
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
         .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(this.noteLine(11, C.muted)))
