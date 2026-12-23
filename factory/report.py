@@ -2,6 +2,8 @@
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
   report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding" (start it with "* " to star a key one)]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
+
+A command the human must run goes in a code span; the panel puts a Copy button beside it (never a "Run in Terminal" choice).
 """
 import argparse
 import hashlib

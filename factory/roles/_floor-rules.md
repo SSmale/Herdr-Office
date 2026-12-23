@@ -29,7 +29,9 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Something only the human can do (log in, open or approve something, change a setting, buy, download): not a
   question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
   Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
-  press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
+  press, text to paste in a file named by its full path. A command to run goes in a code span (`like this`), with "copy and
+  run it yourself in a terminal": the panel gives it a Copy button. Never a choice named "Run in Terminal": nothing runs
+  from the panel. Send it again with the same first part to improve it.
   Changed your mind? `--drop` the old to-do in the same report: two open ones must never disagree.
   Did what an open to-do of theirs asks for, or found it done? `--drop` it, so they never do it again.
 - Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the

@@ -20,17 +20,19 @@ Accepted by you on 2026-12-22: one line per message and answers out of the list 
 ## Done: the break room and drafts work
 Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](tickets/UX-110.md) a star keeps the reply, [UX-111](tickets/UX-111.md) the Drafts screen links the issue or PR, [UX-112](tickets/UX-112.md) draft alerting.
 
-## Now: a full week stops everything
-About 1 day (small). Picked by the human 2026-12-23.
-Try it: with the weekly limit reached, nothing wakes or nudges an agent and your messages wait; the panel says so.
-Not in it: UX-106 and UX-026 (Next), the larger floor and door pictures.
+## Done: a full week stops everything
+Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limit reached nothing wakes or nudges an agent, your messages wait, and the panel says so.
 
-- [BL-166](tickets/BL-166.md): a full week stops everything (budget, priority 1)
+## Now: easier to use
+About 1 day (small).
+Try it: a question or to-do with a command shows a Copy button; manager notes can be read back.
+Not in it: the larger floor and door pictures.
 
-## Next: easier to use
-Ready, nothing open.
 - [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
 - [UX-026](tickets/UX-026.md): manager notes you can read back
+
+## Next
+Nothing refined. The floor needs the next increment picked.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).

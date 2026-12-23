@@ -57,6 +57,8 @@ export function parseCommand(text) {
   if (text === "chat-all") return { chatScroll: "all" }; // Show all on every folded tool result
   const cp = text.match(/^chat-copy-(\d+)$/); // copy the nth message of the open chat to the clipboard, counting from 1
   if (cp) return { chatCopy: Number(cp[1]) };
+  const cc = text.match(/^copy-command-(\d+)$/); // UX-106: copy the nth command of the open question or to-do, counting from 1
+  if (cc) return { copyCommand: Number(cc[1]) };
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
@@ -451,3 +453,23 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 // Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
+
+// UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a
+// fenced block or a code span that starts with a known program and has arguments; plain prose gives none. The panel only
+// copies them (never runs them).
+const PROGRAMS = "git gh hc make python3 python sh bash zsh cd ls cat npm npx node brew curl open chmod mkdir cp mv rm sudo security op claude docker ssh herdr-app pip pip3 swift xcode-select defaults launchctl kill touch echo export source".split(" ");
+const isCommand = (s) => {
+  const [head, ...rest] = s.trim().split(/\s+/);
+  return rest.length > 0 && (PROGRAMS.includes(head) || /^(\.\/|~\/)[\w./-]+$/.test(head));
+};
+export function commandsOf(text) {
+  const t = String(text == null ? "" : text), found = [];
+  const add = (s) => { const c = s.trim(); if (c && isCommand(c) && !found.includes(c)) found.push(c); };
+  const spans = [];
+  const rest = t.replace(/```[^\n]*\n([\s\S]*?)```/g, (m, body) => { spans.push([t.indexOf(m), body]); return "\n"; });
+  const hits = spans.map(([i, body]) => [i, body.trim()]);
+  rest.replace(/^\s*command:\s*(.+)$/gim, (m, c, i) => { hits.push([t.indexOf(m), c.trim().replace(/^`+|`+$/g, "")]); return m; });
+  rest.replace(/`([^`\n]+)`/g, (m, c) => { hits.push([t.indexOf(m), c]); return m; });
+  hits.sort((a, b) => a[0] - b[0]).forEach(([, c]) => add(c));
+  return found;
+}

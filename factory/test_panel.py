@@ -358,6 +358,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("notes"), {"notes": "open"})
         self.assertEqual(self.parse("notes-floor-lamp"), {"notes": "floor", "floor": "lamp"})
         self.assertEqual(self.parse("notes-back"), {"notes": "back"})
+        self.assertEqual(self.parse("copy-command-2"), {"copyCommand": 2})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
         self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
@@ -901,3 +902,23 @@ console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("this.noteTick(cx)", panel)
         self.assertIn('"note-close"', panel)
+
+
+class Commands(unittest.TestCase):
+    def of(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(commandsOf({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_code_span_command_is_found(self):
+        self.assertEqual(self.of("Run `git push origin main` then wait."), ["git push origin main"])
+
+    def test_a_command_line_and_a_fenced_block_are_found_in_order(self):
+        text = "command: `make check`\n\n```sh\nbrew install node\n```\nand `python3 -I x.py`"
+        self.assertEqual(self.of(text), ["make check", "brew install node", "python3 -I x.py"])
+
+    def test_plain_prose_and_other_code_give_nothing(self):
+        for text in ("Run it in a terminal please", "Press `Send` now", "the `make` target", "use `foo bar`", "```\nhello world\n```", "", None):
+            self.assertEqual(self.of(text), [], text)
+
+    def test_a_repeat_is_listed_once(self):
+        self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])
