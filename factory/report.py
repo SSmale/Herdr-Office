@@ -95,6 +95,9 @@ def clashing(state, todos):
     return said
 
 
+COLLEAGUE = re.compile(r"\b[\w-]+-(manager|ba|dev|qa|ux|docs|sup|infra|res|sec|pkg)\b")
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("state", choices=["done", "blocked", "needs-you", "idle"])
@@ -146,6 +149,14 @@ def main():
     if lacking:
         args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "
                    "sent again unchanged, it goes through")
+    if a.state == "blocked" and not (a.ask or a.todo or any(w.strip() for w in a.drop) or any(COLLEAGUE.search(n) for n in a.note)):
+        key = "blocked-" + a.result
+        refused = json.loads((state / "refused.json").read_text()) if (state / "refused.json").exists() else []
+        if key not in refused:
+            (state / "refused.json").write_text(json.dumps((refused + [key])[-100:]) + "\n")
+            args.error("nothing was reported. A blocked report must say what unblocks it: add --ask (a decision), --todo (something only "
+                       "the human can do), --drop, or a --note naming the colleague who can (<floor>-<role>). "
+                       "If you truly have nothing, run the same command again")
     before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
     for words in a.drop:  # first, so the new wording is not taken for the old
         print(f"dropped {todo.drop(state, agent, words)} listed")
@@ -186,6 +197,8 @@ def main():
     if agent != "manager" and a.state in ("done", "blocked"):
         say.send(f"{floor}-manager", f"REPORT {agent} {a.state}: {result}")
     print("reported")
+    for line in replies.unanswered(factory, floor, agent):
+        print(line)
 
 
 if __name__ == "__main__":
