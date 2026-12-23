@@ -59,7 +59,7 @@ class StoreyPlan(unittest.TestCase):
         for n in (0, 1, 3, 7):
             t = self.tower(n)
             p = t["pieces"]
-            self.assertAlmostEqual(p["boss"]["w"], t["bodyW"], places=1)
+            self.assertNotIn("boss", p)  # the roof is the top: no dark boss band under it
             rim = p["roof"]["w"] * 1083 / 1092
             self.assertAlmostEqual(rim, t["bodyW"], places=1)
             # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
@@ -68,7 +68,10 @@ class StoreyPlan(unittest.TestCase):
             for a, b in zip(t["storeys"], t["storeys"][1:]):
                 self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
             # the foundation's front corner is under the lowest base's front corner
-            base = t["storeys"][-1]["y"] + 690 * 0.375 if n else p["boss"]["y"] + 690 * p["boss"]["w"] / 998
+            y0 = p["roof"]["y"] - 187.5 + 548 * p["roof"]["w"] / 1092  # the roof's front rim corner meets the top storey's roof front corner
+            if n:
+                self.assertAlmostEqual(t["storeys"][0]["y"], y0, places=2)
+            base = y0 + t["step"] * (max(n, 1) - 1) + 690 * 0.375
             self.assertAlmostEqual(p["foundation"]["y"] + 380 * 0.375, base, places=1)
             self.assertAlmostEqual(p["foundation"]["x"] + 562 * 0.375, 190 + t["bodyW"] / 2, places=1)
 

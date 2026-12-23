@@ -495,20 +495,18 @@ export function storeyPlan(large) {
 }
 
 // The tower, when the larger pictures are on disk (UX-119). Everything is drawn units (art x 0.375 for the storey). The pieces
-// are fitted by their visible body, which is 277.5 wide in all of them: the storey (art 208..948), the boss floor (whole
-// picture), the roof (its rim) and the foundation (its ground floor). Each upper piece's base sits on the lower one's top
+// are fitted by their visible body, which is 277.5 wide in all of them: the storey (art 208..948), the roof (its rim) and the foundation (its ground floor). Each upper piece's base sits on the lower one's top
 // front corner, so the walls run on between floors. WINDOWS_ART are the window centres inside the storey picture.
 export const WINDOWS_ART = [[99, 161], [124, 173], [150, 186], [175, 200], [201, 212], [241, 209], [270, 194], [301, 179], [330, 164]];
 export function towerPlan(n, X, top) {
   const K = 0.375, STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
-  const BOSS = BODY / 998; // the boss floor, picture 998x700: its base front corner is at art y 690
-  const bossTop = top, y0 = bossTop + 187.5 * 1 - 690 * BOSS; // the top storey's roof front corner (art y 500) meets it
+  const RF = BODY / 1083; // the roof: its rim is 1083 wide (art), its front rim corner at art (546, 548), picture 1092x616
+  // no boss floor: the roof itself is the top. Its front rim corner sits on the top storey's roof front corner (art y 500).
+  const y0 = top - 187.5 + 548 * RF;
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + STEP * j }));
-  const base = n ? y0 + STEP * (n - 1) + 690 * K : bossTop + 690 * BOSS; // the lowest base front corner
-  const RF = BODY / 1083; // the roof: its rim is 1083 wide, back corner at art y 5, picture 1092x616
+  const base = y0 + STEP * (Math.max(n, 1) - 1) + 690 * K; // the lowest base front corner
   const pieces = {
-    boss: { x: X, y: bossTop, w: 998 * BOSS, h: 700 * BOSS },
-    roof: { x: X - 5 * RF, y: bossTop + 5 * BOSS - 5 * RF, w: 1092 * RF, h: 616 * RF },
+    roof: { x: X + BODY / 2 - 546 * RF, y: top, w: 1092 * RF, h: 616 * RF },
     foundation: { x: X + BODY / 2 - 562 * K, y: base - 380 * K, w: 1104 * K, h: 680 * K },
   };
   return { storeys, size: { w: 1152 * K, h: 864 * K }, pieces, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
