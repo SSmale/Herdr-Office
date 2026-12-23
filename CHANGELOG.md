@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.84.0 (2026-12-23)
+
+### Features
+- merge rules: human approval, green CI and role approvals, with a per-floor option to drop the human (FA-077)
+
+### Other
+- Merge pull request #283 from SSmale/feat/fa-077-merge-rules
+- Merge branch 'main' into feat/fa-077-merge-rules
+
 ## 0.83.0 (2026-12-23)
 
 ### Features
