@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.72.7 (2026-12-23)
+
+### Other
+- Merge pull request #261 from SSmale/mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- what does not fit in the new building art sheets
+
 ## 0.72.6 (2026-12-23)
 
 ### Other
