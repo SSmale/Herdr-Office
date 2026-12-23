@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.72.2 (2026-12-23)
+
+### Other
+- Merge pull request #256 from SSmale/mgr/land-fa064
+- Merge branch 'ba/triage-closed' into mgr/land-fa064
+- FA-067 covers any number of devs, not only DEV2
+- Merge main into the bundle tickets
+- draft of the three safety files to show before the bundle is built; FA-066 ready
+- tickets FA-066 to FA-074 land the remote floor bundle
+- remote floors plan updated after reading the bundle
+- plan for remote floors FA-064
+- roadmap, UX-107 and FA-046 accepted and moved to Done
+- draft ticket UX-122 drop the floor dropdown, tokens open the metrics
+- draft ticket UX-121 the board is over 1 MB
+- UX-120 covers the roof still off, with zoomed corner crops
+
 ## 0.72.1 (2026-12-23)
 
 ### Other
