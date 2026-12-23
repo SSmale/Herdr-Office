@@ -38,6 +38,8 @@ open_mr=$(setting open_mr) # the GitLab project whose merge requests the manager
 local=$(setting local) # no remote: start from the local main
 under=$(setting under_building) # the floor that works on the factory, for the building manager
 push=$(setting push)
+gitea=$(setting gitea) # the repository is on the building's own Gitea (tea)
+gitlab=$(setting gitlab) # the repository is on GitLab (glab)
 plugins_off=$(setting plugins_off) # plugins this floor does not load
 force=$(setting force_push) # the manager may rewrite its own work branches
 handover=$(setting handover) # a file under this repository the floor should read first
@@ -103,12 +105,20 @@ failed (runner_system_failure) and main has not moved on."
 $(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
   [ "$local" != yes ] || prompt="$prompt
 $(cat "$factory/roles/_local-only.md")"
+  [ "$local" != yes ] || [ "$merge" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_local-merge.md")"
   [ "$under" != yes ] || prompt="$prompt
 $(cat "$factory/roles/_under-building.md")"
-  [ "$push" = yes ] || [ "$push" = branches ] || prompt="$prompt
+  if [ "$gitea" = yes ]; then prompt="$prompt
+$(cat "$factory/roles/_gitea.md")"
+  elif [ "$gitlab" = yes ]; then prompt="$prompt
+$(cat "$factory/roles/_gitlab.md")"
+  else
+    [ "$push" = yes ] || [ "$push" = branches ] || prompt="$prompt
 $(cat "$factory/roles/_no-push.md")"
-  [ "$push" != branches ] || prompt="$prompt
+    [ "$push" != branches ] || prompt="$prompt
 $(cat "$factory/roles/_push-branches.md")"
+  fi
   [ "$role" != MGR ] || [ -z "$open_mr" ] || prompt="$prompt
 $(sed "s|__REPO__|$open_mr|g" "$factory/roles/_open-mr.md")"
   [ "$force" != yes ] || prompt="$prompt
