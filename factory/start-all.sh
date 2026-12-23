@@ -24,7 +24,7 @@ for f in $floors; do
   if "$factory/start-floor.sh" "$f" >/dev/null 2>"${TMPDIR:-/tmp}/start-floor-$f.err"; then echo "floor $f"
   else echo "floor $f: not started: $(tail -1 "${TMPDIR:-/tmp}/start-floor-$f.err")"; fi
 done
-"$hc" get front-desk --json 2>/dev/null | grep -q '"state":"live"' || "$factory/start-front-desk.sh" >/dev/null
+[ -e "$factory/my/no-remote-control" ] || "$hc" get front-desk --json 2>/dev/null | grep -q '"state":"live"' || "$factory/start-front-desk.sh" >/dev/null # the front desk needs a claude.ai login
 "$factory/start-caretaker.sh" >/dev/null
 if [ "${1:-}" = --restart ]; then "$hc" kill building-manager >/dev/null 2>&1 || true; "$hc" rm building-manager >/dev/null 2>&1 || true; fi
 "$hc" get building-manager --json 2>/dev/null | grep -q '"state":"live"' || "$factory/start-building-manager.sh" >/dev/null

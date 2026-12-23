@@ -203,19 +203,27 @@ def send_digest(now=None, send=say.send, mark=None):
         before = datetime.datetime.fromisoformat(f"{now:%Y-%m-%d}T{due[-2]}")
     else:
         before = datetime.datetime.fromisoformat(f"{now - datetime.timedelta(days=1):%Y-%m-%d}T{times[-1]}")
-    text = history.digest(now, since=before)
+    nxt = next((t for t in times if t > f"{now:%H:%M}"), times[0])
+    edition = gazette.build(now, before, FACTORY / "state", nxt)
+    text = gazette.digest_text(edition["page"]) if edition else history.digest(now, since=before)  # the same NEEDS YOU and floor lines
     waiting = history.drafts_line(community.waiting(FACTORY / "state"))
     text = f"{text}; {waiting}" if text and waiting else text or waiting  # drafts are counted from the files, not reported
     if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
-    edition = gazette.build(now, before, FACTORY / "state")
     if edition:
         gazette.publish(edition, FACTORY / "state" / "gazette.json")  # the panel shows it as a newspaper until marked read
     mark.write_text(slot)
     return True
 
 
+def week_full(now=None):
+    """BL-166: at the weekly ceiling nothing wakes or starts an agent."""
+    return holding.week_full(FACTORY, now)
+
+
 def tick(histories):
+    if week_full():
+        return
     config = json.loads((FACTORY / "my" / "budget.json").read_text())
     if resume(config["floors"], time.time()):
         (FACTORY / "my" / "budget.json").write_text(json.dumps(config, indent=2) + "\n")
@@ -286,10 +294,15 @@ def main():
     except (OSError, ValueError):  # none yet, or cut off while being written
         histories = {}
     while True:
+        if week_full():  # only this check runs: it notices the reset in limits.json and carries on
+            minute += 1
+            time.sleep(60)
+            continue
         for due_now, script, args, timeout in (
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
+                (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date

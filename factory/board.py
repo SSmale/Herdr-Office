@@ -133,7 +133,7 @@ def documents(floor, tickets_page):
     if floor.get("path"):
         tickets = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
         base = tickets.parent
-        for folder in (base, tickets, base / "adr"):
+        for folder in (base, base / "adr"):  # the tickets folder is read when a link to a ticket is followed
             files.update({str(folder / name): readable(text) for name, text in committed(folder)})
         tabs = [{"name": tab, "path": str(base / name)} for tab, name in TABS if str(base / name) in files]
         page = str(tickets / "_board")
@@ -144,8 +144,6 @@ def documents(floor, tickets_page):
                 files[str(FACTORY / name)] = (FACTORY / name).read_text()
         page = str(FACTORY / "_board")
     files[page] = tickets_page  # its links are full paths, so they open in the panel too
-    if not floor.get("path") or floor.get("backlog"):
-        files.update({i["file"]: readable(Path(i["file"]).read_text()) for i in own_tickets()})
     board = {"name": "Backlog" if not floor.get("path") or floor.get("backlog") else "Tickets", "path": page}
     return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
 
@@ -210,13 +208,41 @@ def on_disk_order(item):
     return on_disk(item, "order")
 
 
+PANEL_FILE_LIMIT = 500_000  # the panel reads a state file whole and the host refuses one near 1 MB: stay well under
+
+
+def split_by_floor(sections, floor_ids=()):
+    """The ticket list as one list of sections per floor id, so no file grows with every floor added."""
+    ids = [*floor_ids, *(t["floor"] for s in sections for t in s["tickets"])]
+    return {i: [{"name": s["name"], "tickets": [t for t in s["tickets"] if t["floor"] == i]} for s in sections] for i in dict.fromkeys(ids)}
+
+
+def read_ticket_list(state=None):
+    """What write_ticket_list wrote, all floors together again: the sections, each with every floor's tickets."""
+    merged = {s: [] for s in SECTIONS}
+    for path in sorted((state or FACTORY / "state").glob("tickets-*.json")):
+        for s in json.loads(path.read_text()):
+            merged.setdefault(s["name"], []).extend(s["tickets"])
+    return [{"name": s, "tickets": merged[s]} for s in merged]
+
+
 def write_ticket_list(floors=None):
+    """state/tickets-<floor>.json for each floor (one small file each; the panel loads one floor, or all of them)."""
     floors = floors if floors is not None else json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
-    (FACTORY / "state" / "tickets.json").write_text(json.dumps(ticket_list(floors)))
+    state = FACTORY / "state"
+    state.mkdir(exist_ok=True)
+    (state / "tickets.json").unlink(missing_ok=True)  # the one big file this replaced
+    per = split_by_floor(ticket_list(floors), [f["id"] for f in floors] + ["building"])
+    for old in state.glob("tickets-*.json"):
+        if old.name[len("tickets-"):-len(".json")] not in per:
+            old.unlink()
+    for floor, sections in per.items():
+        (state / f"tickets-{floor}.json").write_text(json.dumps(sections))
 
 
 def ticket_list(floors):
-    """Every floor's tickets in sections, each {id, title, summary, status, file}, by priority then number."""
+    """Every floor's tickets in sections, each {id, title, summary, status, file}, by priority then number. A ticket's
+    text is not in the list (it is large): the panel reads the file when the ticket is opened."""
     found = {s: [] for s in SECTIONS}
     sources = [(f, floor_tickets(f)) for f in floors]
     sources.append(({}, [(i, Path(i["file"]).read_text()) for i in own_tickets()]))
@@ -229,7 +255,7 @@ def ticket_list(floors):
                 found[where].append({"id": item["id"], "title": item["title"], "summary": summary(text), "status": item["status"],
                                      "floor": floor.get("id", "building"), "lane": lane(item["status"]),
                                      "mark": where if where in ("Now", "Next") else "",
-                                     "file": item["file"], "text": readable(text), "priority": on_disk(item, "priority"),
+                                     "file": item["file"], "priority": on_disk(item, "priority"),
                                      "group": item.get("group", ""), "order": on_disk_order(item)})
     for name, items in found.items():
         items.sort(key=(lambda i: (not i["group"], i["group"], i["order"], i["priority"], i["id"])) if name == "Backlog"

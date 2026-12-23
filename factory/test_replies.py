@@ -267,6 +267,63 @@ class Replies(unittest.TestCase):
         replies.reply(self.factory, "lamp", [file.name], "manager", "done")
         self.assertIn("\nstatus: replied\n", file.read_text())
 
+    def inbox_file(self, floor="lamp", name="2026-01-01T00-00-00-done.md", text="DONE build finished"):
+        file = self.factory / "inbox" / floor / name
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(f"---\nfloor: {floor}\nstatus: new\n---\n\n{text}\n")
+        return file
+
+    def test_re_accepts_an_inbox_file_with_no_sent_item(self):
+        file = self.inbox_file()
+        self.assertEqual(self.report("done", "ok", "--re", file.name), "")
+        [item] = self.listed()
+        self.assertEqual(item["reply"], "dev: ok")
+        self.assertIn("DONE build finished", item["text"])
+        self.assertIn("\nstatus: replied\n", file.read_text())
+
+    def test_re_refuses_another_floor_or_a_path_outside_inbox(self):
+        other = self.inbox_file("shop", "x.md")
+        outside = self.factory / "x.md"
+        outside.write_text("x")
+        for name in (str(other), str(outside), "../shop/x.md"):
+            self.assertEqual(replies.reply(self.factory, "lamp", [name], "dev", "ok"), [name])
+        self.assertEqual(self.listed(), [])
+
+    def test_blocked_with_nothing_for_the_human_is_refused_once(self):
+        refused = self.report("blocked", "stuck")
+        self.assertIn("blocked", refused)
+        self.assertIn("--ask", refused)
+        self.assertEqual(self.report("blocked", "stuck"), "")
+
+    def test_blocked_with_an_ask_todo_drop_or_colleague_note_passes(self):
+        for extra in (["--ask", "why? | why: it matters | a (recommended): this | b: that"],
+                      ["--todo", "do it | because | 1) go | you see it"], ["--drop", "old words"],
+                      ["--note", "waiting on lamp-dev for the fix"]):
+            self.assertEqual(self.report("blocked", "stuck " + extra[0], *extra), "", extra)
+        self.assertIn("--ask", self.report("blocked", "stuck", "--note", "no colleague here"))
+
+    def output(self, *args, agent="dev"):
+        run = mock.Mock(return_value=mock.Mock(stdout='{"name": "lamp-%s"}' % agent))
+        out = io.StringIO()
+        with mock.patch.object(report, "__file__", str(self.factory / "report.py")), mock.patch.object(report.subprocess, "run", run), \
+             mock.patch.object(report.say, "send"), mock.patch.object(sys, "argv", ["report.py", *args]), \
+             mock.patch.dict("os.environ", {"HC_TERMINAL_ID": "t1"}), redirect_stdout(out), redirect_stderr(io.StringIO()):
+            report.main()
+        return out.getvalue()
+
+    def test_the_report_lists_the_agents_own_unanswered_items(self):
+        replies.sent(self.factory, "lamp", "a.md", "dev", "please paint it blue", 1000)
+        replies.save(replies.path(self.factory, "lamp", "a.md"), {**self.listed()[0], "reminded": True})
+        replies.sent(self.factory, "lamp", "b.md", "manager", "for someone else", 1000)
+        state = self.factory / "state" / "lamp"
+        (state / "questions.md").write_text("- [ ] dev: which colour?\n- [ ] manager: other\n- [x] dev: old\n")
+        out = self.output("done", "ok")
+        self.assertIn("a.md", out)
+        self.assertIn("please paint it blue", out)
+        self.assertIn("which colour?", out)
+        self.assertNotIn("for someone else", out)
+        self.assertNotIn("other", out.replace("another", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
