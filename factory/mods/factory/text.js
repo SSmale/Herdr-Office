@@ -245,6 +245,16 @@ export async function floorTerminals(floor, ask) {
   return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
 }
 
+// The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
+// another machine may carry no labels, and a seat without a role has no name tag and no chat title.
+export function agentRole(terminal, floorId) {
+  const labelled = terminal.labels && terminal.labels.role;
+  if (labelled) return labelled;
+  const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
+  const role = rest.replace(/\d+$/, "").toUpperCase();
+  return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
 export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];

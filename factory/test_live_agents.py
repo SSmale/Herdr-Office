@@ -46,3 +46,20 @@ class MachineFloor(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class MachineSeatRole(unittest.TestCase):
+    def role(self, terminal, floor="alpha"):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(agentRole({json.dumps(terminal)}, {json.dumps(floor)})));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr[-500:]
+        return json.loads(out.stdout)
+
+    def test_a_seat_with_no_labels_gets_its_role_from_its_name(self):
+        self.assertEqual(self.role({"name": "alpha-manager", "address": "node1/t1"}), "MGR")
+        self.assertEqual(self.role({"name": "alpha-dev2"}), "DEV")
+
+    def test_a_labelled_role_wins_and_a_nameless_seat_still_has_a_role(self):
+        self.assertEqual(self.role({"name": "alpha-x", "labels": {"role": "QA"}}), "QA")
+        self.assertEqual(self.role({"address": "node1/t4"}), "AGENT")
