@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.70.3 (2026-12-23)
+
+### Fixes
+- panel: fit tower roof, panes, foundation and Building storey to the art (UX-119 round 2)
+
+### Other
+- Merge pull request #251 from SSmale/mgr/ux-119-merge
+- Merge branch 'main' into mgr/ux-119-merge
+- UX-119 round 2 checked, done
+- one retro for the building view
+- Merge remote-tracking branch 'origin/main' into mgr/ux-119-merge
+
 ## 0.70.2 (2026-12-23)
 
 ### Other
