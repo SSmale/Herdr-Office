@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.70.2 (2026-12-23)
+
+### Other
+- Merge pull request #250 from SSmale/mgr/ux-119-round2
+- retro on why the building view shipped wrong, and the drawn-work definition of done
+- reopen UX-119 for round 2
+
 ## 0.70.1 (2026-12-23)
 
 ### Fixes
