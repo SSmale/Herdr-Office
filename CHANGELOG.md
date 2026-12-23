@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.71.1 (2026-12-23)
+
+### Other
+- Merge pull request #249 from SSmale/ba/ux-120-ticket
+- merge main into ba/ux-120-ticket
+- UX-120 remove the CI red-pane override, panes keep agent status
+- draft ticket UX-120 and the building view retro
+- roadmap lists UX-119 next to UX-107
+- UX-119 cut art is committed in the package
+- UX-119 rewrite: state shown by the human's window panes, not tags
+- UX-119 second round: roof band, marker offsets, squashed labels
+- UX-119 name the fit faults from the screenshot
+- UX-119 roof and base art are right, fix only the fit
+- draft ticket UX-119 building view misaligned
+
 ## 0.71.0 (2026-12-23)
 
 ### Features
