@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.82.1 (2026-12-23)
+
+### Fixes
+- machine floors check only their forge's CLIs, get the local set-up, and say why they are not ready (FA-081)
+
+### Other
+- Merge pull request #281 from SSmale/feat/fa-081-machine-floor-ready
+- merge main into feat/fa-081-machine-floor-ready
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
 ## 0.82.0 (2026-12-23)
 
 ### Features
