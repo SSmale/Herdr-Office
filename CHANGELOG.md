@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.80.3 (2026-12-23)
+
+### Fixes
+- after a reload the inbox sends to the Building, not the lowest floor (UX-136)
+
+### Other
+- Merge pull request #277 from SSmale/fix/ux-136
+
 ## 0.80.2 (2026-12-23)
 
 ### Other
