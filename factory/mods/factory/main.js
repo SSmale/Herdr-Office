@@ -2134,13 +2134,13 @@ export default class Factory extends View {
     return div().id("notes-page").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center().flex_wrap()
-          .child(label("Manager notes", 15, C.ink).font_semibold())
+          .child(label("Manager Notes", 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("notes-back", "Back", (_e, cx) => this.closeNotes(cx))))
         .child(h_flex().flex_none().gap(4).flex_wrap()
           .children(floors.map((f) => button(`notes-floor-${f.id}`, f.id === p.floor ? `● ${f.name}` : f.name, (_e, cx) => this.loadNotes(f.id, cx)))))
         .when(!!p.note, (e) => e.child(label(p.note, 12, C.red).w_full().min_w(0).whitespace_normal()))
-        .when(!p.notes.length && !p.note, (e) => e.child(label("No notes yet", 12, C.muted)))
+        .when(!p.notes.length && !p.note, (e) => e.child(label("No Notes Yet", 12, C.muted)))
         .child(v_flex().id("notes-body").flex_1().min_h(0).min_w(0).gap(4).overflow_y_scrollbar()
           .children([...p.notes].reverse().map((n) => label(`• ${n.star ? "★ " : ""}${n.text}`, 12, C.ink).w_full().min_w(0).whitespace_normal().when(n.star, (l) => l.font_semibold())))));
   }
@@ -2212,7 +2212,7 @@ export default class Factory extends View {
           .child(row(until ? `Weekly limit ignored until ${until}` : d.week.ignore === true ? "Weekly limit ignored" : "Ignore the weekly limit",
             button("week-ignore", d.week.ignore ? "Stop ignoring" : "Ignore until reset", set("week.ignore", d.week.ignore ? "off" : "on"))))
           .child(label("The hourly limit keeps applying. The ignore clears itself at the weekly reset.", 11, C.muted))
-          .child(label("Manager notes", 12, C.muted).font_semibold())
+          .child(label("Manager Notes", 12, C.muted).font_semibold())
           .child(row("Notes listed per floor (the rest stay in the file)", step("notes-cap", "notes.cap", d.notes_cap ?? 100, 10, 1, 1000)))
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
@@ -2367,9 +2367,9 @@ export default class Factory extends View {
     return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
       .child(h_flex().gap(6).items_center()
         .child(label(`MANAGER NOTES · ${f?.name ?? ""}`, 12, C.ink).font_semibold().flex_1().min_w(0))
-        .child(button("notes-open", "All notes", (_e, cx) => this.openNotes(cx))))
+        .child(button("notes-open", "All Notes", (_e, cx) => this.openNotes(cx))))
       .children(notes.map((n) => label(`• ${n}`, 12, C.ink)))
-      .when(!notes.length, (e) => e.child(label("No notes yet", 12, C.muted)));
+      .when(!notes.length, (e) => e.child(label("No Notes Yet", 12, C.muted)));
   }
 
   // Floor: tickets, manager notes and tokens in one section, closed until opened (UX-052)
