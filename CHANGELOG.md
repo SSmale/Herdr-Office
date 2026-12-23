@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.71.2 (2026-12-23)
+
+### Fixes
+- the Board opens again, one small tickets file per floor (UX-121)
+
+### Other
+- Merge pull request #253 from SSmale/fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+
+## 0.71.1 (2026-12-23)
+
+### Other
+- Merge pull request #249 from SSmale/ba/ux-120-ticket
+- merge main into ba/ux-120-ticket
+- UX-120 remove the CI red-pane override, panes keep agent status
+- draft ticket UX-120 and the building view retro
+- roadmap lists UX-119 next to UX-107
+- UX-119 cut art is committed in the package
+- UX-119 rewrite: state shown by the human's window panes, not tags
+- UX-119 second round: roof band, marker offsets, squashed labels
+- UX-119 name the fit faults from the screenshot
+- UX-119 roof and base art are right, fix only the fit
+- draft ticket UX-119 building view misaligned
+
+## 0.71.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #248 from SSmale/fix/fa-054-report-replies
+- Merge branch 'main' into fix/fa-054-report-replies
+
 ## 0.70.3 (2026-12-23)
 
 ### Fixes
