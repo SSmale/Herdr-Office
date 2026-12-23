@@ -162,3 +162,9 @@ days old, failing builds, an agent refused the same thing twice in a day and swi
 
 ## How old a question or to-do is
 Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item. `herdr-app do factory.ages-sample` (demo) fills in three questions and three to-dos 5 minutes, 3 hours and 2 days old, so you can see the ages and the amber one.
+
+## Codex agents (optional)
+Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in `factory/my/floors.json` and
+`start-floor.sh` starts that agent with the Codex CLI instead of Claude Code, through the model gateway
+(`factory/my/gateway.env`). A floor without them starts exactly the same agents as before. Codex's sandbox replaces
+`guard.py`: no network, writes only in its worktree and its outbox. Details: `docs/models.md`, "Codex agents".
