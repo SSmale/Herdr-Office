@@ -48,6 +48,14 @@ def own_tickets(root=FACTORY):
     return [{**got, "file": str(p)} for got, p in found if got]
 
 
+def root_of(floor):
+    """Where a floor's files are: its checkout, or for a floor on another machine the copy remote.py keeps of them."""
+    if floor.get("path"):
+        return Path(floor["path"])
+    mirror = FACTORY / "state" / floor.get("id", "-") / "mirror"
+    return mirror if floor.get("machine") and mirror.is_dir() else None
+
+
 def git(folder, *args):
     out = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, timeout=60)
     return out.stdout if out.returncode == 0 else ""
@@ -57,6 +65,8 @@ def committed(folder):
     """(name, text) of each markdown file in the folder on the main branch, whatever is checked out."""
     if not folder.is_dir():
         return []
+    if FACTORY / "state" in folder.parents:  # a node floor's copy: plain files, not a repository
+        return [(p.name, p.read_text()) for p in sorted(folder.glob("*.md"))]
     refs = [r for r in ("origin/HEAD", "origin/main", "main", "master") if git(folder, "rev-parse", "-q", "--verify", r)]
     ref = refs[0] if refs else None
     for other in refs[1:]:  # a main that is further on wins: commits not pushed yet, or not pulled yet
@@ -81,8 +91,8 @@ def sent(floor, root=None):
 
 def floor_items(floor):
     items = []
-    if floor.get("path"):
-        folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+    if root_of(floor):
+        folder = root_of(floor) / floor.get("tickets", "docs/tickets")
         for name, text in committed(folder):
             got = ticket(text)
             if got:
@@ -112,9 +122,9 @@ def increment(roadmap, items):
 
 
 def floor_increment(floor, items):
-    if not (floor.get("increments") and floor.get("path")):
+    if not (floor.get("increments") and root_of(floor)):
         return None
-    folder = (Path(floor["path"]) / floor.get("tickets", "docs/tickets")).parent  # roadmap.md sits beside the tickets
+    folder = (root_of(floor) / floor.get("tickets", "docs/tickets")).parent  # roadmap.md sits beside the tickets
     return increment(dict(committed(folder)).get("roadmap.md", ""), items)
 
 
@@ -130,8 +140,8 @@ def readable(text):
 def documents(floor, tickets_page):
     """What the panel shows behind a floor's Board button: {tabs: [{name, path}], files: {path: markdown}}."""
     tabs, files = [], {}
-    if floor.get("path"):
-        tickets = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+    if root_of(floor):
+        tickets = root_of(floor) / floor.get("tickets", "docs/tickets")
         base = tickets.parent
         for folder in (base, base / "adr"):  # the tickets folder is read when a link to a ticket is followed
             files.update({str(folder / name): readable(text) for name, text in committed(folder)})
@@ -144,8 +154,8 @@ def documents(floor, tickets_page):
                 files[str(FACTORY / name)] = (FACTORY / name).read_text()
         page = str(FACTORY / "_board")
     files[page] = tickets_page  # its links are full paths, so they open in the panel too
-    board = {"name": "Backlog" if not floor.get("path") or floor.get("backlog") else "Tickets", "path": page}
-    return {"tabs": [*tabs, board] if floor.get("path") else [board, *tabs], "files": files}
+    board = {"name": "Backlog" if not root_of(floor) or floor.get("backlog") else "Tickets", "path": page}
+    return {"tabs": [*tabs, board] if root_of(floor) else [board, *tabs], "files": files}
 
 
 LANES = ("idea", "refine", "ready", "doing", "review", "check", "human", "done", "later")  # the workflow, in order
@@ -247,7 +257,7 @@ def ticket_list(floors):
     sources = [(f, floor_tickets(f)) for f in floors]
     sources.append(({}, [(i, Path(i["file"]).read_text()) for i in own_tickets()]))
     for floor, pairs in sources:
-        folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets") if floor.get("path") else None
+        folder = root_of(floor) / floor.get("tickets", "docs/tickets") if root_of(floor) else None
         listed = roadmap_ids(dict(committed(folder.parent)).get("roadmap.md", "")) if folder else {}
         for item, text in pairs:
             where = section(item, listed)
@@ -264,9 +274,9 @@ def ticket_list(floors):
 
 
 def floor_tickets(floor):
-    if not floor.get("path"):
+    if not root_of(floor):
         return []
-    folder = Path(floor["path"]) / floor.get("tickets", "docs/tickets")
+    folder = root_of(floor) / floor.get("tickets", "docs/tickets")
     return [({**got, "file": str(folder / name)}, text) for name, text in committed(folder) if (got := ticket(text))]
 
 

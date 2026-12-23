@@ -66,7 +66,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Stuck agents:** one retrying its connection shows under "Needs support".
 ![Adding a floor](../screenshots/add-floor.jpg)
 
-- **Remote floors:** a floor with `machine` in `my/floors.json` (see `factory/remote.py`) lives on another machine reached with `hc`; its header line shows the machine, its terminals and the branch and last commit there, read-only. Nothing starts there unless the floor has `"node_agents": true` and the node runs the same guard: see `docs/remote-nodes.md`. Its chat and typing go through the floor's `via`.
+- **Remote floors:** a floor with `machine` in `my/floors.json` (see `factory/remote.py`) lives on another machine reached with `hc`; its header line shows the machine, its terminals and the branch and last commit there, read-only. Nothing starts there unless the floor has `"node_agents": true` and the node runs the same guard: see `docs/remote-nodes.md`. Its chat and typing go through the floor's `via`. Its tickets, roadmap and docs, meetings, history and today's tokens are copied here every few minutes, so Board, Tickets, Docs, History, Meetings and the budget work as for a local floor (`herdr-app do tickets`, then `tickets-floor-<id>` and `tickets-view-docs`; `history` for the rest); what still differs is listed in `docs/remote-nodes.md`.
 - **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Demo:** try a floor's app on this machine with made-up data. A floor with
@@ -120,6 +120,24 @@ To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<termin
 
 ![A floor's question, answered from the panel](../screenshots/question.jpg)
 
+## Updates from `upstream`
+Off unless `factory/my/auto-update` exists. Its first word is the mode: `off` (default), `notify` (check and tell),
+`ask` (tell, and apply when you click; an empty file means this) or `auto` (apply when safe). Nothing happens without a
+git remote named `upstream` (`git remote add upstream <url>`).
+
+- **Check**: at panel start (never when the mode is off) and when the timer finds the last check older than a day; or press *Check for updates*
+  (`herdr-app do factory.update-check`).
+- **Tell**: a banner with the new version and its changelog, buttons *Update now* (`factory.update-now`) and *Later*
+  (`factory.update-later`; the next version is offered again).
+- **Apply**: needs a clean tree; merges into a scratch branch, runs the gate there, and only then moves your branch and
+  runs `setup.sh`. A conflict or a failed gate leaves the branch as it was, and the reason is in the history. Then the
+  panel restarts, and each agent that started earlier restarts once idle.
+- **Undo**: *Undo update* (`factory.update-undo`) goes back to the commit before the last update.
+- **Guarded changes**: an update touching `guard.py`, `permit.py`, hooks, permissions or budget ceilings is never
+  applied unattended: the banner lists those files and it applies only on your click, even in `auto`.
+  `auto` also waits while a question or to-do waits for you.
+
+State: `factory/state/update.json`. Run by hand: `python3 -I factory/update.py check|apply|later|undo`.
 ## How agents report
 ![The managers' history](../screenshots/history.jpg)
 

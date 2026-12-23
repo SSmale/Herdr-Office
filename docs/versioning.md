@@ -27,3 +27,7 @@ on the repository and on the `main` ruleset's bypass list; its id and key are th
 `RELEASE_APP_PRIVATE_KEY`. Without them the push to `main` is refused. Each merged pull request therefore gets a version; `release.py` by hand is for private use.
 
 The building manager cuts a version by hand only when you ask.
+
+## Taking releases from `upstream`
+An instance that follows this repository sets `git remote add upstream <url>` and, optionally, `factory/my/auto-update`
+(see `docs/using.md`). It reads `VERSION` and `CHANGELOG.md` from `upstream/main` to tell what is new.

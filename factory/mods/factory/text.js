@@ -92,6 +92,10 @@ export function parseCommand(text) {
   if (dl) return { draftsLink: Number(dl[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "week-full-demo") return { weekFullDemo: true }; // show the "Week full" banner as if the week were full (toggle)
+  if (text === "update-check") return { update: "check" }; // press Check for updates
+  if (text === "update-now") return { update: "apply" }; // press Update now in the update banner
+  if (text === "update-later") return { update: "later" }; // press Later in the update banner
+  if (text === "update-undo") return { update: "undo" }; // press Undo update
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
@@ -534,4 +538,14 @@ export function towerPlan(n, X, top) {
   const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
   const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
   return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+}
+
+// the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null
+export function updateOffer(state) {
+  const a = state && state.available;
+  if (!a || !a.version) return null;
+  const key = (v) => String(v).replace(/^v/, "").split(".").map(Number);
+  const older = (x, y) => { for (let i = 0; i < 3; i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p < q; } return true; };
+  if (state.skipped && older(key(a.version), key(state.skipped))) return null;
+  return a;
 }
