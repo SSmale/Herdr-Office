@@ -35,15 +35,17 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
-## Next: easier to use
-Ready, nothing open.
-- [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
-- [UX-026](tickets/UX-026.md): manager notes you can read back
+## Next: remote floors, gateway, Gitea and updater (the human's bundle)
+Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. Refining: the safety files (`start-floor.sh`, `_local-merge.md`, `provision-agents.sh`) go to the human first.
+- [FA-064](tickets/FA-064.md): the epic
+- [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and DEV2, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes, [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004, [FA-073](tickets/FA-073.md) the three-node demo
+- [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
+
+Behind it, easier to use: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
-- [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; being built elsewhere, not here)
 - Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
