@@ -17,27 +17,25 @@ Also done: [FA-031](tickets/FA-031.md) the proxy product owner; fixes [UX-098](t
 ## Done: a quieter inbox, and not lose or miss things
 Accepted by you on 2026-12-22: one line per message and answers out of the list ([UX-049](tickets/UX-049.md), [UX-051](tickets/UX-051.md)), the Floor section ([UX-052](tickets/UX-052.md)), message ages on questions and to-dos ([UX-104](tickets/UX-104.md)), errors that stay until closed ([UX-105](tickets/UX-105.md)). Left out: dropping old messages (UX-050), sounds or phone push, attaching a long file to a question.
 
-## Now: the break room and drafts work
-About 1 to 2 days (small). Decided 2026-12-22 from what you asked for that day.
-Try it: open a break room item (it shows whole, with Back); star a reply and find it kept; open Drafts (the issue or PR is a real link, a `✎ n` badge shows waiting drafts).
-Not in it: the larger floor and door pictures, copying commands, the weekly stop.
+## Done: the break room and drafts work
+Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](tickets/UX-110.md) a star keeps the reply, [UX-111](tickets/UX-111.md) the Drafts screen links the issue or PR, [UX-112](tickets/UX-112.md) draft alerting.
 
-- [UX-109](tickets/UX-109.md): a break room item opens whole (done)
-- [UX-110](tickets/UX-110.md): a star keeps the reply (done)
-- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (done)
-- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (done)
+## Now: a full week stops everything
+About 1 day (small). Picked by the human 2026-12-23.
+Try it: with the weekly limit reached, nothing wakes or nudges an agent and your messages wait; the panel says so.
+Not in it: UX-106 and UX-026 (Next), the larger floor and door pictures.
 
-## Next: safer and easier to use
-Ready, nothing open; the human picks the size.
 - [BL-166](tickets/BL-166.md): a full week stops everything (budget, priority 1)
+
+## Next: easier to use
+Ready, nothing open.
 - [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
 - [UX-026](tickets/UX-026.md): manager notes you can read back
-
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
-- [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; not to be started)
+- [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; being built elsewhere, not here)
 - Break room and panel, later: [UX-107](tickets/UX-107.md) larger floor, [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
