@@ -448,7 +448,9 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
         self.assertEqual(self.parse("ages-sample"), {"agesSample": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
-        self.assertEqual(self.parse("floor-fold"), {"floorFold": True})
+        self.assertEqual(self.parse("usage"), {"usage": "open"})
+        self.assertEqual(self.parse("usage-back"), {"usage": "back"})
+        self.assertIsNone(self.parse("floor-fold"))
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
@@ -966,16 +968,19 @@ class SideColumn(unittest.TestCase):
         side = panel[panel.index('const rest = v_flex().id("side")'):][:600]
         self.assertLess(side.index("NEEDS SUPPORT"), side.index("this.todo()"))
         self.assertLess(side.index("this.todo()"), side.index("this.messages()"))
-        self.assertLess(side.index("this.messages()"), side.index("this.floorSection()"))
+        self.assertNotIn("floorSection", side)  # UX-122: no Floor dropdown
         self.assertIn("this.hasSupport()", side)
 
-    def test_floor_section_is_folded_and_holds_the_three_boxes(self):
+    def test_the_floor_dropdown_is_gone_and_the_usage_pane_opens_tokens_today(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        body = panel[panel.index("  floorSection() {"):panel.index("  // what is in hand")]
-        self.assertNotIn("this.floorOpen = true", panel)
-        for box in ("this.tickets()", "this.notes()", "this.spend()"):
-            self.assertIn(box, body)
-        self.assertIn('id("floor-head")', body)
+        for gone in ("floorSection", "floorOpen", 'id("floor-head")', "  tickets() {", "  notes() {"):
+            self.assertNotIn(gone, panel)
+        body = panel[panel.index("  meters(link = true) {"):panel.index("  // the building collapsed")]
+        self.assertIn('id("usage-pane")', body)
+        self.assertIn("this.openUsage(cx)", body)
+        view = panel[panel.index("  usageView() {"):]
+        self.assertIn("this.spend()", view[:1500])  # tokens today per floor on that screen
+        self.assertIn('button("usage-back"', view[:1500])
 
 
 class SelfReloadTest(unittest.TestCase):
