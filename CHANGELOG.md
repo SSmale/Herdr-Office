@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.79.0 (2026-12-23)
+
+### Features
+- auto-update from upstream, opt in, check/tell/apply (FA-071)
+
+### Fixes
+- update safety: no fetch when off, pinned commit, worktree merge, guarded list, undo checks (FA-071)
+
+### Other
+- Merge pull request #273 from SSmale/feat/fa-071
+- Merge branch 'main' into feat/fa-071
+- Merge branch 'main' into feat/fa-071
+
 ## 0.78.0 (2026-12-23)
 
 ### Features
