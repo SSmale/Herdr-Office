@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.67.0 (2026-12-23)
+
+### Features
+- gazette: each edition carries a fixed one-page summary; the phone digest reuses it
+
+### Fixes
+- gazette: shipped comes from tickets whose status became done in git, not from report text
+
+### Other
+- Merge pull request #241 from SSmale/mgr/fa-046-done
+- FA-046 done (qa passed)
+- FA-046 QA evidence
+
 ## 0.66.1 (2026-12-23)
 
 ### Other
