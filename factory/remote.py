@@ -20,7 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import add_floor
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import add_floor  # noqa: E402
+import gitea_tickets  # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
 HC = os.path.expanduser("~/.local/bin/hc")
@@ -82,10 +84,13 @@ def pull(floor, run, local=FACTORY):
     tickets = floor.get("tickets", "docs/tickets").strip("/")
     docs = tickets.rpartition("/")[0] or "."
     found = fetch(floor, run, floor.get("checkout") or "/", f"{docs}/*.md {tickets}/*.md {docs}/adr/*.md", r"[\w./-]+\.md")
-    if found:
+    issues = gitea_issues(floor, run, tickets) if floor.get("gitea") is True else []
+    if found or issues:
         shutil.rmtree(folder / "mirror", ignore_errors=True)  # a ticket the node deleted goes too
         for name, text in found:
             put(folder / "mirror" / name, text)
+        for name, text in issues:  # on a Gitea floor the issue is the ticket: it wins over a file of the same id
+            put(folder / "mirror" / tickets / name, text)
     # today's tokens of this floor on the node, so the budget counts its spend
     out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/tokens.json')} 2>/dev/null; true"])
     try:
@@ -94,6 +99,13 @@ def pull(floor, run, local=FACTORY):
             put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
     except (ValueError, KeyError, TypeError):
         pass
+
+
+def gitea_issues(floor, run, tickets):
+    """[(ID.md, ticket text)] of the floor's Gitea issues, read on the node with tea. Nothing when it cannot be read."""
+    out = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "issues", "list", "--state", "all",
+               "--output", "json", "--fields", "index,title,body,labels,assignees,state", "--limit", "200"])
+    return gitea_tickets.tickets_from(out) if out else []
 
 
 def put(path, text):

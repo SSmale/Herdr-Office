@@ -34,7 +34,7 @@ Still different:
 `"node_agents": true` on the floor in `factory/my/floors.json` lets `factory/start-floor.sh <floor>` start the floor's
 `roles` on the node, with `hc run --bg --on <machine> --cwd <checkout>`. Off (the default) or missing: nothing starts.
 
-`"gitea": true` marks a floor whose repository is on the building's own Gitea: its agents get `roles/_gitea.md` (push branches, open pull requests with `tea`, the manager merges after QA's sign-off) instead of the public-repository branches-only rule.
+`"gitea": true` marks a floor whose repository is on the building's own Gitea: its agents get `roles/_gitea.md` (push branches, open pull requests with `tea`, the manager merges after QA's sign-off) instead of the public-repository branches-only rule. Its tickets are Gitea issues too (one per ticket, labels `status/<x>` and `priority/<n>`, the ticket text in the body, a closed issue is done); `remote.py pull` reads them with `tea issues list` into the copy the Board shows, an issue winning over a file of the same id, and the dev agent picks up only the issue assigned to it. A floor without `"gitea"` keeps ticket files. The `tea` JSON field names are not yet checked against a live Gitea.
 
 Start refuses unless the node runs **the same guard as this building**. `remote.py ready <floor>` checks, with
 `hc exec --on <machine>`, that under `node_factory` (default `<checkout>/factory`):
