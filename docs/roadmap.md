@@ -44,6 +44,7 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 
 - [UX-123](tickets/UX-123.md), [UX-124](tickets/UX-124.md), [UX-125](tickets/UX-125.md), [UX-126](tickets/UX-126.md), [UX-127](tickets/UX-127.md), [UX-128](tickets/UX-128.md): UI cleanup from [the audit](research/ui-audit.md), one button per thing (fix, ready, priority 2; parallel, see the audit)
 - [UX-136](tickets/UX-136.md): fix, after a reload the inbox is on the lowest floor, not the Building (priority 1)
+- [UX-139](tickets/UX-139.md): fix, Check for updates shows "cx is no longer valid" (priority 1)
 - [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
