@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.3 (2026-12-23)
+
+### Other
+- Merge pull request #257 from SSmale/mgr/land-fa064-ready
+- Merge branch 'ba/triage-closed' into mgr/land-fa064-ready
+- FA-071 refined: check, tell, apply on a click, undo
+- Merge branch 'ba/triage-closed' into mgr/land-fa064-ready
+- bundle tickets ready after the human's OK on the safety files
+
 ## 0.72.2 (2026-12-23)
 
 ### Other
