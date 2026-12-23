@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.1 (2026-12-23)
+
+### Fixes
+- panel: the building manager gets its own storey with window panes, roof above it, so cards and storeys line up (UX-119 round 5)
+
+### Other
+- Merge pull request #247 from SSmale/mgr/ux-119
+- Merge branch 'main' into mgr/ux-119
+- UX-119 round 5 checked
+
 ## 0.70.0 (2026-12-23)
 
 ### Features
