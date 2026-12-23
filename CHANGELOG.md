@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.72.6 (2026-12-23)
+
+### Other
+- Merge pull request #260 from SSmale/mgr/land-art-tickets
+- Merge branch 'main' into mgr/land-art-tickets
+- art tickets UX-129 to UX-132
+
+## 0.72.5 (2026-12-23)
+
+### Other
+- Merge pull request #259 from SSmale/mgr/ux121-done
+- rerun CI (timing test flaked)
+- Merge branch 'qa/ux-121-done' into mgr/ux121-done
+- UX-121 status done
+- UX-121 checked, done
+
 ## 0.72.4 (2026-12-23)
 
 ### Other
