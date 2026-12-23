@@ -28,6 +28,7 @@ About 1 day (small). Picked by the human 2026-12-23.
 Try it: the building view shows the larger floor; the gazette edition is one fixed page filled by gazette.build.
 Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
 
+- [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
