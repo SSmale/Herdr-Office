@@ -245,6 +245,13 @@ export async function floorTerminals(floor, ask) {
   return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
 }
 
+// How to show a terminal: the panel peeks a local one; one on a machine (address machine/tN) is not known to the host, so it
+// opens in a tab running the floor's hc through its `via`.
+export function peekAction(address, floors) {
+  const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
+  return floor ? ["terminal.open", { argv: [...floor.via, "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
 export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
