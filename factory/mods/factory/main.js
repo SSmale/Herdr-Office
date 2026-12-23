@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink } from "./text.js";
+import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -341,6 +341,7 @@ export default class Factory extends View {
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
+    if (cmd.weekFullDemo) { this.weekFullDemo = !this.weekFullDemo; cx.notify(); return; } // `week-full-demo`: the banner on or off, for a screenshot
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -1677,8 +1678,8 @@ export default class Factory extends View {
         .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length}) ${this.msgShut ? "▸" : "▾"}`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
-      .when(!!this.usage?.weekFull, (e) => e.child(h_flex().id("week-full").w_full().min_w(0).px(8).py(4).bg(C.gold)
-        .child(label(`Week Full: messages wait until ${this.usage.weekReset ? new Date(this.usage.weekReset * 1000).toLocaleString() : "the reset"} · ${held.length} held · agents stop after this step`, 12, C.ink).font_semibold().flex_1().min_w(0).whitespace_normal())))
+      .when(!!(this.weekFullDemo || this.usage?.weekFull), (e) => e.child(h_flex().id("week-full").w_full().min_w(0).px(8).py(4).bg(C.gold)
+        .child(label(weekBanner(true, this.weekFullDemo ? Date.now() / 1000 + 172800 : this.usage.weekReset, held.length), 12, C.ink).font_semibold().flex_1().min_w(0).whitespace_normal())))
       .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()

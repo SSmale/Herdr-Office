@@ -101,6 +101,20 @@ class WeekFull(unittest.TestCase):
                 self.assertTrue(holding.release(self.f, held[0]["id"], self.tell))
             self.assertEqual(len(self.told), 1)
 
+    def test_a_panel_answer_is_held_and_desk_release_delivers_it(self):
+        self.week(100)
+        (self.f / "my" / ("floors" + ".json")).write_text(json.dumps({"floors": [{"id": "a"}]}))
+        (self.f / "state" / "a").mkdir()
+        (self.f / "state" / "a" / "questions.md").write_text("")
+        q = {"id": "q1", "floor": "a", "from": "dev", "line": "a-dev: Which one?", "question": "Which one?", "choices": [], "why": ""}
+        self.assertTrue(desk.record(self.f, q, "the first", self.tell, NOW, running={"a"}, mine=True))
+        self.assertEqual(self.told, [])
+        (item,) = holding.listing(self.f, ["a"])
+        with mock.patch.object(desk, "FACTORY", self.f), mock.patch.object(desk, "tell", self.tell):
+            self.assertEqual(desk.main(["release", item["id"]]), 0)  # the `desk.py release` command
+        self.assertEqual([t for t, _ in self.told], ["a-dev"])
+        self.assertEqual(holding.listing(self.f, ["a"]), [])
+
     def test_timer_tick_starts_nothing_at_week_full_and_resumes_after_reset(self):
         with mock.patch.object(timer, "FACTORY", self.f), mock.patch.object(timer, "refreshed") as marker, \
                 mock.patch.object(timer, "send") as sent, mock.patch.object(timer, "resume", return_value=False), \
