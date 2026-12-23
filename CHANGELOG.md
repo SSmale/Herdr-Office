@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.73.2 (2026-12-23)
+
+### Other
+- Merge pull request #265 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-064 epic is P0: priority 1 on FA-064 to FA-074, first in Now
+- roadmap drops UX-026 and UX-106 (done)
+
 ## 0.73.1 (2026-12-23)
 
 ### Other
