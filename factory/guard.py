@@ -344,8 +344,12 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
     if open_mr and manager and not odd and opens_mr(tool, args[:2] + ["-R", repo or ""] + args[2:], open_mr):
         return None
     if gh_merge and tool == "gh" and area == "pr" and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"):
+        if manager and verb == "update-branch":  # merges main into the owner's own PR branch, nothing else
+            if odd or repo != gh_merge or len(args) != 3 or not args[2].isdigit():
+                return f"update one pull request at a time, as exactly this command alone (no pipe, no ; or &&, no flags): gh pr update-branch <number> -R {gh_merge}"
+            return None if mergeable(args[2], cwd, repo) else f"#{args[2]} is not yours to update: it must be the owner's open, green request, changing nothing in .github/"
         if not (manager and verb == "merge"):
-            return "on this floor the manager only merges pull requests; opening and commenting are not yours"
+            return "on this floor the manager only merges and updates pull requests; opening and commenting are not yours"
         if odd or repo != gh_merge or len(args) != 4 or not args[2].isdigit() or args[3] != "--merge":
             return f"merge one pull request at a time, as exactly this command alone (no pipe, no ; or &&, no other flags): gh pr merge <number> -R {gh_merge} --merge"
         if not mergeable(args[2], cwd, repo):
@@ -436,7 +440,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
             elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git") \
-                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]) \
+                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] in (["pr", "merge"], ["pr", "update-branch"])) \
                     and not (open_pr and manager and opens_pr(name, words[i + 1:], open_pr)) \
                     and not (open_mr and manager and opens_mr(name, words[i + 1:], open_mr)):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
@@ -487,12 +491,18 @@ def held_send(command, name, factory, now):
     if not name or len(words) != 4 or words[:2] != ["hc", "send"] or re.search(r"[$`]", command):
         return None
     to, text = words[2], words[3]
-    if to in ("building-manager", "building-care") or NEVER_HELD.match(text) or "-" not in to:
+    if "-" not in to:
+        return None
+    full = holding.week_full(factory, now)  # BL-166: at week-full nothing is exempt
+    if not full and (to in ("building-manager", "building-care") or NEVER_HELD.match(text)):
         return None
     floor = to.rpartition("-")[0]
     if not holding.must_hold(factory, floor, {floor}, now):
         return None
     holding.hold_agent(factory, name, to, text, now)
+    if full:
+        return (f"Not an error: the week is full, so your message to {to} is held and will be delivered after the weekly "
+                "reset. Do not send it again.")
     return (f"Not an error: usage is at or over {holding.limit(factory)}%, so your message to {to} is held and will be "
             "delivered when usage is under that. Do not send it again.")
 
