@@ -20,7 +20,9 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
 | `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; each session is also kept under `factory/state/<floor>/chat/<agent>/` (this machine only) so earlier sessions still show after `/clear`, removed after `CHAT_KEEP_DAYS` (default 30) days |
+| `factory/notes.py` | The notes page's reads of `state/<floor>/notes.md`: the last N notes (N is `notes.cap` in `my/budget.json`), and the star marker `report.py --note "* text"` (tests: `factory/test_notes.py`) |
 | `factory/settings.py` | The Settings page's reads and writes of `my/budget.json` (pace, weight, weekly `max`, `head_start`, ignore); refuses bad values |
+| `factory/prune_branches.py` | Deletes work branches already merged on GitHub (local and remote); `--dry-run` lists them |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |

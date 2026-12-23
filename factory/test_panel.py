@@ -216,6 +216,25 @@ class Enter(unittest.TestCase):
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
+class WeekBanner(unittest.TestCase):
+    def banner(self, *args):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(weekBanner({', '.join(js(a) for a in args)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_banner_only_when_full_and_says_held_count_and_stop(self):
+        self.assertIsNone(self.banner(False, None, 3))
+        said = self.banner(True, 2_000_000_000, 3)
+        self.assertTrue(said.startswith("Week Full: messages wait until "))
+        self.assertIn("3 held", said)
+        self.assertIn("stop after this step", said)
+        self.assertIn("the reset", self.banner(True, None, 0))
+
+    def test_main_uses_the_banner_and_the_demo_flag(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("weekBanner(true", main)
+        self.assertIn("cmd.weekFullDemo", main)
+
+
 class Commands(unittest.TestCase):
     def parse(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
@@ -261,6 +280,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("week-full-demo"), {"weekFullDemo": True})
         self.assertEqual(self.parse("cancel-held-1"), {"cancelHeld": 1})
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
@@ -335,6 +355,10 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-runs-more"), {"chatRunsMore": True})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
+        self.assertEqual(self.parse("notes"), {"notes": "open"})
+        self.assertEqual(self.parse("notes-floor-lamp"), {"notes": "floor", "floor": "lamp"})
+        self.assertEqual(self.parse("notes-back"), {"notes": "back"})
+        self.assertEqual(self.parse("copy-command-2"), {"copyCommand": 2})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
         self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
@@ -878,3 +902,23 @@ console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("this.noteTick(cx)", panel)
         self.assertIn('"note-close"', panel)
+
+
+class Commands(unittest.TestCase):
+    def of(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(commandsOf({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_code_span_command_is_found(self):
+        self.assertEqual(self.of("Run `git push origin main` then wait."), ["git push origin main"])
+
+    def test_a_command_line_and_a_fenced_block_are_found_in_order(self):
+        text = "command: `make check`\n\n```sh\nbrew install node\n```\nand `python3 -I x.py`"
+        self.assertEqual(self.of(text), ["make check", "brew install node", "python3 -I x.py"])
+
+    def test_plain_prose_and_other_code_give_nothing(self):
+        for text in ("Run it in a terminal please", "Press `Send` now", "the `make` target", "use `foo bar`", "```\nhello world\n```", "", None):
+            self.assertEqual(self.of(text), [], text)
+
+    def test_a_repeat_is_listed_once(self):
+        self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])
