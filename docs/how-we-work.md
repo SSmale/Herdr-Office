@@ -39,6 +39,7 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 - [ ] What was asked is met, and nothing more was added
 - [ ] `factory/check.sh` passes
 - [ ] `README.md` and the ticket match the new behaviour
+- [ ] A change to what the panel draws is not done until shots of it (for the tower: 1, 3 and 9 floors, healthy and CI-red, cropped at full size) were taken and looked at by the dev and by QA, and a test measures the fit from the pictures (see `docs/retro-ux-107-119.md`)
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
 - [ ] Nothing is left behind: everything committed on the work branch and every branch pushed where the floor allows it; anything that cannot be is reported as blocked

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -300,7 +300,7 @@ export default class Factory extends View {
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       try { // all the pictures, the window panes included (UX-119)
-        const need = ["storey-large", "storey-large-red", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
         this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
       } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
@@ -1359,7 +1359,11 @@ export default class Factory extends View {
     // bottom storey first, so each one sits on the one below
     for (let j = n - 1; j >= (large ? -1 : 0); j--) {
       const f = j < 0 ? BUILDING : top[j], y = oy(j); // large: the Building's own storey is drawn last of these, right under the roof
-      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture, and its panes go red too
+      if (large && j < 0) { // the Building's own storey: the ornate dark one with the balcony, no panes; its state is the lamp on its sign
+        const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
+        continue;
+      }
+      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
@@ -1367,13 +1371,13 @@ export default class Factory extends View {
         const spare = shown.findIndex((o) => !o.staffed || o.status === "idle");
         if (spare >= 0) shown[spare] = s;
       }
-      const red = redOf(f);
       shown.forEach((s, i) => {
         const on = s.staffed && LIT[s.status];
-        if (large) { // the state is the human's window pane on the painted window (no second picture over it); a CI-red floor shows red panes
-          const pane = paneOf(i, s.staffed ? s.status : null, red);
+        if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
+          const pane = paneOf(i, s.staffed ? s.status : null);
           if (!pane) return;
-          scene.child(img(pane, tower.storeys[j + 1].x + WINDOWS[i][0] - 9.5, y + WINDOWS[i][1] - 20, 19, 40));
+          const b = paneBox(i);
+          scene.child(img(pane, tower.storeys[j + 1].x + b.x, y + b.y, b.w, b.h));
           return;
         }
         if (!on) return;
