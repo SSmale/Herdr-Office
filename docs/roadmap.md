@@ -38,7 +38,7 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 ## Next: remote floors, gateway, Gitea and updater (the human's bundle)
 Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. Refining: the safety files (`start-floor.sh`, `_local-merge.md`, `provision-agents.sh`) go to the human first.
 - [FA-064](tickets/FA-064.md): the epic
-- [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and DEV2, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes, [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004, [FA-073](tickets/FA-073.md) the three-node demo
+- [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and any number of devs, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes, [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004, [FA-073](tickets/FA-073.md) the three-node demo
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 
 Behind it, easier to use: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
