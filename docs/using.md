@@ -66,7 +66,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Stuck agents:** one retrying its connection shows under "Needs support".
 ![Adding a floor](../screenshots/add-floor.jpg)
 
-- **Remote floors:** a floor with `machine` in `my/floors.json` (see `factory/remote.py`) lives on another machine reached with `hc`; its header line shows the machine, its terminals and the branch and last commit there, read-only. Nothing starts there unless the floor has `"node_agents": true` and the node runs the same guard: see `docs/remote-nodes.md`. Its chat and typing go through the floor's `via`.
+- **Remote floors:** a floor with `machine` in `my/floors.json` (see `factory/remote.py`) lives on another machine reached with `hc`; its header line shows the machine, its terminals and the branch and last commit there, read-only. Nothing starts there unless the floor has `"node_agents": true` and the node runs the same guard: see `docs/remote-nodes.md`. Its chat and typing go through the floor's `via`. Its tickets, roadmap and docs, meetings, history and today's tokens are copied here every few minutes, so Board, Tickets, Docs, History, Meetings and the budget work as for a local floor (`herdr-app do tickets`, then `tickets-floor-<id>` and `tickets-view-docs`; `history` for the rest); what still differs is listed in `docs/remote-nodes.md`.
 - **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Demo:** try a floor's app on this machine with made-up data. A floor with
