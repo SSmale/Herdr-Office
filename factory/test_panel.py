@@ -51,10 +51,56 @@ class StoreyPlan(unittest.TestCase):
         self.assertTrue(all(0 < x < 432 and 0 < y < 324 + p["dy"] for x, y in p["windows"]))
         self.assertEqual((p["dy"], p["step"]), (83, 71))
 
+    def tower(self, n):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(towerPlan({n}, 190, 8)));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_the_tower_pieces_share_one_width_and_meet(self):
+        for n in (0, 1, 3, 7):
+            t = self.tower(n)
+            p = t["pieces"]
+            self.assertNotIn("boss", p)  # the roof is the top: no dark boss band under it
+            rim = p["roof"]["w"] * 1083 / 1092
+            self.assertAlmostEqual(rim, t["bodyW"], places=1)
+            # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
+            xs = {s["x"] for s in t["storeys"]}
+            self.assertLessEqual(len(xs), 1)
+            for a, b in zip(t["storeys"], t["storeys"][1:]):
+                self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
+            # the foundation's front corner is under the lowest base's front corner
+            y0 = p["roof"]["y"] - 187.5 + 548 * p["roof"]["w"] / 1092  # the roof's front rim corner meets the top storey's roof front corner
+            if n:
+                self.assertAlmostEqual(t["storeys"][0]["y"], y0, places=2)
+            base = y0 + t["step"] * (max(n, 1) - 1) + 690 * 0.375
+            self.assertAlmostEqual(p["foundation"]["y"] + 380 * 0.375, base, places=1)
+            self.assertAlmostEqual(p["foundation"]["x"] + 562 * 0.375, 190 + t["bodyW"] / 2, places=1)
+
+    def test_the_demo_tower_commands(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building')]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[0]["tower"], {"floors": 3, "red": True, "seats": 9})
+        self.assertEqual(got[1]["tower"], {"floors": 7, "red": False, "seats": 10})
+        self.assertIsNone(got[2]["tower"])
+        self.assertTrue(got[3]["building"])
+
+    def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("rooftop", panel)
+        self.assertIn("(no second picture over it)", panel)
+        self.assertIn("paneOf(i,", panel)
+        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: red wall and red panes
+        self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
+        self.assertIn('img("foundation"', panel)
+
+    def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working',false), paneOf(4,'idle',false), paneOf(5,'needs',false), paneOf(8,'blocked',false), paneOf(7,'needs',true), paneOf(2,null,false), paneOf(2,null,true)]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", "pane-red-r", None, "pane-red-l"])
+
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("storey-large-red.png", panel)
-        self.assertIn("storeyPlan(this.largeStorey)", panel)
+        self.assertIn("storey-large-red", panel)
+        self.assertIn("storeyPlan(large)", panel)
 
 
 class Files(unittest.TestCase):
