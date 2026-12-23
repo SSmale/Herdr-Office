@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.1 (2026-12-23)
+
+### Other
+- Merge pull request #255 from SSmale/mgr/drift-ux121
+- list UX-121 on the roadmap
+
 ## 0.72.0 (2026-12-23)
 
 ### Features
