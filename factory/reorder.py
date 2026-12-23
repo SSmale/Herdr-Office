@@ -1,7 +1,7 @@
 """Move a backlog ticket up or down inside its group: python3 -I factory/reorder.py up|down <ticket id>
 Park a ticket as later (writes only its `status:` line): python3 -I factory/reorder.py park <ticket id>
 
-Reads state/tickets.json (what the panel shows) and swaps the ticket with its neighbour: in the Backlog, within its group
+Reads state/tickets-<floor>.json (what the panel shows) and swaps the ticket with its neighbour: in the Backlog, within its group
 (the `order:` number); in Now, Next, Doing and Review the `priority:` numbers. Exit 1 and a reason when it cannot move.
 Writes the new number into the files that changed. Only that one front matter line is touched; the
 floor commits the change. No agent, no tokens."""
@@ -102,7 +102,7 @@ def run(args, say=print):
     if len(args) != 2 or args[0] not in ("up", "down", "park"):
         say(__doc__)
         return 2
-    sections = json.loads((board.FACTORY / "state" / "tickets.json").read_text())
+    sections = board.read_ticket_list()
     if args[0] == "park":
         got = park(sections, args[1])
         if not Path(got).is_absolute():
