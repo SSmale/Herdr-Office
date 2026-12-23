@@ -15,3 +15,11 @@ There are no ticket files: each ticket is one issue, and the Board reads them. N
 - BA: refine by editing the issue (`tea issues edit`) and comment the open question on it (`tea comment`).
 - Manager: assign work by assigning the issue to the dev agent (`tea issues edit <n> --add-assignees <dev>`).
 - Dev: take only open issues assigned to you. Move it with labels (`doing`, `review`) and close it when it is done.
+
+## Reviews happen in Gitea on this floor
+- Put `Author: <your role, e.g. DEV2>` on its own line in the pull request description, so the review finds you.
+- Reviewer (QA, security, another dev): post one review with the line issues as line comments and one summary comment,
+  as a comment review (`tea api -X POST repos/<owner>/<repo>/pulls/<n>/reviews`, body from `factory/gitea_review.py`
+  `review_payload`), every text starting `[agent]`. Never approve a pull request whose `Author:` line is you.
+- Dev: on `REVIEW <url>`, read the comments, fix, push, and reply on each comment, starting `[agent]`. A comment of the
+  human's reaches you within a poll interval; if it tags another dev (`@dev2`) that dev takes it, not you.

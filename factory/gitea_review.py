@@ -1,0 +1,106 @@
+"""Pull request review on a Gitea floor: the reviewer's line comments and one summary, the human's comments reaching the dev.
+
+  gitea_review.py poll <floor>     new human comments on open pull requests go to the dev that should answer them (timer)
+
+The author of a pull request is the dev named by an `Author: DEV<n>` line in its description (the first dev if none).
+A comment tagging `@dev<n>` (or `@<floor>-dev<n>`) sends the review to that dev instead. A review is always posted as
+a comment review, never an approval; `may_approve` is the rule that nobody approves the code they wrote.
+Agents mark what they post with `[agent]`, so their own text is never sent back as the human's. Polling, no webhook:
+the node has no public address. Standard library only; `tea api` does the talking."""
+import json
+import re
+import sys
+from pathlib import Path
+
+MARK = "[agent]"
+AUTHOR = re.compile(r"^\s*Author:\s*(DEV\d*)\s*$", re.I | re.M)
+
+
+def author_dev(pr, devs):
+    m = AUTHOR.search(pr.get("body") or "")
+    dev = m.group(1).upper() if m else ""
+    return dev if dev in devs else devs[0]
+
+
+def tagged(text, devs, floor=""):
+    """The dev a comment tags (`@dev2`, `@<floor>-dev2`), if it is one of devs."""
+    for m in re.finditer(r"(?<![\w.@])@(?:" + (re.escape(floor.lower()) + "-)?" if floor else ")?") + r"(dev\d*)\b(?!\.)", text or "", re.I):
+        if m.group(1).upper() in devs:
+            return m.group(1).upper()
+    return None
+
+
+def target(pr, text, devs, floor=""):
+    return tagged(text, devs, floor) or author_dev(pr, devs)
+
+
+def may_approve(reviewer, dev, floor):
+    """False for the agent that wrote the code: `<floor>-<dev>` is that author."""
+    return reviewer.strip().lower() != f"{floor}-{dev}".lower()
+
+
+def fresh(comments, seen, agents):
+    return [c for c in comments if c["id"] not in seen and (c.get("user") or {}).get("login") not in agents
+            and not (c.get("body") or "").startswith(MARK)]
+
+
+def review_payload(findings, summary):
+    """The body of a Gitea review: line findings as line comments, the rest and the summary as one body. Never approves."""
+    lines = [f for f in findings if f.get("line")]
+    loose = [f for f in findings if not f.get("line")]
+    body = f"{MARK} {summary}" + "".join(f"\n- {f['path']}: {f['body']}" for f in loose)
+    return {"event": "COMMENT", "body": body,
+            "comments": [{"path": f["path"], "new_position": f["line"], "body": f["body"]} for f in lines]}
+
+
+def message(pr, comment):
+    return (f"REVIEW {pr.get('html_url', '')}: the human commented: {(comment.get('body') or '').strip()}\n"
+            f"Read the pull request ({comment.get('html_url', '')}), fix what is asked, push, and reply on the comment. "
+            f"Start your reply with {MARK}.")
+
+
+def poll(floor, run, deliver, root, agents=("",)):
+    """run(argv) -> JSON text from `tea api`; deliver(role, text) tells that dev. Seen comments are kept in root/state/<floor>/review-seen.json."""
+    devs = [x for x in floor.get("roles", []) if re.fullmatch(r"DEV\d*", x)] or ["DEV"]
+    repo = floor.get("repo", "")
+    mark = Path(root) / "state" / floor["id"] / "review-seen.json"
+    try:
+        seen = set(json.loads(mark.read_text()))
+    except (OSError, ValueError):
+        seen = set()
+    pulls = json.loads(run(["tea", "api", f"repos/{repo}/pulls?state=open"]) or "[]")
+    for pr in pulls:
+        out = run(["tea", "api", f"repos/{repo}/issues/{pr['number']}/comments"])
+        for c in fresh(json.loads(out or "[]"), seen, set(agents) - {""}):
+            deliver(target(pr, c.get("body"), devs, floor["id"]), message(pr, c))
+            seen.add(c["id"])
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text(json.dumps(sorted(seen)))
+
+
+def main(argv):
+    import subprocess
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    factory = Path(__file__).resolve().parent
+    if len(argv) != 3 or argv[1] != "poll":
+        print(__doc__)
+        return 2
+    floors = json.loads((factory / "my" / "floors.json").read_text())
+    floors = floors if isinstance(floors, list) else floors.get("floors", [])
+    floor = next((f for f in floors if f.get("id") == argv[2]), None)
+    if not floor or floor.get("gitea") is not True:
+        return 1
+
+    def run(args):
+        done = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        return done.stdout if done.returncode == 0 else None
+
+    def deliver(role, text):
+        subprocess.run(["hc", "send", f"{floor['id']}-{role.lower()}", text], capture_output=True, text=True, timeout=30)
+
+    poll(floor, run, deliver, factory)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
