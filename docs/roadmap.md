@@ -35,13 +35,17 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
-## Next: remote floors, gateway, Gitea and updater (the human's bundle)
-Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. Refining: the safety files (`start-floor.sh`, `_local-merge.md`, `provision-agents.sh`) go to the human first.
+## Now, after the fixes above: remote floors, gateway, Gitea and updater (the human's bundle)
+Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is still being refined.
+Try it: a remote floor shows in the panel with its machine and works like a local one; a gateway, Codex, Gitea or GitLab floor is switched on in `floors.json`.
+Not in it: anything that replaces what exists.
 - [FA-064](tickets/FA-064.md): the epic
 - [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and any number of devs, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes, [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004, [FA-073](tickets/FA-073.md) the three-node demo
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 
-Behind it, easier to use: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
+
+## Next: easier to use
+ [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
