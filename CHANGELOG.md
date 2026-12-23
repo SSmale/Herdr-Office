@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.84.5 (2026-12-23)
+
+### Fixes
+- the Terminal button opens a machine floor's agent through its via (FA-083)
+
+### Other
+- Merge pull request #288 from SSmale/fix/fa-082-machine-floor-agents
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into fix/fa-082-machine-floor-agents
+
 ## 0.84.4 (2026-12-23)
 
 ### Other
