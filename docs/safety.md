@@ -82,7 +82,7 @@ off until you add it). The guard lets the manager run `glab mr create -R <group/
 until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
 repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
-editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
+editing, reviewing, closing or commenting. It may also run `gh pr update-branch <number> -R <owner/name>` (alone, no flags) on a request that passes the same tests. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
 Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
 which auto mode refuses the merge. A token that can write contents is more than the guard allows, and the guard reads command
