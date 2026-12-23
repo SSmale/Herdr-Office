@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.74.0 (2026-12-23)
+
+### Features
+- model gateway option (gateway-env.sh, gateway_usage.py, no-remote-control) (FA-066)
+
+### Other
+- Merge pull request #266 from SSmale/feat/fa-066-gateway
+
 ## 0.73.2 (2026-12-23)
 
 ### Other
