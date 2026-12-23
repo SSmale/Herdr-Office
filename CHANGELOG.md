@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.83.0 (2026-12-23)
+
+### Features
+- Gitea PR review: line comments plus summary, human comments reach the dev, tag routing, no self-approval (FA-076)
+
+### Fixes
+- the timer polls every Gitea floor for human PR comments (FA-076)
+
+### Other
+- Merge pull request #282 from SSmale/feat/fa-076-gitea-review
+- Merge branch 'main' into feat/fa-076-gitea-review
+- files.md names poll-all (FA-076)
+
 ## 0.82.1 (2026-12-23)
 
 ### Fixes
