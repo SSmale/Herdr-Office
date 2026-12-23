@@ -4,7 +4,9 @@
 #
 #   BUILDING=<factory checkout> GITEA_TOKEN_FILE=<file> TEA_BIN=<tea for linux amd64> scripts/provision-agents.sh
 #
-# Optional: MERGE=true (node managers merge; default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
+# DEMO ONLY: the token is kept in plain text in ~/.git-credentials on each node, and the copied gateway.env and budget.json
+# land there too. Use a throwaway Gitea token of a non-admin person, never a real one.
+# Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
 # BUILDING needs factory/my/budget.json and, for a model gateway, factory/my/gateway.env (never committed).
 set -eu
 : "${BUILDING:?path of the factory checkout}" "${GITEA_TOKEN_FILE:?file holding a Gitea token}" "${TEA_BIN:?tea binary for linux amd64}"
@@ -35,7 +37,12 @@ c["floors"] = {sys.argv[2]: c["floors"].get(sys.argv[2], {"pace": "manual", "wei
 c["backups"] = []
 print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d sh -c 'cat > /home/herdr/factory-src/factory/my/budget.json'
 
-  # Gitea: tea and git both log in with the token, which travels on stdin
+  # Gitea: refuse a root or admin token (it could merge into protected main); tea and git log in with the token on stdin
+  d sh -c 'T=$(cat); curl -fsS -H "Authorization: token $T" http://gitea:3000/api/v1/user' < "$GITEA_TOKEN_FILE" > /tmp/prov-user.$$ 2>/dev/null ||
+    { echo "node$n: the Gitea token does not work" >&2; exit 1; }
+  if python3 -I -c 'import json,sys; u=json.load(sys.stdin); sys.exit(0 if u.get("is_admin") or u.get("login")=="root" else 1)' < /tmp/prov-user.$$; then
+    rm -f /tmp/prov-user.$$; echo "refused: the token belongs to an admin or root; use a token of a person (person*) account" >&2; exit 1; fi
+  rm -f /tmp/prov-user.$$
   d sh -c 'cat > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea' < "$TEA_BIN"
   d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$GITEA_TOKEN_FILE"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"

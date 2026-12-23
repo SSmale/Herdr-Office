@@ -85,12 +85,20 @@ into a private file for the manager and out of the environment (the dev/qa termi
   (push its commits to branch `change`, as the person; fast-forward only), `agent-sync` (refresh `origin/*`) and `gitea-comment`. Not allowed: other shell commands, `env`, reading files outside the checkout, network tools.
   **An allowed commenter (`DEMO_COMMENTERS_<FLOOR>`, default `root`) can therefore change code on the PR branch** through the agent; a comment is data, the poller prefix and the system prompt say so, and the agent refuses
   requests about tokens, env, config, other repos or other branches.
-- **What stops it:** it runs as the unprivileged `herdr` user inside the node container; `main` is protected in Gitea (nobody pushes; `change` only); the read and write tokens are root-only
+- **What stops it:** it runs as the unprivileged `herdr` user inside the node container; `main` is protected in Gitea (on the `factory/*` repos only `root` pushes and merges; the agent pushes to `change` only. The older `root/<floor>` repos have push off but **no merge whitelist**: anyone with write, the agent's token included, can merge there, so use `factory/*`); the read and write tokens are root-only
   (`/etc/herdr-tokens`) and used only by `agent-git` (root, reached through one `sudo` rule with four fixed commands) and the poller. Every git call the agent makes goes through fixed wrappers (`agent-env.sh`: no system/global config, no hooks, no fsmonitor, fixed GIT_DIR, refuse a nested `.git`), there is no raw `Bash(git ...)`. `agent-git` never runs git inside the agent's checkout (its config/hooks are agent-controlled):
   it builds a `git bundle` of the agent's new commits, checks it in a fresh root-owned repo and pushes only to `change` with the token passed through the environment, never argv.
   With replies off (no write token) `agent-push` says "replies are off for floor X: nothing pushed" and `gitea-comment` is refused too; the agent then only says so in its terminal.
   Residual: the Anthropic key is still readable by the agent user (file/env), as before ND-017; its shell allowlist is meant to keep it out of reach. Switch it all off per floor with `DEMO_REPLIES_<FLOOR>=off`.
   Check: `scripts/test-agent.sh` (no model needed; stack up).
+
+## Real agents on the nodes: `scripts/provision-agents.sh` (DEMO ONLY, never run by the factory, never run in CI)
+`BUILDING=<factory checkout> GITEA_TOKEN_FILE=<file> TEA_BIN=<tea, linux amd64> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. Run it again after `guard.py` or `permit.py` change.
+- **`GITEA_TOKEN_FILE`** holds one Gitea token, a file only you can read. The script checks the token against the demo Gitea and **refuses one that belongs to `root` or an admin**: use a token of a person account. It is written in plain text to `~/.git-credentials` on each node (`credential.helper store`), so treat it as a throwaway.
+- **It copies host files into the containers:** your `factory/my/gateway.env` (a model gateway address and key) and `factory/my/budget.json` (trimmed to the floor), plus a copy of the building at HEAD. Anyone who can enter a container can read them.
+- **It widens node managers:** `~/.claude/settings.json` on each node allows `hc send building-manager *` and `agent-*`, so a node manager can message your building manager.
+- **`MERGE=true`** lets node managers merge. Demo only; the default is that a person merges.
+- Untested: it has not been run end to end.
 
 ## Read-only observer (ND-002)
 A third person, `user3` (container with an ssh key only, no app, no web view), may only watch node2 (floor beta). On the node the

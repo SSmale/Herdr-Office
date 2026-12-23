@@ -2,7 +2,7 @@
 # ND-018: remote hc: grant/revoke a key, node restart, observer limit. Starts its OWN stack (project nd018r, own ports) and tears it down.
 # KEEP=1 leaves the stack up. Needs vendor/ (see scripts/demo.sh).
 cd "$(dirname "$0")/.."
-export COMPOSE_PROJECT_NAME=${TEST_PROJECT:-nd018r} DEMO_PORT_1=${TP1:-38081} DEMO_PORT_2=${TP2:-38082} DEMO_VNC_1=${TV1:-36081} DEMO_VNC_2=${TV2:-36082} DEMO_GITEA=${TG:-33000}
+export COMPOSE_PROJECT_NAME=${TEST_PROJECT:-nd018r} DEMO_PORT_1=${TP1:-38081} DEMO_PORT_2=${TP2:-38082} DEMO_VNC_1=${TV1:-36081} DEMO_VNC_2=${TV2:-36082} DEMO_GITEA=${TG:-33000} DEMO_SSH_1=${TS1:-32201} DEMO_SSH_2=${TS2:-32202} DEMO_SSH_3=${TS3:-32203}
 fail=0
 ok()  { echo "ok:   $1"; }
 bad() { echo "FAIL: $1"; fail=1; }
