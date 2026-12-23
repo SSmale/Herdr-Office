@@ -42,7 +42,7 @@ Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), t
 Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
 
 - [UX-123](tickets/UX-123.md), [UX-124](tickets/UX-124.md), [UX-125](tickets/UX-125.md), [UX-126](tickets/UX-126.md), [UX-127](tickets/UX-127.md), [UX-128](tickets/UX-128.md): UI cleanup from [the audit](research/ui-audit.md), one button per thing (fix, ready, priority 2; parallel, see the audit)
-- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
+- [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
 - [UX-136](tickets/UX-136.md): fix, after a reload the inbox is on the lowest floor, not the Building (priority 1)
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
@@ -50,10 +50,10 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
 
-**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129 to UX-133 are not started):**
-- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 to UX-132 below are polish after UX-133.
+**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129 to UX-131 and UX-133 are not started):**
+- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 to UX-131 below are polish after UX-133.
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
-- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
+- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof
 
 ## Next: easier to use
 Nothing refined yet. The next increment is picked after the Now work above.
