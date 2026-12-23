@@ -12,7 +12,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/reorder.py` | Up/Down and Park as later on a ticket in the panel: rewrites the `order:`, `priority:` or `status:` line of the files that change (no agent); leaves the outcome in `state/ticket-move.json` |
 | `docs/install.md`, `extending.md`, `providers.md`, `models.md` | Install guide for an agent; where each part can be changed (and how to swap the usage tracker); what is tied to Claude Code; which model suits each role |
 | `docs/issues/` | Drafts of issues for other projects, not yet sent |
-| `factory/board.py`, `my/schedule.json` | The ticket list (`state/tickets.json`) and the documents the **Board** screen shows under Docs (`state/docs-<floor>.json`), and messages set for later |
+| `factory/board.py`, `my/schedule.json` | The ticket list (`state/tickets-<floor>.json`, one small file per floor: the panel reads it whole, so none may pass 500 KB, and a test checks it; the ticket's text is read from its file when it is opened) and the documents the **Board** screen shows under Docs (`state/docs-<floor>.json`, without the ticket files, which are read when a link to one is followed), and messages set for later |
 | `factory/doccheck.py` | Tells a floor's manager when its roadmap has drifted from its tickets |
 | `factory/triage.py` | Once a day, lists new issues and pull requests on each floor's GitHub repository, read-only |
 | `factory/ghtoken.py`, `sshkey.py`, `gh-env.sh` | Turn a floor's `gh_token` reference into its token and its `ssh_key` into `GIT_SSH_COMMAND`, and run its agent with them; `merge_token` goes to the manager only (`roles/_merge-prs.md`); a floor with `open_mr` has its manager open merge requests itself (`roles/_open-mr.md`) |

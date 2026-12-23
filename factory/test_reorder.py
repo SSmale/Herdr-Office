@@ -127,7 +127,7 @@ class Reorder(unittest.TestCase):
     def test_the_script_exits_1_with_the_reason_instead_of_a_silent_ok(self):
         state = Path(self.dir.name) / "state"
         state.mkdir()
-        (state / "tickets.json").write_text(__import__("json").dumps(self.listed("Now", ("N-1", 1), ("N-2", 2))))
+        (state / "tickets-a.json").write_text(__import__("json").dumps(self.listed("Now", ("N-1", 1), ("N-2", 2))))
         with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch("builtins.print") as out:
             self.assertEqual(reorder.main(["up", "N-1"]), 1)
         self.assertIn("already first in Now", out.call_args[0][0])
@@ -161,7 +161,7 @@ class Reorder(unittest.TestCase):
         (root / "my").mkdir()
         (root / "my" / "floors.json").write_text('{"floors": []}')
         tickets = self.listed("Now", ("N-1", 1), ("N-2", 2))
-        (root / "state" / "tickets.json").write_text(__import__("json").dumps(tickets))
+        (root / "state" / "tickets-a.json").write_text(__import__("json").dumps(tickets))
         first = tickets[0]["tickets"][0]["file"]
         elsewhere = tempfile.mkdtemp()
         self.addCleanup(lambda: __import__("shutil").rmtree(elsewhere, ignore_errors=True))

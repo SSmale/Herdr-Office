@@ -1809,7 +1809,7 @@ export default class Factory extends View {
     const at = floor ?? (known ? this.view : "all");
     return tracked(cx, async (cx) => {
       try {
-        this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
+        this.ticketList = await this.readTickets(at);
         this.tixDocs = null;
         if (at !== "all") {
           try { this.tixDocs = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${at}.json`)); } catch { /* the Docs view says so */ }
@@ -1824,6 +1824,22 @@ export default class Factory extends View {
       }
       cx.notify();
     });
+  }
+
+  // state/tickets-<floor>.json, one small file per floor (a single file passed the host's read limit); "all" puts every floor's together
+  async readTickets(at) {
+    const ids = at === "all" ? [...this.floors, BUILDING].map((f) => f.id) : [at];
+    const sections = [];
+    for (const id of ids) {
+      let part;
+      try { part = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets-${id}.json`)); } catch (e) { if (at !== "all") throw e; continue; }
+      for (const s of part) {
+        const into = sections.find((x) => x.name === s.name);
+        if (into) into.tickets.push(...s.tickets); else sections.push({ name: s.name, tickets: [...s.tickets] });
+      }
+    }
+    if (!sections.length) throw new Error("no tickets-<floor>.json yet");
+    return sections;
   }
 
   foldTickets(id) {
@@ -1852,7 +1868,7 @@ export default class Factory extends View {
       try {
         const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
         if (out.code) { failed = true; this.fail((out.stdout || out.stderr).trim().split("\n").pop() || `Could not ${verb} ${id}`); } // never a silent ok
-        else { this.clearNote(); this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`)); }
+        else { this.clearNote(); this.ticketList = await this.readTickets(this.tix?.floor ?? "all"); }
       } catch (e) {
         failed = true;
         this.fail(`Could not ${verb} ${id}: ${e.message ?? e}`);
@@ -1878,10 +1894,18 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // the ticket's text is not in the list (it is big): read it off the disk now, front matter drawn as a list as board.py does
   openTicket(t, cx) {
-    this.docs = { title: "Ticket", tabs: [], files: { [t.file]: t.text }, at: [t.file] };
-    this.clearNote();
-    cx.notify();
+    return tracked(cx, async (cx) => {
+      try {
+        const text = (await readTextFile(t.file)).replace(/^---\n([\s\S]*?)\n---\n/, (_m, head) => `${head.split("\n").map((l) => `- ${l}\n`).join("")}\n`);
+        this.docs = { title: "Ticket", tabs: [], files: { [t.file]: text }, at: [t.file] };
+        this.clearNote();
+      } catch (e) {
+        this.fail(`Could not open ${t.id}: ${e.message ?? e}`);
+      }
+      cx.notify();
+    });
   }
 
   // one ticket row, with the buttons its screen part offers
