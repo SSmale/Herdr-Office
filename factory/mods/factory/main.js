@@ -1396,9 +1396,10 @@ export default class Factory extends View {
       scene.child(v_flex().id(`sign-${f.id}`).absolute().left(q(4)).top(q(y + (large ? 150 : 135))).w(q(X - 16)).h(q(large ? 58 : 88)).px(q(6)).justify_center()
         .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : redOf(f) ? C.red : C.navy).cursor_pointer()
         .on_click((_e, cx) => this.open(f.id, cx))
-        .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate())
+        .child(h_flex().gap(q(6)).items_center().min_w(0)
+          .when(large && j < 0 && !!lit, (e) => e.child(div().flex_none().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0]))) // the building manager's lamp, beside the name
+          .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate()))
         .child(label(sum.text, Math.max(8, q(large ? 16 : 20)), sum.color).truncate())
-        .when(large && j < 0 && !!lit, (e) => e.child(h_flex().absolute().left(q(6)).bottom(q(4)).child(div().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0])))) // the building manager's lamp
         .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
           .when(!!this.draftCount(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.link)
             .child(label(`✎ ${this.draftCount(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))
