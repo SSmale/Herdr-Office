@@ -259,6 +259,28 @@ class Pull(unittest.TestCase):
             self.assertFalse((Path(d) / "etc").exists())
             self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
 
+    def test_a_gitea_floor_copies_its_issues_as_tickets(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory", "gitea": True}
+        issues = json.dumps([{"index": 7, "title": "T-1: Login", "body": "---\nid: T-1\ntitle: Login\nstatus: todo\n---\nWhy\n",
+                              "labels": ["status/doing", "priority/2"], "assignees": ["dev"], "state": "open"}])
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return issues if "tea" in argv else ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            got = (Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets" / "T-1.md").read_text()
+            self.assertIn("status: doing", got)
+        self.assertTrue(any("tea" in c for c in calls))
+
+    def test_a_floor_without_gitea_never_calls_tea(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, lambda a: calls.append(a) or "", d)
+        self.assertFalse(any("tea" in c for c in calls))
+
     def test_a_ticket_the_node_deleted_leaves_the_copy(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
         with tempfile.TemporaryDirectory() as d:
