@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.1 (2026-12-23)
+
+### Other
+- Merge pull request #232 from SSmale/qa/BL-166-checked
+- Merge origin/main into qa/BL-166-checked
+- BL-166 checked, done
+
 ## 0.63.0 (2026-12-23)
 
 ### Features
