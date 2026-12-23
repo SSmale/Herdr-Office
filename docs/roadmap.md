@@ -49,6 +49,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, merged, in check, priority 4)
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
+- [UX-116](tickets/UX-116.md), [UX-117](tickets/UX-117.md), [UX-118](tickets/UX-118.md): hide names, go to the longest-waiting question, review a branch read-only (ui, refine, priority 8 to 10; see [options S](options.md))
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
