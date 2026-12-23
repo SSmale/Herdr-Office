@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.3 (2026-12-23)
+
+### Other
+- Merge pull request #234 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft ticket FA-065 merge requests and issues as communication
+
 ## 0.63.2 (2026-12-23)
 
 ### Other
