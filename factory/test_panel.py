@@ -88,6 +88,7 @@ class StoreyPlan(unittest.TestCase):
         self.assertIn("rooftop", panel)
         self.assertIn("(no second picture over it)", panel)
         self.assertIn("paneOf(i,", panel)
+        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: red wall and red panes
         self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
 

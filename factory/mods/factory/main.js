@@ -1357,7 +1357,7 @@ export default class Factory extends View {
     // bottom storey first, so each one sits on the one below
     for (let j = n - 1; j >= 0; j--) {
       const f = top[j], y = oy(j);
-      scene.child(large ? img(plan.names[0], tower.storeys[j].x, y, tower.size.w, tower.size.h) // red shows on the windows only, never the wall
+      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture, and its panes go red too
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = seatsOf(f), shown = seats.slice(0, WINDOWS.length);
