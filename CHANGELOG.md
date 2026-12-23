@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.74.1 (2026-12-23)
+
+### Other
+- Merge pull request #267 from SSmale/ba/comment-rule
+- Merge branch 'main' into ba/comment-rule
+- comment rule matches the building's wording and place
+- comment rule for every floor: only essential comments
+- park the new sprite tickets UX-129 to UX-133 until the sprite audit
+
 ## 0.74.0 (2026-12-23)
 
 ### Features
