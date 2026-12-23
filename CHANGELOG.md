@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.80.4 (2026-12-23)
+
+### Other
+- Merge pull request #278 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-080 in options V
+- UX-136 fix: reload selects the lowest floor instead of the Building inbox
+
 ## 0.80.3 (2026-12-23)
 
 ### Fixes
