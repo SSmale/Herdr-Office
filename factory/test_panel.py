@@ -343,6 +343,17 @@ class Commands(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_update_commands_and_offer(self):
+        self.assertEqual(self.parse("update-now"), {"update": "apply"})
+        self.assertEqual(self.parse("update-later"), {"update": "later"})
+        self.assertEqual(self.parse("update-check"), {"update": "check"})
+        self.assertEqual(self.parse("update-undo"), {"update": "undo"})
+        expr = ('[updateOffer({}), updateOffer({available: {version: "0.2.0"}}).version, updateOffer({available: {version: "0.2.0"}, skipped: "0.2.0"}), '
+                'updateOffer({available: {version: "0.3.0"}, skipped: "0.2.0"}).version]')
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [None, "0.2.0", None, "0.3.0"])
+
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
