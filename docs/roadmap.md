@@ -30,6 +30,7 @@ Not in it: the break room door picture (UX-108).
 
 Also done: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
 
+- [UX-121](tickets/UX-121.md): fix, the Board opens again: state/tickets.json is over 1 MB (merged, in check, priority 1)
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof corners, panes on every hole, no red panes on CI fail, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-107](tickets/UX-107.md): the larger floor in the building view (done)
 - [FA-046](tickets/FA-046.md): the gazette edition is one fixed page, filled by gazette.build
