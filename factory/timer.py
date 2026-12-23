@@ -38,6 +38,15 @@ HC = os.path.expanduser("~/.local/bin/hc")
 QUIET = ("idle", "done", "error")
 
 
+def remote_every(path=None):
+    """Minutes between copies from the floors on other machines (my/timer.json: {"remote_every": 1}); 5 when not set."""
+    try:
+        n = int(json.loads((path or FACTORY / "my" / "timer.json").read_text())["remote_every"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 5
+    return n if n >= 1 else 5
+
+
 def due(states, go, history, now, minutes, lead="idle", gap=False):
     """Whether to nudge a floor now. states: one per running team member; lead: the manager's. history is updated.
 
@@ -301,6 +310,7 @@ def main():
         for due_now, script, args, timeout in (
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
+                (minute % remote_every() == 0, "remote.py", ("state",), 120),  # floors on another machine: terminals, git, questions, history
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
                 (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working

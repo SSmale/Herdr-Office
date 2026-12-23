@@ -25,7 +25,7 @@ export const retrying = (screen) => /^\s*[·✢✳✶✻✽∗*]\s.*(will retry|
 
 async function stuck(agent) {
   if (agent.status !== "working") return agent;
-  const out = await hc(["read", "--lines", "15", agent.name]);
+  const out = await hc(["read", "--lines", "15", agent.address ?? agent.name]);
   return out.code === 0 && retrying(out.stdout) ? { ...agent, status: "blocked", say: "Retrying its connection" } : agent;
 }
 
@@ -41,7 +41,7 @@ export async function liveAgents(floors) {
   const found = {};
   for (const floor of floors) {
     const mine = terminals.filter((t) => t.name?.startsWith(`${floor.id}-`) || floor.also?.includes(t.name));
-    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.name])))));
+    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.address ?? t.name])))));
   }
   return found;
 }
@@ -106,6 +106,10 @@ export async function demoStatus(root, floors) {
   await Promise.all(floors.filter((f) => f.demo).map(async (f) => {
     const text = await readTextFile(`${root}/factory/state/demo/${f.id}.json`);
     if (text) found[f.id] = JSON.parse(text);
+  }));
+  await Promise.all(floors.filter((f) => f.machine).map(async (f) => { // a floor on another machine (factory/remote.py): read-only state
+    const text = await readTextFile(`${root}/factory/state/remote/${f.id}.json`);
+    if (text) found[`remote:${f.id}`] = JSON.parse(text);
   }));
   return found;
 }

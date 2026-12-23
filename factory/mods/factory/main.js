@@ -193,6 +193,8 @@ const pressed = (id, onClick, e, cx) => {
   cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
 };
 // the message box's send button text (UX-091)
+// an agent on another machine is reached by its machine/tN address, which a hub resolves and a bare name it does not
+const chatTarget = (a) => (a.address?.includes("/") ? a.address : a.name);
 const sendLabel = (later, target, role) => { const who = target ? `${target.name.toUpperCase()}${role === "ba" ? " ANALYST" : ""}` : ""; return later ? (who ? `HOLD FOR LATER: ${who}` : "HOLD FOR LATER") : who ? `SEND TO ${who}` : "SEND"; };
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
@@ -690,12 +692,14 @@ export default class Factory extends View {
     // a floor's own list names its team, so add the manager's desk (the building lists its own staff)
     const roles = !floor.roles ? ROLES : floor.id === BUILDING.id ? floor.roles : ["MGR", ...floor.roles.filter((r) => r !== "MGR")];
     const agents = [...(this.live[floor.id] ?? [])];
-    return roles.map((role, i) => {
+    return roles.map((listed, i) => {
+      const role = listed.replace(/\d+$/, ""); // DEV2 is a second desk for the same role: same sprite, and an agent labelled DEV
       if (this.demo) {
         const [status, say] = SAMPLE[this.floors.indexOf(floor)]?.[i] ?? ["idle", ""];
         return { role, status, say, staffed: true };
       }
-      const at = agents.findIndex((a) => a.role === role);
+      const own = agents.findIndex((a) => a.name === `${floor.id}-${listed.toLowerCase()}`); // DEV2: <floor>-dev2 first, so each dev has its own desk
+      const at = own >= 0 ? own : agents.findIndex((a) => a.role === role && !/-[a-z]+\d+$/.test(a.name ?? "")); // a numbered agent (floor-dev2) belongs to its own desk only
       if (at < 0) return { role, status: "idle", say: "", staffed: false };
       const agent = agents.splice(at, 1)[0];
       // an agent that reported a question and stopped has its hand up until the question is closed
@@ -745,7 +749,7 @@ export default class Factory extends View {
   async loadChat(cx) {
     const open = this.chat;
     if (!open) return;
-    const out = this.demo ? { found: true, entries: SAMPLE_CHAT, running: SAMPLE_RUNNING } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name], { cwd: this.root, timeout: 20000 });
+    const out = this.demo ? { found: true, entries: SAMPLE_CHAT, running: SAMPLE_RUNNING } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", chatTarget(open)], { cwd: this.root, timeout: 20000 });
     let data = out;
     if (!this.demo) {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
@@ -768,7 +772,7 @@ export default class Factory extends View {
   async loadEarlier(cx) {
     const open = this.chat;
     if (!open?.more || this.demo) return;
-    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name, "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
+    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", chatTarget(open), "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
     let data;
     try { data = JSON.parse(out.stdout); } catch { return; }
     if (this.chat?.name !== open.name || !data.found || this.chat.start !== open.start) return;
@@ -810,7 +814,7 @@ export default class Factory extends View {
     this.sending = true; // a second Enter or click while it goes would type it twice
     const name = c.name;
     return tracked(cx, async (cx) => {
-      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", chatTarget(c), text], { cwd: this.root, timeout: 30000 });
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
         this.chatDrafts.delete(name);
@@ -2565,6 +2569,8 @@ export default class Factory extends View {
 
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
+    const rem = this.apps[`remote:${floor.id}`];
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
@@ -2808,7 +2814,7 @@ export default class Factory extends View {
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
         const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
-        return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
+        return e.child(h_flex().flex_1().min_h(0).items_stretch().p(8).overflow_hidden()
           .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
             .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
           .child(v_flex().flex_1().min_w(0).min_h(0).h_full().overflow_hidden().child(this.chatView())));
