@@ -1398,15 +1398,16 @@ export default class Factory extends View {
         .on_click((_e, cx) => this.open(f.id, cx))
         .child(h_flex().gap(q(6)).items_center().min_w(0)
           .when(large && j < 0 && !!lit, (e) => e.child(div().flex_none().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0]))) // the building manager's lamp, beside the name
-          .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate()))
-        .child(label(sum.text, Math.max(8, q(large ? 16 : 20)), sum.color).truncate())
-        .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
+          .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate().flex_1().min_w(0)))
+        .child(h_flex().gap(q(6)).items_center().min_w(0)
+          .child(label(sum.text, Math.max(8, q(large ? 16 : 20)), sum.color).truncate().flex_1().min_w(0))
+          .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().flex_none().gap(q(4))
           .when(!!this.draftCount(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.link)
             .child(label(`✎ ${this.draftCount(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))
           .when(!!this.unanswered(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).border(1).border_color(C.ink).bg(C.gold)
             .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
           .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
-            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold()))))));
+            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))))));
       scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + (large ? 190 : 170))).w(q(large ? 278 : 428)).h(q(STEP))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
