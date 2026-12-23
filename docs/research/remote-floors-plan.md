@@ -1,5 +1,41 @@
 # Plan: floors on a remote machine (FA-064)
 
+**Updated after reading the human's bundle** (`herdr-bundle`: `PROMPT.md`, `factory.patch` against v0.70.1, demo files; read only, nothing copied). The plan below was written before it: the bundle covers most of stages 1 to 3. Read "What the bundle already covers" first; the original stages stay for reference.
+
+## What the bundle already covers
+`factory.patch` is about 8,400 lines (a good part is two screenshots). The remote-floor part:
+| Original stage | In the patch | Where |
+|---|---|---|
+| 1 Attach | Yes: `remote.py discover <machine>` groups terminals by the `<floor>-` prefix and drops known floors; `add` writes a floor with `machine` and `checkout`, no `path`, starting nothing | `factory/remote.py`, tests in `test_remote.py` |
+| 2 Read-only view | Partly: terminals, branch and last commit per floor (`remote.py state`, shown in the floor header); the node's questions, to-dos, notes and manager history copied into `state/<floor>/` every 5 minutes; chat and typing to a node agent through the floor's `via` (`chat.py`, `desk.py`) | `remote.py`, `chat.py`, `desk.py`, `main.js` |
+| 3 Agents there | Yes, behind `"node_agents": true`: `remote.py ready` refuses unless `guard.py` and `permit.py` match this building's SHA-256, the CLIs exist and the hooks call the node's guard; `start` runs roles with `hc run --bg --on`, auto permission mode, no bypass flag, no MCP; a mailbox terminal forwards node-to-building messages | `remote.py`, `start-floor.sh`, `docs/remote-nodes.md` |
+| Safety by design | The node must run the same guard; flag off by default; an unreachable node leaves files as they were | tests `test_ready_only_with_the_same_guard_on_the_node`, `test_an_unreachable_node_leaves_the_files_alone` |
+
+Not in the patch for stage 2: the **tickets and Board of a remote floor** (the roadmap, `docs/tickets/` and `board.json` are not read through `hc exec`). The copy is a push-style mirror of state files, not the allow-listed read commands I proposed.
+
+Also in the bundle, **not remote floors** (each its own piece, some needing the human's OK): model gateway, Codex agents, Gitea floors and local merge, auto-update, notification and digest `push: false`, ADR 0004, and a 3-node Docker demo that `PROMPT.md` says was never run.
+
+## What stages remain
+Bundle code is a build, not a plan, so what is left is landing it safely:
+1. **Land the remote-floor commit on main.** The patch is against v0.70.1 and main is past it (`main.js`, `desk.py`, `chat.py`, `timer.py` have changed), so it needs `git apply --3way` and conflict fixes, then `factory/check.sh`. Per `PROMPT.md` order: remote floors and DEV2 is commit 2 (gateway is commit 1 and it depends on it only if the files overlap: to check).
+2. **Show the human the safety-relevant files first** (their rule, and `PROMPT.md` says so): `start-floor.sh` (gateway wrapper, Codex, starting agents on a node), `roles/_local-merge.md`, `provision-agents.sh`. `guard.py` and `permit.py` are not changed.
+3. **Fill the stage 2 gap:** read a remote floor's tickets and board through `hc exec`, tests first, so the Board and roadmap work for it.
+4. **Panel look:** a remote floor marked by machine (done in the header line) plus a try-out on a machine with Herdr, per `PROMPT.md` step 3.
+5. **Run the demo** (3 nodes, Gitea) once, by the human or QA: it was never run. Needs Docker and the tea and Herdr Linux binaries that are not in the bundle.
+
+## Proposed tickets, if you agree
+- A: land the remote floor commit (rebase, check, docs `docs/remote-nodes.md`, `using.md`, `files.md`) ready, human OK needed for `start-floor.sh`.
+- B: read a remote floor's tickets and board.
+- C: try-out of remote floors on the demo (QA).
+- Not ticketed: gateway, Codex, Gitea, auto-update, notification. Say if you want any of them taken one by one.
+
+## One question left
+Land the patch in the order `PROMPT.md` gives (gateway first), or only the remote floor commit and leave the rest for later? I recommend only the remote commit first, since it is what FA-064 asks for and the rest widens what needs your OK.
+
+---
+
+## Original plan (before the bundle)
+
 Draft for refining with the human. No tickets yet. Stages 1 and 2 first, tests first; stage 3 waits for the human's OK.
 
 ## What I think it asks for
