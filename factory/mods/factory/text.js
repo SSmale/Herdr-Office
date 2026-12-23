@@ -112,6 +112,9 @@ export function parseCommand(text) {
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
+  if (text === "follow-state") return { followState: true }; // clipboard: how much is in the open message's reply box
+  const ft = text.match(/^follow-type ([\s\S]+)$/); // fill the open message's reply box without sending
+  if (ft) return { followType: ft[1] };
   if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
@@ -140,7 +143,7 @@ export function parseCommand(text) {
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
-  if (text === "chat-type" || text === "chat-height") return { usage: text }; // the CLI dropped the argument: say how to give it
+  if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
@@ -315,14 +318,15 @@ export function planRuns(items, { all, pressed, start, opened, perRun, unlimited
 
 // What is typed and not yet sent, as one object: the message box, the answer drafts and the chat drafts. `answers` and
 // `chats` are lists of [key, value]. Empty things are left out, so a file with nothing in it means nothing to lose.
-export function draftsOf({ message = "", answers = [], chats = [] }) {
+export function draftsOf({ message = "", answers = [], chats = [], replies = [] }) {
   return {
     message: message.trim() ? message : "",
     answers: answers.filter(([, d]) => d && ((d.reply || "").trim() || (d.picked || []).length)),
     chats: chats.filter(([, t]) => (t || "").trim()),
+    replies: replies.filter(([, t]) => (t || "").trim()),
   };
 }
-export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length);
+export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length || d.replies.length);
 
 // A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
 // Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
@@ -346,12 +350,13 @@ export class ReloadAsk {
 
 // The saved file's text for what is typed, and what a saved text puts back (never over what is already typed)
 export const draftsText = (typed) => `${JSON.stringify(typed)}\n`;
-export function restoredDrafts(text, { message = "", answers = new Map(), chats = new Map() } = {}) {
+export function restoredDrafts(text, { message = "", answers = new Map(), chats = new Map(), replies = new Map() } = {}) {
   const d = JSON.parse(text);
   return {
     message: message || d.message || "",
     answers: new Map([...(d.answers || []), ...answers]),
     chats: new Map([...(d.chats || []), ...chats]),
+    replies: new Map([...(d.replies || []), ...replies]),
   };
 }
 
