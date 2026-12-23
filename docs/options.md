@@ -128,6 +128,8 @@ Plain reading: the workflow and documents are neutral; the launch, the hooks, th
 ## M. GitLab as the default forge (idea only, not refined)
 Make GitLab the forge the factory talks to by default, instead of GitHub. Only an idea: nothing changes in how the factory works today, and nothing is ticketed or asked about. A draft design (ADR 0003, still Proposed, on the research floor's branch) compares polling `glab api` with the GitLab MCP server, GitLab CI and channels. The human's open question, for when it is picked: can a comment such as "@agent, look at changing X" route to the right agent, so a person does not pick up every comment?
 
+Related idea 2026-12-23: use merge requests as the place agents and humans review and talk, and the forge's issues as the ticket tracker ([FA-065](tickets/FA-065.md), later: not ready, do not work on it). It needs the forge and the ticket home decided first.
+
 ## N. Rethink the gazette's layout and content (idea; the human wants to think it over)
 Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX-033.md) (digests like a newspaper), [UX-082](tickets/UX-082.md) (floors feed a section), [UX-083](tickets/UX-083.md) (the newspaper on the building view). Fold into them or start a new ticket when the human has decided what it should look like and say.
 
@@ -146,3 +148,6 @@ From the human's ideas on 2026-12-21: [UX-093](tickets/UX-093.md) click off a di
 
 ## R. A Stop hook against unanswered messages (decided: go, one retry)
 From `docs/research/unanswered-and-unflagged.md` option D: [FA-056](tickets/FA-056.md), ready. The human OK'd the hook change (one retry, `stop_hook_active` loop guard) on 2026-12-22. It catches an agent that stops without reporting, which [FA-054](tickets/FA-054.md) and [FA-055](tickets/FA-055.md) cannot.
+
+## S. Ideas taken from a third-party Herdr mod pack (idea; tickets drafted, not refined)
+Ideas only, no code (it is untrusted and built for another version). In order: [UX-116](tickets/UX-116.md) hide names, [UX-117](tickets/UX-117.md) go to the longest-waiting question, [UX-118](tickets/UX-118.md) review a branch read-only. Not wanted: editor, file explorer, search, database explorer, music, machine stats. Usage and cost per agent we already have (budget, Settings).

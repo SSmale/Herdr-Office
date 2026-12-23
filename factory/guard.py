@@ -491,12 +491,18 @@ def held_send(command, name, factory, now):
     if not name or len(words) != 4 or words[:2] != ["hc", "send"] or re.search(r"[$`]", command):
         return None
     to, text = words[2], words[3]
-    if to in ("building-manager", "building-care") or NEVER_HELD.match(text) or "-" not in to:
+    if "-" not in to:
+        return None
+    full = holding.week_full(factory, now)  # BL-166: at week-full nothing is exempt
+    if not full and (to in ("building-manager", "building-care") or NEVER_HELD.match(text)):
         return None
     floor = to.rpartition("-")[0]
     if not holding.must_hold(factory, floor, {floor}, now):
         return None
     holding.hold_agent(factory, name, to, text, now)
+    if full:
+        return (f"Not an error: the week is full, so your message to {to} is held and will be delivered after the weekly "
+                "reset. Do not send it again.")
     return (f"Not an error: usage is at or over {holding.limit(factory)}%, so your message to {to} is held and will be "
             "delivered when usage is under that. Do not send it again.")
 

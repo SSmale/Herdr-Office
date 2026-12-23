@@ -215,7 +215,14 @@ def send_digest(now=None, send=say.send, mark=None):
     return True
 
 
+def week_full(now=None):
+    """BL-166: at the weekly ceiling nothing wakes or starts an agent."""
+    return holding.week_full(FACTORY, now)
+
+
 def tick(histories):
+    if week_full():
+        return
     config = json.loads((FACTORY / "my" / "budget.json").read_text())
     if resume(config["floors"], time.time()):
         (FACTORY / "my" / "budget.json").write_text(json.dumps(config, indent=2) + "\n")
@@ -286,6 +293,10 @@ def main():
     except (OSError, ValueError):  # none yet, or cut off while being written
         histories = {}
     while True:
+        if week_full():  # only this check runs: it notices the reset in limits.json and carries on
+            minute += 1
+            time.sleep(60)
+            continue
         for due_now, script, args, timeout in (
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel

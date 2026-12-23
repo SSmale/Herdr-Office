@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-22
+Updated 2026-12-23
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -17,26 +17,25 @@ Also done: [FA-031](tickets/FA-031.md) the proxy product owner; fixes [UX-098](t
 ## Done: a quieter inbox, and not lose or miss things
 Accepted by you on 2026-12-22: one line per message and answers out of the list ([UX-049](tickets/UX-049.md), [UX-051](tickets/UX-051.md)), the Floor section ([UX-052](tickets/UX-052.md)), message ages on questions and to-dos ([UX-104](tickets/UX-104.md)), errors that stay until closed ([UX-105](tickets/UX-105.md)). Left out: dropping old messages (UX-050), sounds or phone push, attaching a long file to a question.
 
-## Now: the break room and drafts work
-About 1 to 2 days (small). Decided 2026-12-22 from what you asked for that day.
-Try it: open a break room item (it shows whole, with Back); star a reply and find it kept; open Drafts (the issue or PR is a real link, a `✎ n` badge shows waiting drafts).
-Not in it: the larger floor and door pictures, copying commands, the weekly stop.
+## Done: the break room and drafts work
+Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](tickets/UX-110.md) a star keeps the reply, [UX-111](tickets/UX-111.md) the Drafts screen links the issue or PR, [UX-112](tickets/UX-112.md) draft alerting.
 
-- [UX-109](tickets/UX-109.md): a break room item opens whole (merged, in check)
-- [UX-110](tickets/UX-110.md): a star keeps the reply (doing)
-- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (doing)
-- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (ready)
+## Now: a full week stops everything
+About 1 day (small). Picked by the human 2026-12-23.
+Try it: with the weekly limit reached, nothing wakes or nudges an agent and your messages wait; the panel says so.
+Not in it: UX-106 and UX-026 (Next), the larger floor and door pictures.
 
-## Next: safer and easier to use
-Ready, nothing open; the human picks the size.
 - [BL-166](tickets/BL-166.md): a full week stops everything (budget, priority 1)
+
+## Next: easier to use
+Ready, nothing open.
 - [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
 - [UX-026](tickets/UX-026.md): manager notes you can read back
-
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; being built elsewhere, not here)
 - Break room and panel, later: [UX-107](tickets/UX-107.md) larger floor, [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
@@ -50,6 +49,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, merged, in check, priority 4)
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
+- [UX-116](tickets/UX-116.md), [UX-117](tickets/UX-117.md), [UX-118](tickets/UX-118.md): hide names, go to the longest-waiting question, review a branch read-only (ui, refine, priority 8 to 10; see [options S](options.md))
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
@@ -67,6 +67,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
+- [FA-065](tickets/FA-065.md): merge requests and forge issues as the way to talk and track work (flow, later, priority 8; not ready, the human said not to work on it)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
 - [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (done)
