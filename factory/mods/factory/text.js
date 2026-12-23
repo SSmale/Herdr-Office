@@ -496,18 +496,41 @@ export function storeyPlan(large) {
 
 // The tower, when the larger pictures are on disk (UX-119). Everything is drawn units (art x 0.375 for the storey). The pieces
 // are fitted by their visible body, which is 277.5 wide in all of them: the storey (art 208..948), the roof (its rim) and the foundation (its ground floor). Each upper piece's base sits on the lower one's top
-// front corner, so the walls run on between floors. WINDOWS_ART are the window centres inside the storey picture.
-export const WINDOWS_ART = [[99, 161], [124, 173], [150, 186], [175, 200], [201, 212], [241, 209], [270, 194], [301, 179], [330, 164]];
+// front corner, so the walls run on between floors.
+const TK = 0.375;
+// The painted window holes in the storey picture, in art pixels: centre x, centre y, width, height, left face first. Measured from
+// the picture by `python3 factory/windows_measure.py`; test_panel.py checks every drawn pane against a fresh measurement.
+export const WINDOW_BOXES = [[262.5, 429, 52, 109], [330.5, 463, 52, 109], [398.5, 498, 52, 109], [466, 531.5, 52, 110], [534, 565.5, 53, 110],
+  [642.5, 559, 58, 115], [721.5, 519, 58, 115], [801.5, 478.5, 58, 116], [881.5, 438, 58, 115]];
+export const WINDOWS_ART = WINDOW_BOXES.map(([x, y]) => [x * TK, y * TK]); // the hole centres, drawn units
+// Where window i's pane goes, in drawn units from the storey picture's corner: exactly the hole (centre and size).
+export function paneBox(i) {
+  const [x, y, w, h] = WINDOW_BOXES[i];
+  return { x: (x - w / 2) * TK, y: (y - h / 2) * TK, w: w * TK, h: h * TK };
+}
+// UX-119: the pane on a window, by the face of the wall it is on (windows 0-4 left, 5-8 right) and the state shown: green working,
+// blue idle, yellow needs you, red blocked. A CI-red floor changes its wall picture only, never its panes. Null: leave the bare window.
+export const PANE = { working: "green", idle: "blue", needs: "yellow", blocked: "red" };
+export function paneOf(i, status) {
+  const colour = PANE[status];
+  return colour ? `pane-${colour}-${i < 5 ? "l" : "r"}` : null;
+}
+// The roof's rim tips (art, left tip 272) meet the storey slab's tips (art 298) so no storey top shows at the corners; the roof is
+// drawn at one scale (body 277.5 over its rim width 1083). The foundation's front corner (art 563) is under the storey's (583), and the
+// lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
+const STOREY_TIP = 298, ROOF_TIP = 272, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
 export function towerPlan(n, X, top) {
-  const K = 0.375, STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
+  const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
   const RF = BODY / 1083; // the roof: its rim is 1083 wide (art), its front rim corner at art (546, 548), picture 1092x616
-  // no boss floor: the roof itself is the top. Its front rim corner sits on the top storey's roof front corner (art y 500).
-  const y0 = top - 187.5 + 548 * RF;
+  const y0 = top + ROOF_TIP * RF - STOREY_TIP * TK; // the top storey's y: its slab tips under the roof's rim tips
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + STEP * j }));
-  const base = y0 + STEP * (Math.max(n, 1) - 1) + 690 * K; // the lowest base front corner
+  const base = y0 + STEP * (Math.max(n, 1) - 1) + STOREY_BASE * TK; // the lowest base front corner
   const pieces = {
     roof: { x: X + BODY / 2 - 546 * RF, y: top, w: 1092 * RF, h: 616 * RF },
-    foundation: { x: X + BODY / 2 - 562 * K, y: base - 380 * K, w: 1104 * K, h: 680 * K },
+    foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
-  return { storeys, size: { w: 1152 * K, h: 864 * K }, pieces, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+  // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): stretched to the storey's height, tip to base
+  const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
+  const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
+  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
 }

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -299,7 +299,10 @@ export default class Factory extends View {
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
-      try { this.largeStorey = (await exec("test", ["-f", `${this.root}/factory/${CUT}/storey-large.png`, "-a", "-f", `${this.root}/factory/${CUT}/storey-large-red.png`, "-a", "-f", `${this.root}/factory/${CUT}/rooftop.png`, "-a", "-f", `${this.root}/factory/${CUT}/foundation.png`])).code === 0; } catch { /* the original floor */ }
+      try { // all the pictures, the window panes included (UX-119)
+        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
+      } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
@@ -1338,7 +1341,7 @@ export default class Factory extends View {
     const redOf = (f) => f.tower === undefined ? this.ciRed(f) : demo.red && f.tower === 0;
     const large = this.largeStorey, plan = storeyPlan(large), WINDOWS = large ? WINDOWS_ART : plan.windows; // the painted windows, in the storey picture (large) or the old placed frame
     const X = 190, TOP = 8; // signs sit left of X
-    const tower = large ? towerPlan(n, X, TOP) : null; // UX-119: roof, storeys and base fitted to one width
+    const tower = large ? towerPlan(n + 1, X, TOP) : null; // UX-119: roof, storeys and base fitted to one width; storey 0 is the Building's own, floors follow it one to one
     const STEP = large ? Math.round(tower.step) : plan.step;
     const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
     const width = X + (large ? 460 : 504), total = large ? tower.total : FLOORS + STEP * Math.max(0, n - 1) + 504;
@@ -1347,30 +1350,34 @@ export default class Factory extends View {
     const img = picture(q);
     const scene = div().relative().w(q(width)).h(q(total));
     const top = [...floors].reverse(); // top storey first
-    const oy = (j) => large ? tower.storeys[j].y : FLOORS + j * STEP;
+    const oy = (j) => large ? tower.storeys[j + 1].y : FLOORS + j * STEP; // j = -1 is the Building's storey
     const bossY = large ? TOP : FLOORS - 70;
+    const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
+    const bossSeats = demo ? [{ staffed: true, status: "working" }, { staffed: true, status: "needs" }, { staffed: true, status: "idle" }] : this.seats(BUILDING);
     if (large) { const f = tower.pieces.foundation; scene.child(img("foundation", f.x, f.y, f.w, f.h)); }
     else if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
     // bottom storey first, so each one sits on the one below
-    for (let j = n - 1; j >= 0; j--) {
-      const f = top[j], y = oy(j);
-      scene.child(large ? img(plan.names[0], tower.storeys[j].x, y, tower.size.w, tower.size.h) // red shows on the windows only, never the wall
+    for (let j = n - 1; j >= (large ? -1 : 0); j--) {
+      const f = j < 0 ? BUILDING : top[j], y = oy(j); // large: the Building's own storey is drawn last of these, right under the roof
+      if (large && j < 0) { // the Building's own storey: the ornate dark one with the balcony, no panes; its state is the lamp on its sign
+        const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
+        continue;
+      }
+      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
-      const seats = seatsOf(f), shown = seats.slice(0, WINDOWS.length);
+      const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
       for (const s of seats.slice(WINDOWS.length).filter((s) => s.status === "needs" || s.status === "blocked")) {
         const spare = shown.findIndex((o) => !o.staffed || o.status === "idle");
         if (spare >= 0) shown[spare] = s;
       }
-      const red = redOf(f);
       shown.forEach((s, i) => {
         const on = s.staffed && LIT[s.status];
-        if (large) { // the state colours the painted window itself (no second picture over it); a CI-red floor reddens its windows
-          if (!on && !red) return;
-          const lx = tower.storeys[j].x + WINDOWS[i][0], ly = y + WINDOWS[i][1];
-          scene.child(div().absolute().left(q(lx - 7)).top(q(ly - 11)).w(q(14)).h(q(22)).rounded(q(2)).bg(on ? LIT[s.status][0] : C.red)
-            .when(red && !!on, (e) => e.border(2).border_color(C.red)).flex().items_center().justify_center()
-            .when(!!on && !!LIT[s.status][1], (e) => e.child(label(LIT[s.status][1], Math.max(7, q(12)), C.ink).font_semibold())));
+        if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
+          const pane = paneOf(i, s.staffed ? s.status : null);
+          if (!pane) return;
+          const b = paneBox(i);
+          scene.child(img(pane, tower.storeys[j + 1].x + b.x, y + b.y, b.w, b.h));
           return;
         }
         if (!on) return;
@@ -1385,14 +1392,13 @@ export default class Factory extends View {
     }
     if (large) { const r = tower.pieces.roof; scene.child(img("rooftop", r.x, r.y, r.w, r.h)); }
     else { scene.child(img("storey-boss", X + 3, bossY, 422, 296)); scene.child(img("roof", X - 4, bossY - 17, 436, 262)); }
-    const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
     if (lit && !large) {
       const [bx, by] = large ? [X + 132, bossY + 142] : [X + 204, bossY + 232]; // the door
       scene.child(div().absolute().left(q(bx)).top(q(by)).w(q(large ? 12 : 20)).h(q(large ? 22 : 30)).rounded(2).bg(lit[0])
         .flex().items_center().justify_center().child(label(lit[1], Math.max(7, q(large ? 11 : 18)), C.white).font_semibold()));
     }
     [BUILDING, ...top].forEach((f, k2) => {
-      const j = k2 - 1, y = j < 0 ? (large ? TOP - 140 : FLOORS - 95) : oy(j), sum = f.tower === undefined ? this.summary(f) : { text: demo.red && f.tower === 0 ? "CI failing" : "working", color: C.muted }, selected = f.id === this.view;
+      const j = k2 - 1, y = j < 0 && !large ? FLOORS - 95 : oy(j), sum = f.tower === undefined ? this.summary(f) : { text: demo.red && f.tower === 0 ? "CI failing" : "working", color: C.muted }, selected = f.id === this.view;
       scene.child(v_flex().id(`sign-${f.id}`).absolute().left(q(4)).top(q(y + (large ? 150 : 135))).w(q(X - 16)).h(q(large ? 58 : 88)).px(q(6)).justify_center()
         .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : redOf(f) ? C.red : C.navy).cursor_pointer()
         .on_click((_e, cx) => this.open(f.id, cx))
