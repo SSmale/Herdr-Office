@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.68.0 (2026-12-23)
+
+### Features
+- panel: place the larger storey flush and use measured window centres
+- panel: draw the larger storey when its pictures are on disk, else the original
+
+### Other
+- Merge pull request #242 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- UX-107 done (ux audit passed; art checked on the running checkout)
+- list the larger storey pictures in files.md
+- UX-107 built notes
+
 ## 0.67.0 (2026-12-23)
 
 ### Features
