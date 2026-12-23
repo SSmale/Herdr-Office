@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.63.0 (2026-12-23)
+
+### Features
+- BL-166 week-full banner demo command, desk answer/release tests
+- BL-166 a full week holds every message and stops the timer
+
+### Fixes
+- week-full banner wraps in the narrow column, Title Case
+
+### Other
+- Merge pull request #231 from SSmale/feat/bl-166-week-full
+- Merge branch 'main' into feat/bl-166-week-full
+
 ## 0.62.4 (2026-12-23)
 
 ### Other

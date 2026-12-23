@@ -95,3 +95,13 @@ adds a note and a Mac notification when it merges.
 A floor's product page (`factory/my/briefs/<floor>.md`) and decisions log let the manager and BA settle a question the
 human already answered. They never settle one that touches money, security, privacy or anything hard to undo: `proxy.py gate`
 sends those to the human, and an agent that is unsure treats it as one. Both files are personal and never committed.
+
+## A full week stops everything
+
+At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignored) `budget.week_full` is true
+(`python3 factory/budget.py week-full` exits 0). Then nothing is exempt:
+- Every message is held, to any agent (building-manager and building-care too; `FIX`, `HUMAN DIRECTION` and `TASK CI`
+  too: they stay exempt only from the 5-hour hold). Panel messages are held even with `queue_panel` on. They are
+  delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
+- The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
+- Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.
