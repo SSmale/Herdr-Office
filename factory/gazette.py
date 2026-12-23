@@ -9,6 +9,7 @@ The timer writes an edition each time it sends the phone digest (timer.send_dige
 import datetime
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,7 +33,146 @@ def plain(text, n):
     return cut(" ".join(" ".join(lines).split()).lstrip("-*+ ").strip(), n)
 
 
-def build(now, since, state=STATE):
+LINES = 3  # lines a floor gets on the page for each of shipped / doing
+BUILDING = 5
+
+
+def _load(state, name):
+    try:
+        return json.loads((Path(state) / name).read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _window(folder, since, now):
+    found = []
+    for day in sorted({since.date(), now.date()}):
+        if (folder / f"{day}.md").exists():
+            found += [e for e in history.entries(folder / f"{day}.md")
+                      if since < datetime.datetime.fromisoformat(f"{day}T{e['time']}") <= now]
+    return [e for e in found if e["text"]]
+
+
+DONE = ("done", "merged", "closed")
+
+
+def _shipped(state, since, now, floors=None):
+    """{floor: ["ID title", ...]}: tickets whose status line became done in a commit between `since` and `now`."""
+    if floors is None:
+        try:
+            floors = json.loads((Path(state).parent / "my" / "floors.json").read_text())["floors"]
+        except (OSError, ValueError, KeyError):
+            floors = []
+    found = {}
+    for f in floors:
+        root = f.get("path")
+        if not root:
+            continue
+        folder = f.get("tickets", "docs/tickets")
+        try:
+            out = subprocess.run(["git", "-C", root, "log", f"--since={since:%Y-%m-%dT%H:%M:%S}", f"--until={now:%Y-%m-%dT%H:%M:%S}",
+                                  "-p", "-U0", "--format=", "-G^status:", "--", f"{folder}/*.md"],
+                                 capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.SubprocessError):
+            continue
+        name, was = None, False
+        for line in out.splitlines():
+            if line.startswith("+++ "):
+                name, was = line[6:], False
+            elif line.startswith("-status:"):
+                was = line[8:].strip().lower().split(" ")[0] in DONE
+            elif line.startswith("+status:") and name:
+                word = line[8:].strip().lower().split(" ")[0].strip(":,;")
+                if word in DONE and not was:
+                    path = Path(root) / name
+                    text = path.read_text() if path.exists() else ""
+                    ident = re.search(r"^id:\s*(.+)$", text, re.M)
+                    title = re.search(r"^title:\s*(.+)$", text, re.M)
+                    ident = ident.group(1).strip() if ident else Path(name).stem
+                    entry = plain(f"{ident} {title.group(1).strip()}" if title else ident, 100)
+                    if entry not in found.setdefault(f["id"], []):
+                        found[f["id"]].append(entry)
+    return found
+
+
+def _needs(state):
+    found = []
+    for path in sorted(Path(state).glob("*/questions.md")):
+        for line in path.read_text().splitlines():
+            m = re.match(r"- \[ \] [\w-]+: (.+)$", line)
+            if m:
+                found.append({"floor": path.parent.name, "text": plain(m.group(1).split(" | ")[0], 100)})
+    return found
+
+
+def _spend(state):
+    limits = _load(state, "limits.json")
+    five, week = limits.get("five_hour", {}), limits.get("seven_day", {})
+    if not five and not week:
+        return ""
+    parts = []
+    if five:
+        parts.append(f"5-hour {round(five.get('used_percentage', 0))}%")
+    if week:
+        parts.append(f"week {round(week.get('used_percentage', 0))}%")
+    samples = limits.get("samples") or []
+    if len(samples) >= 2 and samples[-1][0] > samples[0][0]:
+        rate = (samples[-1][1] - samples[0][1]) * 3600 / (samples[-1][0] - samples[0][0])
+        parts.append(f"{round(max(rate, 0))}% an hour")
+    return " · ".join(parts)
+
+
+def _lines(items):
+    return items[:LINES], max(0, len(items) - LINES)
+
+
+def page(now, since, state=STATE, nxt="", repos=None):
+    """The fixed one-page edition: what needs the human, then a few lines per floor, then what changed in the factory."""
+    state = Path(state)
+    ci = _load(state, "ci.json")
+    board = _load(state, "board.json")
+    names, shipped, blocked, fixes = set(), _shipped(state, since, now, repos), {}, []
+    for folder in sorted(state.glob("*/history")):
+        floor, found = folder.parent.name, _window(folder, since, now)
+        if found and floor != "building":
+            names.add(floor)
+        for e in found:
+            head = plain(e["text"].partition("\n")[0], 100)
+            if e["kind"] == "fix":
+                fixes.append(head)
+            elif e["kind"] == "blocked" and floor != "building":
+                blocked[floor] = head
+    names |= set(shipped)
+    names |= {f for f, b in board.items() if f != "building" and b.get("doing", {}).get("count")}
+    names |= {f for f, got in ci.items() if got.get("red")}
+    rows = []
+    for floor in sorted(names):
+        done, more_done = _lines(shipped.get(floor, []))
+        doing, more_doing = _lines(board.get(floor, {}).get("doing", {}).get("top", []))
+        problems = ci.get(floor, {}).get("problems") or []
+        why = f"CI red: {plain(problems[0], 80)}" if ci.get(floor, {}).get("red") and problems else \
+            "CI red" if ci.get(floor, {}).get("red") else blocked.get(floor, "")
+        row = {"floor": floor, "shipped": done, "doing": doing, "blocked": why}
+        if more_done + more_doing:
+            row["more"] = more_done + more_doing
+        rows.append(row)
+    building = list(dict.fromkeys(fixes + [plain(str(x), 100) for x in _load(state, "health.json").get("found", [])]))
+    red = sum(1 for got in ci.values() if got.get("red"))
+    return {"finished": sum(len(v) for v in shipped.values()), "day": f"{now:%Y-%m-%d}", "at": f"{now:%H:%M}", "since": f"{since:%Y-%m-%d %H:%M}",
+            "spend": _spend(state), "needs": _needs(state), "floors": rows, "building": building[:BUILDING],
+            "footer": (f"Next edition {nxt} · " if nxt else "") + ("timer: nothing stalled" if not red else f"timer: {red} red build{'s' * (red != 1)} first")}
+
+
+def digest_text(p):
+    """The phone digest from the page: NEEDS YOU, then each floor's shipped line."""
+    needs = "; ".join(f"{n['floor']}: {n['text']}" for n in p["needs"])
+    out = [f"NEEDS YOU: {needs}" if needs else "NOTHING NEEDS YOU"]
+    out += [f"{f['floor']}: shipped {s}" for f in p["floors"] for s in f["shipped"]]
+    out += [f"{f['floor']}: blocked {f['blocked']}" for f in p["floors"] if f["blocked"]]
+    return "; ".join(out)
+
+
+def build(now, since, state=STATE, nxt="", repos=None):
     """The edition for what the managers reported after `since` up to `now`, or None when nothing was."""
     stories, asks, floors, finished = [], [], 0, 0
     for folder in sorted(state.glob("*/history")):
@@ -54,8 +194,10 @@ def build(now, since, state=STATE):
         stories += mine[:PER_FLOOR]
     if not stories and not asks:
         return None
+    pg = page(now, since, state, nxt, repos)
+    finished = pg.pop("finished")  # tickets shipped, not manager reports
     return {"id": f"{now:%Y-%m-%dT%H:%M}", "day": f"{now:%Y-%m-%d}", "at": f"{now:%H:%M}", "since": f"{since:%Y-%m-%d %H:%M}",
-            "floors": floors, "finished": finished, "waiting": len(asks), "stories": stories, "asks": asks, "read": False}
+            "floors": floors, "finished": finished, "waiting": len(asks), "stories": stories, "asks": asks, "read": False, "page": pg}
 
 
 def editions(file=FILE):

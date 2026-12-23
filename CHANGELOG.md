@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.69.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #245 from SSmale/mgr/fa-054
+
+## 0.68.0 (2026-12-23)
+
+### Features
+- panel: place the larger storey flush and use measured window centres
+- panel: draw the larger storey when its pictures are on disk, else the original
+
+### Other
+- Merge pull request #242 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- UX-107 done (ux audit passed; art checked on the running checkout)
+- list the larger storey pictures in files.md
+- UX-107 built notes
+
+## 0.67.0 (2026-12-23)
+
+### Features
+- gazette: each edition carries a fixed one-page summary; the phone digest reuses it
+
+### Fixes
+- gazette: shipped comes from tickets whose status became done in git, not from report text
+
+### Other
+- Merge pull request #241 from SSmale/mgr/fa-046-done
+- FA-046 done (qa passed)
+- FA-046 QA evidence
+
 ## 0.66.1 (2026-12-23)
 
 ### Other
