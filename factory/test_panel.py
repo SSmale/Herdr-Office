@@ -60,17 +60,17 @@ class StoreyPlan(unittest.TestCase):
         for n in (0, 1, 3, 7):
             t = self.tower(n)
             p = t["pieces"]
-            rim = p["roof"]["w"] * 1083 / 1092
+            rim = p["roof"]["w"] * 1181 / 1345
             self.assertAlmostEqual(rim, t["bodyW"], places=1)
             # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
             xs = {s["x"] for s in t["storeys"]}
             self.assertLessEqual(len(xs), 1)
             for a, b in zip(t["storeys"], t["storeys"][1:]):
                 self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
-            # the roof's left rim tip (art 272, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
-            rf = p["roof"]["w"] / 1092
+            # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
+            rf = p["roof"]["w"] / 1345
             if n:
-                self.assertAlmostEqual(p["roof"]["y"] + 272 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
             # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
             if n:
                 lowest = t["storeys"][n - 1]
@@ -79,12 +79,13 @@ class StoreyPlan(unittest.TestCase):
             self.assertAlmostEqual((918 - 196) * 0.375, (939 - 216) * 0.375, delta=0.5)  # the walls are 722 and 723 art wide
 
     def test_the_demo_tower_commands(self):
-        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building')]));"
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building'), parseCommand('roof-shot')]));"
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got[0]["tower"], {"floors": 3, "red": True, "seats": 9})
         self.assertEqual(got[1]["tower"], {"floors": 7, "red": False, "seats": 10})
         self.assertIsNone(got[2]["tower"])
         self.assertTrue(got[3]["building"])
+        self.assertEqual(got[4]["tower"]["floors"], 3)
 
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
