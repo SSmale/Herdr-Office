@@ -67,7 +67,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
-- [FA-065](tickets/FA-065.md): merge requests and forge issues as the way to talk and track work (flow, refine, priority 8; draft, depends on the forge choice)
+- [FA-065](tickets/FA-065.md): merge requests and forge issues as the way to talk and track work (flow, later, priority 8; not ready, the human said not to work on it)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
 - [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (done)
