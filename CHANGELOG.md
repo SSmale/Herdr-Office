@@ -1,5 +1,74 @@
 # Changelog
 
+## 0.64.0 (2026-12-23)
+
+### Features
+- guard: a manager may update its own pull request branches; prune_branches removes merged ones
+
+### Other
+- Merge pull request #236 from SSmale/mgr/update-branch
+- Merge branch 'main' into mgr/update-branch
+
+## 0.63.4 (2026-12-23)
+
+### Other
+- Merge pull request #235 from SSmale/ba/triage-closed-2
+- Merge branch 'main' into ba/triage-closed-2
+- FA-065 is not ready, status later
+
+## 0.63.3 (2026-12-23)
+
+### Other
+- Merge pull request #234 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft ticket FA-065 merge requests and issues as communication
+
+## 0.63.2 (2026-12-23)
+
+### Other
+- Merge pull request #233 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft tickets UX-116 to UX-118 from the powertools idea
+- FA-064 not to be refined again
+
+## 0.63.1 (2026-12-23)
+
+### Other
+- Merge pull request #232 from SSmale/qa/BL-166-checked
+- Merge origin/main into qa/BL-166-checked
+- BL-166 checked, done
+
+## 0.63.0 (2026-12-23)
+
+### Features
+- BL-166 week-full banner demo command, desk answer/release tests
+- BL-166 a full week holds every message and stops the timer
+
+### Fixes
+- week-full banner wraps in the narrow column, Title Case
+
+### Other
+- Merge pull request #231 from SSmale/feat/bl-166-week-full
+- Merge branch 'main' into feat/bl-166-week-full
+
+## 0.62.4 (2026-12-23)
+
+### Other
+- Merge pull request #230 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is BL-166
+- FA-064 is being built elsewhere
+- FA-064 remote trust question parked
+
+## 0.62.3 (2026-12-23)
+
+### Other
+- Merge pull request #229 from SSmale/ba/triage-closed
+- roadmap Now labels match the tickets
+- Merge remote-tracking branch 'origin/main' into ba/triage-closed
+- FA-064 on the roadmap under Future
+- FA-064 floors on a remote machine (later)
+
 ## 0.62.2 (2026-12-22)
 
 ### Other
