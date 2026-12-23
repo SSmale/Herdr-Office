@@ -32,10 +32,10 @@ The human thinks the same thing is reachable in several places. It is, in 7 plac
 
 | # | Same thing | Where | Verdict | Ticket |
 |---|---|---|---|---|
-| 1 | Board and Tickets open the same screen (Board is Tickets pre-set to this floor; the screen has its own floor picker) | floor header | Remove Board; Tickets opens the current floor. Keep the `factory.board-<floor>` command as an alias | UX-122 |
-| 2 | Tickets, Break Room, Settings, History are building-wide but sit in every floor's header | floor header | Move Tickets, Break Room, Settings to the top bar; keep History in the floor header, one button | UX-122 |
-| 3 | Meetings button and History button open the one History screen (which has Reports/Meetings tabs) | floor header | One History button; the Meeting Room opens it on the Meetings tab | UX-122 |
-| 4 | Pace is set in the floor header and in Settings (per floor) | header, Settings | Keep it in Settings only (it is a setting); drop the header button | UX-122 |
+| 1 | Board and Tickets open the same screen (Board is Tickets pre-set to this floor; the screen has its own floor picker) | floor header | Remove Board; Tickets opens the current floor. Keep the `factory.board-<floor>` command as an alias | UX-128 |
+| 2 | Tickets, Break Room, Settings, History are building-wide but sit in every floor's header | floor header | Move Tickets, Break Room, Settings to the top bar; keep History in the floor header, one button | UX-128 |
+| 3 | Meetings button and History button open the one History screen (which has Reports/Meetings tabs) | floor header | One History button; the Meeting Room opens it on the Meetings tab | UX-128 |
+| 4 | Pace is set in the floor header and in Settings (per floor) | header, Settings | Keep it in Settings only (it is a setting); drop the header button | UX-128 |
 | 5 | Terminal twice on the chat screen: the chat's own bar and the now-bar under it. A third on every Needs You card | chat, card | Chat keeps one Terminal (header); the now-bar keeps Answer only; the card keeps Terminal | UX-123 |
 | 6 | Dismiss and Out of Date on the card and again in the answer dialog; Copy on the card and a Copy per command in the dialog; Copy and Copy Link twice per card | cards, dialog | Card: Answer, Later, Dismiss. Out of Date, Copy, Copy Link only in the dialog. Dismiss and Out of Date stay distinct (Dismiss tells the asker nothing; Out of Date sends STALE) | UX-124 |
 | 7 | The word Later means four things: park a question (card), Send Later (hold a message), Later Edition (gazette), Park as Later (ticket) | card, dialog, gazette, board | Rename: card Later is To-Do; keep Send Later; gazette Newer Edition; ticket Park | UX-125 |
@@ -55,7 +55,7 @@ The human thinks the same thing is reachable in several places. It is, in 7 plac
 
 ## Order
 
-UX-122 first (the header is what the human sees all day), then UX-123, UX-124. UX-125, UX-126 and UX-127 can go any time.
+UX-128 first (the header is what the human sees all day), then UX-123, UX-124. UX-125, UX-126 and UX-127 can go any time.
 The six tickets touch different functions of `main.js` (header in `render`, chat in `chatView` and `nowBar`, cards in `alerts`, `todo`
 and `dialog`, wording in `rail`, `paperView` and the Notes, Break Room and Docs views, the form in `addForm`, pickers in
 `showTickets`, `historyView` and `notesView`): they can be built in parallel; the one shared file is `docs/using.md`.
