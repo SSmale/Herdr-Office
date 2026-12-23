@@ -473,3 +473,12 @@ export function commandsOf(text) {
   hits.sort((a, b) => a[0] - b[0]).forEach(([, c]) => add(c));
   return found;
 }
+
+// The storey picture: the larger floor (9 windows, painted 1152x864, drawn 432x324) when its pictures are on disk, else the
+// original (8 windows, 428x342). WINDOWS_LARGE is in drawn pixels; PLACEHOLDER values, evenly spaced, until measured on the art (UX-107).
+export const WINDOWS_SMALL = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
+export const WINDOWS_LARGE = [[40, 180], [80, 200], [120, 220], [160, 240], [200, 260], [250, 250], [290, 230], [330, 210], [370, 190]];
+export function storeyPlan(large) {
+  return large ? { names: ["storey-large", "storey-large-red"], w: 432, h: 324, windows: WINDOWS_LARGE }
+    : { names: ["storey", "storey-red"], w: 428, h: 342, windows: WINDOWS_SMALL };
+}
