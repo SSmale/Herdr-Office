@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.63.4 (2026-12-23)
+
+### Other
+- Merge pull request #235 from SSmale/ba/triage-closed-2
+- Merge branch 'main' into ba/triage-closed-2
+- FA-065 is not ready, status later
+
 ## 0.63.3 (2026-12-23)
 
 ### Other
