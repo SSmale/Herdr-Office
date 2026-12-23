@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
-  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding" (start it with "* " to star a key one)]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
+
+A command the human must run goes in a code span; the panel puts a Copy button beside it (never a "Run in Terminal" choice).
 """
 import argparse
 import hashlib
@@ -14,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import notes  # noqa: E402
 import paths  # noqa: E402
 import proxy  # noqa: E402
 import question as asking  # noqa: E402
@@ -92,6 +95,9 @@ def clashing(state, todos):
     return said
 
 
+COLLEAGUE = re.compile(r"\b[\w-]+-(manager|ba|dev|qa|ux|docs|sup|infra|res|sec|pkg)\b")
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("state", choices=["done", "blocked", "needs-you", "idle"])
@@ -143,6 +149,14 @@ def main():
     if lacking:
         args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "
                    "sent again unchanged, it goes through")
+    if a.state == "blocked" and not (a.ask or a.todo or any(w.strip() for w in a.drop) or any(COLLEAGUE.search(n) for n in a.note)):
+        key = "blocked-" + a.result
+        refused = json.loads((state / "refused.json").read_text()) if (state / "refused.json").exists() else []
+        if key not in refused:
+            (state / "refused.json").write_text(json.dumps((refused + [key])[-100:]) + "\n")
+            args.error("nothing was reported. A blocked report must say what unblocks it: add --ask (a decision), --todo (something only "
+                       "the human can do), --drop, or a --note naming the colleague who can (<floor>-<role>). "
+                       "If you truly have nothing, run the same command again")
     before = (state / "todos.md").read_text() if (state / "todos.md").exists() else None
     for words in a.drop:  # first, so the new wording is not taken for the old
         print(f"dropped {todo.drop(state, agent, words)} listed")
@@ -166,7 +180,8 @@ def main():
             continue
         append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 1500)}")
     for note in a.note:
-        append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
+        text, star = notes.starred(note)  # a leading "* " marks a key note, shown bold on the notes page (UX-026)
+        append(state / "notes.md", f"- {notes.STAR if star else ''}{agent}: {one_line(text, 110)}")
     for sent in replies.reply(factory, floor, a.re, agent, a.result.strip()[:2000]):  # its lines are kept, to read
         print(f"no message of the human's is listed as {sent}: no reply marked")
     result = one_line(a.result, 100)
@@ -174,7 +189,7 @@ def main():
         append(state / "notes.md", f"- {agent} {a.state}: {result}")
 
     if agent == "manager":  # the human's history: the whole report, with the time
-        body = [redact.clean(a.result.strip())] + [f"Finding: {redact.clean(n.strip())}" for n in a.note] + [f"Asks: {redact.clean(q.strip())}" for q in a.ask]
+        body = [redact.clean(a.result.strip())] + [f"Finding: {redact.clean(notes.starred(n)[0])}" for n in a.note] + [f"Asks: {redact.clean(q.strip())}" for q in a.ask]
         history.add(floor, agent, a.state, "\n".join(body))
 
     blocked = "state=blocked" if a.state == "blocked" else "state="
@@ -182,6 +197,8 @@ def main():
     if agent != "manager" and a.state in ("done", "blocked"):
         say.send(f"{floor}-manager", f"REPORT {agent} {a.state}: {result}")
     print("reported")
+    for line in replies.unanswered(factory, floor, agent):
+        print(line)
 
 
 if __name__ == "__main__":
