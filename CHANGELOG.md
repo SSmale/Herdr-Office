@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.71.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #248 from SSmale/fix/fa-054-report-replies
+- Merge branch 'main' into fix/fa-054-report-replies
+
 ## 0.70.3 (2026-12-23)
 
 ### Fixes
