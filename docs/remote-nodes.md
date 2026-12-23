@@ -23,7 +23,7 @@ Still different:
 
 - The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
   sections and the Docs tabs use that copy.
-- Up, Down, Park and Comment on a node floor's ticket change the copy, which the next copy overwrites: ticket FA-080.
+- Up, Down and Park on a node floor's ticket are written on the node (`hc exec --on` runs a small `python3` there that edits the one front matter line) and then in the copy, so the next copy keeps them; if the node cannot be written nothing changes and the panel says so. Comment is a message to the floor's analyst, as for a local floor.
 - Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
 - A message you send goes to the floor's manager through its hc as before; the node's own `inbox/` is not copied back.
 - No Start floor, Product page, Pace or build-status (CI) buttons: those need a local checkout.

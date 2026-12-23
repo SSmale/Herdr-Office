@@ -203,6 +203,54 @@ class Park(unittest.TestCase):
         self.assertIn("not in the ticket list", reorder.park([], "Z-9"))
 
 
+class NodeFloor(unittest.TestCase):
+    """A node floor's ticket is a copy under state/<floor>/mirror; the change goes to the node's file, then the copy."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.root = Path(self.dir.name)
+        (self.root / "state/n/mirror/docs/tickets").mkdir(parents=True)
+        self.copy = self.root / "state/n/mirror/docs/tickets/N-1.md"
+        self.copy.write_text("---\nid: N-1\ntitle: T\nstatus: ready\npriority: 2\n---\n## Why\nx\n")
+        self.floors = [{"id": "n", "machine": "box", "checkout": "/srv/n"}]
+        self.calls = []
+        patch = mock.patch.object(reorder, "FACTORY", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def run_ok(self, argv):
+        self.calls.append(argv)
+        return ""
+
+    def test_a_node_ticket_is_written_on_the_node_and_in_the_copy(self):
+        self.assertIsNone(reorder.write_line(str(self.copy), 1, "priority", self.floors, self.run_ok))
+        (argv,) = self.calls
+        self.assertEqual(argv[:4], ["exec", "--on", "box", "python3"])
+        self.assertIn("/srv/n/docs/tickets/N-1.md", argv)
+        self.assertIn("priority: 1", self.copy.read_text())
+
+    def test_a_node_that_cannot_be_written_leaves_the_copy_alone_and_says_why(self):
+        before = self.copy.read_text()
+        got = reorder.write_line(str(self.copy), "later", "status", self.floors, lambda argv: None)
+        self.assertIn("node", got)
+        self.assertEqual(self.copy.read_text(), before)
+
+    def test_a_local_ticket_is_written_in_place_with_no_call(self):
+        local = self.root / "L-1.md"
+        local.write_text("---\nid: L-1\nstatus: ready\npriority: 2\n---\n")
+        self.assertIsNone(reorder.write_line(str(local), 1, "priority", self.floors, self.run_ok))
+        self.assertEqual(self.calls, [])
+        self.assertIn("priority: 1", local.read_text())
+
+    def test_the_node_side_script_changes_one_line(self):
+        node = self.root / "node.md"
+        node.write_text("---\nid: N-1\nstatus: ready\npriority: 2\n---\nbody priority: 2\n")
+        done = subprocess.run([sys.executable, "-I", "-c", reorder.NODE_SET, str(node), "priority", "5"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(node.read_text(), "---\nid: N-1\nstatus: ready\npriority: 5\n---\nbody priority: 2\n")
+
+
 class Demo(unittest.TestCase):
     def test_the_demo_moves_and_parks_scratch_tickets_without_touching_live_state(self):
         live = board.FACTORY / "state" / "ticket-move.json"

@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the panel runs this 
 
 import board  # noqa: E402
 
+FACTORY = board.FACTORY
+
 
 def set_order(path, number, field="order"):
     """Put `<field>: <number>` (`order`, or `priority` outside the Backlog) in the file's front matter, replacing the
@@ -28,6 +30,41 @@ def set_order(path, number, field="order"):
     else:
         block += f"\n{field}: {number}"
     Path(path).write_text(f"---\n{block}\n---" + text[head.end():])
+
+
+NODE_SET = """import re, sys
+p, field, number = sys.argv[1:4]
+t = open(p).read()
+m = re.match(r"---\\n(.*?)\\n---", t, re.S)
+if not m: sys.exit(1)
+b = m.group(1)
+b = re.sub(rf"^{field}:.*$", f"{field}: {number}", b, flags=re.M) if re.search(rf"^{field}:.*$", b, re.M) else b + f"\\n{field}: {number}"
+open(p, "w").write("---\\n" + b + "\\n---" + t[m.end():])
+"""  # the same edit as set_order, run on a node by `hc exec --on` (its python3 only)
+
+
+def write_line(path, number, field, floors=None, run=None):
+    """Write the front matter line. A node floor's ticket (a copy under state/<floor>/mirror) is written on the node first,
+    then in the copy, so the next copy keeps it. None when written, else why not (the copy is then left as it was)."""
+    try:
+        parts = Path(path).relative_to(FACTORY / "state").parts
+    except ValueError:
+        parts = ()
+    mirrored = len(parts) > 2 and parts[1] == "mirror"
+    if mirrored:
+        floor, rel = parts[0], "/".join(parts[2:])
+        if floors is None:
+            floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+        node = next((f for f in floors if f.get("id") == floor and f.get("machine")), None)
+        if not node:
+            return f"{floor} is not a node floor in the floor list"
+        if run is None:
+            import remote
+            run = remote.hc_runner()
+        if run(["exec", "--on", node["machine"], "python3", "-c", NODE_SET, f"{(node.get('checkout') or '').rstrip('/')}/{rel}", field, str(number)]) is None:
+            return f"the node {node['machine']} could not be written: nothing changed"
+    set_order(path, number, field)
+    return None
 
 
 def find(sections, which):
@@ -108,7 +145,10 @@ def run(args, say=print):
         if not Path(got).is_absolute():
             say(got)
             return 1
-        set_order(got, "later", "status")
+        why = write_line(got, "later", "status")
+        if why:
+            say(why)
+            return 1
         board.write_ticket_list()
         say(f"{args[1]} parked as later")
         return 0
@@ -118,7 +158,10 @@ def run(args, say=print):
         return 1
     field = field_of(find(sections, args[1])[0])
     for path, number in changes:
-        set_order(path, number, field)
+        why = write_line(path, number, field)
+        if why:
+            say(why)
+            return 1
     board.write_ticket_list()
     say(f"{len(changes)} ticket(s) changed")
     return 0
