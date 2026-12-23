@@ -39,6 +39,10 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Wide searches and long logs: one subagent with `model: "haiku"`, and take only its answer.
 - Read the part of a file you need, not all of it. Never re-run a check just to see its output again.
 
+## Code comments
+Write self-documenting code. Add a comment only where the logic is unusually complex, or to say why a non-obvious
+workaround is needed. Never comment what the code does.
+
 ## Boundaries
 - Work only in your own git worktree (your starting directory). Never change the main checkout or another agent's.
 - Trial run: only the manager may push work branches, open merge requests and merge them (rules in its role).
