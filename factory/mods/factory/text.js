@@ -473,3 +473,14 @@ export function commandsOf(text) {
   hits.sort((a, b) => a[0] - b[0]).forEach(([, c]) => add(c));
   return found;
 }
+
+// The storey picture: the larger floor (9 windows) when its pictures are on disk, else the original (8 windows, 428x342).
+// The large art is 1152x864 with ~170px empty below the floor, drawn at 432x324 (x0.375) and moved by (dx, dy) so its bottom
+// corner (art y ~690) sits where the original's bottom does; WINDOWS_LARGE are the measured centres in that placed frame.
+// `step` is one storey's height: the corner of the floor above sits on the roof's front corner (art y ~500), (690-500) x 0.375.
+export const WINDOWS_SMALL = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
+export const WINDOWS_LARGE = [[94, 244], [119, 256], [145, 269], [170, 283], [196, 295], [236, 292], [265, 277], [296, 262], [325, 247]];
+export function storeyPlan(large) {
+  return large ? { names: ["storey-large", "storey-large-red"], w: 432, h: 324, dx: -5, dy: 83, step: 71, windows: WINDOWS_LARGE }
+    : { names: ["storey", "storey-red"], w: 428, h: 342, dx: 0, dy: 0, step: 112, windows: WINDOWS_SMALL };
+}

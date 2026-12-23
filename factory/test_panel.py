@@ -36,6 +36,27 @@ def js(value):
     return json.dumps(value)
 
 
+class StoreyPlan(unittest.TestCase):
+    def plan(self, large):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_without_the_large_pictures_the_original_floor_is_drawn(self):
+        p = self.plan("false")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey", "storey-red"], 428, 342, 8))
+
+    def test_with_them_the_large_floor_has_nine_windows_inside_its_picture(self):
+        p = self.plan("true")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey-large", "storey-large-red"], 432, 324, 9))
+        self.assertTrue(all(0 < x < 432 and 0 < y < 324 + p["dy"] for x, y in p["windows"]))
+        self.assertEqual((p["dy"], p["step"]), (83, 71))
+
+    def test_the_panel_picks_by_the_files_on_disk(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("storey-large-red.png", panel)
+        self.assertIn("storeyPlan(this.largeStorey)", panel)
+
+
 class Files(unittest.TestCase):
     def test_a_file_is_opened_by_a_link_never_a_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
