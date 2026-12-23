@@ -27,6 +27,7 @@ import gazette
 import history
 import holding
 import hourly
+import notify_human
 import replies  # noqa: E402
 import say
 
@@ -62,6 +63,23 @@ def due(states, go, history, now, minutes, lead="idle", gap=False):
     if "at" in history and (gap or history.get("misses")) and now - history["at"] < wait:
         return False
     history.update(at=now, misses=history.get("misses", 0) + 1)
+    return True
+
+
+RETRIES = 3
+RETRY_AFTER = 60  # seconds
+
+
+def retry(state, history, now):
+    """Whether to tell one agent to carry on after its connection dropped (state "error"): at most RETRIES times in a row,
+    RETRY_AFTER seconds apart, so a flaky connection costs a minute, not the next pace nudge. A good state resets it."""
+    if state != "error":
+        history.pop("retries", None)
+        return False
+    got = history.get("retries", {"n": 0, "at": 0})
+    if got["n"] >= RETRIES or now - got["at"] < RETRY_AFTER:
+        return False
+    history["retries"] = {"n": got["n"] + 1, "at": now}
     return True
 
 
@@ -140,6 +158,19 @@ def states(floor):
     return team(found, lead), lead or "idle"
 
 
+def revive(floor, history, now):
+    """Tells each agent of the floor whose connection dropped to carry on."""
+    for terminal in hc("ls").get("terminals", []):
+        name = terminal.get("name") or ""
+        if not name.startswith(f"{floor}-"):
+            continue
+        got = hc("get", name)
+        state = (got.get("status") or {}).get("state") or got.get("labels", {}).get("status") or "idle"
+        if retry(state, history.setdefault("_agents", {}).setdefault(name, {}), now):
+            send(name, "Your connection dropped. Carry on from where you stopped; do not start over.")
+            print(time.strftime("%H:%M"), name, "told to carry on", flush=True)
+
+
 def send(name, message):
     subprocess.run([sys.executable, "-I", str(FACTORY / "fresh.py"), name], timeout=90)  # leaves a prompt alone
     say.send(name, message)
@@ -198,7 +229,8 @@ def send_digest(now=None, send=say.send, mark=None):
     now = now or datetime.datetime.now()
     mark = mark or FACTORY / "state" / "digest.json"
     file = FACTORY / "my" / "digest.json"
-    setting = json.loads(file.read_text()).get("at", "18:00") if file.exists() else "18:00"
+    mine = json.loads(file.read_text()) if file.exists() else {}
+    setting = mine.get("at", "18:00")
     if setting == "off":
         return False
     times = sorted([setting] if isinstance(setting, str) else setting)
@@ -217,7 +249,7 @@ def send_digest(now=None, send=say.send, mark=None):
     text = gazette.digest_text(edition["page"]) if edition else history.digest(now, since=before)  # the same NEEDS YOU and floor lines
     waiting = history.drafts_line(community.waiting(FACTORY / "state"))
     text = f"{text}; {waiting}" if text and waiting else text or waiting  # drafts are counted from the files, not reported
-    if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
+    if text and mine.get("push", True) and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
     if edition:
         gazette.publish(edition, FACTORY / "state" / "gazette.json")  # the panel shows it as a newspaper until marked read
@@ -231,6 +263,10 @@ def week_full(now=None):
 
 
 def tick(histories):
+    try:
+        notify_human.check()
+    except OSError:
+        pass  # a notification is a convenience
     if week_full():
         return
     config = json.loads((FACTORY / "my" / "budget.json").read_text())
@@ -247,6 +283,8 @@ def tick(histories):
         budget = subprocess.run([sys.executable, "-I", str(FACTORY / "budget.py"), floor], capture_output=True, text=True)
         team, lead = states(floor)
         history = histories.setdefault(floor, {})
+        if budget.returncode == 0:
+            revive(floor, history, time.time())
         if fixing and floor not in red:
             continue  # failing builds are started first; the others follow on the next tick
         if floor not in red and not has_work(read("board.json").get(floor)):

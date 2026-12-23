@@ -1,5 +1,11 @@
 {
   "mgr": "manager",
+  "cxr": "Codex reviewer",
+  "cxs": "Codex security",
+  "cxt": "Codex tester",
+  "codex-reviewer": "Codex reviewer",
+  "codex-security": "Codex security",
+  "codex-tester": "Codex tester",
   "manager": "manager",
   "building-manager": "building manager",
   "ba": "business analyst",

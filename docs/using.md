@@ -157,6 +157,9 @@ the room is empty. Click the room, or "Meetings", for the record.
 
 At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
+`{"push": false}` keeps the gazette edition but sends nothing to the building manager (no phone push).
+
+When more questions wait for you than the last time the timer looked, a macOS notification says how many and where (`factory/notify_human.py`; a count that falls is silent). When an agent's connection drops (state `error`) the timer tells it to carry on, at most 3 times, a minute apart, instead of waiting for the next pace nudge.
 
 Each digest is also kept as an edition of the gazette (`state/gazette.json`, newest 20). An unread edition shows as a
 folded paper at the top of the panel's side list and opens like a newspaper: finished work, floors waiting, a few
@@ -177,3 +180,9 @@ days old, failing builds, an agent refused the same thing twice in a day and swi
 
 ## How old a question or to-do is
 Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item. `herdr-app do factory.ages-sample` (demo) fills in three questions and three to-dos 5 minutes, 3 hours and 2 days old, so you can see the ages and the amber one.
+
+## Codex agents (optional)
+Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in `factory/my/floors.json` and
+`start-floor.sh` starts that agent with the Codex CLI instead of Claude Code, through the model gateway
+(`factory/my/gateway.env`). A floor without them starts exactly the same agents as before. Codex's sandbox replaces
+`guard.py`: no network, writes only in its worktree and its outbox. Details: `docs/models.md`, "Codex agents".
