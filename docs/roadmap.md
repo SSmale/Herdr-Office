@@ -23,23 +23,24 @@ Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](ticke
 ## Done: a full week stops everything
 Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limit reached nothing wakes or nudges an agent, your messages wait, and the panel says so.
 
-## Now: easier to use
-About 1 day (small).
-Try it: a question or to-do with a command shows a Copy button; manager notes can be read back.
-Not in it: the larger floor and door pictures.
+## Now: the larger floor and the gazette page
+About 1 day (small). Picked by the human 2026-12-23.
+Try it: the building view shows the larger floor; the gazette edition is one fixed page filled by gazette.build.
+Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
 
+- [UX-107](tickets/UX-107.md): the larger floor in the building view
+- [FA-046](tickets/FA-046.md): the gazette edition is one fixed page, filled by gazette.build
+
+## Next: easier to use
+Ready, nothing open.
 - [UX-106](tickets/UX-106.md): a Copy button for commands in questions and to-dos
 - [UX-026](tickets/UX-026.md): manager notes you can read back
-
-## Next
-Nothing refined. The floor needs the next increment picked.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; being built elsewhere, not here)
-- Break room and panel, later: [UX-107](tickets/UX-107.md) larger floor, [UX-108](tickets/UX-108.md) break room door (ready).
-- [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
+- Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
