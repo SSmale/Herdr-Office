@@ -122,6 +122,10 @@ export function parseCommand(text) {
   if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
   const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History
   if (bstar) return { breakroom: "pin", kind: bstar[1], n: Number(bstar[2]) };
+  if (text === "notes") return { notes: "open" }; // UX-026: the full manager notes page of the floor in view
+  const nf = text.match(/^notes-floor-([\w-]+)$/); // switch the notes page to that floor
+  if (nf) return { notes: "floor", floor: nf[1] };
+  if (text === "notes-back") return { notes: "back" }; // press Back
   if (text === "settings") return { settings: "open" }; // the Settings screen (UX-041)
   const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
   if (set) return { settings: "set", key: set[1], value: set[2] };
