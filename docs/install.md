@@ -91,6 +91,9 @@ managers start without `--remote-control`. The front desk and the interview (`de
 - `~/.local/bin/hc ls` lists the floor's agents after `start-all.sh`, and the panel shows them at their desks.
 - Send the building manager a message in the panel; a reply appears (a minute or two; if none, `hc ls` shows whether the agent is running, and `factory/start-all.sh` starts it).
 
+## Following upstream releases (optional)
+`git remote add upstream <url of the source repository>`, then create `factory/my/auto-update` containing `ask` (or
+`notify`, `auto`). Without the remote or the file nothing is checked. See `docs/using.md`, "Updates from `upstream`".
 ## Common failures
 | What you see | Cause | Fix |
 |---|---|---|
