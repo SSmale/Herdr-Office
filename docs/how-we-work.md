@@ -41,6 +41,7 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 - [ ] `README.md` and the ticket match the new behaviour
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
+- [ ] Drawn work (a view, art placed on art): shots at the counts the human uses (1, 3 and 9 floors), healthy and failing, cropped at full size and *looked at* by dev and QA before the PR; placement is a measured test (1 px), not by eye ([retro](retro-building-view.md))
 - [ ] Nothing is left behind: everything committed on the work branch and every branch pushed where the floor allows it; anything that cannot be is reported as blocked
 
 ## Where files live
