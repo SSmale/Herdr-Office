@@ -375,6 +375,9 @@ export const preselected = (choices, any) => {
   return any ? marked : marked.slice(0, 1);
 };
 
+// Who the inbox sends to once the floors are read: the floor already picked, else the Building (never the lowest floor).
+export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? picked : "building");
+
 // The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
