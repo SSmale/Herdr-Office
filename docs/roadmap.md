@@ -36,7 +36,7 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
 ## Now, after the fixes above: remote floors, gateway, Gitea and updater (the human's bundle)
-Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is still being refined.
+Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is refined: tell first, apply on a click.
 Try it: a remote floor shows in the panel with its machine and works like a local one; a gateway, Codex, Gitea or GitLab floor is switched on in `floors.json`.
 Not in it: anything that replaces what exists.
 - [FA-064](tickets/FA-064.md): the epic
