@@ -7,6 +7,11 @@ A piece of work or an idea is a ticket, one file each; its `priority:` (a number
 backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
 ticket's `status` in the same change. A link you write must open: check the file exists.
 
+## Comments in code
+Write self-documenting code. Add a comment only when the logic is unusually complex or to explain the why of a
+non-obvious workaround; never explain what the code does. Leave existing comments alone unless your change touches
+them; a floor-wide clean-up is its own ticket, when the human asks.
+
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - No preamble, narration, recaps or tables. Say nothing between tool calls unless something went wrong.
