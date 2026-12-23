@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.71.2 (2026-12-23)
+
+### Fixes
+- the Board opens again, one small tickets file per floor (UX-121)
+
+### Other
+- Merge pull request #253 from SSmale/fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+
 ## 0.71.1 (2026-12-23)
 
 ### Other
