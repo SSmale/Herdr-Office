@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.75.0 (2026-12-23)
+
+### Features
+- remote floors through hc and any number of devs (DEV, DEV2, DEV3, ...) (FA-067)
+
+### Fixes
+- quote node values, model lookup for DEV<n>, own desk per dev, wording (FA-067)
+
+### Other
+- Merge pull request #268 from SSmale/feat/fa-067-remote-floors
+- Merge branch 'main' into feat/fa-067-remote-floors
+
 ## 0.74.1 (2026-12-23)
 
 ### Other
