@@ -151,3 +151,9 @@ From `docs/research/unanswered-and-unflagged.md` option D: [FA-056](tickets/FA-0
 
 ## S. Ideas taken from a third-party Herdr mod pack (idea; tickets drafted, not refined)
 Ideas only, no code (it is untrusted and built for another version). In order: [UX-116](tickets/UX-116.md) hide names, [UX-117](tickets/UX-117.md) go to the longest-waiting question, [UX-118](tickets/UX-118.md) review a branch read-only. Not wanted: editor, file explorer, search, database explorer, music, machine stats. Usage and cost per agent we already have (budget, Settings).
+
+## T. Four backlog ideas (2026-12-23; the human says not for now; not refined, nothing asked)
+- Send all: one action that sends the messages for every floor, and one for just this floor.
+- A button that runs the start-all script when the app loads.
+- A better kick-off, for a new floor and for a large piece of work, so the human gives all the information early and is asked less.
+- Review how we ticket and the BA/scrum-master role, which feels clunky: floors should get on with any refined work, and the process should show what is accepted, what depends on what, and so on.
