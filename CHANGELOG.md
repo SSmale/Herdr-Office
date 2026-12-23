@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.82.0 (2026-12-23)
+
+### Features
+- Gitea floors keep tickets as issues the Board reads (FA-075)
+
+### Other
+- Merge pull request #280 from SSmale/feat/fa-075-gitea
+- Merge branch 'main' into feat/fa-075-gitea
+
 ## 0.81.0 (2026-12-23)
 
 ### Features
