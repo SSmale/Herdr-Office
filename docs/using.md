@@ -139,6 +139,9 @@ the room is empty. Click the room, or "Meetings", for the record.
 
 At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
+`{"push": false}` keeps the gazette edition but sends nothing to the building manager (no phone push).
+
+When more questions wait for you than the last time the timer looked, a macOS notification says how many and where (`factory/notify_human.py`; a count that falls is silent). When an agent's connection drops (state `error`) the timer tells it to carry on, at most 3 times, a minute apart, instead of waiting for the next pace nudge.
 
 Each digest is also kept as an edition of the gazette (`state/gazette.json`, newest 20). An unread edition shows as a
 folded paper at the top of the panel's side list and opens like a newspaper: finished work, floors waiting, a few
