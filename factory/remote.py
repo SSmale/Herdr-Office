@@ -64,15 +64,47 @@ def pull(floor, run, local=FACTORY):
             folder.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(out)
     # the managers' history, so the panel's History view lists a node floor's reports like a local floor's
-    base = f"{node_factory(floor)}/state/{floor['id']}/history"
+    state_dir = f"{node_factory(floor)}/state/{floor['id']}"
+    for name, text in fetch(floor, run, state_dir, "history/*.md", r"history/\d{4}-\d\d-\d\d\.md"):
+        put(folder / name, text)
+    # meetings: meetings.py reads state/<floor>/meetings/, so the Meetings view and the meeting room need nothing more
+    for name, text in fetch(floor, run, state_dir, "meetings/*.md", r"meetings/[\w.-]+\.md"):
+        put(folder / name, text)
+    # the tickets, roadmap and other docs: board.py reads this copy as a local floor's checkout (Board, Tickets, Docs views)
+    tickets = floor.get("tickets", "docs/tickets").strip("/")
+    docs = tickets.rpartition("/")[0] or "."
+    found = fetch(floor, run, floor.get("checkout") or "/", f"{docs}/*.md {tickets}/*.md {docs}/adr/*.md", r"[\w./-]+\.md")
+    if found:
+        shutil.rmtree(folder / "mirror", ignore_errors=True)  # a ticket the node deleted goes too
+        for name, text in found:
+            put(folder / "mirror" / name, text)
+    # today's tokens of this floor on the node, so the budget counts its spend
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/tokens.json')} 2>/dev/null; true"])
+    try:
+        mine = json.loads(out)["floors"][floor["id"]] if out else None
+        if mine:
+            put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
+    except (ValueError, KeyError, TypeError):
+        pass
+
+
+def put(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def fetch(floor, run, base, globs, name_ok):
+    """[(relative name, text)] of the node's files matching the globs under base, one hc call; a name not matching
+    name_ok, or climbing out of base, is dropped. Nothing when the node cannot be read."""
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
-               f"cd {shlex.quote(base)} 2>/dev/null && for f in *.md; do echo \"=====FILE $f\"; cat \"$f\"; done; true"])
-    if out:
-        (folder / "history").mkdir(parents=True, exist_ok=True)
-        for part in out.split("=====FILE ")[1:]:
-            name, _, text = part.partition("\n")
-            if re.fullmatch(r"\d{4}-\d\d-\d\d\.md", name.strip()):
-                (folder / "history" / name.strip()).write_text(text)
+               f"cd {shlex.quote(base)} 2>/dev/null && for f in {globs}; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
+    found = []
+    for part in (out or "").split("=====FILE ")[1:]:
+        name, _, text = part.partition("\n")
+        name = name.strip()
+        if re.fullmatch(name_ok, name) and ".." not in name and not name.startswith("/"):
+            found.append((name, text))
+    return found
 
 
 def state(floor, listing, run):

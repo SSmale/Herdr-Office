@@ -8,9 +8,26 @@ Opening an agent's chat on such a floor works as on a local one: `factory/chat.p
 
 A node floor with `node_agents` also gets a mailbox terminal named `building-manager` on the node, which only appends the lines sent to it to `state/<floor>/to-building.txt` there; `remote.py state` forwards new lines to this machine's building manager, so a node manager's `hc send building-manager ...` arrives.
 
-A node's open questions, to-dos and notes, and its managers' history days, are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
+A node's open questions, to-dos and notes, its managers' history days, its meetings, its tickets and docs (`docs/*.md`, the tickets folder and `docs/adr/`), and today's tokens for the floor are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
 they are listed and answered like a local floor's. An answer or message is written here, then copied to the node's inbox and
 sent to the agent through the floor's hc (`desk.py` `tell`), with the node's own path.
+
+## What a node floor shows, and what still differs
+
+The Board, Tickets and Docs views, the History and Meetings views, the inbox (questions, to-dos, notes), the chat and the budget
+work for a node floor as for a local one. The copy is one way and lands in `factory/state/<floor>/`: `mirror/` (the node
+checkout's docs and tickets, which `board.py` reads as it reads a local checkout), `history/`, `meetings/` and `tokens.json`.
+Each is as old as the last `remote.py state` run (`remote_every`).
+
+Still different:
+
+- The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
+  sections and the Docs tabs use that copy.
+- Up, Down, Park and Comment on a node floor's ticket change the copy, which the next copy overwrites: ticket FA-075.
+- Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
+- A message you send goes to the floor's manager through its hc as before; the node's own `inbox/` is not copied back.
+- No Start floor, Product page, Pace or build-status (CI) buttons: those need a local checkout.
+- The node's `board.json` is not copied: this machine's `board.py` builds the Board from the copied tickets.
 
 ## The flag
 

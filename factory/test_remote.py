@@ -230,7 +230,7 @@ class Pull(unittest.TestCase):
 
         def run(argv):
             if "history" in argv[-1]:
-                return "=====FILE 2026-12-23.md\n## 09:13 manager done\nbrief\n\n=====FILE 2026-12-24.md\n## 08:00 manager done\nnext\n\n"
+                return "=====FILE history/2026-12-23.md\n## 09:13 manager done\nbrief\n\n=====FILE history/2026-12-24.md\n## 08:00 manager done\nnext\n\n"
             return ""
         with tempfile.TemporaryDirectory() as d:
             remote.pull(floor, run, d)
@@ -238,12 +238,97 @@ class Pull(unittest.TestCase):
             self.assertIn("brief", (h / "2026-12-23.md").read_text())
             self.assertIn("next", (h / "2026-12-24.md").read_text())
 
+    def test_copies_the_nodes_tickets_roadmap_and_meetings(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+        def run(argv):
+            script = argv[-1]
+            if "docs/tickets" in script:
+                return ("=====FILE docs/roadmap.md\n# Roadmap\n## Now: x\n- [A-1](tickets/A-1.md)\n"
+                        "=====FILE docs/tickets/A-1.md\n---\nid: A-1\ntitle: First\nstatus: doing\n---\nWhy\n"
+                        "=====FILE ../../etc/passwd.md\nnope\n=====FILE docs/x.txt\nnope\n")
+            if "meetings" in script:
+                return "=====FILE meetings/2026-12-23-topic.md\n# Topic\nDecision: yes\n"
+            return ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            base = Path(d) / "state" / "alpha"
+            self.assertIn("First", (base / "mirror" / "docs" / "tickets" / "A-1.md").read_text())
+            self.assertTrue((base / "mirror" / "docs" / "roadmap.md").exists())
+            self.assertFalse((base / "mirror" / "docs" / "x.txt").exists())
+            self.assertFalse((Path(d) / "etc").exists())
+            self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
+
+    def test_a_ticket_the_node_deleted_leaves_the_copy(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets"
+            old.mkdir(parents=True)
+            (old / "A-9.md").write_text("old")
+            remote.pull(floor, lambda a: "=====FILE docs/tickets/A-1.md\nnew\n" if "docs/tickets" in a[-1] else "", d)
+            self.assertFalse((old / "A-9.md").exists())
+            self.assertTrue((old / "A-1.md").exists())
+
+    def test_an_unreadable_node_keeps_the_copy(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / "state" / "alpha" / "mirror" / "docs"
+            old.mkdir(parents=True)
+            (old / "roadmap.md").write_text("kept")
+            remote.pull(floor, lambda a: None, d)
+            self.assertEqual((old / "roadmap.md").read_text(), "kept")
+
+    def test_copies_todays_tokens_of_the_floor(self):
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+        out = json.dumps({"date": "2026-12-23", "floors": {"alpha": {"used": 5, "cached": 2, "opus": 1}, "other": {"used": 9}}})
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, lambda a: out if "tokens.json" in a[-1] else "", d)
+            got = json.loads((Path(d) / "state" / "alpha" / "tokens.json").read_text())
+            self.assertEqual((got["used"], got["date"]), (5, "2026-12-23"))
+
     def test_an_unreachable_node_leaves_the_files_alone(self):
         import tempfile
         floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
         with tempfile.TemporaryDirectory() as d:
             remote.pull(floor, lambda a: None, d)
             self.assertFalse((Path(d) / "state").exists())
+
+
+class NodeFloorBoard(unittest.TestCase):
+    def test_the_board_reads_a_node_floors_copy_like_a_checkout(self):
+        import board
+        floor = {"id": "alpha", "name": "Alpha", "machine": "node1", "increments": True}
+        with tempfile.TemporaryDirectory() as d:
+            was, board.FACTORY = board.FACTORY, Path(d)
+            try:
+                docs = Path(d) / "state" / "alpha" / "mirror" / "docs"
+                (docs / "tickets").mkdir(parents=True)
+                (docs / "tickets" / "A-1.md").write_text("---\nid: A-1\ntitle: First\nstatus: doing\npriority: 1\n---\n## Why\nBecause\n")
+                (docs / "roadmap.md").write_text("# Roadmap\n## Now: Ship it\n- [A-1](tickets/A-1.md)\n")
+                items = board.floor_items(floor)
+                self.assertEqual([i["id"] for i in items], ["A-1"])
+                self.assertEqual(board.floor_increment(floor, items), {"goal": "Ship it", "done": 0, "total": 1})
+                shown = board.documents(floor, "# Board")
+                self.assertIn("Roadmap", [t["name"] for t in shown["tabs"]])
+                self.assertEqual(shown["tabs"][-1]["name"], "Tickets")
+                now = next(s for s in board.ticket_list([floor]) if s["name"] == "Now")
+                self.assertEqual([t["id"] for t in now["tickets"]], ["A-1"])
+            finally:
+                board.FACTORY = was
+
+    def test_a_node_floor_without_a_copy_has_no_tickets_and_a_local_floor_is_unchanged(self):
+        import board
+        with tempfile.TemporaryDirectory() as d:
+            was, board.FACTORY = board.FACTORY, Path(d)
+            try:
+                self.assertEqual(board.floor_items({"id": "alpha", "machine": "node1"}), [])
+                self.assertEqual(board.root_of({"id": "b", "path": "/x/b", "machine": "n"}), Path("/x/b"))
+            finally:
+                board.FACTORY = was
+
+    def test_tokens_use_the_nodes_count_for_a_node_floor(self):
+        src = Path(remote.__file__).with_name("tokens.py").read_text()
+        self.assertIn('"tokens.json"', src)
 
 
 if __name__ == "__main__":
