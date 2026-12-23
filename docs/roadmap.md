@@ -26,7 +26,7 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 ## Done: the larger floor and the gazette page
 Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
-## Now, first (P0): remote floors, gateway, Gitea and updater (the human's bundle)
+## Now: remote floors, gateway, Gitea and updater (the human's bundle)
 Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is refined: tell first, apply on a click.
 Try it: a remote floor shows in the panel with its machine and works like a local one; a gateway, Codex, Gitea or GitLab floor is switched on in `floors.json`.
 Not in it: anything that replaces what exists.
@@ -35,7 +35,7 @@ Not in it: anything that replaces what exists.
 - [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004 and upstream prompts, [FA-073](tickets/FA-073.md) three-node demo
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 
-## Now, then: fixes after the larger floor
+## Then: fixes after the larger floor
 Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), the Board opens (UX-121), the floor dropdown is gone (UX-122).
 Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
 
@@ -53,11 +53,12 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
 
 ## Next: easier to use
-Nothing refined yet: UX-106 and UX-026 are done. The next increment is picked after the Now work above.
+Nothing refined yet. The next increment is picked after the Now work above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)

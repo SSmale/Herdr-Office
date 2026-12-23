@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.75.1 (2026-12-23)
+
+### Other
+- Merge pull request #269 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Next no longer names done tickets
+- roadmap Now heading, UX-134 in options
+- four backlog ideas in Future and options T
+
 ## 0.75.0 (2026-12-23)
 
 ### Features
