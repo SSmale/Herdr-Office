@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.84.6 (2026-12-23)
+
+### Fixes
+- Check for updates no longer shows the stale cx error (UX-139)
+
+### Other
+- Merge pull request #289 from SSmale/fix/ux-139-update-cx
+- Merge branch 'main' into fix/ux-139-update-cx
+
 ## 0.84.5 (2026-12-23)
 
 ### Fixes
