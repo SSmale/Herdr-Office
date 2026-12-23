@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.70.0 (2026-12-23)
+
+### Features
+- panel: window panes show a seat's state on its painted window; cut building art and panes ship in the package
+
+### Fixes
+- panel: a CI-red floor's wall is the red storey picture, with red panes
+- panel: count badges sit on the sign's second line so the floor name keeps its full width
+- panel: the building manager's lamp sits beside the Building name, not over the text
+- panel: tower roof is the top, windows use the painted centres, red only on windows, labels clear
+- panel: building tower pieces share one width and corner line
+
+### Other
+- Merge pull request #246 from SSmale/mgr/ux-119
+- merge main into UX-119
+
 ## 0.69.2 (2026-12-23)
 
 ### Other
