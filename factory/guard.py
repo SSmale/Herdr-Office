@@ -102,6 +102,11 @@ SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
 READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "bat", "od", "xxd", "strings", "cp", "mv", "tee", "nl"}
 
 
+LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|/(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b")
+LOGIN_NAME = re.compile(r"\b(gh:github\.com|glab(-cli)?\b)")
+LOGIN_READERS = {"ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
+
+
 def reads_secret(words, i):
     """Why the command at words[i] would show a GitHub token or where floors keep theirs, or None."""
     name, args = os.path.basename(words[i]), words[i + 1:]
@@ -118,6 +123,19 @@ def reads_secret(words, i):
     if name == "gh" and without_repo(args)[:2] == ["auth", "token"] or name == "gh" and without_repo(args)[:2] == ["auth", "status"] and any(
             a in ("-t", "--show-token") for a in args):
         return "a GitHub token is not printed"
+    if name == "glab" and (without_repo(args)[:2] == ["auth", "status"] and any(a in ("-t", "--show-token") for a in args)
+                           or [a for a in args if not a.startswith("-")][:3] == ["config", "get", "token"]):
+        return "a GitLab token is not printed"
+    if name == "unset" and any(a in ("GH_CONFIG_DIR", "GLAB_CONFIG_DIR") for a in args) or name in ("export", "env", "declare", "typeset") and any(
+            a.startswith(("GH_CONFIG_DIR=", "GLAB_CONFIG_DIR=")) for a in args):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if re.match(r"(GH|GLAB)_CONFIG_DIR=", words[i]):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if any(LOGIN_NAME.search(a) for a in args) and name == "security":
+        return "the Keychain is not read by agents"
+    if (name in READERS or name in LOGIN_READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any(
+            LOGIN_DIR.search(a) for a in args):
+        return "the human's gh and glab login is not read by agents"
     if name == "security" and any(a in ("find-generic-password", "find-internet-password", "dump-keychain") for a in args):
         return "the Keychain is not read by agents"
     if name == "op" and (args[:1] == ["read"] or args[:2] in (["item", "get"], ["document", "get"])):
