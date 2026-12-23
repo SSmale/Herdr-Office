@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.69.2 (2026-12-23)
+
+### Other
+- Merge pull request #243 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- roadmap Next no longer lists done UX-026 and UX-106
+
 ## 0.69.1 (2026-12-23)
 
 ### Fixes
