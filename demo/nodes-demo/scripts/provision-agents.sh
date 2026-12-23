@@ -1,31 +1,46 @@
 #!/bin/sh
-# Gives the three demo nodes real factory agents: a copy of this building, its guard settings, the gateway settings and a
-# Gitea login. Run from the nodes-demo folder with the stack up. Safe to run again (and needed after guard.py changes).
+# Gives the three demo nodes real factory agents: a copy of this building, its guard settings, the gateway settings (if you have
+# a gateway) and a Gitea login the demo makes itself. Run from the nodes-demo folder with the stack up. Safe to run again (and needed after guard.py changes).
 #
-#   BUILDING=<factory checkout> GITEA_TOKEN_FILE=<file> TEA_BIN=<tea for linux amd64> scripts/provision-agents.sh
+#   BUILDING=<factory checkout> TEA_BIN=<tea for linux amd64> scripts/provision-agents.sh
 #
-# DEMO ONLY: the token is kept in plain text in ~/.git-credentials on each node, and the copied gateway.env and budget.json
-# land there too. Use a throwaway Gitea token of a non-admin person, never a real one.
+# DEMO ONLY. The demo owns its Gitea: this script makes a token for the floor's person (person1 on alpha and beta, person2 on
+# gamma; a non-admin, demo password) and keeps it in .tokens/<floor> here (git-ignored, mode 600). It is also written in plain
+# text to ~/.git-credentials on the node, with the copied budget.json (and gateway.env if you have one).
+# Claude on the node: with no gateway the agents use a claude.ai subscription. The script copies NO credentials. Log in once in
+# each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3). The safer
+# of the two ways, because mounting your host credentials would put your subscription in every container.
+# Optional: GITEA_TOKEN_FILE=<file> uses your own person* token for all three floors instead of making one.
 # Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
-# BUILDING needs factory/my/budget.json and, for a model gateway, factory/my/gateway.env (never committed).
+# BUILDING needs factory/my/budget.json; factory/my/gateway.env is copied only if it exists (never committed).
 set -eu
-: "${BUILDING:?path of the factory checkout}" "${GITEA_TOKEN_FILE:?file holding a Gitea token}" "${TEA_BIN:?tea binary for linux amd64}"
+: "${BUILDING:?path of the factory checkout}" "${TEA_BIN:?tea binary for linux amd64}"
+GITEA=http://localhost:${DEMO_GITEA:-3000}/api/v1
+mkdir -p .tokens && chmod 700 .tokens
 MERGE=${MERGE:-false}
-for f in "$BUILDING/factory/my/budget.json" "$BUILDING/factory/my/gateway.env" "$GITEA_TOKEN_FILE" "$TEA_BIN"; do
+for f in "$BUILDING/factory/my/budget.json" "$TEA_BIN" ${GITEA_TOKEN_FILE:+"$GITEA_TOKEN_FILE"}; do
   [ -r "$f" ] || { echo "missing: $f" >&2; exit 1; }
 done
-for pair in alpha:1 beta:2 gamma:3; do
-  floor=${pair%:*}; n=${pair#*:}
+for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
+  floor=${pair%%:*}; r=${pair#*:}; n=${r%%:*}; person=${r#*:}
   c=$(docker compose ps -q "node$n"); [ -n "$c" ] || { echo "node$n is not running" >&2; exit 1; }
   d() { docker exec -i -u herdr "$c" "$@"; }
   root() { docker exec -i -u root "$c" "$@"; }
 
-  # Gitea: refuse a root or admin token (it could merge into protected main); tea and git log in with the token on stdin
-  d sh -c 'T=$(cat); curl -fsS -H "Authorization: token $T" http://gitea:3000/api/v1/user' < "$GITEA_TOKEN_FILE" > /tmp/prov-user.$$ 2>/dev/null ||
-    { echo "node$n: the Gitea token does not work" >&2; exit 1; }
-  if python3 -I -c 'import json,sys; u=json.load(sys.stdin); sys.exit(0 if u.get("is_admin") or u.get("login")=="root" else 1)' < /tmp/prov-user.$$; then
-    rm -f /tmp/prov-user.$$; echo "refused: the token belongs to an admin or root; use a token of a person (person*) account" >&2; exit 1; fi
-  rm -f /tmp/prov-user.$$
+  # Gitea: the person's own token, made here through the demo's API (never an admin's); tea and git log in with it on stdin
+  TF=${GITEA_TOKEN_FILE:-.tokens/$floor}
+  if [ -z "${GITEA_TOKEN_FILE:-}" ]; then
+    curl -s -o /dev/null -u "$person:toor" -X DELETE "$GITEA/users/$person/tokens/provision-$floor"
+    tok=$(curl -s -u "$person:toor" -H Content-Type:application/json \
+      -d '{"name":"provision-'"$floor"'","scopes":["read:repository","write:repository","read:issue","write:issue","read:user"]}' \
+      "$GITEA/users/$person/tokens" | sed -n 's/.*"sha1":"\([^"]*\)".*/\1/p')
+    [ -n "$tok" ] || { echo "could not make a Gitea token for $person: is the stack up (DEMO_GITEA port)?" >&2; exit 1; }
+    (umask 077; printf %s "$tok" > "$TF")
+  fi
+  # refuse a root or admin token (it could merge into the protected main) before anything is copied
+  who=$(curl -fsS -H "Authorization: token $(cat "$TF")" "$GITEA/user" 2>/dev/null) || { echo "the Gitea token for $floor does not work" >&2; exit 1; }
+  if printf %s "$who" | python3 -I -c 'import json,sys; u=json.load(sys.stdin); sys.exit(0 if u.get("is_admin") or u.get("login")=="root" else 1)'; then
+    echo "refused: the token belongs to an admin or root; use a person* account" >&2; exit 1; fi
 
   root sh -c 'command -v make >/dev/null && command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq make python3 >/dev/null; }'
   [ -z "${GO_TARBALL:-}" ] || { root sh -c 'rm -rf /usr/local/go && tar -xz -C /usr/local && ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/' < "$GO_TARBALL"; }
@@ -36,7 +51,11 @@ for pair in alpha:1 beta:2 gamma:3; do
   d sh -c 'cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null && ln -sf /usr/local/bin/hc /home/herdr/.local/bin/hc'
   printf '{"floors":[{"id":"%s","name":"%s","push":"branches","merge":%s,"roles":["BA","DEV","QA"]}]}' "$floor" "$floor" "$MERGE" |
     d sh -c 'cat > /home/herdr/factory-src/factory/my/floors.json'
-  d sh -c 'umask 077 && cat > /home/herdr/factory-src/factory/my/gateway.env' < "$BUILDING/factory/my/gateway.env"
+  if [ -r "$BUILDING/factory/my/gateway.env" ]; then
+    d sh -c 'umask 077 && cat > /home/herdr/factory-src/factory/my/gateway.env' < "$BUILDING/factory/my/gateway.env"
+  else echo "node$n: no gateway.env here, none copied (the node's claude uses its own login)"; fi
+  d sh -c 'test -s ~/.claude/.credentials.json' ||
+    echo "node$n: claude is not logged in yet: docker compose exec -u herdr node$n claude   (then /login)"
   python3 -I -c '
 import json, sys
 c = json.load(open(sys.argv[1]))
@@ -46,7 +65,7 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
 
   # Gitea: tea and git log in with the token on stdin
   d sh -c 'cat > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea' < "$TEA_BIN"
-  d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$GITEA_TOKEN_FILE"
+  d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$TF"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"
   root sh -c 'mkdir -p /home/herdr/work && chown herdr:herdr /home/herdr/work'
   d sh -c "[ -d /home/herdr/work/$floor/.git ] || git clone -q http://gitea:3000/factory/$floor.git /home/herdr/work/$floor"

@@ -93,12 +93,13 @@ into a private file for the manager and out of the environment (the dev/qa termi
   Check: `scripts/test-agent.sh` (no model needed; stack up).
 
 ## Real agents on the nodes: `scripts/provision-agents.sh` (DEMO ONLY, never run by the factory, never run in CI)
-`BUILDING=<factory checkout> GITEA_TOKEN_FILE=<file> TEA_BIN=<tea, linux amd64> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. Run it again after `guard.py` or `permit.py` change.
-- **`GITEA_TOKEN_FILE`** holds one Gitea token, a file only you can read. The script checks the token against the demo Gitea and **refuses one that belongs to `root` or an admin**: use a token of a person account. It is written in plain text to `~/.git-credentials` on each node (`credential.helper store`), so treat it as a throwaway.
-- **It copies host files into the containers:** your `factory/my/gateway.env` (a model gateway address and key) and `factory/my/budget.json` (trimmed to the floor), plus a copy of the building at HEAD. Anyone who can enter a container can read them.
+`BUILDING=<factory checkout> TEA_BIN=<tea, linux amd64> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. Run it again after `guard.py` or `permit.py` change.
+- **No gateway needed.** `factory/my/gateway.env` is copied only if it exists. Without one the node agents use a claude.ai subscription: the script copies **no** credentials. Log in once per node as the `herdr` user: `docker compose exec -u herdr node1 claude`, then `/login` (same for `node2`, `node3`); the script says which nodes are not logged in. This is the safer choice: mounting your host credentials would put your subscription in every container (read-only does not stop an agent reading it). The login lives in the node's volume, so anyone who can enter the container can use it.
+- **The Gitea token is made by the demo.** The script uses the demo's API as the floor's person (`person1` for alpha and beta, `person2` for gamma, password `toor`) to make a non-admin token and writes it to `.tokens/<floor>` here (git-ignored, mode 600). It is also written in plain text to `~/.git-credentials` on the node, so it is a throwaway of a demo server. `GITEA_TOKEN_FILE=<file>` uses your own person token instead. A token of `root` or an admin is **refused** before anything is copied.
+- **It copies host files into the containers:** `factory/my/budget.json` (trimmed to the floor), `gateway.env` if you have one, and a copy of the building at HEAD. Anyone who can enter a container can read them.
 - **It widens node managers:** `~/.claude/settings.json` on each node allows `hc send building-manager *` and `agent-*`, so a node manager can message your building manager.
 - **`MERGE=true`** lets node managers merge. Demo only; the default is that a person merges.
-- Untested: it has not been run end to end.
+- Untested until QA runs it.
 
 ## Read-only observer (ND-002)
 A third person, `user3` (container with an ssh key only, no app, no web view), may only watch node2 (floor beta). On the node the
