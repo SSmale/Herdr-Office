@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.80.2 (2026-12-23)
+
+### Other
+- Merge pull request #276 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- merge main; renumber the node-floor ticket idea to FA-080 (FA-075 is Gitea tickets)
+- FA-075 to FA-079 from the human's epic acceptance criteria; folded into FA-064, FA-073, FA-074
+
 ## 0.80.1 (2026-12-23)
 
 ### Other
