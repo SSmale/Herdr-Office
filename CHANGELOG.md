@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.80.0 (2026-12-23)
+
+### Features
+- a node floor shows tickets, roadmap, docs, meetings and spend like a local one (FA-074)
+
+### Other
+- Merge pull request #274 from SSmale/feat/fa-074
+- Merge branch 'main' into feat/fa-074
+
 ## 0.79.0 (2026-12-23)
 
 ### Features
