@@ -23,6 +23,9 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/notes.py` | The notes page's reads of `state/<floor>/notes.md`: the last N notes (N is `notes.cap` in `my/budget.json`), and the star marker `report.py --note "* text"` (tests: `factory/test_notes.py`) |
 | `factory/settings.py` | The Settings page's reads and writes of `my/budget.json` (pace, weight, weekly `max`, `head_start`, ignore); refuses bad values |
 | `factory/prune_branches.py` | Deletes work branches already merged on GitHub (local and remote); `--dry-run` lists them |
+| `factory/gateway_usage.py` | With a model gateway (`gateway.env`): every 5 minutes the timer reads your team's, user's or key's budget from it and writes it to `state/limits.json` as the `seven_day` window, so `budget.py` paces the month. Without `gateway.env` it does nothing |
+| `factory/gateway-env.sh` | Runs an agent's `claude` with the settings in `factory/my/gateway.env` (a model gateway's address, token and model names), because `hc run` does not pass the caller's environment on. Personal file, git-ignored, owner-readable only |
+| `factory/gateway-codex.sh`, `codex_outbox.py`, `roles/codex-*.md`, `roles/_codex.md` | The optional Codex agents (`CXR`, `CXS`, `CXT`): the launcher (gateway, sandbox, own Codex home) and the watcher that runs `report.py` for an agent that cannot run `hc`; see [models](models.md) |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |

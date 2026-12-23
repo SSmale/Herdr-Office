@@ -162,13 +162,14 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
-  [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
+  [ "$role" != MGR ] || [ -e "$factory/my/no-remote-control" ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
   if [ -n "$gh_ref" ]; then
     flag=
     [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
     set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
   fi
+  set -- sh "$factory/gateway-env.sh" "$@" # the gateway settings, in the agent's own terminal
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 
