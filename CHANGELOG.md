@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.80.1 (2026-12-23)
+
+### Other
+- Merge pull request #275 from SSmale/feat/fa-072
+- Merge branch 'main' into feat/fa-072
+- ADR 0004, its screenshots, UPSTREAM-PROMPTS.md (FA-072)
+
 ## 0.80.0 (2026-12-23)
 
 ### Features
