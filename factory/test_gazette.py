@@ -1,5 +1,7 @@
 import datetime
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -120,9 +122,25 @@ class Page(Base):
     def write(self, name, data):
         (self.state / name).write_text(json.dumps(data))
 
-    def page(self, **kw):
+    def repo(self, *changes):
+        """A floor repo with tickets; each change is (hour, ticket id, title, status), committed at that hour of the 9th."""
+        root = self.state / "repo"
+        root.mkdir(exist_ok=True)
+        env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+        git = lambda *a, **k: subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True, env={**env, **k})
+        if not (root / ".git").exists():
+            git("init", "-q")
+        (root / "docs" / "tickets").mkdir(parents=True, exist_ok=True)
+        for hour, ident, title, status in changes:
+            (root / "docs" / "tickets" / f"{ident}.md").write_text(f"---\nid: {ident}\ntitle: {title}\nstatus: {status}\n---\nbody\n")
+            when = f"2026-12-09T{hour:02d}:30:00"
+            git("add", "-A")
+            git("commit", "-q", "-m", ident, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+        return [{"id": "lamp", "path": str(root)}]
+
+    def page(self, floors=(), **kw):
         self.put(10, "something reported", floor="lamp", kind="note")
-        return gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state, **kw)["page"]
+        return gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state, repos=list(floors), **kw)["page"]
 
     def test_no_open_questions_is_empty_needs(self):
         self.assertEqual(self.page()["needs"], [])
@@ -141,17 +159,22 @@ class Page(Base):
     def test_spend_without_limits_is_empty(self):
         self.assertEqual(self.page()["spend"], "")
 
-    def test_shipped_tickets_only_and_not_manager_reports(self):
-        self.put(11, "LA-003 Opening hours\nmerged", kind="done")
-        self.put(12, "All quiet, nothing to do", kind="done")
-        p = self.page()
-        self.assertEqual(p["floors"][0]["shipped"], ["LA-003 Opening hours"])
+    def test_shipped_is_a_ticket_whose_status_became_done_in_the_window(self):
+        floors = self.repo((4, "LA-001", "Old", "ready"), (5, "LA-001", "Old", "done"), (8, "LA-003", "Opening hours", "doing"),
+                           (11, "LA-003", "Opening hours", "done"), (12, "LA-004", "Later", "review"))
+        # LA-001 shipped before the window, LA-004 not done: only LA-003 counts
+        self.assertEqual(self.page(floors)["floors"][0]["shipped"], ["LA-003 Opening hours"])
+
+    def test_a_chatter_report_with_a_ticket_id_is_not_shipped(self):
+        floors = self.repo((8, "LA-003", "Opening hours", "doing"))
+        self.put(11, "LA-003 status: still working on it", kind="done")
+        self.assertEqual(self.page(floors)["floors"][0]["shipped"], [])
 
     def test_finished_counts_shipped_tickets_not_reports(self):
+        floors = self.repo((8, "LA-003", "Opening hours", "doing"), (11, "LA-003", "Opening hours", "done"))
         self.put(11, "LA-003 Opening hours", kind="done")
         self.put(12, "All quiet", kind="done")
-        self.put(13, "Still quiet", kind="done")
-        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state)
+        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state, repos=floors)
         self.assertEqual(e["finished"], 1)
 
     def test_doing_from_the_board(self):
@@ -171,9 +194,8 @@ class Page(Base):
         self.assertEqual((f["shipped"], f["doing"], f["blocked"]), ([], [], ""))
 
     def test_at_most_three_lines_then_more(self):
-        for i in range(5):
-            self.put(7 + i, f"LA-00{i} Thing {i}", kind="done")
-        f = self.page()["floors"][0]
+        floors = self.repo(*[(7 + i, f"LA-00{i}", f"Thing {i}", "done") for i in range(5)])
+        f = self.page(floors)["floors"][0]
         self.assertEqual(len(f["shipped"]), 3)
         self.assertEqual(f["more"], 2)
 
@@ -193,8 +215,9 @@ class Page(Base):
 
     def test_digest_text_reuses_needs_and_floors(self):
         self.ask("lamp", "- [ ] ba: Which holidays? | why: a")
-        self.put(11, "LA-003 Opening hours", kind="done")
-        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state)
+        floors = self.repo((11, "LA-003", "Opening hours", "done"))
+        self.put(11, "merged", kind="done")
+        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state, repos=floors)
         self.assertEqual(gazette.digest_text(e["page"]), "NEEDS YOU: lamp: Which holidays?; lamp: shipped LA-003 Opening hours")
         self.assertEqual(gazette.digest_text({"needs": [], "floors": []}), "NOTHING NEEDS YOU")
 
