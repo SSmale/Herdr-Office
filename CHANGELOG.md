@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.73.0 (2026-12-23)
+
+### Features
+- the Floor dropdown goes; the usage pane opens a Usage screen with tokens today (UX-122)
+
+### Other
+- Merge pull request #262 from SSmale/feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+
 ## 0.72.7 (2026-12-23)
 
 ### Other
