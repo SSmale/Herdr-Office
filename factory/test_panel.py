@@ -92,6 +92,12 @@ class StoreyPlan(unittest.TestCase):
         self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
 
+    def test_the_building_has_its_own_storey_so_cards_and_storeys_line_up(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("towerPlan(n + 1, X, TOP)", panel)  # one storey more than the floors: the Building's
+        self.assertIn("tower.storeys[j + 1]", panel)  # floor j sits on storey j+1; storey 0 is the Building's
+        self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
+
     def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working',false), paneOf(4,'idle',false), paneOf(5,'needs',false), paneOf(8,'blocked',false), paneOf(7,'needs',true), paneOf(2,null,false), paneOf(2,null,true)]));"
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
