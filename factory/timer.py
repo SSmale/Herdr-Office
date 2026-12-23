@@ -302,6 +302,7 @@ def main():
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
+                (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date
