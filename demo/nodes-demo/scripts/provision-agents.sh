@@ -49,7 +49,7 @@ for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
   d sh -c 'rm -rf /home/herdr/factory-src && mkdir -p /home/herdr/factory-src /home/herdr/.local/bin'
   git -C "$BUILDING" archive HEAD | d tar -x -C /home/herdr/factory-src
   d sh -c 'cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null && ln -sf /usr/local/bin/hc /home/herdr/.local/bin/hc'
-  printf '{"floors":[{"id":"%s","name":"%s","push":"branches","merge":%s,"roles":["BA","DEV","QA"]}]}' "$floor" "$floor" "$MERGE" |
+  printf '{"floors":[{"id":"%s","name":"%s","path":"/home/herdr/work/%s","gitea":true,"push":"branches","merge":%s,"roles":["BA","DEV","QA"]}]}' "$floor" "$floor" "$floor" "$MERGE" |
     d sh -c 'cat > /home/herdr/factory-src/factory/my/floors.json'
   if [ -r "$BUILDING/factory/my/gateway.env" ]; then
     d sh -c 'umask 077 && cat > /home/herdr/factory-src/factory/my/gateway.env' < "$BUILDING/factory/my/gateway.env"

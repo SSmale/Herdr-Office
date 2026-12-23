@@ -11,10 +11,7 @@ if [ -z "${DEMO_HUMAN_KEY:-}" ] && [ -f .env ]; then DEMO_HUMAN_KEY=$(sed -n 's/
 if [ -n "${DEMO_HUMAN_KEY:-}" ] && [ -f "$DEMO_HUMAN_KEY" ]; then DEMO_HUMAN_KEY=$(cat "$DEMO_HUMAN_KEY"); fi
 if [ -n "${DEMO_HUMAN_KEY:-}" ]; then export DEMO_HUMAN_KEY; else unset DEMO_HUMAN_KEY; fi
 if [ ! -x vendor/core/herdr-core ]; then # fetch the binaries from DEMO_TARBALLS (default ~/Downloads)
-  src=${DEMO_TARBALLS:-$HOME/Downloads}
-  for f in herdr-app herdr-core; do
-    [ -f "$src/$f-linux-x86_64.tar.gz" ] || { echo "vendor/ missing and $src/$f-linux-x86_64.tar.gz not found: put both Herdr tarballs there (or set DEMO_TARBALLS=<folder>)" >&2; exit 1; }
-  done
+  src=${DEMO_TARBALLS:-$HOME/Downloads} # a tarball not there is downloaded (sha256 checked) by fetch-binaries.sh
   sh scripts/fetch-binaries.sh "$src"
 fi
 docker compose up -d --build
