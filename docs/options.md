@@ -128,7 +128,7 @@ Plain reading: the workflow and documents are neutral; the launch, the hooks, th
 ## M. GitLab as the default forge (idea only, not refined)
 Make GitLab the forge the factory talks to by default, instead of GitHub. Only an idea: nothing changes in how the factory works today, and nothing is ticketed or asked about. A draft design (ADR 0003, still Proposed, on the research floor's branch) compares polling `glab api` with the GitLab MCP server, GitLab CI and channels. The human's open question, for when it is picked: can a comment such as "@agent, look at changing X" route to the right agent, so a person does not pick up every comment?
 
-Related idea 2026-12-23: use merge requests as the place agents and humans review and talk, and the forge's issues as the ticket tracker ([FA-065](tickets/FA-065.md), draft). It needs the forge and the ticket home decided first.
+Related idea 2026-12-23: use merge requests as the place agents and humans review and talk, and the forge's issues as the ticket tracker ([FA-065](tickets/FA-065.md), later: not ready, do not work on it). It needs the forge and the ticket home decided first.
 
 ## N. Rethink the gazette's layout and content (idea; the human wants to think it over)
 Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX-033.md) (digests like a newspaper), [UX-082](tickets/UX-082.md) (floors feed a section), [UX-083](tickets/UX-083.md) (the newspaper on the building view). Fold into them or start a new ticket when the human has decided what it should look like and say.
