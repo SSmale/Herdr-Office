@@ -30,7 +30,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-023](UX-023.md) | Keep an agent's chat after /clear | done |
 | [UX-024](UX-024.md) | Long text is never cut off | ready |
 | [UX-025](UX-025.md) | Merge queue count per floor | idea |
-| [UX-026](UX-026.md) | Manager notes you can read back | idea |
+| [UX-026](UX-026.md) | Manager notes you can read back | done |
 | [UX-027](UX-027.md) | Office life and themes | idea |
 | [UX-028](UX-028.md) | Ticket list in the panel | ready |
 | [UX-029](UX-029.md) | Counts on History and Meetings | idea |
