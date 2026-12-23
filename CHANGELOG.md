@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.63.2 (2026-12-23)
+
+### Other
+- Merge pull request #233 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft tickets UX-116 to UX-118 from the powertools idea
+- FA-064 not to be refined again
+
 ## 0.63.1 (2026-12-23)
 
 ### Other
