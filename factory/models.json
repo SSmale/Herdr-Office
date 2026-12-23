@@ -1,6 +1,7 @@
 {
   "manager": { "model": "sonnet", "effort": "medium" },
   "dev": { "model": "sonnet", "effort": "medium" },
+  "dev2": { "model": "sonnet", "effort": "medium" },
   "ba": { "model": "sonnet", "effort": "medium" },
   "qa": { "model": "sonnet", "effort": "medium", "window": 300000 },
   "ux": { "model": "sonnet", "effort": "medium" },
@@ -10,5 +11,8 @@
   "pkg": { "model": "sonnet", "effort": "high", "window": 300000 },
   "cm": { "model": "sonnet", "effort": "low" },
   "res": { "model": "sonnet", "effort": "medium" },
-  "sec": { "model": "sonnet", "effort": "high", "window": 300000 }
+  "sec": { "model": "sonnet", "effort": "high", "window": 300000 },
+  "cxr": { "model": "gpt-5.1-codex", "effort": "medium" },
+  "cxs": { "model": "gpt-5.1-codex", "effort": "high" },
+  "cxt": { "model": "gpt-5.1-codex-mini", "effort": "medium" }
 }

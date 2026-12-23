@@ -49,6 +49,19 @@ def current(allocation, now):
 FIVE_HOURS = 5 * 3600
 
 
+def ignored(limit, now):
+    """Is the weekly limit ignored now? True (always) or a time that has not passed."""
+    flag = limit.get("ignore")
+    return flag is True or (isinstance(flag, (int, float)) and not isinstance(flag, bool) and flag > now)
+
+
+def week_full(config, limits, now):
+    """BL-166: the week is at its ceiling (`week.max`, default 99) and not ignored. The one rule for what stops then."""
+    week, _ = used(limits.get("seven_day"), now)
+    limit = (config or {}).get("week", {})
+    return week is not None and week >= limit.get("max", 99) and not ignored(limit, now)
+
+
 def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=(), ci=False):
     """ci: a fix for a failing check. It skips the pacing and the shares, never a ceiling or a floor that is off."""
     name, pace = pace_of(floor, config)
@@ -64,8 +77,7 @@ def decide(floor, config, limits, tokens, now, allocation=None, nothing_ready=()
         elapsed = 1 - (reset - now) / WEEK if reset else 0
         most = min(limit["max"], elapsed * limit["max"] + limit["head_start"])
         weekly, over = f"week {week:.0f}% used (pace allows {most:.0f}% by now)", week >= (limit["max"] if ci else most)
-        flag = limit.get("ignore")  # true, or the time until which the weekly limit is ignored (settings.py)
-        if flag is True or (isinstance(flag, (int, float)) and not isinstance(flag, bool) and flag > now):
+        if ignored(limit, now):  # true, or the time until which the weekly limit is ignored (settings.py)
             weekly, over = f"week {week:.0f}% used (weekly limit ignored)", False
     also = f"; {weekly}" if weekly else ""  # whoever reports the 5 hours reports the week with it
     if five is not None and five >= pace["five_hour_max"]:
@@ -131,6 +143,8 @@ def todays(data):
 def main():
     config = read(FACTORY / "my" / "budget.json")
     allocation = read(FACTORY / "state" / "allocation.json")
+    if sys.argv[1:] == ["week-full"]:
+        sys.exit(0 if week_full(config, read(FACTORY / "state" / "limits.json"), time.time()) else 1)
     if "--opus" in sys.argv:
         go, why = opus(sys.argv[1], config, todays(read(FACTORY / "state" / "tokens.json")), allocation, time.time())
         print(("go: " if go else "hold: ") + why)

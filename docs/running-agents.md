@@ -5,7 +5,7 @@ Starting floors and the other agents, and the phone. [Back to the README](../REA
 ```sh
 factory/start-all.sh               # the whole building: every floor, front desk, caretaker, timer, building manager (after a reboot; --restart for a fresh start)
 factory/start-floor.sh <id>         # manager, analyst, dev, tester, UX, writer, support, infra, researcher, security, all idle
-                                    # (a floor that lists "PKG" in its roles also gets a package extractor, and one that lists "CM" a community manager: drafts replies for a public repository, never posts as you)
+                                    # (a floor that lists "PKG" in its roles also gets a package extractor, and one that lists "CM" a community manager, and any of "DEV2", "DEV3", ... one more dev each, named <floor>-dev2 and so on: the community manager drafts replies for a public repository, never posts as you)
 factory/start-floor.sh <id> --work  # any floor with a git path; ...and the manager picks a ticket straight away
 factory/start-building-manager.sh   # looks after the building, the README, docs/ and factory/ideas.md
 factory/restart-floor.sh <id>       # pick up new instructions; busy agents are left (--force)
@@ -177,6 +177,8 @@ The desk also sits in the building manager's office on the panel; ⚠ there mean
 Questions you skip stay on the panel only. If the box is dismissed, it asks again within five minutes. The managers
 don't ask this way: the messages they receive end with Enter, which could answer a box. To save tokens it runs on Haiku
 with only the shell and the question box: no plugins, connectors or your own settings.
+
+**What `report.py` checks (FA-054):** `--re <file>` accepts any file of the reporter's own floor under `inbox/<floor>/`, even one the panel never listed (a DONE or INBOX note): it is added as a message to that agent and marked replied; a path outside that folder or another floor's is refused. A `blocked` report with no `--ask`, `--todo`, `--drop` or a `--note` naming a colleague (`<floor>-<role>`) is refused once, saying what is missing; sent again unchanged, it goes through. After every report its output lists the agent's own still-unanswered messages (file, age, first words) and its open asks and to-dos, one per line; this never refuses.
 
 The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH instead: the Mac needs Remote Login on
 (System Settings, General, Sharing) and the phone's public key in `~/.ssh/authorized_keys`.

@@ -74,6 +74,18 @@ Add a remote only if the floor has one: `gh_repo` (or the GitLab equivalent) and
 
 Then start it with `factory/start-all.sh` (or `factory/start-floor.sh <floor-id>`), and in the panel press **Your profile** to answer the interview, so suggestions fit you. It writes `factory/my/profile.md`.
 
+## 6b. A model gateway instead of a Claude login (optional)
+Agents do not see variables from your shell profile. If Claude Code reaches its models through a gateway, put the
+`NAME='value'` lines it needs (`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_DEFAULT_*_MODEL`) in
+`factory/my/gateway.env` and `chmod 600` it; `factory/gateway-env.sh` loads it when an agent starts. Check: send an
+agent a message; "Not logged in" means the file is missing or wrong. The timer then reads the gateway's budget
+(`factory/gateway_usage.py`, LiteLLM's `/user/info`) instead of the plan's limits: `budget.py` shows it as "week", but it
+is the budget's own period (a month), spread the way a week is. A gateway with no budget leaves pacing at "go".
+
+Without a claude.ai login the Claude app's remote control cannot work: `touch factory/my/no-remote-control` and the
+managers start without `--remote-control`. The front desk and the interview (`desk.py`, `start-front-desk.sh`,
+`start-interview.sh`) need it too, so do not start them.
+
 ## 7. Verify it works
 - `CHECK_NO_PANEL=1 factory/check.sh` passes (step 4).
 - `~/.local/bin/hc ls` lists the floor's agents after `start-all.sh`, and the panel shows them at their desks.
