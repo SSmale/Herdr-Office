@@ -44,7 +44,7 @@ Picked by the human 2026-12-23: land their whole bundle in its own order, nothin
 Behind it, easier to use: [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
 
 ## Future
-Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
@@ -96,7 +96,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-055](tickets/UX-055.md): Caretaker desk shows the metrics graphs
 - [FA-016](tickets/FA-016.md): Reference copy of the app
 - [FA-017](tickets/FA-017.md): Video of the office (merged, in check)
-- [UX-026](tickets/UX-026.md): Manager notes you can read back
 - [UX-027](tickets/UX-027.md): Office life and themes
 - [UX-029](tickets/UX-029.md): Counts on History and Meetings
 - [UX-030](tickets/UX-030.md): Floor order shown

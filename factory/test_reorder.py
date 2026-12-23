@@ -127,7 +127,7 @@ class Reorder(unittest.TestCase):
     def test_the_script_exits_1_with_the_reason_instead_of_a_silent_ok(self):
         state = Path(self.dir.name) / "state"
         state.mkdir()
-        (state / "tickets.json").write_text(__import__("json").dumps(self.listed("Now", ("N-1", 1), ("N-2", 2))))
+        (state / "tickets-a.json").write_text(__import__("json").dumps(self.listed("Now", ("N-1", 1), ("N-2", 2))))
         with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch("builtins.print") as out:
             self.assertEqual(reorder.main(["up", "N-1"]), 1)
         self.assertIn("already first in Now", out.call_args[0][0])
@@ -161,7 +161,7 @@ class Reorder(unittest.TestCase):
         (root / "my").mkdir()
         (root / "my" / "floors.json").write_text('{"floors": []}')
         tickets = self.listed("Now", ("N-1", 1), ("N-2", 2))
-        (root / "state" / "tickets.json").write_text(__import__("json").dumps(tickets))
+        (root / "state" / "tickets-a.json").write_text(__import__("json").dumps(tickets))
         first = tickets[0]["tickets"][0]["file"]
         elsewhere = tempfile.mkdtemp()
         self.addCleanup(lambda: __import__("shutil").rmtree(elsewhere, ignore_errors=True))
@@ -201,3 +201,15 @@ class Park(unittest.TestCase):
             self.assertIsInstance(reorder.park(sections, "P-1"), str, status)
             self.assertNotIn("/", reorder.park(sections, "P-1"), status)  # a reason, not a path
         self.assertIn("not in the ticket list", reorder.park([], "Z-9"))
+
+
+class Demo(unittest.TestCase):
+    def test_the_demo_moves_and_parks_scratch_tickets_without_touching_live_state(self):
+        live = board.FACTORY / "state" / "ticket-move.json"
+        before = live.read_text() if live.exists() else None
+        out = subprocess.run([sys.executable, "-I", str(Path(__file__).parent / "reorder.py"), "--demo"], capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stderr), (0, ""))
+        self.assertIn("down D-1: ok=True", out.stdout)
+        self.assertIn("park D-2: ok=True", out.stdout)
+        self.assertIn("status: later", out.stdout)
+        self.assertEqual(live.read_text() if live.exists() else None, before)

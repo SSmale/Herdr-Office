@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -15,7 +15,6 @@ const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "S
 const CUT = "mods/factory/assets/cut14";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
 // where the windows are on the storey picture, front face then side face
-const WINDOWS = [[43, 188], [88, 210], [134, 234], [179, 258], [248, 258], [293, 236], [339, 212], [385, 188]];
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
 // the building manager: the top floor, with one agent and an office of their own
 const SAMPLE_CHAT = [
@@ -69,7 +68,7 @@ const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's pictu
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
-const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -224,6 +223,8 @@ export default class Factory extends View {
   init(_p, cx) {
     const p = props() ?? {};
     this.root = p.root;
+    this.towerDemo = null;
+    this.largeStorey = false; // the larger storey pictures are on disk (UX-107)
     this.floors = [];
     this.demo = !!p.demo;
     this.ask = p.ask; // sample question, to look at the dialog
@@ -234,6 +235,7 @@ export default class Factory extends View {
     this.usage = null;
     this.pins = []; // starred answers and reports (pins.py), shown in the break room
     this.breakroom = null; // the break room screen: { open: the pin index shown whole or -1, note }
+    this.notesPage = null; // the full manager notes page (UX-026): { floor, notes: [{ text, star }], note }
     this.settings = null; // the Settings screen: { data from settings.py show, note }
     this.adding = !!p.adding; // the add-floor form is open
     this.form = { name: "", path: "", note: "" };
@@ -291,11 +293,16 @@ export default class Factory extends View {
     this.followNote = ""; // why the last Send reply did not go
     [this.followInput, this.putFollow] = textarea("Your reply", (text, cx) => { this.followText = text; if (this.opened) this.followUps.set(this.opened.id, text); cx.notify(); }, (cx) => this.sendFollow(cx));
     this.reply = ""; // what is typed in the answer dialog
+    this.copied = null; // the command last copied in the dialog (UX-106)
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
     this.later = { floor: false, answer: false }; // snailmail toggle, remembered per box type (UX-064)
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
+      try { // all the pictures, the window panes included (UX-119)
+        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
+      } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
@@ -332,6 +339,8 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
+    if (cmd.building) { this.towerDemo = null; this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
@@ -341,6 +350,7 @@ export default class Factory extends View {
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
+    if (cmd.weekFullDemo) { this.weekFullDemo = !this.weekFullDemo; cx.notify(); return; } // `week-full-demo`: the banner on or off, for a screenshot
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -359,13 +369,26 @@ export default class Factory extends View {
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
+    if (cmd.followType !== undefined) { // `follow-type <text>`: fills the open message's reply box and keeps it, nothing is sent
+      if (!this.opened?.reply) { this.copy("follow-type: no message with a reply box is open; open one first (herdr-app do factory.open-message-<n>)", cx); return; }
+      this.followText = cmd.followType; this.putFollow(cmd.followType); this.followUps.set(this.opened.id, cmd.followType);
+      this.followInput.set_selected_range({ start: cmd.followType.length, end: cmd.followType.length });
+      this.copy(`typed ${this.followInput.value().length} of ${cmd.followType.length} characters`, cx); return;
+    }
+    if (cmd.followState) { this.copy(this.opened?.reply ? `typed ${this.followInput.value().length} of ${(this.followUps.get(this.opened.id) ?? "").length} characters` : "no message with a reply box is open", cx); return; }
     if (cmd.openMessage) { const m = (this.order?.sent ?? [])[cmd.openMessage - 1]; if (m) this.read(m, cx); return; }
     if (cmd.release) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.release - 1]; if (m) this.releaseHeld(m, cx); return; }
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; return; }
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
+    if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
+      if (cmd.notes === "open") this.openNotes(cx);
+      else if (cmd.notes === "floor") this.loadNotes(cmd.floor, cx);
+      else this.closeNotes(cx);
+      return;
+    }
     if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
@@ -434,6 +457,11 @@ export default class Factory extends View {
       cx.notify(); return;
     }
     if (cmd.buttonState) { this.copy(lookOf(jobs.get(cmd.buttonState)), cx); return; } // `button-state-<id>`: the button's look goes to the clipboard
+    if (cmd.copyCommand) { // `copy-command-<n>`: press Copy on the nth command of the open question or to-do
+      const c = this.answering && commandsOf(this.answering.q.text)[cmd.copyCommand - 1];
+      if (c) this.copyCommand(cmd.copyCommand, c, cx);
+      return;
+    }
     if (cmd.chatCopy) { // `chat-copy-<n>`: the nth message's text goes to the clipboard, as selecting it and copying would
       const entry = this.chat?.entries[cmd.chatCopy - 1];
       if (entry?.text) this.copy(entry.text, cx);
@@ -444,7 +472,7 @@ export default class Factory extends View {
       if (link) this.openChatFile(link.path);
       return;
     }
-    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
+    if (cmd.usage) { this.copy(`${cmd.usage} got no value: give the command and its value as ONE quoted word: herdr-app do "factory.${cmd.usage} ${cmd.usage === "chat-type" || cmd.usage === "follow-type" ? "some text" : "min"}" (a separate --arg or word is dropped)`, cx); return; }
     if (cmd.chatType !== undefined) { // `chat-type <text>`: fills the open chat's box and keeps it as a draft, nothing is sent
       if (!this.chat) { this.copy("chat-type: no chat is open; open one first (herdr-app do factory.chat-<agent name>)", cx); return; }
       this.chatDrafts.set(this.chat.name, cmd.chatType);
@@ -972,7 +1000,7 @@ export default class Factory extends View {
   // what is typed and not sent: saved under factory/state (gitignored, never leaves this machine) every few seconds,
   // when a reload countdown ends, and put back when the panel starts
   typed() {
-    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts] });
+    return draftsOf({ message: this.draft, answers: [...this.drafts], chats: [...this.chatDrafts], replies: [...this.followUps] });
   }
 
   async saveDrafts(cx) {
@@ -992,10 +1020,12 @@ export default class Factory extends View {
     try {
       this.onDisk.drafts = await readTextFile(`${this.root}/factory/state/drafts.json`);
       if (!this.onDisk.drafts) return;
-      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts });
+      const d = restoredDrafts(this.onDisk.drafts, { message: this.draft, answers: this.drafts, chats: this.chatDrafts, replies: this.followUps });
       if (d.message && d.message !== this.draft) { this.draft = d.message; this.putDraft(d.message); }
       this.drafts = d.answers;
       this.chatDrafts = d.chats;
+      this.followUps = d.replies;
+      if (this.opened && !this.followText && this.followUps.get(this.opened.id)) { this.followText = this.followUps.get(this.opened.id); this.putFollow(this.followText); }
       cx.notify();
     } catch (e) {
       this.fail(`Saved drafts not read: ${e.message ?? e}`);
@@ -1304,30 +1334,53 @@ export default class Factory extends View {
   }
 
   building(w, h) {
-    const n = this.floors.length;
-    const STEP = 112, X = 190, TOP = 8; // storey height; signs sit left of X
+    const demo = this.towerDemo; // `do factory.tower-<n>[-red][-seats-<m>]`: n sample floors, for looking at the drawing (UX-119)
+    const floors = demo ? Array.from({ length: demo.floors }, (_, i) => ({ id: `tower-${i}`, name: `Floor ${i + 1}`, tower: i })) : this.floors;
+    const n = floors.length;
+    const seatsOf = (f) => f.tower === undefined ? this.seats(f) : Array.from({ length: demo.seats }, (_, i) => ({ role: "DEV", staffed: true, status: i === 9 ? "blocked" : ["working", "idle", "needs", "blocked"][i % 4] })); // the 10th always wants attention, so 9 vs 10 seats differ
+    const redOf = (f) => f.tower === undefined ? this.ciRed(f) : demo.red && f.tower === 0;
+    const large = this.largeStorey, plan = storeyPlan(large), WINDOWS = large ? WINDOWS_ART : plan.windows; // the painted windows, in the storey picture (large) or the old placed frame
+    const X = 190, TOP = 8; // signs sit left of X
+    const tower = large ? towerPlan(n + 1, X, TOP) : null; // UX-119: roof, storeys and base fitted to one width; storey 0 is the Building's own, floors follow it one to one
+    const STEP = large ? Math.round(tower.step) : plan.step;
     const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
-    const width = X + 504, total = FLOORS + STEP * Math.max(0, n - 1) + 504;
+    const width = X + (large ? 460 : 504), total = large ? tower.total : FLOORS + STEP * Math.max(0, n - 1) + 504;
     const k = Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const scene = div().relative().w(q(width)).h(q(total));
-    const top = [...this.floors].reverse(); // top storey first
-    const oy = (j) => FLOORS + j * STEP;
-    const bossY = FLOORS - 70;
-    if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
+    const top = [...floors].reverse(); // top storey first
+    const oy = (j) => large ? tower.storeys[j + 1].y : FLOORS + j * STEP; // j = -1 is the Building's storey
+    const bossY = large ? TOP : FLOORS - 70;
+    const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
+    const bossSeats = demo ? [{ staffed: true, status: "working" }, { staffed: true, status: "needs" }, { staffed: true, status: "idle" }] : this.seats(BUILDING);
+    if (large) { const f = tower.pieces.foundation; scene.child(img("foundation", f.x, f.y, f.w, f.h)); }
+    else if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
     // bottom storey first, so each one sits on the one below
-    for (let j = n - 1; j >= 0; j--) {
-      const f = top[j], y = oy(j);
-      scene.child(img(this.ciRed(f) ? "storey-red" : "storey", X, y, 428, 342));
+    for (let j = n - 1; j >= (large ? -1 : 0); j--) {
+      const f = j < 0 ? BUILDING : top[j], y = oy(j); // large: the Building's own storey is drawn last of these, right under the roof
+      if (large && j < 0) { // the Building's own storey: the ornate dark one with the balcony, no panes; its state is the lamp on its sign
+        const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
+        continue;
+      }
+      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
+        : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
-      const seats = this.seats(f), shown = seats.slice(0, WINDOWS.length);
+      const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
       for (const s of seats.slice(WINDOWS.length).filter((s) => s.status === "needs" || s.status === "blocked")) {
         const spare = shown.findIndex((o) => !o.staffed || o.status === "idle");
         if (spare >= 0) shown[spare] = s;
       }
       shown.forEach((s, i) => {
-        if (!s.staffed || !LIT[s.status]) return;
+        const on = s.staffed && LIT[s.status];
+        if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
+          const pane = paneOf(i, s.staffed ? s.status : null);
+          if (!pane) return;
+          const b = paneBox(i);
+          scene.child(img(pane, tower.storeys[j + 1].x + b.x, y + b.y, b.w, b.h));
+          return;
+        }
+        if (!on) return;
         const [wx, wy] = WINDOWS[i];
         scene.child(img(`lit-${s.status}-${i}`, X + wx - 18, y + wy - 32, 36, 64));
         // a mark as well as a colour on the ones that want attention
@@ -1337,33 +1390,36 @@ export default class Factory extends View {
         }
       });
     }
-    scene.child(img("storey-boss", X + 3, bossY, 422, 296));
-    scene.child(img("roof", X - 4, bossY - 17, 436, 262));
-    const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
-    if (lit) {
-      scene.child(div().absolute().left(q(X + 204)).top(q(bossY + 232)).w(q(20)).h(q(30)).rounded(2).bg(lit[0])
-        .flex().items_center().justify_center().child(label(lit[1], Math.max(7, q(18)), C.white).font_semibold()));
+    if (large) { const r = tower.pieces.roof; scene.child(img("rooftop", r.x, r.y, r.w, r.h)); }
+    else { scene.child(img("storey-boss", X + 3, bossY, 422, 296)); scene.child(img("roof", X - 4, bossY - 17, 436, 262)); }
+    if (lit && !large) {
+      const [bx, by] = large ? [X + 132, bossY + 142] : [X + 204, bossY + 232]; // the door
+      scene.child(div().absolute().left(q(bx)).top(q(by)).w(q(large ? 12 : 20)).h(q(large ? 22 : 30)).rounded(2).bg(lit[0])
+        .flex().items_center().justify_center().child(label(lit[1], Math.max(7, q(large ? 11 : 18)), C.white).font_semibold()));
     }
     [BUILDING, ...top].forEach((f, k2) => {
-      const j = k2 - 1, y = j < 0 ? FLOORS - 95 : oy(j), sum = this.summary(f), selected = f.id === this.view;
-      scene.child(v_flex().id(`sign-${f.id}`).absolute().left(q(4)).top(q(y + 135)).w(q(X - 16)).h(q(88)).px(q(6)).justify_center()
-        .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : this.ciRed(f) ? C.red : C.navy).cursor_pointer()
+      const j = k2 - 1, y = j < 0 && !large ? FLOORS - 95 : oy(j), sum = f.tower === undefined ? this.summary(f) : { text: demo.red && f.tower === 0 ? "CI failing" : "working", color: C.muted }, selected = f.id === this.view;
+      scene.child(v_flex().id(`sign-${f.id}`).absolute().left(q(4)).top(q(y + (large ? 150 : 135))).w(q(X - 16)).h(q(large ? 58 : 88)).px(q(6)).justify_center()
+        .bg(selected ? C.pale : C.white).rounded(6).border(2).border_color(selected ? C.gold : redOf(f) ? C.red : C.navy).cursor_pointer()
         .on_click((_e, cx) => this.open(f.id, cx))
-        .child(label(f.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
-        .child(label(sum.text, Math.max(8, q(20)), sum.color).truncate())
-        .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().absolute().right(q(4)).top(q(4)).gap(q(4))
+        .child(h_flex().gap(q(6)).items_center().min_w(0)
+          .when(large && j < 0 && !!lit, (e) => e.child(div().flex_none().w(q(10)).h(q(10)).rounded(q(5)).bg(lit[0]))) // the building manager's lamp, beside the name
+          .child(label(f.name, Math.max(9, q(large ? 18 : 21)), C.ink).font_semibold().truncate().flex_1().min_w(0)))
+        .child(h_flex().gap(q(6)).items_center().min_w(0)
+          .child(label(sum.text, Math.max(8, q(large ? 16 : 20)), sum.color).truncate().flex_1().min_w(0))
+          .when(!!this.unread(f.id) || !!this.unanswered(f.id) || !!this.draftCount(f.id), (e) => e.child(h_flex().flex_none().gap(q(4))
           .when(!!this.draftCount(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.link)
             .child(label(`✎ ${this.draftCount(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))
           .when(!!this.unanswered(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).border(1).border_color(C.ink).bg(C.gold)
             .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
           .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
-            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold()))))));
-      scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + 170)).w(q(428)).h(q(STEP))
+            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))))));
+      scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + (large ? 190 : 170))).w(q(large ? 278 : 428)).h(q(STEP))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
     // the meeting room: a sign on the lawn, with a green lamp while a meeting is on
     const mt = this.meetingSummary(), msel = this.view === MEETING.id;
-    scene.child(h_flex().id("sign-meeting-room").absolute().left(q(width - 200)).top(q(total - 120)).w(q(190)).h(q(88)).px(q(6)).gap(q(6)).items_center()
+    scene.child(h_flex().id("sign-meeting-room").absolute().left(q(large ? width - 190 : width - 200)).top(q(large ? total - 100 : total - 120)).w(q(large ? 180 : 190)).h(q(large ? 70 : 88)).px(q(6)).gap(q(6)).items_center()
       .bg(msel ? C.pale : C.white).rounded(6).border(2).border_color(msel ? C.gold : C.navy).cursor_pointer()
       .on_click((_e, cx) => this.open(MEETING.id, cx))
       .child(div().flex_none().w(q(22)).h(q(22)).rounded(q(11)).border(2).border_color(C.ink).bg(mt.on.length ? BORDER.working : C.white))
@@ -1677,6 +1733,8 @@ export default class Factory extends View {
         .child(label(`YOUR MESSAGES (${rows.filter((m) => !m.cancelled).length}) ${this.msgShut ? "▸" : "▾"}`, 13, C.cream).font_semibold())
         .child(div().flex_1())
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
+      .when(!!(this.weekFullDemo || this.usage?.weekFull), (e) => e.child(h_flex().id("week-full").w_full().min_w(0).px(8).py(4).bg(C.gold)
+        .child(label(weekBanner(true, this.weekFullDemo ? Date.now() / 1000 + 172800 : this.usage.weekReset, held.length), 12, C.ink).font_semibold().flex_1().min_w(0).whitespace_normal())))
       .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
@@ -1751,7 +1809,7 @@ export default class Factory extends View {
     const at = floor ?? (known ? this.view : "all");
     return tracked(cx, async (cx) => {
       try {
-        this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`));
+        this.ticketList = await this.readTickets(at);
         this.tixDocs = null;
         if (at !== "all") {
           try { this.tixDocs = JSON.parse(await readTextFile(`${this.root}/factory/state/docs-${at}.json`)); } catch { /* the Docs view says so */ }
@@ -1766,6 +1824,22 @@ export default class Factory extends View {
       }
       cx.notify();
     });
+  }
+
+  // state/tickets-<floor>.json, one small file per floor (a single file passed the host's read limit); "all" puts every floor's together
+  async readTickets(at) {
+    const ids = at === "all" ? [...this.floors, BUILDING].map((f) => f.id) : [at];
+    const sections = [];
+    for (const id of ids) {
+      let part;
+      try { part = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets-${id}.json`)); } catch (e) { if (at !== "all") throw e; continue; }
+      for (const s of part) {
+        const into = sections.find((x) => x.name === s.name);
+        if (into) into.tickets.push(...s.tickets); else sections.push({ name: s.name, tickets: [...s.tickets] });
+      }
+    }
+    if (!sections.length) throw new Error("no tickets-<floor>.json yet");
+    return sections;
   }
 
   foldTickets(id) {
@@ -1794,7 +1868,7 @@ export default class Factory extends View {
       try {
         const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, way, id], { cwd: `${this.root}/factory`, timeout: 30000 });
         if (out.code) { failed = true; this.fail((out.stdout || out.stderr).trim().split("\n").pop() || `Could not ${verb} ${id}`); } // never a silent ok
-        else { this.clearNote(); this.ticketList = JSON.parse(await readTextFile(`${this.root}/factory/state/tickets.json`)); }
+        else { this.clearNote(); this.ticketList = await this.readTickets(this.tix?.floor ?? "all"); }
       } catch (e) {
         failed = true;
         this.fail(`Could not ${verb} ${id}: ${e.message ?? e}`);
@@ -1820,10 +1894,18 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // the ticket's text is not in the list (it is big): read it off the disk now, front matter drawn as a list as board.py does
   openTicket(t, cx) {
-    this.docs = { title: "Ticket", tabs: [], files: { [t.file]: t.text }, at: [t.file] };
-    this.clearNote();
-    cx.notify();
+    return tracked(cx, async (cx) => {
+      try {
+        const text = (await readTextFile(t.file)).replace(/^---\n([\s\S]*?)\n---\n/, (_m, head) => `${head.split("\n").map((l) => `- ${l}\n`).join("")}\n`);
+        this.docs = { title: "Ticket", tabs: [], files: { [t.file]: text }, at: [t.file] };
+        this.clearNote();
+      } catch (e) {
+        this.fail(`Could not open ${t.id}: ${e.message ?? e}`);
+      }
+      cx.notify();
+    });
   }
 
   // one ticket row, with the buttons its screen part offers
@@ -2046,6 +2128,13 @@ export default class Factory extends View {
     return path ? fileLink(id, path.replace(`${this.root}/`, ""), (_e, cx) => this.openFile(text, cx)) : label(String(text), 12, C.muted);
   }
 
+  // UX-106: a command is copied, never run; the button reads Copied until the dialog changes
+  copyCommand(n, command, cx) {
+    cx.write_to_clipboard(command);
+    this.copied = `${this.draftKey(this.answering)}#${n}`;
+    cx.notify();
+  }
+
   file(text) {
     return resolveFile(text, this.root);
   }
@@ -2089,6 +2178,50 @@ export default class Factory extends View {
     const job = tracked(cx, (cx) => this.loadHistory(cx));
     cx.notify();
     return job;
+  }
+
+  // Manager notes page (UX-026): the last N notes of one floor (N is `notes.cap` on the Settings page), read-only, starred ones bold
+  openNotes(cx) {
+    const f = [...this.floors, BUILDING].find((x) => x.id === this.view) ?? BUILDING;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.settings = null;
+    return this.loadNotes(f.id, cx);
+  }
+
+  closeNotes(cx) {
+    this.notesPage = null;
+    cx.notify();
+  }
+
+  loadNotes(floor, cx) {
+    this.notesPage = { floor, notes: [], note: "" };
+    cx.notify();
+    return tracked(cx, async (cx) => {
+      let notes = [], note = "";
+      try {
+        notes = this.demo ? [{ text: "manager: CI broken since 14:02", star: true }, { text: "dev: waiting on mockup", star: false }] : JSON.parse(await this.py("notes.py", ["json", floor]));
+      } catch (e) {
+        note = `Notes not read: ${e.message ?? e}`;
+      }
+      if (this.notesPage?.floor === floor) this.notesPage = { floor, notes, note };
+      cx.notify();
+    });
+  }
+
+  notesView() {
+    const p = this.notesPage;
+    const floors = [...this.floors, BUILDING];
+    return div().id("notes-page").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center().flex_wrap()
+          .child(label("Manager Notes", 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("notes-back", "Back", (_e, cx) => this.closeNotes(cx))))
+        .child(h_flex().flex_none().gap(4).flex_wrap()
+          .children(floors.map((f) => button(`notes-floor-${f.id}`, f.id === p.floor ? `● ${f.name}` : f.name, (_e, cx) => this.loadNotes(f.id, cx)))))
+        .when(!!p.note, (e) => e.child(label(p.note, 12, C.red).w_full().min_w(0).whitespace_normal()))
+        .when(!p.notes.length && !p.note, (e) => e.child(label("No Notes Yet", 12, C.muted)))
+        .child(v_flex().id("notes-body").flex_1().min_h(0).min_w(0).gap(4).overflow_y_scrollbar()
+          .children([...p.notes].reverse().map((n) => label(`• ${n.star ? "★ " : ""}${n.text}`, 12, C.ink).w_full().min_w(0).whitespace_normal().when(n.star, (l) => l.font_semibold())))));
   }
 
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
@@ -2158,6 +2291,8 @@ export default class Factory extends View {
           .child(row(until ? `Weekly limit ignored until ${until}` : d.week.ignore === true ? "Weekly limit ignored" : "Ignore the weekly limit",
             button("week-ignore", d.week.ignore ? "Stop ignoring" : "Ignore until reset", set("week.ignore", d.week.ignore ? "off" : "on"))))
           .child(label("The hourly limit keeps applying. The ignore clears itself at the weekly reset.", 11, C.muted))
+          .child(label("Manager Notes", 12, C.muted).font_semibold())
+          .child(row("Notes listed per floor (the rest stay in the file)", step("notes-cap", "notes.cap", d.notes_cap ?? 100, 10, 1, 1000)))
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
@@ -2309,9 +2444,11 @@ export default class Factory extends View {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
     const notes = this.demo ? ["CI broken since 14:02 (main)", "DEV 1 waiting on mockup", "QA blocked on bug #402"] : this.state[f?.id]?.notes ?? [];
     return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
-      .child(label(`MANAGER NOTES · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
+      .child(h_flex().gap(6).items_center()
+        .child(label(`MANAGER NOTES · ${f?.name ?? ""}`, 12, C.ink).font_semibold().flex_1().min_w(0))
+        .child(button("notes-open", "All Notes", (_e, cx) => this.openNotes(cx))))
       .children(notes.map((n) => label(`• ${n}`, 12, C.ink)))
-      .when(!notes.length, (e) => e.child(label("No notes yet", 12, C.muted)));
+      .when(!notes.length, (e) => e.child(label("No Notes Yet", 12, C.muted)));
   }
 
   // Floor: tickets, manager notes and tokens in one section, closed until opened (UX-052)
@@ -2614,6 +2751,9 @@ export default class Factory extends View {
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
         .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
+        .children(commandsOf(q.text).map((c, i) => h_flex().id(`command-${i + 1}`).flex_none().w_full().gap(6).items_center().px(8).py(4).rounded(6).bg(C.white).border(1).border_color(C.navy)
+          .child(div().flex_1().min_w(0).child(label(c, 12, C.ink).w_full().min_w(0).whitespace_normal()))
+          .child(button(`copy-command-${i + 1}`, this.copied === `${this.draftKey(this.answering)}#${i + 1}` ? "Copied" : "Copy", (_e, cx) => this.copyCommand(i + 1, c, cx)))))
         .when(!done, (e) => e.child(boxed(Textarea.new(this.replyInput)).text_size(13)))
         .when(!done && !todo && this.later.answer, (e) => e.child(label(LATER_NOTE, 11, C.muted)))
         .when(!!this.note, (e) => e.child(this.noteLine(11, C.muted)))
@@ -2695,10 +2835,11 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !!this.answering, (e) => e.child(this.dialog()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !!this.opened, (e) => e.child(this.reader()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !!this.history, (e) => e.child(this.historyView()))
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !!this.notesPage, (e) => e.child(this.notesView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !!this.settings, (e) => e.child(this.settingsView()))
-      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !!this.breakroom, (e) => e.child(this.breakroomView()))
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !this.notesPage && !!this.breakroom, (e) => e.child(this.breakroomView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.breakroom, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.notesPage && !this.breakroom, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
         .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
