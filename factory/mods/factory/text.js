@@ -71,7 +71,8 @@ export function parseCommand(text) {
   if (text === "test-fail") return { testButton: { id: "test-fail", fail: true } }; // test only: a button whose action fails; `button-state-test-fail`
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
   if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
-  if (text === "floor-fold") return { floorFold: true }; // the Floor heading: fold or open tickets, notes and tokens (UX-052)
+  if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
+  if (text === "usage-back") return { usage: "back" };
   const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
   if (rd) return { messagesRead: Number(rd[1]) };
   if (text === "chat-new") return { chatScroll: "new" }; // press its "New messages" button

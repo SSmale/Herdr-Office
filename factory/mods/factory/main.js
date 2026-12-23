@@ -436,7 +436,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.agesSample) { this.agesSample(cx); return; } // `ages-sample` (demo): a question and a to-do of 5m, 3h and 2d, to see the age and the amber
-    if (cmd.floorFold) { this.floorOpen = !this.floorOpen; cx.notify(); return; } // `floor-fold` presses the Floor heading
+    if (cmd.usage) { if (cmd.usage === "open") this.openUsage(cx); else this.closeNotes(cx); return; } // `usage` presses the usage pane, `usage-back` Back
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
     if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
     if (cmd.chatEarlier) { cx.spawn((cx) => this.loadEarlier(cx)); return; } // `chat-earlier`: press "Load earlier"
@@ -1430,7 +1430,7 @@ export default class Factory extends View {
   }
 
   // the Claude plan's limits, and how fast the factory is using them
-  meters() {
+  meters(link = true) {
     const u = this.demo ? { five: 27, week: 33, perHour: 12, floors: {} } : this.usage;
     const floor = this.floors.find((f) => f.id === this.view);
     const pace = floor && u?.floors?.[floor.id];
@@ -1439,7 +1439,7 @@ export default class Factory extends View {
       .child(div().flex_1().h(10).rounded(3).border(1).border_color(C.navy).bg(C.white).overflow_hidden()
         .child(div().h_full().w(`${Math.min(100, Math.round(used))}%`).bg(used >= 90 ? C.red : used >= 70 ? C.gold : BORDER.working)))
       .child(div().w(36).flex_none().flex().justify_end().child(label(`${Math.round(used)}%`, 11, C.ink)));
-    return v_flex().flex_none().px(12).py(8).gap(4).bg(C.cream)
+    return v_flex().id("usage-pane").flex_none().px(12).py(8).gap(4).bg(C.cream).when(link, (e) => e.cursor_pointer().on_click((_e, cx) => this.openUsage(cx))) // UX-122: a click opens the Usage screen
       .children(this.floors.filter((f) => f.warning).map((f) => label(`⚠ ${f.name}: ${f.warning}`, 11, C.red).font_semibold()))
       .when(!!u?.disk, (e) => e.child(row("Disk", u.disk.disk_used))
         .child(label(`${u.disk.disk_free_gb} GB available · load ${u.disk.load} on ${u.disk.cores} cores`, 11, u.disk.problems.length ? C.red : C.muted)))
@@ -2187,6 +2187,25 @@ export default class Factory extends View {
     return this.loadNotes(f.id, cx);
   }
 
+  // The Usage screen (UX-122), from the usage pane: plan limits and tokens today per floor. It shares the notes page's slot.
+  openUsage(cx) {
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.settings = null;
+    this.notesPage = { usage: true };
+    cx.notify();
+  }
+
+  usageView() {
+    return div().id("usage-page").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .child(h_flex().flex_none().gap(6).items_center()
+          .child(label("Usage", 15, C.ink).font_semibold())
+          .child(div().flex_1())
+          .child(button("usage-back", "Back", (_e, cx) => this.closeNotes(cx))))
+        .child(v_flex().id("usage-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+          .child(this.meters(false))
+          .child(this.spend())));
+  }
+
   closeNotes(cx) {
     this.notesPage = null;
     cx.notify();
@@ -2209,6 +2228,7 @@ export default class Factory extends View {
 
   notesView() {
     const p = this.notesPage;
+    if (p.usage) return this.usageView();
     const floors = [...this.floors, BUILDING];
     return div().id("notes-page").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
@@ -2440,41 +2460,6 @@ export default class Factory extends View {
               .child(h_flex().child(this.starButton(`star-report-${n(d, e)}`, "report", this.history.floor, `${d.day} ${e.time}`, e.text)))))))));
   }
 
-  notes() {
-    const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
-    const notes = this.demo ? ["CI broken since 14:02 (main)", "DEV 1 waiting on mockup", "QA blocked on bug #402"] : this.state[f?.id]?.notes ?? [];
-    return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
-      .child(h_flex().gap(6).items_center()
-        .child(label(`MANAGER NOTES · ${f?.name ?? ""}`, 12, C.ink).font_semibold().flex_1().min_w(0))
-        .child(button("notes-open", "All Notes", (_e, cx) => this.openNotes(cx))))
-      .children(notes.map((n) => label(`• ${n}`, 12, C.ink)))
-      .when(!notes.length, (e) => e.child(label("No Notes Yet", 12, C.muted)));
-  }
-
-  // Floor: tickets, manager notes and tokens in one section, closed until opened (UX-052)
-  floorSection() {
-    const open = !!this.floorOpen;
-    return v_flex().flex_none().gap(10)
-      .child(h_flex().id("floor-head").px(8).py(4).rounded(8).bg(C.navy).items_center().cursor_pointer()
-        .on_click((_e, cx) => { this.floorOpen = !this.floorOpen; cx.notify(); })
-        .child(label(`FLOOR ${open ? "▾" : "▸"}`, 13, C.cream).font_semibold()))
-      .when(open, (e) => e.child(this.tickets()).child(this.notes()).child(this.spend()));
-  }
-
-  // what is in hand and next on the floor being looked at; the full board is a markdown file
-  tickets() {
-    const f = [...this.floors, BUILDING].find((x) => x.id === this.view);
-    const sample = { doing: { count: 1, top: ["SH-12 Remember the basket"] }, todo: { count: 7, top: ["SH-13 Show opening hours", "SH-14 Search by postcode"] }, done: { count: 11 }, now: { goal: "pay and get a receipt", done: 3, total: 5 } };
-    const b = this.demo ? sample : this.board?.[f?.id];
-    const list = (title, items) => items.map((t) => label(`${title}: ${t}`.slice(0, 90), 12, C.ink));
-    return v_flex().flex_none().p(8).gap(3).rounded(8).border(1).border_color(C.navy).bg(C.surface)
-      .child(label(`TICKETS · ${f?.name ?? ""}`, 12, C.ink).font_semibold())
-      .when(!b, (e) => e.child(label("No board yet", 12, C.muted)))
-      .when(!!b?.now, (e) => e.child(label(`Now ${b.now.done} of ${b.now.total}: ${b.now.goal}`, 13, C.ink)))
-      .when(!!b, (e) => e.child(label(`Doing ${b.doing.count} · Todo ${b.todo.count} · Done ${b.done.count}`, 12, C.ink))
-        .children(list("Doing", b.doing.top.slice(0, 3))).children(list("Next", b.todo.top.slice(0, 3))));
-  }
-
   // bars compare floors with the busiest one; cache reads are listed apart as they are far cheaper
   spend() {
     const of = (f) => this.tokens[f.id] ?? { used: 0, cached: 0 };
@@ -2518,8 +2503,7 @@ export default class Factory extends View {
       .when(!!fold, (e) => e.child(fold))
       .when(this.hasSupport(), (e) => e.child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose)))
       .child(this.todo())
-      .child(this.messages())
-      .child(this.floorSection());
+      .child(this.messages());
     return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
