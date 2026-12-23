@@ -203,12 +203,13 @@ def send_digest(now=None, send=say.send, mark=None):
         before = datetime.datetime.fromisoformat(f"{now:%Y-%m-%d}T{due[-2]}")
     else:
         before = datetime.datetime.fromisoformat(f"{now - datetime.timedelta(days=1):%Y-%m-%d}T{times[-1]}")
-    text = history.digest(now, since=before)
+    nxt = next((t for t in times if t > f"{now:%H:%M}"), times[0])
+    edition = gazette.build(now, before, FACTORY / "state", nxt)
+    text = gazette.digest_text(edition["page"]) if edition else history.digest(now, since=before)  # the same NEEDS YOU and floor lines
     waiting = history.drafts_line(community.waiting(FACTORY / "state"))
     text = f"{text}; {waiting}" if text and waiting else text or waiting  # drafts are counted from the files, not reported
     if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
-    edition = gazette.build(now, before, FACTORY / "state")
     if edition:
         gazette.publish(edition, FACTORY / "state" / "gazette.json")  # the panel shows it as a newspaper until marked read
     mark.write_text(slot)

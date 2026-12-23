@@ -1,4 +1,5 @@
 import datetime
+import json
 import sys
 import tempfile
 import unittest
@@ -9,7 +10,7 @@ import gazette
 import history
 
 
-class Gazette(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.state = Path(self.dir.name)
@@ -24,11 +25,14 @@ class Gazette(unittest.TestCase):
     def build(self, since_hour=6, now_hour=16):
         return gazette.build(datetime.datetime(2026, 12, 9, now_hour), datetime.datetime(2026, 12, 9, since_hour), self.state)
 
+
+class Gazette(Base):
+
     def test_a_finished_report_is_a_story_with_headline_and_body(self):
         self.put(10, "Opening hours on the front page\nReview passed and merged.")
         e = self.build()
         self.assertEqual(e["stories"], [{"floor": "lamp", "headline": "Opening hours on the front page", "text": "Review passed and merged."}])
-        self.assertEqual((e["finished"], e["waiting"], e["floors"]), (1, 0, 1))
+        self.assertEqual((e["finished"], e["waiting"], e["floors"]), (0, 0, 1))  # a manager report is not a shipped ticket
 
     def test_only_what_came_after_since_and_not_after_now(self):
         self.put(5, "too early")
@@ -102,6 +106,101 @@ class Gazette(unittest.TestCase):
         self.assertEqual(gazette.editions(self.file), [])
         self.file.write_text("{")
         self.assertEqual(gazette.editions(self.file), [])
+
+
+class Page(Base):
+    """The fixed one-page edition: `page`, filled by gazette.build."""
+
+    def ask(self, floor, line):
+        d = self.state / floor
+        d.mkdir(exist_ok=True)
+        with (d / "questions.md").open("a") as f:
+            f.write(line + "\n")
+
+    def write(self, name, data):
+        (self.state / name).write_text(json.dumps(data))
+
+    def page(self, **kw):
+        self.put(10, "something reported", floor="lamp", kind="note")
+        return gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state, **kw)["page"]
+
+    def test_no_open_questions_is_empty_needs(self):
+        self.assertEqual(self.page()["needs"], [])
+
+    def test_each_open_question_is_one_line_with_its_floor(self):
+        self.ask("lamp", "- [ ] ba: Which holidays? | why: opening hours | Mon: x")
+        self.ask("lamp", "- [x] ba: Closed one | why: z")
+        self.ask("shop", "- [ ] dev: Ship it? | why: y")
+        self.assertEqual(self.page()["needs"], [{"floor": "lamp", "text": "Which holidays?"}, {"floor": "shop", "text": "Ship it?"}])
+
+    def test_spend_from_limits(self):
+        self.write("limits.json", {"five_hour": {"used_percentage": 22.4}, "seven_day": {"used_percentage": 8},
+                                   "samples": [[0, 10], [3600, 24]]})
+        self.assertEqual(self.page()["spend"], "5-hour 22% · week 8% · 14% an hour")
+
+    def test_spend_without_limits_is_empty(self):
+        self.assertEqual(self.page()["spend"], "")
+
+    def test_shipped_tickets_only_and_not_manager_reports(self):
+        self.put(11, "LA-003 Opening hours\nmerged", kind="done")
+        self.put(12, "All quiet, nothing to do", kind="done")
+        p = self.page()
+        self.assertEqual(p["floors"][0]["shipped"], ["LA-003 Opening hours"])
+
+    def test_finished_counts_shipped_tickets_not_reports(self):
+        self.put(11, "LA-003 Opening hours", kind="done")
+        self.put(12, "All quiet", kind="done")
+        self.put(13, "Still quiet", kind="done")
+        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state)
+        self.assertEqual(e["finished"], 1)
+
+    def test_doing_from_the_board(self):
+        self.write("board.json", {"lamp": {"doing": {"count": 1, "top": ["LA-004 Holidays"]}}})
+        self.assertEqual(self.page()["floors"][0]["doing"], ["LA-004 Holidays"])
+
+    def test_blocked_is_one_line_from_a_blocked_report_or_red_ci(self):
+        self.put(11, "Held up: sign-in fails\nlong body", kind="blocked")
+        self.assertEqual(self.page()["floors"][0]["blocked"], "Held up: sign-in fails")
+
+    def test_red_ci_is_blocked(self):
+        self.write("ci.json", {"lamp": {"red": True, "problems": ["main is red"]}})
+        self.assertEqual(self.page()["floors"][0]["blocked"], "CI red: main is red")
+
+    def test_a_quiet_floor_has_nothing(self):
+        f = self.page()["floors"][0]
+        self.assertEqual((f["shipped"], f["doing"], f["blocked"]), ([], [], ""))
+
+    def test_at_most_three_lines_then_more(self):
+        for i in range(5):
+            self.put(7 + i, f"LA-00{i} Thing {i}", kind="done")
+        f = self.page()["floors"][0]
+        self.assertEqual(len(f["shipped"]), 3)
+        self.assertEqual(f["more"], 2)
+
+    def test_building_lists_fixes_and_health_flags_once(self):
+        self.put(12, "Fixed the timer loop", kind="fix", floor="building")
+        self.write("health.json", {"found": ["lamp-dev not running", "lamp-dev not running"]})
+        self.assertEqual(self.page()["building"], ["Fixed the timer loop", "lamp-dev not running"])
+
+    def test_footer(self):
+        self.assertEqual(self.page(nxt="18:00")["footer"], "Next edition 18:00 · timer: nothing stalled")
+        self.write("ci.json", {"lamp": {"red": True, "problems": ["x"]}})
+        self.assertEqual(self.page(nxt="18:00")["footer"], "Next edition 18:00 · timer: 1 red build first")
+
+    def test_masthead_data(self):
+        p = self.page()
+        self.assertEqual((p["day"], p["at"], p["since"]), ("2026-12-09", "16:00", "2026-12-09 06:00"))
+
+    def test_digest_text_reuses_needs_and_floors(self):
+        self.ask("lamp", "- [ ] ba: Which holidays? | why: a")
+        self.put(11, "LA-003 Opening hours", kind="done")
+        e = gazette.build(datetime.datetime(2026, 12, 9, 16), datetime.datetime(2026, 12, 9, 6), self.state)
+        self.assertEqual(gazette.digest_text(e["page"]), "NEEDS YOU: lamp: Which holidays?; lamp: shipped LA-003 Opening hours")
+        self.assertEqual(gazette.digest_text({"needs": [], "floors": []}), "NOTHING NEEDS YOU")
+
+    def test_an_old_edition_without_page_still_loads(self):
+        gazette.publish({"id": "x", "day": "2026-12-01", "stories": [], "asks": []}, self.file)
+        self.assertNotIn("page", gazette.editions(self.file)[0])
 
 
 if __name__ == "__main__":
