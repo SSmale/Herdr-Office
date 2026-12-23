@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How a factory agent reports. Writes straight to the office panel, without costing the manager tokens.
 
-  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding"]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
+  report.py done|blocked|needs-you|idle "result in one line" [--ask "question | why: ... | choice: what follows | ..."]... [--todo "what | why | steps | done when"]... [--note "finding" (start it with "* " to star a key one)]... [--drop "words from a listed item"]... [--reword-of "words of the earlier question"]... [--re <ANSWER or INBOX file>]...
 """
 import argparse
 import hashlib
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import history  # noqa: E402
+import notes  # noqa: E402
 import paths  # noqa: E402
 import proxy  # noqa: E402
 import question as asking  # noqa: E402
@@ -166,7 +167,8 @@ def main():
             continue
         append(state / "questions.md", f"- [ ] {agent}: {one_line(question, 1500)}")
     for note in a.note:
-        append(state / "notes.md", f"- {agent}: {one_line(note, 110)}")
+        text, star = notes.starred(note)  # a leading "* " marks a key note, shown bold on the notes page (UX-026)
+        append(state / "notes.md", f"- {notes.STAR if star else ''}{agent}: {one_line(text, 110)}")
     for sent in replies.reply(factory, floor, a.re, agent, a.result.strip()[:2000]):  # its lines are kept, to read
         print(f"no message of the human's is listed as {sent}: no reply marked")
     result = one_line(a.result, 100)
@@ -174,7 +176,7 @@ def main():
         append(state / "notes.md", f"- {agent} {a.state}: {result}")
 
     if agent == "manager":  # the human's history: the whole report, with the time
-        body = [redact.clean(a.result.strip())] + [f"Finding: {redact.clean(n.strip())}" for n in a.note] + [f"Asks: {redact.clean(q.strip())}" for q in a.ask]
+        body = [redact.clean(a.result.strip())] + [f"Finding: {redact.clean(notes.starred(n)[0])}" for n in a.note] + [f"Asks: {redact.clean(q.strip())}" for q in a.ask]
         history.add(floor, agent, a.state, "\n".join(body))
 
     blocked = "state=blocked" if a.state == "blocked" else "state="

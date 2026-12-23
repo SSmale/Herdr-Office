@@ -19,6 +19,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   write it on several lines, one `- ` point each, files as factory/... or docs/... (a long single line is refused).
   A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
+  Start a key note with `* ` (`--note "* finding"`) to show it bold on the notes page; use it sparingly.
   Each --ask is one question the human can decide on their phone without opening anything else: one line on why it
   matters, then each choice with what follows from it, all short:
   `--ask "Which login? | why: operators wait on it | Email link (recommended): nothing to remember | Password: works offline"`.
