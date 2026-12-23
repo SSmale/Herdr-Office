@@ -201,3 +201,15 @@ class Park(unittest.TestCase):
             self.assertIsInstance(reorder.park(sections, "P-1"), str, status)
             self.assertNotIn("/", reorder.park(sections, "P-1"), status)  # a reason, not a path
         self.assertIn("not in the ticket list", reorder.park([], "Z-9"))
+
+
+class Demo(unittest.TestCase):
+    def test_the_demo_moves_and_parks_scratch_tickets_without_touching_live_state(self):
+        live = board.FACTORY / "state" / "ticket-move.json"
+        before = live.read_text() if live.exists() else None
+        out = subprocess.run([sys.executable, "-I", str(Path(__file__).parent / "reorder.py"), "--demo"], capture_output=True, text=True)
+        self.assertEqual((out.returncode, out.stderr), (0, ""))
+        self.assertIn("down D-1: ok=True", out.stdout)
+        self.assertIn("park D-2: ok=True", out.stdout)
+        self.assertIn("status: later", out.stdout)
+        self.assertEqual(live.read_text() if live.exists() else None, before)
