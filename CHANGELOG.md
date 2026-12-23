@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.72.4 (2026-12-23)
+
+### Other
+- Merge pull request #258 from SSmale/mgr/land-ui-audit
+- UI audit tickets on the roadmap
+- UI audit and cleanup tickets UX-123 to UX-128
+- audit of duplicated panel buttons, with six cleanup tickets (UX-122 to UX-127)
+
 ## 0.72.3 (2026-12-23)
 
 ### Other
