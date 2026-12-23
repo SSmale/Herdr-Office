@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.77.0 (2026-12-23)
+
+### Features
+- small fixes: dropped-connection retry, notification, digest push false (FA-069)
+
+### Other
+- Merge pull request #271 from SSmale/feat/fa-069
+
 ## 0.76.0 (2026-12-23)
 
 ### Features
