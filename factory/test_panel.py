@@ -359,6 +359,7 @@ class Commands(unittest.TestCase):
 
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+        self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
