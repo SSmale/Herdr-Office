@@ -80,6 +80,16 @@ class Remote(unittest.TestCase):
         self.assertIn("_gitea.md", files)
         self.assertNotIn("_push-branches.md", files)
 
+    def test_gitlab_floor_gets_the_gitlab_rules(self):
+        files = remote.prompt_files({"push": "branches", "gitlab": True}, "mgr")
+        self.assertIn("_gitlab.md", files)
+        self.assertNotIn("_push-branches.md", files)
+
+    def test_role_files_exist(self):
+        roles = Path(remote.__file__).resolve().parent / "roles"
+        for f in ("_gitea.md", "_gitlab.md", "_local-merge.md"):
+            self.assertTrue((roles / f).is_file(), f)
+
     def test_missing_cli_refuses(self):
         floor, run = self._node()
         self.assertIn("gh", remote.ready(floor, lambda argv: run(argv) + "missing:gh\n"))

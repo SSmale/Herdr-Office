@@ -49,8 +49,15 @@ commit messages: never `main`, never plain `--force`.
 pushed or posted. With `"push": "branches"` the manager may push branches, pull request branches included, to fix CI:
 never main or master, forced or deleting. Pull requests, comments and merges stay yours.
 
-**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them. A `brief` is a private
-file the floor reads but must not copy into its repository.
+**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them, unless the floor also has
+`"merge": true`: then its manager merges reviewed, tested branches into main itself (`roles/_local-merge.md`). A `brief` is
+a private file the floor reads but must not copy into its repository.
+
+**Gitea and GitLab floors** (`"gitea": true` or `"gitlab": true`, with `"push": "branches"`; off by default): agents
+push work branches and open pull requests (`tea`) or merge requests (`glab`), read the comments, and the manager merges
+after review, QA's sign-off and (GitLab) approval. `roles/_gitea.md` and `roles/_gitlab.md` replace the branches-only
+text. The guard is unchanged: `glab mr merge` still needs `"merge": true` and a green pipeline; `tea` is not checked by it, so
+protect `main` on the Gitea server.
 
 **Saved drafts:** text you have typed and not sent is kept in `factory/state/drafts.json` so a panel reload loses nothing. It is plain text on this machine, gitignored, never sent anywhere, and sent or dismissed text is removed from it.
 

@@ -129,7 +129,7 @@ def ready(floor, run, local=FACTORY, clis=None):
 def prompt_files(floor, role_file):
     """The role texts a node agent gets: what its floor may do decides the push and merge rules."""
     files = ["_floor-rules.md", f"{role_file}.md"]
-    files.append("_gitea.md" if floor.get("gitea") is True else "_push-branches.md" if floor.get("push") == "branches" else "_no-push.md" if floor.get("push") is not True else "_floor-rules.md")
+    files.append("_gitea.md" if floor.get("gitea") is True else "_gitlab.md" if floor.get("gitlab") is True else "_push-branches.md" if floor.get("push") == "branches" else "_no-push.md" if floor.get("push") is not True else "_floor-rules.md")
     if floor.get("merge") is not True:
         files.append("_no-merge.md")
     return list(dict.fromkeys(files))
