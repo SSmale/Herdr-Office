@@ -932,6 +932,23 @@ class Preselected(unittest.TestCase):
         self.assertIn("this.drafts.get(", body)
 
 
+START_TARGET = """
+console.log(JSON.stringify([startTarget(null, ["a", "b"]), startTarget("b", ["a", "b"]), startTarget("gone", ["a"])]));
+"""
+
+
+class StartTarget(unittest.TestCase):
+    def test_the_inbox_goes_to_the_building_unless_a_floor_was_picked(self):
+        script = (SOURCE.read_text().replace("export ", "")) + START_TARGET
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["building", "b", "building"])
+
+    def test_a_reload_uses_it_and_does_not_copy_the_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.target = startTarget(this.target, this.floors.map((f) => f.id));", panel)
+        self.assertNotIn("this.target = this.view;", panel)
+
+
 class ChatFitsPane(unittest.TestCase):
     def test_only_the_entries_list_gives_way(self):
         panel = (SOURCE.parent / "main.js").read_text()

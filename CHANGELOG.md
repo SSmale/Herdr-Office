@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.80.3 (2026-12-23)
+
+### Fixes
+- after a reload the inbox sends to the Building, not the lowest floor (UX-136)
+
+### Other
+- Merge pull request #277 from SSmale/fix/ux-136
+
+## 0.80.2 (2026-12-23)
+
+### Other
+- Merge pull request #276 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- merge main; renumber the node-floor ticket idea to FA-080 (FA-075 is Gitea tickets)
+- FA-075 to FA-079 from the human's epic acceptance criteria; folded into FA-064, FA-073, FA-074
+
+## 0.80.1 (2026-12-23)
+
+### Other
+- Merge pull request #275 from SSmale/feat/fa-072
+- Merge branch 'main' into feat/fa-072
+- ADR 0004, its screenshots, UPSTREAM-PROMPTS.md (FA-072)
+
 ## 0.80.0 (2026-12-23)
 
 ### Features
