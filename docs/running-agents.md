@@ -24,14 +24,25 @@ manager asks for comes first, that they change only
 their own worktree, they never reload or restart the live building, and guard or permission changes need your OK.
 These are instructions to the agents: the guard does not enforce them.
 
-**A GitHub token per floor.** Without it every floor's agents use your own `gh` login. Give a floor
+**No agent uses your `gh` or `glab` login (FA-058).** Every agent, floor or factory (building manager, front desk, caretaker,
+interviewer), starts through `factory/gh-env.sh`, which runs in the agent's own terminal: `GH_CONFIG_DIR` and
+`GLAB_CONFIG_DIR` point at empty folders (`factory/state/<floor or agent>/no-gh`, `no-glab`) and any inherited `GH_TOKEN`,
+`GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN` or `GLAB_TOKEN` is removed. A floor with no token has no access to
+its forge until you give it one; `start-floor.sh` and `health.py` say so. Your own `gh auth status` in your terminal is unchanged.
+
+**A GitHub token per floor.** Give a floor
 `"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
 `"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
-restart) in `floors.json`. The file holds only the reference. `start-floor.sh` then starts that floor's agents through
-`factory/gh-env.sh`, which runs in the agent's own terminal, sets `GH_TOKEN` there and points `GH_CONFIG_DIR` at an
-empty folder so `gh` cannot use your login; the panel, the timer and other floors do not get it, and the token is
-never in a command line, file or log. If the reference does not resolve, the floor has no `GH_TOKEN` and a warning
-is printed. Applies when the agent is next started.
+restart) in `floors.json`. The file holds only the reference. `gh-env.sh` sets `GH_TOKEN` in the agent's terminal; the panel,
+the timer and other floors do not get it, and the token is never in a command line, file or log. If the reference does not
+resolve, the floor has no `GH_TOKEN` and a warning is printed. Applies when the agent is next started.
+
+**A GitLab token per floor.** Same idea with `"glab_token": "keychain:herdr-glab-<floor>"` (or `op://...`), which sets
+`GITLAB_TOKEN` for that floor's agents. Your one-time steps per GitLab floor: 1) in GitLab, signed in as admin, make a
+personal access token with scope `api` (a per-project or fine-grained token if your GitLab offers one: a narrower token is a
+second fence); 2) `security add-generic-password -a "$USER" -s herdr-glab-<floor> -w` and paste it; 3) add the `glab_token`
+line to that floor in `factory/my/floors.json`; 4) restart the floor. A GitLab token's scope does not limit it to one
+project, so the real fence is the empty config folder plus the guard (`docs/safety.md`).
 
 Limits, plainly: **the agent can read its own token** (it is in its environment), so use a fine-grained token for that
 one repository. The guard refuses commands that print or fetch a token or read `floors.json` (see

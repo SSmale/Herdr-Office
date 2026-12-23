@@ -38,6 +38,12 @@ for repo in ${repos:-.}; do
   git -C "${project:-/nonexistent}/$repo" rev-parse --git-dir >/dev/null 2>&1 || { echo "$floor: floors.json needs a path to a git repository, or one holding its repos" >&2; exit 1; }
 done
 python3 -I "$factory/sshkey.py" --check "$floor" || exit 1 # a public repository needs a deploy key
+if [ -z "$(python3 -I "$factory/ghtoken.py" --has "$floor")$(python3 -I "$factory/ghtoken.py" --has-glab "$floor")" ]; then
+  # agents never use the human's gh or glab login: with no token the floor has no forge access (FA-058)
+  echo "$floor: no gh_token or glab_token, so its agents have no access to the forge. For GitHub see docs/running-agents.md (gh_token)." >&2
+  echo "  For GitLab: 1) in GitLab, as admin, make a personal access token (scope api; per-project if your GitLab offers it) 2) store it:" >&2
+  echo "  security add-generic-password -a \"\$USER\" -s herdr-glab-$floor -w   3) in factory/my/floors.json add \"glab_token\": \"keychain:herdr-glab-$floor\" to the floor, then restart it." >&2
+fi
 hc=$HOME/.local/bin/hc
 
 # Agents start from the remote main: the local one can be far behind.
@@ -55,9 +61,8 @@ worktree() { # repository, folder
 }
 
 merge_token=$(setting merge_token) # the manager may merge the floor's own pull requests
-# A floor with a gh_token reference runs its agents through gh-env.sh, which sets that floor's token inside the
-# agent's own terminal (hc run does not forward this script's environment).
-gh_ref=$(setting gh_token)$(setting ssh_key) # either one starts the agent through gh-env.sh
+# Every agent runs through gh-env.sh: empty gh and glab config folders (never the human's login), and that floor's own
+# gh_token / glab_token / ssh_key inside the agent's terminal (hc run does not forward this script's environment).
 
 running() { "$hc" get "$1" --json 2>/dev/null | grep -q '"state":"live"'; }
 
@@ -164,11 +169,9 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
   [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
-  if [ -n "$gh_ref" ]; then
-    flag=
-    [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
-    set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
-  fi
+  flag=
+  [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
+  set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 

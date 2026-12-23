@@ -23,7 +23,7 @@ fi
 if ! "$hc" get "$name" --json 2>/dev/null | grep -q '"state":"live"'; then
   "$hc" rm "$name" >/dev/null 2>&1 || true
   "$hc" run --bg --no-parent --name "$name" --cwd "$factory/my" \
-    claude --remote-control "$name" --name "$name" --model sonnet --effort low --permission-mode default \
+    sh "$factory/gh-env.sh" "$name" claude --remote-control "$name" --name "$name" --model sonnet --effort low --permission-mode default \
     --tools Read,Write,Edit,AskUserQuestion --strict-mcp-config --setting-sources project,local \
     --allowedTools "Edit(/$file)" \
     --append-system-prompt "$(sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/interviewer.md")" \

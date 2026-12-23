@@ -42,7 +42,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | [docs/install.md](docs/install.md) | Setting up on a new machine, for an agent to follow; work-machine notes |
 | [docs/using.md](docs/using.md) | The panel, your profile, a floor's product page, tickets and the board, the managers' history, how agents report |
 | [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next, later ideas |
-| [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token), the caretaker, meetings, the phone |
+| [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token; no agent can use your own `gh`/`glab` login), the caretaker, meetings, the phone |
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
 | [docs/files.md](docs/files.md) | What every file is |
