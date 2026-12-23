@@ -147,7 +147,7 @@ Staffing is between you and the building manager, never a question or to-do for 
 $(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
   esac
   settings=$factory/claude-hooks.json
-  window=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]].get("window", ""))' "$factory/models.json" "$1")
+  window=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print((m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]).get("window", ""))' "$factory/models.json" "$1")
   if [ -n "$plugins_off$window" ]; then # this agent's own settings; kept where agents may not write
     settings=$factory/state/settings-$floor-$1.json
     python3 -I -c '

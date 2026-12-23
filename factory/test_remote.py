@@ -120,6 +120,52 @@ class Remote(unittest.TestCase):
         self.assertIn("`${floor.id}-${listed.toLowerCase()}`", js)  # and each desk finds its own agent
 
 
+class Quoting(unittest.TestCase):
+    def test_a_quote_in_a_value_stays_inside_the_node_command(self):
+        import shlex
+        floor = {"id": "al'pha", "machine": "node1", "checkout": "/w/it's", "node_agents": True}
+        seen = []
+        remote.pull(floor, lambda argv: seen.append(argv[-1]) or "")
+        self.assertTrue(seen)
+        for cmd in seen:
+            self.assertEqual(shlex.split(cmd)[0] if cmd.startswith("cat ") else "cat", "cat")  # parses as one word per path
+            self.assertNotIn("'/w/it's", cmd)
+        self.assertIn(shlex.quote("/w/it's/factory/state/al'pha/questions.md"), "".join(seen))
+        self.assertIn(shlex.quote(remote.mailbox_path(floor)), " ".join(remote.mailbox_argv(floor)))
+
+
+class ThreeDevs(unittest.TestCase):
+    def test_start_floor_starts_one_agent_per_dev_number(self):
+        import subprocess
+        text = (Path(__file__).resolve().parent / "start-floor.sh").read_text()
+        loop = text[text.index("for r in $roles; do # more devs"):]
+        loop = loop[:loop.index("\ndone") + 5]
+        for roles, want in (("DEV DEV2 DEV3 BA", "dev2 dev3"), ("DEV BA", ""), ("DEV2", "dev2")):
+            out = subprocess.run(["sh", "-c", f'start() {{ echo "$1"; }}; roles="{roles}"; {loop}'], capture_output=True, text=True).stdout.split()
+            self.assertEqual(out, want.split())
+
+    def test_models_json_lookup_falls_back_for_numbered_devs(self):
+        text = (Path(__file__).resolve().parent / "start-floor.sh").read_text()
+        self.assertNotIn("json.load(open(sys.argv[1]))[sys.argv[2]]", text)
+
+    def test_panel_gives_each_dev_its_own_desk(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
+        body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]
+        script = ("const ROLES=[], BUILDING={id:'building'};\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
+                  "};\nconst run = (roles, live) => o.seats.call({demo:false, live:{alpha:live}, state:{alpha:{}}}, {id:'alpha', roles}).map((s) => s.role + ':' + (s.name||''));\n"
+                  "console.log(JSON.stringify([run(['DEV','DEV2','DEV3'],[{name:'alpha-dev2',role:'DEV'},{name:'alpha-dev3',role:'DEV'},{name:'alpha-dev',role:'DEV'}]),"
+                  "run(['DEV'],[{name:'alpha-dev2',role:'DEV'}]), run(['DEV'],[{name:'alpha-dev',role:'DEV'}])]));")
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got[0], ["MGR:", "DEV:alpha-dev", "DEV:alpha-dev2", "DEV:alpha-dev3"])
+        self.assertEqual(got[1], ["MGR:", "DEV:"])  # a lone DEV desk does not take dev2
+        self.assertEqual(got[2], ["MGR:", "DEV:alpha-dev"])
+
+
 class Every(unittest.TestCase):
     def test_remote_every_reads_the_setting_and_defaults_to_five(self):
         import tempfile

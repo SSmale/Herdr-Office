@@ -30,6 +30,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -327,7 +328,7 @@ def remote_tell(floor, name, message, run, root=None):
         if path.is_absolute() and path.is_file() and root / "inbox" in path.parents:
             there = f"{base}/inbox/{floor['id']}/{path.name}"
             body = base64.b64encode(path.read_bytes()).decode()  # in the command, as a hub's exec passes no stdin
-            if run(["exec", "--on", floor["machine"], "sh", "-c", f"mkdir -p '{base}/inbox/{floor['id']}' && echo {body} | base64 -d > '{there}'"]) is None:
+            if run(["exec", "--on", floor["machine"], "sh", "-c", f"mkdir -p {shlex.quote(base + '/inbox/' + floor['id'])} && echo {body} | base64 -d > {shlex.quote(there)}"]) is None:
                 return False
             message = message.replace(word, there)
     return run(["send", found["address"], message]) is not None

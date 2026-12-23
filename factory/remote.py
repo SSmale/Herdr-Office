@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Floors that live on another machine reached with hc (`hc machine ls`): read-only.
+"""Floors that live on another machine reached with hc (`hc machine ls`): read-only unless the floor has node_agents.
 
   remote.py discover <machine>            the floors that machine runs (terminals named <floor>-<role>) and this panel lacks
   remote.py add <machine> <floor> [dir]   adds one to floors.json with `machine` and `checkout` instead of `path`; starts nothing
@@ -8,12 +8,13 @@
   remote.py state                         writes state/remote/<floor>.json for every machine floor: terminals, branch, last commit
 
 A floor's `via` (a list, e.g. ["docker", "exec", "box"]) is put in front of hc, for a machine only another hc can reach.
-It only reads: it never starts, types into or stops anything on the machine.
+It reads, except `start` (agents on the node) and the building-manager mailbox terminal, which only appends lines to a file.
 """
 import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -58,14 +59,14 @@ def pull(floor, run, local=FACTORY):
     One way: the node's file wins. A file that cannot be read is left as it was."""
     folder = Path(local) / "state" / floor["id"]
     for name in MIRRORED:
-        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat '{node_factory(floor)}/state/{floor['id']}/{name}' 2>/dev/null; true"])
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
         if out is not None:
             folder.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(out)
     # the managers' history, so the panel's History view lists a node floor's reports like a local floor's
     base = f"{node_factory(floor)}/state/{floor['id']}/history"
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
-               f"cd '{base}' 2>/dev/null && for f in *.md; do echo \"=====FILE $f\"; cat \"$f\"; done; true"])
+               f"cd {shlex.quote(base)} 2>/dev/null && for f in *.md; do echo \"=====FILE $f\"; cat \"$f\"; done; true"])
     if out:
         (folder / "history").mkdir(parents=True, exist_ok=True)
         for part in out.split("=====FILE ")[1:]:
@@ -108,8 +109,8 @@ def ready(floor, run, local=FACTORY, clis=None):
         return f"{floor['id']}: node_agents is off, the floor stays read-only"
     base = node_factory(floor)
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
-               f"sha256sum '{base}/guard.py' '{base}/permit.py' 2>/dev/null || shasum -a 256 '{base}/guard.py' '{base}/permit.py'; "
-               f"grep -c '{base}/guard.py' '{base}/claude-hooks.json'; "
+               f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
+               f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
                f"for c in {' '.join(clis if clis is not None else needed_clis())}; do command -v $c >/dev/null || echo missing:$c; done"])
     lines = (out or "").strip().split("\n")
     theirs = {l.split()[1].rsplit("/", 1)[-1]: l.split()[0] for l in lines if len(l.split()) == 2}
@@ -152,13 +153,13 @@ def mailbox_argv(floor):
     """A terminal on the node named building-manager, so a node manager's `hc send building-manager ...` has someone to land on.
     It only appends each line to a file; relay() carries them here."""
     path = mailbox_path(floor)
-    loop = f"while IFS= read -r l; do mkdir -p \"$(dirname '{path}')\"; printf '%s\\n' \"$l\" >> '{path}'; done"  # made per line: the node's state folder may be recreated
+    loop = f"while IFS= read -r l; do mkdir -p \"$(dirname {shlex.quote(path)})\"; printf '%s\\n' \"$l\" >> {shlex.quote(path)}; done"  # made per line: the node's state folder may be recreated
     return ["run", "--bg", "--on", floor["machine"], "--name", "building-manager", "--cwd", "/", "sh", "-c", loop]
 
 
 def relay(floor, run, send, local=FACTORY):
     """Sends this machine's building manager the lines the node's mailbox took since last time; send(text) does the sending."""
-    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat '{mailbox_path(floor)}' 2>/dev/null; true"])
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(mailbox_path(floor))} 2>/dev/null; true"])
     if out is None:
         return
     lines = [l for l in out.split("\n") if l.strip()]

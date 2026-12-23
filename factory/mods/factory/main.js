@@ -699,7 +699,7 @@ export default class Factory extends View {
         return { role, status, say, staffed: true };
       }
       const own = agents.findIndex((a) => a.name === `${floor.id}-${listed.toLowerCase()}`); // DEV2: <floor>-dev2 first, so each dev has its own desk
-      const at = own >= 0 ? own : agents.findIndex((a) => a.role === role);
+      const at = own >= 0 ? own : agents.findIndex((a) => a.role === role && !/-[a-z]+\d+$/.test(a.name ?? "")); // a numbered agent (floor-dev2) belongs to its own desk only
       if (at < 0) return { role, status: "idle", say: "", staffed: false };
       const agent = agents.splice(at, 1)[0];
       // an agent that reported a question and stopped has its hand up until the question is closed
@@ -2570,7 +2570,7 @@ export default class Factory extends View {
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}, read-only · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
