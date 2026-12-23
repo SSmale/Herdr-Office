@@ -69,7 +69,7 @@ class Remote(unittest.TestCase):
         floor, run = self._node(guard="0" * 64)
         self.assertIn("guard.py", remote.ready(floor, run))
         floor, _ = self._node()
-        self.assertIn("guard.py", remote.ready(floor, lambda argv: None))
+        self.assertIn("guard.py", remote.ready(floor, lambda argv: ""))
 
     def test_prompt_follows_what_the_floor_may_do(self):
         self.assertEqual(remote.prompt_files({"push": "branches", "merge": True}, "dev"), ["_floor-rules.md", "dev.md", "_push-branches.md"])
@@ -92,7 +92,64 @@ class Remote(unittest.TestCase):
 
     def test_missing_cli_refuses(self):
         floor, run = self._node()
+        floor["push"] = "branches"  # a GitHub floor: gh is one it needs
         self.assertIn("gh", remote.ready(floor, lambda argv: run(argv) + "missing:gh\n"))
+
+    def test_each_forge_asks_only_for_its_own_cli(self):
+        base = ["hc", "git", "python3", "claude"]
+        self.assertEqual(remote.needed_clis({"gitea": True}), base)
+        self.assertEqual(remote.needed_clis({}), base)
+        self.assertEqual(remote.needed_clis({"gitlab": True}), base + ["glab"])
+        self.assertEqual(remote.needed_clis({"push": "branches"}), base + ["gh"])
+        self.assertEqual(remote.needed_clis({"push": True, "local": True}), base)
+        self.assertEqual(remote.needed_clis({"gitea": True, "agent": "codex"}), ["hc", "git", "python3", "codex"])
+
+    def test_a_gitea_node_ready_without_gh_or_glab_but_a_gitlab_one_is_not_without_glab(self):
+        floor, run = self._node()
+        floor["gitea"] = True
+        asked = []
+        def fake(argv):
+            asked.append(argv[-1])
+            return run(argv)
+        self.assertEqual(remote.ready(floor, fake), "")
+        self.assertNotIn(" gh", asked[0])
+        self.assertNotIn("glab", asked[0])
+        floor.pop("gitea")
+        floor["gitlab"] = True
+        why = remote.ready(floor, lambda argv: run(argv) + "missing:glab\n")
+        self.assertIn("glab", why)
+
+    def test_unreachable_node_says_so(self):
+        floor, _ = self._node()
+        self.assertIn("unreachable", remote.ready(floor, lambda argv: None))
+
+    def test_reason_for_the_card(self):
+        floor, run = self._node()
+        floor["gitlab"] = True
+        self.assertIn("glab", remote.card_reason(floor, lambda argv: run(argv) + "missing:glab\n", LISTING))
+        self.assertIn("unreachable", remote.card_reason(floor, lambda argv: None, LISTING))
+        self.assertIn("no agents", remote.card_reason(floor, run, {"terminals": []}))
+        self.assertEqual(remote.card_reason(floor.copy(), run, LISTING), "")  # ready and staffed: nothing to say
+
+    def test_state_pass_writes_and_clears_the_reason_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            remote.write_reason(root, "alpha", "alpha: glab not installed")
+            self.assertEqual((root / "state" / "alpha" / "not-ready.txt").read_text().strip(), "alpha: glab not installed")
+            remote.write_reason(root, "alpha", "")
+            self.assertFalse((root / "state" / "alpha" / "not-ready.txt").exists())
+
+    def test_noticing_a_floor_gives_it_what_a_local_floor_gets(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            (root / "my" / "budget.json").write_text(json.dumps({"floors": {}}))
+            floor = {"id": "alpha", "machine": "node1"}
+            self.assertTrue(remote.init_floor(root, floor))
+            self.assertTrue((root / "inbox" / "alpha").is_dir())
+            self.assertTrue((root / "state" / "alpha").is_dir())
+            self.assertEqual(json.loads((root / "my" / "budget.json").read_text())["floors"]["alpha"], {"pace": "manual", "weight": 1})
+            self.assertFalse(remote.init_floor(root, floor))  # second time: nothing new
 
     def test_hooks_file_must_call_the_guard(self):
         floor, run = self._node(hooks=0)

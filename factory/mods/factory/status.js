@@ -55,6 +55,7 @@ export async function floorState(root, floors) {
     const lines = async (file) => ((await readTextFile(`${dir}/${file}`)) ?? "").split("\n");
     state[floor.id] = {
       questions: (await lines("questions.md")).map((l) => l.match(/^- \[ \] ([\w-]+): (.+)$/)).filter(Boolean).map((m) => ({ from: m[1], text: m[2] })),
+      notReady: ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why
       notes: (await lines("notes.md")).filter((l) => l.startsWith("- ")).slice(-4).map((l) => l.slice(2)),
     };
   }
