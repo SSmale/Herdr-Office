@@ -298,7 +298,7 @@ export default class Factory extends View {
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
-      try { this.largeStorey = !this.demo && (await exec("test", ["-f", `${this.root}/factory/${CUT}/storey-large.png`, "-a", "-f", `${this.root}/factory/${CUT}/storey-large-red.png`])).code === 0; } catch { /* the original floor */ }
+      try { this.largeStorey = (await exec("test", ["-f", `${this.root}/factory/${CUT}/storey-large.png`, "-a", "-f", `${this.root}/factory/${CUT}/storey-large-red.png`])).code === 0; } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
@@ -1320,13 +1320,13 @@ export default class Factory extends View {
 
   building(w, h) {
     const n = this.floors.length;
-    const STEP = 112, X = 190, TOP = 8; // storey height; signs sit left of X
+    const plan = storeyPlan(this.largeStorey), WINDOWS = plan.windows;
+    const STEP = plan.step, X = 190, TOP = 8; // storey height; signs sit left of X
     const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
     const width = X + 504, total = FLOORS + STEP * Math.max(0, n - 1) + 504;
     const k = Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
     const q = (v) => Math.round(v * k);
     const img = picture(q);
-    const plan = storeyPlan(this.largeStorey), WINDOWS = plan.windows;
     const scene = div().relative().w(q(width)).h(q(total));
     const top = [...this.floors].reverse(); // top storey first
     const oy = (j) => FLOORS + j * STEP;
@@ -1335,7 +1335,7 @@ export default class Factory extends View {
     // bottom storey first, so each one sits on the one below
     for (let j = n - 1; j >= 0; j--) {
       const f = top[j], y = oy(j);
-      scene.child(img(plan.names[this.ciRed(f) ? 1 : 0], X, y, plan.w, plan.h));
+      scene.child(img(plan.names[this.ciRed(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = this.seats(f), shown = seats.slice(0, WINDOWS.length);
       for (const s of seats.slice(WINDOWS.length).filter((s) => s.status === "needs" || s.status === "blocked")) {
