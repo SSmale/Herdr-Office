@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Cuts the building's pictures and the window panes (UX-119) out of the sheet painted on magenta: 4 colours x 2 wall faces, saved as pane-<colour>-<l|r>.png.
+
+Usage: python3 factory/cut_panes.py <design/sprites folder> [out folder]   (macOS: uses sips)
+Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, building-roof.jpg, building-foundation.jpg.
+The sheet has the right wall face in the top row and the left face in the bottom row; colours run red, blue, yellow, green.
+The PNGs are committed in assets/cut14 so every checkout draws them.
+"""
+import struct, subprocess, sys, tempfile, zlib
+from pathlib import Path
+
+COLOURS = ("red", "blue", "yellow", "green")
+FACES = ("r", "l")  # top row, bottom row
+
+
+def pixels(path):
+    with tempfile.TemporaryDirectory() as tmp:
+        bmp = Path(tmp) / "a.bmp"
+        subprocess.run(["sips", "-s", "format", "bmp", str(path), "--out", str(bmp)], check=True, capture_output=True)
+        d = bmp.read_bytes()
+    start, (w, h), bpp = struct.unpack_from("<I", d, 10)[0], struct.unpack_from("<ii", d, 18), struct.unpack_from("<H", d, 28)[0]
+    n, stride = bpp // 8, (w * bpp + 31) // 32 * 4
+    rows = [d[start + y * stride: start + y * stride + w * n] for y in range(abs(h))]
+    if h > 0:
+        rows.reverse()
+    return [[(r[x + 2], r[x + 1], r[x]) for x in range(0, w * n, n)] for r in rows]
+
+
+def pink(p, by):
+    return p[0] - p[1] > by and p[2] - p[1] > by
+
+
+def png(path, rows):
+    h, w = len(rows), len(rows[0])
+    raw = b"".join(b"\0" + b"".join(bytes(px) for px in row) for row in rows)
+    chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+# file: name, left, top, width, height (as the old cut.py cut them)
+BOXES = {"storey-large-blue.jpg": ("storey-large", 0, 0, 1152, 864), "storey-large-red.jpg": ("storey-large-red", 0, 0, 1152, 864),
+         "building-roof.jpg": ("rooftop", 28, 166, 1092, 616), "building-foundation.jpg": ("foundation", 20, 108, 1104, 680)}
+
+
+def cut_boxes(folder, out):
+    for file, (name, left, top, w, h) in BOXES.items():
+        img = pixels(folder / file)
+        keep = {(x, y) for y in range(len(img)) for x in range(len(img[0])) if not pink(img[y][x], 130)}
+        for _ in range(2):
+            keep -= {(x, y) for x, y in keep if pink(img[y][x], 50)
+                     and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+        png(out / f"{name}.png", [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(left, left + w)] for y in range(top, top + h)])
+        print(name, w, h)
+
+
+def cut(sheet, out):
+    img = pixels(sheet)
+    h, w = len(img), len(img[0])
+    keep = {(x, y) for y in range(h) for x in range(w) if not pink(img[y][x], 130)}
+    for _ in range(2):  # the tinted fringe
+        keep -= {(x, y) for x, y in keep if pink(img[y][x], 50)
+                 and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+    out.mkdir(parents=True, exist_ok=True)
+    for row, face in enumerate(FACES):
+        for col, colour in enumerate(COLOURS):
+            mine = [(x, y) for x, y in keep if x * 4 // w == col and y * 2 // h == row]
+            x0, x1, y0, y1 = min(x for x, _ in mine), max(x for x, _ in mine), min(y for _, y in mine), max(y for _, y in mine)
+            rows = [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)]
+            png(out / f"pane-{colour}-{face}.png", rows)
+            print(f"pane-{colour}-{face}", x1 - x0 + 1, y1 - y0 + 1)
+
+
+if __name__ == "__main__":
+    here = Path(__file__).parent
+    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut14"
+    out.mkdir(parents=True, exist_ok=True)
+    cut(folder / "window-panes-colours.jpeg", out)
+    cut_boxes(folder, out)

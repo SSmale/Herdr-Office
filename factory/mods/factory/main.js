@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
+import { WINDOWS_ART, paneOf, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -299,7 +299,10 @@ export default class Factory extends View {
     this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
-      try { this.largeStorey = (await exec("test", ["-f", `${this.root}/factory/${CUT}/storey-large.png`, "-a", "-f", `${this.root}/factory/${CUT}/storey-large-red.png`, "-a", "-f", `${this.root}/factory/${CUT}/rooftop.png`, "-a", "-f", `${this.root}/factory/${CUT}/foundation.png`])).code === 0; } catch { /* the original floor */ }
+      try { // all the pictures, the window panes included (UX-119)
+        const need = ["storey-large", "storey-large-red", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
+      } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
@@ -1365,12 +1368,10 @@ export default class Factory extends View {
       const red = redOf(f);
       shown.forEach((s, i) => {
         const on = s.staffed && LIT[s.status];
-        if (large) { // the state colours the painted window itself (no second picture over it); a CI-red floor reddens its windows
-          if (!on && !red) return;
-          const lx = tower.storeys[j].x + WINDOWS[i][0], ly = y + WINDOWS[i][1];
-          scene.child(div().absolute().left(q(lx - 7)).top(q(ly - 11)).w(q(14)).h(q(22)).rounded(q(2)).bg(on ? LIT[s.status][0] : C.red)
-            .when(red && !!on, (e) => e.border(2).border_color(C.red)).flex().items_center().justify_center()
-            .when(!!on && !!LIT[s.status][1], (e) => e.child(label(LIT[s.status][1], Math.max(7, q(12)), C.ink).font_semibold())));
+        if (large) { // the state is the human's window pane on the painted window (no second picture over it); a CI-red floor shows red panes
+          const pane = paneOf(i, s.staffed ? s.status : null, red);
+          if (!pane) return;
+          scene.child(img(pane, tower.storeys[j].x + WINDOWS[i][0] - 9.5, y + WINDOWS[i][1] - 20, 19, 40));
           return;
         }
         if (!on) return;

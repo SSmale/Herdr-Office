@@ -498,6 +498,13 @@ export function storeyPlan(large) {
 // are fitted by their visible body, which is 277.5 wide in all of them: the storey (art 208..948), the roof (its rim) and the foundation (its ground floor). Each upper piece's base sits on the lower one's top
 // front corner, so the walls run on between floors. WINDOWS_ART are the window centres inside the storey picture.
 export const WINDOWS_ART = [[99, 161], [124, 173], [150, 186], [175, 200], [201, 212], [241, 209], [270, 194], [301, 179], [330, 164]];
+// UX-119: the pane on a window, by the face of the wall it is on (windows 0-4 left, 5-8 right) and the state shown. Red (blocked, or the floor's CI failing) wins
+// over yellow (needs you); green is working, blue idle. Null: leave the bare window.
+export const PANE = { working: "green", idle: "blue", needs: "yellow", blocked: "red" };
+export function paneOf(i, status, red) {
+  const colour = red ? "red" : PANE[status];
+  return colour ? `pane-${colour}-${i < 5 ? "l" : "r"}` : null;
+}
 export function towerPlan(n, X, top) {
   const K = 0.375, STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
   const RF = BODY / 1083; // the roof: its rim is 1083 wide (art), its front rim corner at art (546, 548), picture 1092x616

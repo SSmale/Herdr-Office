@@ -85,13 +85,20 @@ class StoreyPlan(unittest.TestCase):
 
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("rooftop.png", panel)
+        self.assertIn("rooftop", panel)
         self.assertIn("(no second picture over it)", panel)
+        self.assertIn("paneOf(i,", panel)
+        self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
+
+    def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working',false), paneOf(4,'idle',false), paneOf(5,'needs',false), paneOf(8,'blocked',false), paneOf(7,'needs',true), paneOf(2,null,false), paneOf(2,null,true)]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", "pane-red-r", None, "pane-red-l"])
 
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("storey-large-red.png", panel)
+        self.assertIn("storey-large-red", panel)
         self.assertIn("storeyPlan(large)", panel)
 
 
