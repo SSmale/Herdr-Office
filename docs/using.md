@@ -186,3 +186,5 @@ Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in
 `start-floor.sh` starts that agent with the Codex CLI instead of Claude Code, through the model gateway
 (`factory/my/gateway.env`). A floor without them starts exactly the same agents as before. Codex's sandbox replaces
 `guard.py`: no network, writes only in its worktree and its outbox. Details: `docs/models.md`, "Codex agents".
+
+- **The three-node demo (FA-073):** `demo/nodes-demo/` (Docker, ports on 127.0.0.1, floors `alpha`, `beta`, `gamma`). `scripts/demo.sh` starts it; its `README.md` lists the checks (`scripts/test-*.sh`). `scripts/provision-agents.sh` is demo only and makes its own demo Gitea token, copies your `my/budget.json` (and `my/gateway.env` if you have one) into the containers, and needs a one-time `claude` login in each node (no gateway needed). Its Go tests run in `factory/check.sh` when Go is installed; the rest needs Docker and was not run.

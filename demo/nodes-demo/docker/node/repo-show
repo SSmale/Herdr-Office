@@ -1,0 +1,6 @@
+#!/bin/sh
+# repo-show <rev|rev:path>: show a commit or a file of the checkout (read-only; no options accepted). ND-017.
+[ $# -eq 1 ] || { echo "usage: repo-show <rev|rev:path>" >&2; exit 2; }
+case "$1" in -*|*[!A-Za-z0-9._/~^@:-]*) echo "refused: bad argument" >&2; exit 2 ;; esac
+. /usr/local/lib/agent-env.sh
+exec git --no-pager show --no-ext-diff --no-textconv "$1" --

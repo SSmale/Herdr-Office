@@ -56,3 +56,6 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
 Re-run step 1 after any update of this building: a changed `guard.py` makes the node refuse until it is updated too.
+
+## Try it with the demo
+`demo/nodes-demo/` runs three node floors (`alpha`, `beta`, `gamma`) in Docker with a Gitea server, bound to 127.0.0.1. Start it with `demo/nodes-demo/scripts/demo.sh` and copy `demo/nodes-demo/floors.example.json` into `factory/my/floors.json`. `scripts/provision-agents.sh` is run by hand; it widens what a node manager may `hc send` and hands out a demo Gitea token, so read it first. The demo has been built, not yet run end to end: the QA run is the open step.

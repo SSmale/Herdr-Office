@@ -1,0 +1,5 @@
+#!/bin/sh
+# agent-merge: git merge --ff-only origin/change (after agent-sync). No arguments. ND-017.
+[ $# -eq 0 ] || { echo "usage: agent-merge" >&2; exit 2; }
+. /usr/local/lib/agent-env.sh
+exec git merge -q --ff-only origin/change
