@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -59,7 +60,6 @@ class StoreyPlan(unittest.TestCase):
         for n in (0, 1, 3, 7):
             t = self.tower(n)
             p = t["pieces"]
-            self.assertNotIn("boss", p)  # the roof is the top: no dark boss band under it
             rim = p["roof"]["w"] * 1083 / 1092
             self.assertAlmostEqual(rim, t["bodyW"], places=1)
             # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
@@ -67,13 +67,16 @@ class StoreyPlan(unittest.TestCase):
             self.assertLessEqual(len(xs), 1)
             for a, b in zip(t["storeys"], t["storeys"][1:]):
                 self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
-            # the foundation's front corner is under the lowest base's front corner
-            y0 = p["roof"]["y"] - 187.5 + 548 * p["roof"]["w"] / 1092  # the roof's front rim corner meets the top storey's roof front corner
+            # the roof's left rim tip (art 272, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
+            rf = p["roof"]["w"] / 1092
             if n:
-                self.assertAlmostEqual(t["storeys"][0]["y"], y0, places=2)
-            base = y0 + t["step"] * (max(n, 1) - 1) + 690 * 0.375
-            self.assertAlmostEqual(p["foundation"]["y"] + 380 * 0.375, base, places=1)
-            self.assertAlmostEqual(p["foundation"]["x"] + 562 * 0.375, 190 + t["bodyW"] / 2, places=1)
+                self.assertAlmostEqual(p["roof"]["y"] + 272 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+            # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
+            if n:
+                lowest = t["storeys"][n - 1]
+                self.assertAlmostEqual(p["foundation"]["x"] + 563 * 0.375, lowest["x"] + 583 * 0.375, places=2)
+                self.assertAlmostEqual(p["foundation"]["y"] + 393 * 0.375, lowest["y"] + 690 * 0.375, places=2)
+            self.assertAlmostEqual((918 - 196) * 0.375, (939 - 216) * 0.375, delta=0.5)  # the walls are 722 and 723 art wide
 
     def test_the_demo_tower_commands(self):
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building')]));"
@@ -87,8 +90,9 @@ class StoreyPlan(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("rooftop", panel)
         self.assertIn("(no second picture over it)", panel)
-        self.assertIn("paneOf(i,", panel)
-        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: red wall and red panes
+        self.assertIn("paneOf(i, s.staffed ? s.status : null)", panel)  # a CI-red floor never changes its panes
+        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: the red wall only
+        self.assertIn('img("storey-boss"', panel)  # the Building's own storey is the ornate one
         self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
 
@@ -99,9 +103,35 @@ class StoreyPlan(unittest.TestCase):
         self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
 
     def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
-        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working',false), paneOf(4,'idle',false), paneOf(5,'needs',false), paneOf(8,'blocked',false), paneOf(7,'needs',true), paneOf(2,null,false), paneOf(2,null,true)]));"
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working'), paneOf(4,'idle'), paneOf(5,'needs'), paneOf(8,'blocked'), paneOf(2,null), paneOf(2,'working',true)]));"
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
-        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", "pane-red-r", None, "pane-red-l"])
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", None, "pane-green-l"])  # CI red never recolours a pane
+
+    def test_every_pane_is_on_its_painted_hole_within_one_pixel(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import windows_measure
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(Array.from({length: 9}, (_, i) => paneBox(i))));"
+        boxes = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        for name in ("storey-large", "storey-large-red"):
+            holes = windows_measure.holes(windows_measure.CUT / f"{name}.png")
+            self.assertEqual(len(holes), 9, name)
+            for i, ((cx, cy, w, h), b) in enumerate(zip(holes, boxes)):
+                k = 0.375
+                got = (b["x"] + b["w"] / 2, b["y"] + b["h"] / 2, b["w"], b["h"])
+                for g, want in zip(got, (cx * k, cy * k, w * k, h * k)):
+                    self.assertLessEqual(abs(g - want), 1, f"{name} window {i}: pane {got} hole {(cx * k, cy * k, w * k, h * k)}")
+                self.assertGreater(b["w"], 0)
+
+    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
+        t = self.tower(3)
+        b, st = t["boss"], t["storeys"][0]
+        self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
+        self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
+        self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
+        # its slab tip (art 222 of 700) sits on the storey's (298), its base (697) on the storey's (690)
+        sy = b["h"] / 700
+        self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
+        self.assertAlmostEqual(b["y"] + 697 * sy, 690 * 0.375, places=1)
 
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()

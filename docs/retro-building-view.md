@@ -27,3 +27,8 @@ These apply to every ticket that draws something (category `ui`, or `fix` on a v
 ## Follow-up
 - Rule 1 and 2 are added to `docs/how-we-work.md` (definition of done for UI work).
 - The QA and dev role texts need a line for rule 1; role text changes go through the building manager.
+
+## Added by the dev (round 2)
+- One fixed pane size could not fit both walls: the right wall's holes are bigger than the left's. Panes now use the measured hole boxes (`factory/windows_measure.py`).
+- Tests checked source text (a name in main.js), not the picture; the 1 px fit test replaces that.
+- A rule that changes what the human sees (a colour, a state) is asked, not assumed, when the ticket does not state it.
