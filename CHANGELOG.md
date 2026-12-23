@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.78.0 (2026-12-23)
+
+### Features
+- Codex agents as an option: CXR, CXS, CXT with their own sandbox (FA-070)
+
+### Other
+- Merge pull request #272 from SSmale/feat/fa-070
+- Merge branch 'main' into feat/fa-070
+
 ## 0.77.0 (2026-12-23)
 
 ### Features
