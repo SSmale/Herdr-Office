@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.2 (2026-12-23)
+
+### Other
+- Merge pull request #286 from SSmale/docs/no-attribution
+- no session links or co-author lines in commits or PR bodies
+
 ## 0.84.1 (2026-12-23)
 
 ### Other
