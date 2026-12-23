@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.0 (2026-12-23)
+
+### Features
+- reorder.py --demo moves and parks scratch tickets for QA (UX-121)
+
+### Other
+- Merge pull request #254 from SSmale/fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+
 ## 0.71.2 (2026-12-23)
 
 ### Fixes
