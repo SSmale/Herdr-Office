@@ -43,7 +43,7 @@ Not in it: anything that replaces what exists.
 - [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and any number of devs, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes, [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004, [FA-073](tickets/FA-073.md) the three-node demo
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 
-- Building art from the human's four sheets (epic UX-107): [UX-123](tickets/UX-123.md) window panes, [UX-124](tickets/UX-124.md) balcony lanterns, [UX-125](tickets/UX-125.md) roof, [UX-126](tickets/UX-126.md) remote floor slabs (after FA-067 and FA-074)
+- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
 
 ## Next: easier to use
  [UX-106](tickets/UX-106.md) a Copy button for commands, [UX-026](tickets/UX-026.md) manager notes you can read back.
