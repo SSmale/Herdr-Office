@@ -44,11 +44,45 @@ def sent(factory, floor, name, to, text, now):
     save(path(factory, floor, name), {"to": to, "text": text, "reply": "", "at": now})
 
 
+def in_inbox(factory, floor, name):
+    """Whether `name` (a bare file name or a path) is a file of this floor's own inbox."""
+    inbox = factory / "inbox" / floor
+    file = Path(name) if Path(name).is_absolute() or Path(name).parent != Path(".") else inbox / name
+    try:
+        return file.resolve().parent == inbox.resolve() and file.is_file()
+    except OSError:
+        return False
+
+
+def inbox_text(factory, floor, name):
+    """The words of an inbox file below its header."""
+    text = (factory / "inbox" / floor / Path(name).name).read_text()
+    return re.sub(r"\A---\n.*?\n---\n", "", text, flags=re.S).strip()[:300]
+
+
+def unanswered(factory, floor, agent, now=None):
+    """Lines for this agent's own open items: messages with no reply, asks and to-dos."""
+    now = time.time() if now is None else now
+    lines = []
+    for item in reversed(listing(factory, [floor], now)):
+        if item["to"] == agent and not item["reply"] and not item["cancelled"]:
+            age = f"{int((now - item['at']) // 60)} min" if "at" in item else "age unknown"
+            lines.append(f"unanswered {item['id'].partition('/')[2]}.md ({age}): {' '.join(item['text'].split())[:80]}")
+    for kind in ("questions", "todos"):
+        file = factory / "state" / floor / f"{kind}.md"
+        if file.is_file():
+            lines += [f"open {kind[:-1] if kind == 'todos' else 'ask'}: {line[6 + len(agent) + 2:][:80]}"
+                      for line in file.read_text().splitlines() if line.startswith(f"- [ ] {agent}: ")]
+    return lines
+
+
 def reply(factory, floor, names, agent, said):
     """A report that names these inbox files, by path or file name. Returns the names nothing is listed under."""
     unknown = []
     for name in names:
         file = path(factory, floor, name) if Path(name).stem not in ("", "..") else None
+        if file and not file.is_file() and in_inbox(factory, floor, name):  # a DONE-type file the panel never listed
+            sent(factory, floor, Path(name).name, agent, inbox_text(factory, floor, name), time.time())
         if file and file.is_file():
             item = {**json.loads(file.read_text()), "reply": f"{agent}: {said}"}
             save(file, item)
