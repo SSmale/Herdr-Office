@@ -1363,7 +1363,7 @@ export default class Factory extends View {
     const ci = this.ciRed(f);
     const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed) });
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "" });
     // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
     const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
     return { text, color };

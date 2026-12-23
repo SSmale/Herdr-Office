@@ -232,13 +232,13 @@ export function nth(rows, n, isHeld) {
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view

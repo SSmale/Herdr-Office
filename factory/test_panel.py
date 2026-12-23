@@ -803,6 +803,10 @@ class Sign(unittest.TestCase):
     def test_only_blocked(self):
         self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
 
+    def test_a_machine_floor_that_is_not_ready_says_why_instead_of_empty(self):
+        self.assertEqual(self.sign({"why": "alpha: glab not installed on node1"}), "alpha: glab not installed on node1")
+        self.assertEqual(self.sign({"why": "x", "working": 1}), "1 working")
+
     def test_order_and_zero_counts_hidden(self):
         self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
         self.assertEqual(self.sign({"working": 2}), "2 working")

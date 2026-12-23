@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import add_floor
+
 FACTORY = Path(__file__).resolve().parent
 HC = os.path.expanduser("~/.local/bin/hc")
 
@@ -49,6 +51,12 @@ def add(root, machine, floor, cwd=""):
     data["floors"].append({"id": floor, "name": f"{floor.capitalize()} ({machine})", "note": f"On machine {machine}, read-only",
                            "machine": machine, "checkout": cwd, "push": False, "merge": False, "roles": ["BA"]})
     path.write_text(json.dumps(data, indent=2))
+    init_floor(root, floor)
+
+
+def init_floor(root, floor):
+    """The same set-up a local floor gets (add_floor.init_floor); floor is its id or its floors.json entry."""
+    return add_floor.init_floor(root, floor["id"] if isinstance(floor, dict) else floor)
 
 
 MIRRORED = ("questions.md", "todos.md", "notes.md")  # what a node's agents leave for the human, shown here like a local floor's
@@ -117,12 +125,17 @@ def state(floor, listing, run):
     return {"machine": machine, "terminals": terminals, "commit": lines[0] if len(lines) > 1 else "", "branch": lines[1] if len(lines) > 1 else ""}
 
 
-CLIS = ("claude", "git", "python3", "hc", "gh", "glab")  # the ones of these that this machine has, the node must have too
-
-
-def needed_clis():
-    """The CLIs this machine has, from the list: the node must match it."""
-    return [c for c in CLIS if shutil.which(c) or os.path.exists(os.path.expanduser(f"~/.local/bin/{c}"))]
+def needed_clis(floor):
+    """The CLIs this floor's agents use on the node: hc, git, python3 and the agent's own CLI, and its forge's, if any.
+    Gitea floors use the bundle's own client, so they need neither gh nor glab; a floor that merges locally needs none."""
+    clis = ["hc", "git", "python3", "codex" if floor.get("agent") == "codex" else "claude"]
+    if floor.get("gitea") is True or floor.get("local") is True:
+        return clis
+    if floor.get("gitlab") is True:
+        return clis + ["glab"]
+    if floor.get("push") or floor.get("merge") is True:
+        return clis + ["gh"]
+    return clis
 
 
 def sha(path):
@@ -140,22 +153,43 @@ def ready(floor, run, local=FACTORY, clis=None):
     if floor.get("node_agents") is not True:
         return f"{floor['id']}: node_agents is off, the floor stays read-only"
     base = node_factory(floor)
+    asked = clis if clis is not None else needed_clis(floor)
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
                f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
                f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
-               f"for c in {' '.join(clis if clis is not None else needed_clis())}; do command -v $c >/dev/null || echo missing:$c; done"])
-    lines = (out or "").strip().split("\n")
+               f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done"])
+    if out is None:
+        return f"{floor['id']}: {floor['machine']} is unreachable; check `hc machine ls`, then that it is on and connected"
+    lines = out.strip().split("\n")
     theirs = {l.split()[1].rsplit("/", 1)[-1]: l.split()[0] for l in lines if len(l.split()) == 2}
     for name in ("guard.py", "permit.py"):
         if theirs.get(name) != sha(Path(local) / name):
             return f"{floor['id']}: {name} on {floor['machine']} is missing or differs from this building's; install it first"
     missing = [l.split(":", 1)[1] for l in lines if l.startswith("missing:")]
     if missing:
-        return f"{floor['id']}: {', '.join(missing)} not installed on {floor['machine']}; the node needs the same CLIs as this machine"
+        return f"{floor['id']}: {', '.join(missing)} not installed on {floor['machine']}; install {'it' if len(missing) == 1 else 'them'} there"
     lines = [l for l in lines if not l.startswith("missing:")]
     if not lines or not lines[-1].strip().isdigit() or int(lines[-1]) < 1:
         return f"{floor['id']}: {base}/claude-hooks.json on {floor['machine']} does not call its guard.py"
     return ""
+
+
+def card_reason(floor, run, listing):
+    """One line for the floor's card when its node is not ready, or ready with nobody running yet; "" when all is well."""
+    why = ready(floor, run)
+    if why:
+        return why
+    mine = [t for t in listing.get("terminals", []) if on(floor["machine"], t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
+    return "" if mine else f"{floor['id']}: ready, no agents running yet; start the floor"
+
+
+def write_reason(root, floor_id, why):
+    """state/<floor>/not-ready.txt holds the reason the panel shows on the card; no file when there is none."""
+    path = Path(root) / "state" / floor_id / "not-ready.txt"
+    if why:
+        put(path, why + "\n")
+    else:
+        path.unlink(missing_ok=True)
 
 
 def prompt_files(floor, role_file):
@@ -232,7 +266,7 @@ def main(argv):
         found = discover(listing_of(hc_runner()), argv[1], [f["id"] for f in floors])
         print(json.dumps(found, indent=2))
     elif argv[:1] == ["add"] and len(argv) >= 3:
-        add(FACTORY, argv[1], argv[2], argv[3] if len(argv) > 3 else "")
+        add(FACTORY, argv[1], argv[2], argv[3] if len(argv) > 3 else "")  # the set-up a local floor gets, in add()
     elif argv[:1] == ["ready"] and len(argv) == 2:
         floor = next(f for f in floors if f["id"] == argv[1])
         why = ready(floor, hc_runner(floor.get("via", ())))
@@ -260,7 +294,11 @@ def main(argv):
         out.mkdir(parents=True, exist_ok=True)
         for f in [f for f in floors if f.get("machine")]:
             run = hc_runner(f.get("via", ()))
+            new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
+            write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run)))
+            if new and f.get("node_agents") is True and not ready(f, run):
+                subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
             pull(f, run)
             if f.get("node_agents") is True:
                 listing = listing_of(run)
