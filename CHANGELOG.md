@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.84.3 (2026-12-23)
+
+### Fixes
+- the panel reads a machine floor's agents through its via, not the host hc (FA-082)
+
+### Other
+- Merge pull request #285 from SSmale/fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+
+## 0.84.2 (2026-12-23)
+
+### Other
+- Merge pull request #286 from SSmale/docs/no-attribution
+- no session links or co-author lines in commits or PR bodies
+
+## 0.84.1 (2026-12-23)
+
+### Other
+- Merge pull request #284 from SSmale/qa/fa-075-077-checked
+- Merge branch 'main' into qa/fa-075-077-checked
+- FA-075, FA-076, FA-077 checked, done
+
 ## 0.84.0 (2026-12-23)
 
 ### Features
