@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.62.4 (2026-12-23)
+
+### Other
+- Merge pull request #230 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is BL-166
+- FA-064 is being built elsewhere
+- FA-064 remote trust question parked
+
 ## 0.62.3 (2026-12-23)
 
 ### Other
