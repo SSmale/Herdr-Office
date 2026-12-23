@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.70.0 (2026-12-23)
+
+### Features
+- panel: window panes show a seat's state on its painted window; cut building art and panes ship in the package
+
+### Fixes
+- panel: a CI-red floor's wall is the red storey picture, with red panes
+- panel: count badges sit on the sign's second line so the floor name keeps its full width
+- panel: the building manager's lamp sits beside the Building name, not over the text
+- panel: tower roof is the top, windows use the painted centres, red only on windows, labels clear
+- panel: building tower pieces share one width and corner line
+
+### Other
+- Merge pull request #246 from SSmale/mgr/ux-119
+- merge main into UX-119
+
+## 0.69.2 (2026-12-23)
+
+### Other
+- Merge pull request #243 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- roadmap Next no longer lists done UX-026 and UX-106
+
+## 0.69.1 (2026-12-23)
+
+### Fixes
+- panel: a reply typed in a message's reading box is kept through a reload
+
+### Other
+- Merge pull request #244 from SSmale/fix/ux-114
+- Merge branch 'main' into fix/ux-114
+
+## 0.69.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #245 from SSmale/mgr/fa-054
+
 ## 0.68.0 (2026-12-23)
 
 ### Features
