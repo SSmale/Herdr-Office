@@ -35,6 +35,12 @@ export function watch(state, typed, send) {
 }
 
 // `herdr-app do factory.<text>`: which screen to open, or what to press. Nothing else is accepted.
+// BL-166: the banner line when the week is full (null when it is not); `reset` is epoch seconds
+export function weekBanner(full, reset, held) {
+  if (!full) return null;
+  return `Week Full: messages wait until ${reset ? new Date(reset * 1000).toLocaleString() : "the reset"} · ${held} held · agents stop after this step`;
+}
+
 export function parseCommand(text) {
   if (text === "close") return { close: true };
   if (text === "undo") return { undo: true };
@@ -82,6 +88,7 @@ export function parseCommand(text) {
   const dl = text.match(/^draft-link-(\d+)$/); // press the nth draft's link (the URL goes to the clipboard in a check run)
   if (dl) return { draftsLink: Number(dl[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
+  if (text === "week-full-demo") return { weekFullDemo: true }; // show the "Week full" banner as if the week were full (toggle)
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
