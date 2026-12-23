@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-22
+Updated 2026-12-23
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -22,10 +22,10 @@ About 1 to 2 days (small). Decided 2026-12-22 from what you asked for that day.
 Try it: open a break room item (it shows whole, with Back); star a reply and find it kept; open Drafts (the issue or PR is a real link, a `✎ n` badge shows waiting drafts).
 Not in it: the larger floor and door pictures, copying commands, the weekly stop.
 
-- [UX-109](tickets/UX-109.md): a break room item opens whole (merged, in check)
-- [UX-110](tickets/UX-110.md): a star keeps the reply (doing)
-- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (doing)
-- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (ready)
+- [UX-109](tickets/UX-109.md): a break room item opens whole (done)
+- [UX-110](tickets/UX-110.md): a star keeps the reply (done)
+- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (done)
+- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (done)
 
 ## Next: safer and easier to use
 Ready, nothing open; the human picks the size.
