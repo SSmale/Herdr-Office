@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.69.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #245 from SSmale/mgr/fa-054
+
 ## 0.68.0 (2026-12-23)
 
 ### Features
