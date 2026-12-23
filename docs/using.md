@@ -120,6 +120,24 @@ To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<termin
 
 ![A floor's question, answered from the panel](../screenshots/question.jpg)
 
+## Updates from `upstream`
+Off unless `factory/my/auto-update` exists. Its first word is the mode: `off` (default), `notify` (check and tell),
+`ask` (tell, and apply when you click; an empty file means this) or `auto` (apply when safe). Nothing happens without a
+git remote named `upstream` (`git remote add upstream <url>`).
+
+- **Check**: at panel start (never when the mode is off) and when the timer finds the last check older than a day; or press *Check for updates*
+  (`herdr-app do factory.update-check`).
+- **Tell**: a banner with the new version and its changelog, buttons *Update now* (`factory.update-now`) and *Later*
+  (`factory.update-later`; the next version is offered again).
+- **Apply**: needs a clean tree; merges into a scratch branch, runs the gate there, and only then moves your branch and
+  runs `setup.sh`. A conflict or a failed gate leaves the branch as it was, and the reason is in the history. Then the
+  panel restarts, and each agent that started earlier restarts once idle.
+- **Undo**: *Undo update* (`factory.update-undo`) goes back to the commit before the last update.
+- **Guarded changes**: an update touching `guard.py`, `permit.py`, hooks, permissions or budget ceilings is never
+  applied unattended: the banner lists those files and it applies only on your click, even in `auto`.
+  `auto` also waits while a question or to-do waits for you.
+
+State: `factory/state/update.json`. Run by hand: `python3 -I factory/update.py check|apply|later|undo`.
 ## How agents report
 ![The managers' history](../screenshots/history.jpg)
 
@@ -162,3 +180,9 @@ days old, failing builds, an agent refused the same thing twice in a day and swi
 
 ## How old a question or to-do is
 Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item. `herdr-app do factory.ages-sample` (demo) fills in three questions and three to-dos 5 minutes, 3 hours and 2 days old, so you can see the ages and the amber one.
+
+## Codex agents (optional)
+Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in `factory/my/floors.json` and
+`start-floor.sh` starts that agent with the Codex CLI instead of Claude Code, through the model gateway
+(`factory/my/gateway.env`). A floor without them starts exactly the same agents as before. Codex's sandbox replaces
+`guard.py`: no network, writes only in its worktree and its outbox. Details: `docs/models.md`, "Codex agents".

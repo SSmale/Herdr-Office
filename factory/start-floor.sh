@@ -156,6 +156,14 @@ Staffing is between you and the building manager, never a question or to-do for 
     BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt
 $(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
   esac
+  case $role in CXR | CXS | CXT) # a Codex agent: its own sandbox is the guard
+    printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g" > "$factory/state/codex-prompt-$name.md"
+    sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_codex.md" >> "$factory/state/codex-prompt-$name.md"
+    set -- sh "$factory/gateway-codex.sh" "$floor" "$1" "$model" "$effort" "$factory/state/codex-prompt-$name.md"
+    [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
+    "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
+    return ;;
+  esac
   settings=$factory/claude-hooks.json
   window=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print((m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]).get("window", ""))' "$factory/models.json" "$1")
   if [ -n "$plugins_off$window" ]; then # this agent's own settings; kept where agents may not write
@@ -220,4 +228,7 @@ done
 ! has SEC || start sec SEC security ""
 ! has PKG || start pkg PKG packager ""
 ! has CM || start cm CM community-manager ""
+! has CXR || start cxr CXR codex-reviewer ""
+! has CXS || start cxs CXS codex-security ""
+! has CXT || start cxt CXT codex-tester ""
 start manager MGR manager "From this project's tickets and roadmap pick ONE small todo ticket that is unblocked, not an epic, suited to sonnet and with no local branch yet, and send it to the dev."

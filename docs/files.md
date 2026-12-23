@@ -28,6 +28,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/gateway_usage.py` | With a model gateway (`gateway.env`): every 5 minutes the timer reads your team's, user's or key's budget from it and writes it to `state/limits.json` as the `seven_day` window, so `budget.py` paces the month. Without `gateway.env` it does nothing |
 | `factory/gateway-env.sh` | Runs an agent's `claude` with the settings in `factory/my/gateway.env` (a model gateway's address, token and model names), because `hc run` does not pass the caller's environment on. Personal file, git-ignored, owner-readable only |
 | `factory/gateway-codex.sh`, `codex_outbox.py`, `roles/codex-*.md`, `roles/_codex.md` | The optional Codex agents (`CXR`, `CXS`, `CXT`): the launcher (gateway, sandbox, own Codex home) and the watcher that runs `report.py` for an agent that cannot run `hc`; see [models](models.md) |
+| `factory/update.py`, `test_update.py`, `my/auto-update`, `state/update.json` | Opt-in update from `upstream`: check, tell, apply on a click, undo; mode file and state |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
