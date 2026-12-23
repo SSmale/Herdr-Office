@@ -161,3 +161,6 @@ Ideas only, no code (it is untrusted and built for another version). In order: [
 
 ## U. Team access to remote floors (the human, 2026-12-23: later, not now; not refined)
 Each remote is a project; a team member may have read, write or no access, set by their ssh keys. With more than one human, each sees their own view of the factory.
+
+## V. Change a node floor's tickets from the panel (idea; not refined)
+[FA-080](tickets/FA-080.md): Up, Down, Park and Comment on a remote node floor's ticket change a copy that the next copy overwrites. Waits on FA-074 (parity) and FA-075 (tickets held in Gitea), which may settle it.
