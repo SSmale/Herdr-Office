@@ -9,7 +9,7 @@ if [ -n "$(git ls-files factory/state)" ]; then echo "factory/state/ holds priva
 if git ls-files -z | xargs -0 grep -nE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIV''ATE KEY' 2>/dev/null; then echo "a GitHub token or private key is committed"; exit 1; fi
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q factory
 # the demo's Go tests need no Docker (skipped where Go is missing)
-if command -v go >/dev/null 2>&1; then for d in demo/nodes-demo/poller demo/nodes-demo/web; do (cd "$d" && go test ./... >/dev/null); done; fi
+if command -v go >/dev/null 2>&1; then for d in demo/nodes-demo/poller demo/nodes-demo/web; do (cd "$d" && go test ./...); done; fi
 if [ -n "$CHECK_NO_PANEL" ]; then echo "panel check skipped (CHECK_NO_PANEL): run factory/check.sh on a machine with Herdr"; exit 0; fi
 out=$(herdr-app check factory/mods/factory 2>&1) || { echo "$out"; exit 1; }
 echo "$out" | grep -v WARN || true

@@ -20,6 +20,13 @@ for pair in alpha:1 beta:2 gamma:3; do
   d() { docker exec -i -u herdr "$c" "$@"; }
   root() { docker exec -i -u root "$c" "$@"; }
 
+  # Gitea: refuse a root or admin token (it could merge into protected main); tea and git log in with the token on stdin
+  d sh -c 'T=$(cat); curl -fsS -H "Authorization: token $T" http://gitea:3000/api/v1/user' < "$GITEA_TOKEN_FILE" > /tmp/prov-user.$$ 2>/dev/null ||
+    { echo "node$n: the Gitea token does not work" >&2; exit 1; }
+  if python3 -I -c 'import json,sys; u=json.load(sys.stdin); sys.exit(0 if u.get("is_admin") or u.get("login")=="root" else 1)' < /tmp/prov-user.$$; then
+    rm -f /tmp/prov-user.$$; echo "refused: the token belongs to an admin or root; use a token of a person (person*) account" >&2; exit 1; fi
+  rm -f /tmp/prov-user.$$
+
   root sh -c 'command -v make >/dev/null && command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq make python3 >/dev/null; }'
   [ -z "${GO_TARBALL:-}" ] || { root sh -c 'rm -rf /usr/local/go && tar -xz -C /usr/local && ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/' < "$GO_TARBALL"; }
 
@@ -37,12 +44,7 @@ c["floors"] = {sys.argv[2]: c["floors"].get(sys.argv[2], {"pace": "manual", "wei
 c["backups"] = []
 print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d sh -c 'cat > /home/herdr/factory-src/factory/my/budget.json'
 
-  # Gitea: refuse a root or admin token (it could merge into protected main); tea and git log in with the token on stdin
-  d sh -c 'T=$(cat); curl -fsS -H "Authorization: token $T" http://gitea:3000/api/v1/user' < "$GITEA_TOKEN_FILE" > /tmp/prov-user.$$ 2>/dev/null ||
-    { echo "node$n: the Gitea token does not work" >&2; exit 1; }
-  if python3 -I -c 'import json,sys; u=json.load(sys.stdin); sys.exit(0 if u.get("is_admin") or u.get("login")=="root" else 1)' < /tmp/prov-user.$$; then
-    rm -f /tmp/prov-user.$$; echo "refused: the token belongs to an admin or root; use a token of a person (person*) account" >&2; exit 1; fi
-  rm -f /tmp/prov-user.$$
+  # Gitea: tea and git log in with the token on stdin
   d sh -c 'cat > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea' < "$TEA_BIN"
   d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$GITEA_TOKEN_FILE"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"
