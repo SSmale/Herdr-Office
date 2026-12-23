@@ -36,6 +36,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
 | `factory/gitea_tickets.py` | Turns a Gitea issue into ticket text and back (labels `status/*`, `priority/*`), for floors with `"gitea"` |
 | `factory/gitea_review.py` | Gitea pull request review: who gets a review (the `Author:` dev, or a tagged `@dev<n>`), no self-approval, the review as line comments plus one summary, and `poll <floor>` / `poll-all` (run by the timer) that send new human comments to the dev |
+| `factory/merge_rules.py` | The merge rule for a floor: the human's approval (on unless the floor sets `"human_gate": false`), the agent roles the ticket's category needs (`merge_roles`, default fix: QA, ui: UX + QA, safety: SEC, other: QA), CI green when there is one; `check` says what is missing, `show` prints the rule |
 | `factory/roles/_gitea.md`, `_gitlab.md`, `_local-merge.md` | Floor options: pull requests with `tea` on the building's Gitea, merge requests with `glab` on GitLab, and a local floor whose manager merges into main (`"gitea"`, `"gitlab"`, `"merge"` in `floors.json`; see [safety](safety.md)) |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |

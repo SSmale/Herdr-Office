@@ -85,6 +85,7 @@ export function parseCommand(text) {
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
+  if (text === "no-human-gate") return { noGate: true }; // the floors with the human's approval switched off, one per line, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
@@ -469,6 +470,7 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 
 // Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
+export const noGateFloors = (floors) => (floors || []).filter((f) => f.human_gate === false).map((f) => f.id).join("\n") || "none";
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
 
 // UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a
