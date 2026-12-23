@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.66.0 (2026-12-23)
+
+### Features
+- UX-026 manager notes page with a floor switch, a per-floor cap and starred notes
+
+### Fixes
+- manager notes page labels in Title Case
+
+### Other
+- Merge pull request #239 from SSmale/ux/UX-026-audit
+- clean using.md (stray conflict markers on main, all features kept)
+- resolve using.md merge
+- Merge origin/main into ux/UX-026-audit
+- UX-026 done (qa and ux passed)
+
 ## 0.65.0 (2026-12-23)
 
 ### Features
