@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-22
+Updated 2026-12-23
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -22,10 +22,10 @@ About 1 to 2 days (small). Decided 2026-12-22 from what you asked for that day.
 Try it: open a break room item (it shows whole, with Back); star a reply and find it kept; open Drafts (the issue or PR is a real link, a `✎ n` badge shows waiting drafts).
 Not in it: the larger floor and door pictures, copying commands, the weekly stop.
 
-- [UX-109](tickets/UX-109.md): a break room item opens whole (merged, in check)
-- [UX-110](tickets/UX-110.md): a star keeps the reply (doing)
-- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (doing)
-- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (ready)
+- [UX-109](tickets/UX-109.md): a break room item opens whole (done)
+- [UX-110](tickets/UX-110.md): a star keeps the reply (done)
+- [UX-111](tickets/UX-111.md): the Drafts screen links the issue or PR (done)
+- [UX-112](tickets/UX-112.md): draft alerting, not a to-do (done)
 
 ## Next: safer and easier to use
 Ready, nothing open; the human picks the size.
@@ -37,6 +37,7 @@ Ready, nothing open; the human picks the size.
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-064](tickets/FA-064.md): floors on a remote machine: attach reports floors, read-only view, then agents there (flow, later, priority 4; not to be started)
 - Break room and panel, later: [UX-107](tickets/UX-107.md) larger floor, [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-046](tickets/FA-046.md): The gazette edition is one fixed page, filled by gazette.build (flow, ready, priority 2; the drawing is the ux designer's)
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
