@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.65.0 (2026-12-23)
+
+### Features
+- UX-106 copy button for a command in a question or to-do
+
+### Fixes
+- a long command wraps in its row so Copy stays on screen
+
+### Other
+- Merge pull request #238 from SSmale/ux/UX-106-audit
+- Merge branch 'main' into ux/UX-106-audit
+- UX-106 done (qa and ux passed)
+
 ## 0.64.1 (2026-12-23)
 
 ### Other
