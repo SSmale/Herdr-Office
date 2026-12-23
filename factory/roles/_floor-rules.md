@@ -7,6 +7,11 @@ A piece of work or an idea is a ticket, one file each; its `priority:` (a number
 backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
 ticket's `status` in the same change. A link you write must open: check the file exists.
 
+## Comments in code
+Write self-documenting code. Add a comment only when the logic is unusually complex or to explain the why of a
+non-obvious workaround; never explain what the code does. Leave existing comments alone unless your change touches
+them; a floor-wide clean-up is its own ticket, when the human asks.
+
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - No preamble, narration, recaps or tables. Say nothing between tool calls unless something went wrong.
@@ -38,10 +43,6 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 ## Spend little
 - Wide searches and long logs: one subagent with `model: "haiku"`, and take only its answer.
 - Read the part of a file you need, not all of it. Never re-run a check just to see its output again.
-
-## Code comments
-Write self-documenting code. Add a comment only where the logic is unusually complex, or to say why a non-obvious
-workaround is needed. Never comment what the code does.
 
 ## Boundaries
 - Work only in your own git worktree (your starting directory). Never change the main checkout or another agent's.
