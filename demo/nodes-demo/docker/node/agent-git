@@ -1,0 +1,104 @@
+#!/bin/bash
+# agent-git <clone|sync|push|comment|pr-open|reply-info|refresh-tokens>: the ONLY place on a node that uses the Gitea tokens (ND-017).
+# Runs as root (the floor agent reaches it through sudo, one fixed path, see /etc/sudoers.d/agent). The tokens live in
+# /etc/herdr-tokens (root only), so the agent's file tools and shell cannot read them. Rules that keep this safe:
+#  - root never runs git inside the agent's checkout (its config and hooks are agent-controlled): work happens in a fresh
+#    root-owned temp repo, the agent's commits arrive as a `git bundle` (plain data) and are checked before pushing;
+#  - the URL, the branch (change only) and the floor come from here, never from the caller; tokens go through the environment,
+#    never argv; only the arguments below are accepted.
+set -eu
+T=/etc/herdr-tokens
+GITEA=http://gitea:3000
+floor=$(cat $T/floor)
+W=/home/herdr/work/$floor
+repo=$(cat $T/repo)  # <owner>/<name>, root-only config written by the entrypoint (ND-021): never from the caller
+printf '%s' "$repo" | grep -Eq '^[a-z0-9_-]+/[a-z0-9_-]+$' || { echo "bad repo path in $T/repo" >&2; exit 1; }
+REPO=$GITEA/$repo.git
+BRANCH=change
+cmd=${1:-}; [ $# -gt 0 ] && shift
+
+die() { echo "$*" >&2; exit 1; }
+# EVERY git call below (also the ones without a token) runs with no system/global config, no hooks and fsck on (ND-017 F3):
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null HOME=/root GIT_TERMINAL_PROMPT=0
+export GIT_CONFIG_COUNT=4 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null \
+  GIT_CONFIG_KEY_1=transfer.fsckObjects GIT_CONFIG_VALUE_1=true GIT_CONFIG_KEY_2=protocol.allow GIT_CONFIG_VALUE_2=user \
+  GIT_CONFIG_KEY_3=core.fsmonitor GIT_CONFIG_VALUE_3=false
+auth() { # kind: read|write -> adds the token header (environment only, never argv); call inside a subshell
+  export GIT_CONFIG_COUNT=5 GIT_CONFIG_KEY_4=http.extraHeader GIT_CONFIG_VALUE_4="Authorization: token $(cat $T/$1)"
+}
+asherdr() { runuser -u herdr -- "$@"; }
+no_nested_git() { # a .git inside the checkout (besides the top one) would let the agent plant a repo config: refuse (ND-017 F5)
+  n=$(find "$W" -mindepth 2 -name .git -not -path "$W/.git/*" 2>/dev/null | head -1)
+  [ -z "$n" ] || die "refused: nested .git in the checkout ($n): remove it"
+}
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+chmod 755 "$tmp"
+
+fetch_all() { # fetch every branch of the floor's repo into a bundle the agent's checkout can read (no credentials involved there)
+  git init -q --bare "$tmp/r"
+  (auth read; git -C "$tmp/r" fetch -q "$REPO" '+refs/heads/*:refs/heads/*') || die "could not fetch $floor from Gitea"
+  git -C "$tmp/r" bundle create "$tmp/out.bundle" --all >/dev/null 2>&1 || die "could not bundle"
+  chmod 644 "$tmp/out.bundle"
+  asherdr git -C "$W" fetch -q "$tmp/out.bundle" '+refs/heads/*:refs/remotes/origin/*'
+}
+
+case "$cmd" in
+  clone) # entrypoint: first checkout (as root, into the existing empty floor dir: the terminals' cwd must never vanish), then refresh
+    if [ ! -d "$W/.git" ]; then
+      install -d -o herdr -g herdr "$W"
+      (auth read; git clone -q "$REPO" "$W") || die "clone failed"
+      chown -R herdr:herdr "$W"
+    fi
+    fetch_all ;;
+  sync) no_nested_git; fetch_all ;;
+  push) # push the agent's new commits to origin/change, as the person the write token belongs to
+    [ -s $T/write ] || die "replies are off for floor $floor: nothing pushed"
+    no_nested_git
+    git init -q --bare "$tmp/r"
+    (auth write; git -C "$tmp/r" fetch -q "$REPO" "+refs/heads/$BRANCH:refs/heads/$BRANCH") || die "could not fetch $BRANCH"
+    # the bundle comes through a pipe straight into a file we created in our own root-owned temp dir: no path the agent owns is ever opened by root
+    asherdr git -C "$W" bundle create - "origin/$BRANCH..HEAD" > "$tmp/bundle" 2>/dev/null || die "nothing to push (commit your changes on branch $BRANCH first)"
+    [ -f "$tmp/bundle" ] && [ ! -L "$tmp/bundle" ] || die "bad bundle"
+    git -C "$tmp/r" fetch -q "$tmp/bundle" HEAD:refs/heads/incoming 2>/dev/null || die "bad bundle"
+    git -C "$tmp/r" merge-base --is-ancestor "refs/heads/$BRANCH" refs/heads/incoming || die "your commits do not build on origin/$BRANCH: run agent-sync, then git rebase origin/$BRANCH"
+    (auth write; git -C "$tmp/r" push -q "$REPO" "refs/heads/incoming:refs/heads/$BRANCH" 2>&1) | sed 's/token [^ ]*/token ***/' || true
+    (auth write; git -C "$tmp/r" ls-remote "$REPO" "refs/heads/$BRANCH") | grep -q "^$(git -C "$tmp/r" rev-parse refs/heads/incoming)" || die "push was refused by Gitea"
+    fetch_all
+    echo "pushed to $BRANCH" ;;
+  comment) # comment <pr> <text...>
+    pr=${1:-}; shift || true; text="$*"
+    case "$pr" in ''|*[!0-9]*) die "usage: gitea-comment <pr number> <text>" ;; esac
+    [ -n "$text" ] || die "empty text"
+    [ -s $T/write ] || die "replies are off for floor $floor (this node has no write token): nothing was posted"
+    body=$(printf '%s' "[agent] $text" | jq -Rs '{body: .}')
+    printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -K - -H 'Content-Type: application/json' -d "$body" \
+      "$GITEA/api/v1/repos/$repo/issues/$pr/comments" | jq -r '"posted comment \(.id) as \(.user.login)"' ;;
+  pr-open) # pr-open <title> [body]: one pull request change -> main in the floor's own repo, as the person (ND-022). Nothing else is chosen by the caller.
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: agent-pr \"<title>\" [\"<body>\"]"
+    title=$1; body=${2:-}
+    [ -s $T/write ] || die "replies are off for floor $floor (this node has no write token): no pull request opened"
+    [ -n "$(printf '%s' "$title" | tr -d '[:space:]')" ] || die "empty title"
+    [ ${#title} -le 200 ] || die "title too long (max 200 characters)"
+    [ ${#body} -le 4000 ] || die "body too long (max 4000 characters)"
+    api() { printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -m 20 -K - -H 'Content-Type: application/json' "$@"; }
+    A=$GITEA/api/v1/repos/$repo
+    open=$(api "$A/pulls?state=open&limit=50" | jq -r --arg b "$BRANCH" '[.[]|select(.head.ref==$b and .base.ref=="main")][0].number // empty') || die "could not list pull requests"
+    [ -z "$open" ] || { echo "pull request #$open from $BRANCH to main is already open: nothing new opened"; exit 0; }
+    ahead=$(api "$A/compare/main...$BRANCH" | jq -r '(.total_commits // (.commits|length)) // 0') || die "could not compare $BRANCH with main"
+    [ "${ahead:-0}" -gt 0 ] 2>/dev/null || die "branch $BRANCH has no commits ahead of main: push your commits first (agent-push)"
+    # title and body go through the environment into jq and out through a root-owned file: never a shell, never argv
+    PR_TITLE=$title PR_BODY="[agent] opened by the agent of floor $floor; a human reviews and merges.
+$body" jq -n --arg h "$BRANCH" '{head:$h, base:"main", title:env.PR_TITLE, body:env.PR_BODY}' > "$tmp/pr.json"
+    api --data-binary @"$tmp/pr.json" "$A/pulls" | jq -r '"opened pull request #\(.number) as \(.user.login): \(.html_url)"' ;;
+  refresh-tokens) # root only (docker compose exec, never the agent: sudoers does not list it): re-read /tokens into /etc/herdr-tokens without a node restart
+    [ "$(id -u)" = 0 ] && [ -z "${SUDO_USER:-}" ] || die "refresh-tokens is for the operator (docker compose exec), not the agent"
+    for k in read write; do
+      if [ -s /tokens/$k ]; then cat /tokens/$k > $T/$k; else : > $T/$k; fi; chmod 600 $T/$k
+    done
+    echo "tokens refreshed: $([ -s $T/write ] && echo 'write token present' || echo 'no write token')" ;;
+  reply-info) # on<TAB>person | off | unknown<TAB>reason (never the token)
+    [ -s $T/write ] || { printf 'off\n'; exit 0; }
+    login=$(printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -m 5 -K - $GITEA/api/v1/user 2>/dev/null | jq -r '.login // empty' 2>/dev/null) || true
+    if [ -n "$login" ]; then printf 'on\t%s\n' "$login"; else printf 'unknown\twrite token present but Gitea did not confirm it\n'; fi ;;
+  *) die "usage: agent-git clone|sync|push|comment|pr-open|reply-info" ;;
+esac

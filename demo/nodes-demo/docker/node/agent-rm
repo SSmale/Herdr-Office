@@ -1,0 +1,8 @@
+#!/bin/sh
+# agent-rm <path>...: git rm of plain relative paths inside the checkout (no options, so no --pathspec-from-file; no .., no .git, no pathspec magic). ND-017.
+[ $# -ge 1 ] || { echo "usage: agent-rm <path>..." >&2; exit 2; }
+for p in "$@"; do
+  case "$p" in ''|-*|/*|:*|*..*|.git|.git/*|*/.git|*/.git/*|*[!A-Za-z0-9._/-]*) echo "refused: bad path '$p'" >&2; exit 2 ;; esac
+done
+. /usr/local/lib/agent-env.sh
+exec git rm -q -- "$@"

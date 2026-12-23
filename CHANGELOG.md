@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.81.0 (2026-12-23)
+
+### Features
+- the three-node Docker demo under demo/nodes-demo/ (FA-073)
+
+### Fixes
+- demo node floor entry has a path and gitea:true; demo.sh downloads missing tarballs; tea download documented (FA-073)
+- demo provisioning works without a gateway and makes its own Gitea token (FA-073)
+- fetch-binaries downloads the Linux tarballs and checks sha256; QA evidence (FA-073)
+- token check before any copy, README points to the demo, go test output shown (FA-073)
+- demo provisioning refuses an admin token, README covers it, Go tests in the gate (FA-073)
+
+### Other
+- Merge pull request #279 from SSmale/qa/fa-073-nogateway-checked
+- Merge branch 'main' into qa/fa-073-nogateway-checked
+- FA-073 no-gateway provisioning checked, round trip proven (QA)
+- README points to the demo (FA-073)
+
 ## 0.80.4 (2026-12-23)
 
 ### Other

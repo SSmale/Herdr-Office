@@ -1,0 +1,8 @@
+#!/bin/sh
+# agent-mv <from> <to>: git mv of two plain relative paths inside the checkout (no options, no .., no .git, no pathspec magic). ND-017.
+[ $# -eq 2 ] || { echo "usage: agent-mv <from> <to>" >&2; exit 2; }
+for p in "$1" "$2"; do
+  case "$p" in ''|-*|/*|:*|*..*|.git|.git/*|*/.git|*/.git/*|*[!A-Za-z0-9._/-]*) echo "refused: bad path '$p'" >&2; exit 2 ;; esac
+done
+. /usr/local/lib/agent-env.sh
+exec git mv -- "$1" "$2"
