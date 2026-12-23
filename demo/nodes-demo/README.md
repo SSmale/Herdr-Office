@@ -6,7 +6,7 @@ Everything is built as linux/amd64 (the only Linux Herdr build there is), so on 
 ## Start
 ```sh
 export DOCKER_CONTEXT=rancher-desktop        # only if you use Rancher Desktop
-scripts/fetch-binaries.sh ~/Downloads        # unpacks herdr-app-linux-x86_64.tar.gz and herdr-core-linux-x86_64.tar.gz into ./vendor (not committed)
+scripts/fetch-binaries.sh [folder]               # unpacks the two Linux tarballs into ./vendor (not committed); any missing from the folder (default ~/Downloads) is downloaded from releases.herdr.dev and its sha256 checked
 docker compose up -d --build                 # about 2 minutes the first time
 docker compose down                          # stop (add -v to also forget keys and Gitea data)
 ```
