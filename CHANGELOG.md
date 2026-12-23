@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.73.1 (2026-12-23)
+
+### Other
+- Merge pull request #263 from SSmale/mgr/land-ba-2
+- Merge main into the art tickets
+- UX-135 design sandbox window with dummy floors
+- UX-131 roof used as is
+- UX-134 dropped; art tickets read from the inbox, lanterns replace the sign lamp, roof as is
+- tickets UX-133 art demo state and UX-134 sprite ids and names
+- renumber the art tickets to UX-129 to UX-132 (UX-123 to UX-126 were taken)
+- tickets UX-123 to UX-126 for the four new building art sheets
+
 ## 0.73.0 (2026-12-23)
 
 ### Features
