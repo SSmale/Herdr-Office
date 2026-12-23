@@ -83,5 +83,14 @@ class Poll(unittest.TestCase):
             self.assertEqual(self.run_poll(d, pulls, comments)[0][0], "DEV2")
 
 
+class Wired(unittest.TestCase):
+    def test_only_gitea_floors_are_polled(self):
+        self.assertEqual(r.gitea_floors([{"id": "a", "gitea": True}, {"id": "b"}, {"id": "c", "gitea": "yes"}]), ["a"])
+
+    def test_the_timer_runs_poll_all(self):
+        src = (Path(__file__).resolve().parent / "timer.py").read_text()
+        self.assertIn('"gitea_review.py", ("poll-all",)', src)
+
+
 if __name__ == "__main__":
     unittest.main()

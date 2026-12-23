@@ -1,6 +1,7 @@
 """Pull request review on a Gitea floor: the reviewer's line comments and one summary, the human's comments reaching the dev.
 
   gitea_review.py poll <floor>     new human comments on open pull requests go to the dev that should answer them (timer)
+  gitea_review.py poll-all         the same for every floor with "gitea": true; the timer runs this every few minutes
 
 The author of a pull request is the dev named by an `Author: DEV<n>` line in its description (the first dev if none).
 A comment tagging `@dev<n>` (or `@<floor>-dev<n>`) sends the review to that dev instead. A review is always posted as
@@ -78,15 +79,27 @@ def poll(floor, run, deliver, root, agents=("",)):
     mark.write_text(json.dumps(sorted(seen)))
 
 
+def gitea_floors(floors):
+    """The ids of the floors whose repository is on Gitea, local or on a node."""
+    return [f["id"] for f in floors if f.get("gitea") is True and f.get("id")]
+
+
 def main(argv):
     import subprocess
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     factory = Path(__file__).resolve().parent
-    if len(argv) != 3 or argv[1] != "poll":
+    if argv[1:2] not in (["poll"], ["poll-all"]) or len(argv) != (3 if argv[1] == "poll" else 2):
         print(__doc__)
         return 2
-    floors = json.loads((factory / "my" / "floors.json").read_text())
+    try:
+        floors = json.loads((factory / "my" / "floors.json").read_text())
+    except (OSError, ValueError):
+        return 1
     floors = floors if isinstance(floors, list) else floors.get("floors", [])
+    if argv[1] == "poll-all":
+        for fid in gitea_floors(floors):
+            main([argv[0], "poll", fid])
+        return 0
     floor = next((f for f in floors if f.get("id") == argv[2]), None)
     if not floor or floor.get("gitea") is not True:
         return 1
