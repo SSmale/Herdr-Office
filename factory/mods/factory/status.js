@@ -121,9 +121,11 @@ export async function planUsage(root) {
   const used = (w) => (!w || w.resets_at <= now ? 0 : w.used_percentage); // a window that has reset is empty
   const first = samples[0], last = samples[samples.length - 1];
   const span = first ? last[0] - first[0] : 0;
-  const { paces, floors } = JSON.parse(budget);
+  const { paces, floors, week = {} } = JSON.parse(budget);
+  const ignored = week.ignore === true || (typeof week.ignore === "number" && week.ignore > now);
+  const weekFull = !ignored && used(seven_day) >= (week.max ?? 99); // BL-166: same rule as budget.week_full
   const bank = shares ? { floors: Object.keys(JSON.parse(shares).weights) } : null;
-  return { bank, disk: machine ? JSON.parse(machine) : null, five: used(five_hour), week: used(seven_day), perHour: span >= 300 ? Math.round(((last[1] - first[1]) * 3600) / span) : null,
+  return { bank, disk: machine ? JSON.parse(machine) : null, five: used(five_hour), week: used(seven_day), weekFull, weekReset: weekFull ? seven_day.resets_at : null, perHour: span >= 300 ? Math.round(((last[1] - first[1]) * 3600) / span) : null,
     floors: Object.fromEntries(Object.entries(floors).map(([id, f]) => [id, { pace: f.pace, stopAt: paces[f.pace]?.five_hour_max ?? null }])) };
 }
 
