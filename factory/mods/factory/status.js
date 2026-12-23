@@ -1,5 +1,6 @@
 // Live agent status from herdr-core. Agents are named "<floor id>-<name>" and labelled role=.
 import { hc, exec, readTextFile } from "herdr";
+import { floorTerminals } from "./text.js";
 
 const short = (s) => (s.length > 26 ? `${s.slice(0, 25)}…` : s);
 
@@ -23,25 +24,26 @@ function read(t) {
 // so an agent quoting these words is not flagged.
 export const retrying = (screen) => /^\s*[·✢✳✶✻✽∗*]\s.*(will retry|Retrying in|check your network)/m.test(screen);
 
-async function stuck(agent) {
+const run = (via, args) => (via.length ? exec(via[0], [...via.slice(1), "hc", ...args], { timeout: 30000 }) : hc(args));
+
+async function stuck(agent, via = []) {
   if (agent.status !== "working") return agent;
-  const out = await hc(["read", "--lines", "15", agent.address ?? agent.name]);
+  const out = await run(via, ["read", "--lines", "15", agent.address ?? agent.name]);
   return out.code === 0 && retrying(out.stdout) ? { ...agent, status: "blocked", say: "Retrying its connection" } : agent;
 }
 
-async function json(args) {
-  const out = await hc([...args, "--json"]);
+async function json(args, via = []) {
+  const out = await run(via, [...args, "--json"]);
   if (out.code !== 0) throw new Error(out.stderr.trim() || `hc ${args[0]} failed`);
   return JSON.parse(out.stdout);
 }
 
 // { floor id: [{ role, status, say }] }
 export async function liveAgents(floors) {
-  const { terminals } = await json(["ls"]);
   const found = {};
-  for (const floor of floors) {
-    const mine = terminals.filter((t) => t.name?.startsWith(`${floor.id}-`) || floor.also?.includes(t.name));
-    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.address ?? t.name])))));
+  for (const floor of floors) { // a floor on another machine is read through its via: the host hc has no such machine
+    const terminals = await floorTerminals(floor, (via, args) => json(args, via));
+    found[floor.id] = await Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal), via)));
   }
   return found;
 }

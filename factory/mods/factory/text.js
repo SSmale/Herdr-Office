@@ -232,6 +232,19 @@ export function nth(rows, n, isHeld) {
   return row && !isHeld(row) ? row : undefined;
 }
 
+// The terminals of one floor, each read with `get`. A floor on another machine has its agents behind its `via` (a command
+// that runs hc there, as desk.py does), which the host hc knows nothing of. ask(via, args) runs hc with args, through via
+// when it is not empty, and returns the parsed JSON.
+export async function floorTerminals(floor, ask) {
+  const via = floor.machine && floor.via ? floor.via : [];
+  const listing = await ask(via, ["ls"]);
+  const mine = listing.terminals.filter((t) => {
+    if (via.length && !String(t.address || "").startsWith(`${floor.machine}/`)) return false;
+    return (t.name || "").startsWith(`${floor.id}-`) || (floor.also || []).includes(t.name);
+  });
+  return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
 export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
