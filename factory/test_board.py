@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -57,7 +58,7 @@ def put(root, name, text):
 
 
 class Documents(unittest.TestCase):
-    def test_a_floor_has_a_tab_for_each_document_it_keeps_and_every_ticket_to_link_to(self):
+    def test_a_floor_has_a_tab_for_each_document_it_keeps_and_the_board_page_to_link_to_tickets_from(self):
         root = repo(self)
         put(root, "docs/roadmap.md", "# Roadmap\n- [A-1](tickets/A-1.md)\n")
         put(root, "docs/tickets/A-1.md", "---\nid: A-1\ntitle: Search\nstatus: doing\n---\nBody\n")
@@ -65,9 +66,7 @@ class Documents(unittest.TestCase):
         got = board.documents({"path": str(root)}, "the board")
         self.assertEqual([t["name"] for t in got["tabs"]], ["Roadmap", "Tickets"])
         self.assertTrue(got["files"][str(root / "docs/roadmap.md")].startswith("# Roadmap"))
-        ticket = got["files"][str(root / "docs/tickets/A-1.md")]
-        self.assertIn("status: doing", ticket.split("Body")[0])
-        self.assertNotIn("---", ticket)  # the front matter reads as a list, not as rules
+        self.assertNotIn(str(root / "docs/tickets/A-1.md"), got["files"])  # read when its link is followed: they add up to megabytes
         self.assertEqual(got["files"][got["tabs"][-1]["path"]], "the board")
 
     def test_the_newest_main_is_read_whether_it_is_local_or_the_servers(self):
@@ -150,3 +149,37 @@ class Lanes(unittest.TestCase):
         with mock.patch.object(board, "own_tickets", return_value=[]):
             got = [t for s in board.ticket_list([{"id": "a", "path": str(root)}]) for t in s["tickets"]]
         self.assertEqual([(t["floor"], t["lane"], t["mark"]) for t in got], [("a", "ready", "Now")])
+
+
+class TicketFiles(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.state = Path(self.dir.name) / "state"
+
+    @mock.patch.object(board, "own_tickets", return_value=[])
+    def test_each_floor_has_its_own_small_file_and_they_read_back_together(self, _own):
+        roots = [repo(self), repo(self)]
+        for n, root in enumerate(roots):
+            put(root, f"docs/tickets/F{n}-1.md", f"---\nid: F{n}-1\ntitle: T\nstatus: doing\n---\n## Why\n{'x' * 20000}\n")
+        floors = [{"id": "a", "path": str(roots[0])}, {"id": "b", "path": str(roots[1])}]
+        with mock.patch.object(board, "FACTORY", Path(self.dir.name)):
+            (Path(self.dir.name) / "state").mkdir()
+            (self.state / "tickets.json").write_text("[]")
+            board.write_ticket_list(floors)
+            self.assertFalse((self.state / "tickets.json").exists())
+            self.assertEqual(sorted(p.name for p in self.state.iterdir()), ["tickets-a.json", "tickets-b.json", "tickets-building.json"])
+            for p in self.state.iterdir():
+                self.assertLess(p.stat().st_size, board.PANEL_FILE_LIMIT)
+            one = json.loads((self.state / "tickets-a.json").read_text())
+            self.assertEqual([t["id"] for s in one for t in s["tickets"]], ["F0-1"])
+            self.assertNotIn("text", one[0]["tickets"][0] if one[0]["tickets"] else {})
+            every = board.read_ticket_list()
+            self.assertEqual(sorted(t["id"] for s in every for t in s["tickets"]), ["F0-1", "F1-1"])
+
+    def test_a_floor_that_is_gone_loses_its_file(self):
+        (Path(self.dir.name) / "state").mkdir()
+        (self.state / "tickets-old.json").write_text("[]")
+        with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch.object(board, "own_tickets", return_value=[]):
+            board.write_ticket_list([])
+        self.assertFalse((self.state / "tickets-old.json").exists())

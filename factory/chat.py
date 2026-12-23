@@ -315,6 +315,22 @@ def folder_of(agent):
     return got.get("cwd") or "", (got.get("labels") or {}).get("floor") or ""
 
 
+def remote_chat(address, floors, run, before=None):
+    """The chat of an agent on another machine (`machine/tN`): chat.py is run on that node, where its transcripts are, through the
+    floor's hc. `run(argv)` is hc and returns its stdout or None. Returns the JSON text, or None if the node cannot be reached."""
+    floor = next((f for f in floors if f.get("machine") and address.startswith(f["machine"] + "/")), None)
+    if not floor:
+        return None
+    got = run(["get", address, "--json"])
+    try:
+        name = json.loads(got)["name"]
+    except (TypeError, ValueError, KeyError):
+        return None
+    base = floor.get("node_factory") or (floor.get("checkout") or "").rstrip("/") + "/factory"
+    return run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "python3", "-I", f"{base}/chat.py", "json", name,
+                *(["--before", str(before)] if before is not None else [])])
+
+
 def main(argv):
     before = None
     if len(argv) == 5 and argv[3] == "--before" and argv[4].isdigit():
@@ -322,6 +338,18 @@ def main(argv):
     if len(argv) != 3 or argv[1] != "json":
         print(__doc__)
         return 2
+    if "/" in argv[2]:
+        floors = json.loads((Path(__file__).resolve().parent / "my" / "floors.json").read_text())["floors"]
+        via = next((f.get("via") or [] for f in floors if f.get("machine") and argv[2].startswith(f["machine"] + "/")), [])
+
+        def run(args):
+            try:
+                done = subprocess.run([*via, "hc" if via else HC, *args], capture_output=True, text=True, timeout=30)
+                return done.stdout if done.returncode == 0 else None
+            except (OSError, subprocess.SubprocessError):
+                return None
+        print(remote_chat(argv[2], floors, run, before) or json.dumps({"found": False, "entries": []}))
+        return 0
     try:
         cwd, floor = folder_of(argv[2])
         result = chat(argv[2], cwd, before=before, floor=floor)

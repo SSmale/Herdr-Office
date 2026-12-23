@@ -25,7 +25,7 @@ export const retrying = (screen) => /^\s*[·✢✳✶✻✽∗*]\s.*(will retry|
 
 async function stuck(agent) {
   if (agent.status !== "working") return agent;
-  const out = await hc(["read", "--lines", "15", agent.name]);
+  const out = await hc(["read", "--lines", "15", agent.address ?? agent.name]);
   return out.code === 0 && retrying(out.stdout) ? { ...agent, status: "blocked", say: "Retrying its connection" } : agent;
 }
 
@@ -41,7 +41,7 @@ export async function liveAgents(floors) {
   const found = {};
   for (const floor of floors) {
     const mine = terminals.filter((t) => t.name?.startsWith(`${floor.id}-`) || floor.also?.includes(t.name));
-    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.name])))));
+    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.address ?? t.name])))));
   }
   return found;
 }
@@ -107,6 +107,10 @@ export async function demoStatus(root, floors) {
     const text = await readTextFile(`${root}/factory/state/demo/${f.id}.json`);
     if (text) found[f.id] = JSON.parse(text);
   }));
+  await Promise.all(floors.filter((f) => f.machine).map(async (f) => { // a floor on another machine (factory/remote.py): read-only state
+    const text = await readTextFile(`${root}/factory/state/remote/${f.id}.json`);
+    if (text) found[`remote:${f.id}`] = JSON.parse(text);
+  }));
   return found;
 }
 
@@ -121,9 +125,11 @@ export async function planUsage(root) {
   const used = (w) => (!w || w.resets_at <= now ? 0 : w.used_percentage); // a window that has reset is empty
   const first = samples[0], last = samples[samples.length - 1];
   const span = first ? last[0] - first[0] : 0;
-  const { paces, floors } = JSON.parse(budget);
+  const { paces, floors, week = {} } = JSON.parse(budget);
+  const ignored = week.ignore === true || (typeof week.ignore === "number" && week.ignore > now);
+  const weekFull = !ignored && used(seven_day) >= (week.max ?? 99); // BL-166: same rule as budget.week_full
   const bank = shares ? { floors: Object.keys(JSON.parse(shares).weights) } : null;
-  return { bank, disk: machine ? JSON.parse(machine) : null, five: used(five_hour), week: used(seven_day), perHour: span >= 300 ? Math.round(((last[1] - first[1]) * 3600) / span) : null,
+  return { bank, disk: machine ? JSON.parse(machine) : null, five: used(five_hour), week: used(seven_day), weekFull, weekReset: weekFull ? seven_day.resets_at : null, perHour: span >= 300 ? Math.round(((last[1] - first[1]) * 3600) / span) : null,
     floors: Object.fromEntries(Object.entries(floors).map(([id, f]) => [id, { pace: f.pace, stopAt: paces[f.pace]?.five_hour_max ?? null }])) };
 }
 

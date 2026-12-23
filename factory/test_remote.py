@@ -1,0 +1,335 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import remote
+
+LISTING = {"machines": [{"name": "node1", "state": "connected"}], "terminals": [
+    {"address": "node1/t1", "name": "alpha-manager", "agent": "claude-code", "state": "live", "cwd": "/w/alpha"},
+    {"address": "node1/t2", "name": "alpha-dev", "agent": "dummy-agent", "state": "live", "cwd": "/w/alpha"},
+    {"address": "node1/t3", "name": "other-x", "agent": "zsh", "state": "live", "cwd": "/w/other"},
+    {"address": "t9", "name": "notes-dev", "agent": "claude-code", "state": "live", "cwd": "/here"}]}
+
+
+class Remote(unittest.TestCase):
+    def test_discover_groups_a_machines_terminals_by_floor_prefix(self):
+        found = remote.discover(LISTING, "node1", known=["notes"])
+        self.assertEqual(found, {"alpha": ["alpha-manager", "alpha-dev"], "other": ["other-x"]})
+
+    def test_discover_leaves_out_known_floors_and_other_machines(self):
+        found = remote.discover(LISTING, "node1", known=["alpha"])
+        self.assertEqual(list(found), ["other"])
+
+    def test_add_writes_a_machine_floor_without_a_path_and_no_agents(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            (root / "my" / "floors.json").write_text(json.dumps({"floors": [{"id": "notes", "path": "/x"}]}))
+            remote.add(root, "node1", "alpha", cwd="/w/alpha")
+            floors = json.loads((root / "my" / "floors.json").read_text())["floors"]
+            self.assertEqual(floors[1]["machine"], "node1")
+            self.assertEqual(floors[1]["checkout"], "/w/alpha")
+            self.assertNotIn("path", floors[1])
+            with self.assertRaises(ValueError):
+                remote.add(root, "node1", "alpha", cwd="/w/alpha")
+
+    def test_state_has_terminals_and_git_of_the_floor_only(self):
+        def run(argv):
+            self.assertIn("--on", argv)
+            return "abc123 add hello\nmain" 
+        got = remote.state({"id": "alpha", "machine": "node1", "checkout": "/w/alpha"}, LISTING, run)
+        self.assertEqual([t["name"] for t in got["terminals"]], ["alpha-manager", "alpha-dev"])
+        self.assertEqual(got["commit"], "abc123 add hello")
+        self.assertEqual(got["branch"], "main")
+
+    def test_state_without_git_still_lists_terminals(self):
+        got = remote.state({"id": "alpha", "machine": "node1", "checkout": "/w/alpha"}, LISTING, lambda argv: None)
+        self.assertEqual(len(got["terminals"]), 2)
+        self.assertEqual(got["commit"], "")
+
+    def _node(self, flag=True, guard=None, permit=None, hooks=1):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha"}
+        if flag:
+            floor["node_agents"] = True
+        g = guard or remote.sha(remote.FACTORY / "guard.py")
+        p = permit or remote.sha(remote.FACTORY / "permit.py")
+        out = f"{g}  /w/alpha/factory/guard.py\n{p}  /w/alpha/factory/permit.py\n{hooks}\n"
+        return floor, (lambda argv: out)
+
+    def test_flag_off_keeps_the_floor_read_only(self):
+        floor, run = self._node(flag=False)
+        self.assertIn("read-only", remote.ready(floor, run))
+
+    def test_ready_only_with_the_same_guard_on_the_node(self):
+        floor, run = self._node()
+        self.assertEqual(remote.ready(floor, run), "")
+
+    def test_a_different_or_missing_guard_refuses(self):
+        floor, run = self._node(guard="0" * 64)
+        self.assertIn("guard.py", remote.ready(floor, run))
+        floor, _ = self._node()
+        self.assertIn("guard.py", remote.ready(floor, lambda argv: None))
+
+    def test_prompt_follows_what_the_floor_may_do(self):
+        self.assertEqual(remote.prompt_files({"push": "branches", "merge": True}, "dev"), ["_floor-rules.md", "dev.md", "_push-branches.md"])
+        self.assertEqual(remote.prompt_files({}, "dev"), ["_floor-rules.md", "dev.md", "_no-push.md", "_no-merge.md"])
+
+    def test_gitea_floor_gets_the_gitea_rules_not_branches_only(self):
+        files = remote.prompt_files({"push": "branches", "merge": True, "gitea": True}, "mgr")
+        self.assertIn("_gitea.md", files)
+        self.assertNotIn("_push-branches.md", files)
+
+    def test_gitlab_floor_gets_the_gitlab_rules(self):
+        files = remote.prompt_files({"push": "branches", "gitlab": True}, "mgr")
+        self.assertIn("_gitlab.md", files)
+        self.assertNotIn("_push-branches.md", files)
+
+    def test_role_files_exist(self):
+        roles = Path(remote.__file__).resolve().parent / "roles"
+        for f in ("_gitea.md", "_gitlab.md", "_local-merge.md"):
+            self.assertTrue((roles / f).is_file(), f)
+
+    def test_missing_cli_refuses(self):
+        floor, run = self._node()
+        self.assertIn("gh", remote.ready(floor, lambda argv: run(argv) + "missing:gh\n"))
+
+    def test_hooks_file_must_call_the_guard(self):
+        floor, run = self._node(hooks=0)
+        self.assertIn("claude-hooks.json", remote.ready(floor, run))
+
+    def test_start_uses_the_nodes_guard_settings_and_auto_mode(self):
+        floor, _ = self._node()
+        argv = remote.start_argv(floor, "DEV", "sonnet", "medium", "p")
+        self.assertEqual(argv[:4], ["run", "--bg", "--on", "node1"])
+        self.assertIn("/w/alpha/factory/claude-hooks.json", argv)
+        self.assertNotIn("bypassPermissions", argv)
+
+    def test_the_manager_is_named_manager_so_the_guard_knows_it(self):
+        floor, _ = self._node()
+        argv = remote.start_argv(floor, "MGR", "sonnet", "medium", "p")
+        self.assertEqual(argv[argv.index("--name") + 1], "alpha-manager")
+
+    def test_any_number_of_devs_each_its_own_name_and_the_dev_role(self):
+        floor, _ = self._node()
+        names = set()
+        for role in ("DEV", "DEV2", "DEV3"):
+            argv = remote.start_argv(floor, role, "sonnet", "medium", "p")
+            names.add(argv[argv.index("--name") + 1])
+            self.assertIn("role=DEV", argv)
+        self.assertEqual(names, {"alpha-dev", "alpha-dev2", "alpha-dev3"})
+
+    def test_start_floor_treats_any_dev_number_as_a_dev(self):
+        text = (Path(__file__).resolve().parent / "start-floor.sh").read_text()
+        self.assertIn("DEV[0-9]*", text)
+        self.assertNotIn("has DEV2", text)
+
+    def test_panel_draws_a_desk_per_dev_with_the_dev_sprite(self):
+        js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
+        self.assertIn('listed.replace(/\\d+$/, "")', js)  # DEV3 is the DEV role, so the DEV sprite
+        self.assertIn("`${floor.id}-${listed.toLowerCase()}`", js)  # and each desk finds its own agent
+
+
+class Quoting(unittest.TestCase):
+    def test_a_quote_in_a_value_stays_inside_the_node_command(self):
+        import shlex
+        floor = {"id": "al'pha", "machine": "node1", "checkout": "/w/it's", "node_agents": True}
+        seen = []
+        remote.pull(floor, lambda argv: seen.append(argv[-1]) or "")
+        self.assertTrue(seen)
+        for cmd in seen:
+            self.assertEqual(shlex.split(cmd)[0] if cmd.startswith("cat ") else "cat", "cat")  # parses as one word per path
+            self.assertNotIn("'/w/it's", cmd)
+        self.assertIn(shlex.quote("/w/it's/factory/state/al'pha/questions.md"), "".join(seen))
+        self.assertIn(shlex.quote(remote.mailbox_path(floor)), " ".join(remote.mailbox_argv(floor)))
+
+
+class ThreeDevs(unittest.TestCase):
+    def test_start_floor_starts_one_agent_per_dev_number(self):
+        import subprocess
+        text = (Path(__file__).resolve().parent / "start-floor.sh").read_text()
+        loop = text[text.index("for r in $roles; do # more devs"):]
+        loop = loop[:loop.index("\ndone") + 5]
+        for roles, want in (("DEV DEV2 DEV3 BA", "dev2 dev3"), ("DEV BA", ""), ("DEV2", "dev2")):
+            out = subprocess.run(["sh", "-c", f'start() {{ echo "$1"; }}; roles="{roles}"; {loop}'], capture_output=True, text=True).stdout.split()
+            self.assertEqual(out, want.split())
+
+    def test_models_json_lookup_falls_back_for_numbered_devs(self):
+        text = (Path(__file__).resolve().parent / "start-floor.sh").read_text()
+        self.assertNotIn("json.load(open(sys.argv[1]))[sys.argv[2]]", text)
+
+    def test_panel_gives_each_dev_its_own_desk(self):
+        import shutil
+        import subprocess
+        if not shutil.which("node"):
+            self.skipTest("no node")
+        js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
+        body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]
+        script = ("const ROLES=[], BUILDING={id:'building'};\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
+                  "};\nconst run = (roles, live) => o.seats.call({demo:false, live:{alpha:live}, state:{alpha:{}}}, {id:'alpha', roles}).map((s) => s.role + ':' + (s.name||''));\n"
+                  "console.log(JSON.stringify([run(['DEV','DEV2','DEV3'],[{name:'alpha-dev2',role:'DEV'},{name:'alpha-dev3',role:'DEV'},{name:'alpha-dev',role:'DEV'}]),"
+                  "run(['DEV'],[{name:'alpha-dev2',role:'DEV'}]), run(['DEV'],[{name:'alpha-dev',role:'DEV'}])]));")
+        out = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got[0], ["MGR:", "DEV:alpha-dev", "DEV:alpha-dev2", "DEV:alpha-dev3"])
+        self.assertEqual(got[1], ["MGR:", "DEV:"])  # a lone DEV desk does not take dev2
+        self.assertEqual(got[2], ["MGR:", "DEV:alpha-dev"])
+
+
+class Every(unittest.TestCase):
+    def test_remote_every_reads_the_setting_and_defaults_to_five(self):
+        import tempfile
+        import timer
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "timer.json"
+            self.assertEqual(timer.remote_every(f), 5)
+            f.write_text('{"remote_every": 1}')
+            self.assertEqual(timer.remote_every(f), 1)
+            f.write_text('{"remote_every": 0}')
+            self.assertEqual(timer.remote_every(f), 5)
+
+
+class Relay(unittest.TestCase):
+    def test_sends_only_new_lines_and_remembers(self):
+        import tempfile
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+        box = ["STUCK a\n"]
+        sent = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.relay(floor, lambda a: box[0], sent.append, d)
+            box[0] += "STAFF qa\n"
+            remote.relay(floor, lambda a: box[0], sent.append, d)
+            remote.relay(floor, lambda a: box[0], sent.append, d)
+        self.assertEqual(sent, ["[from alpha-manager on node1] STUCK a", "[from alpha-manager on node1] STAFF qa"])
+
+    def test_the_mailbox_is_named_building_manager(self):
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+        argv = remote.mailbox_argv(floor)
+        self.assertEqual(argv[argv.index("--name") + 1], "building-manager")
+        self.assertIn("/f/factory/state/alpha/to-building.txt", argv[-1])
+
+
+class Pull(unittest.TestCase):
+    def test_copies_the_nodes_questions_into_local_state(self):
+        import tempfile
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        asked = []
+
+        def run(argv):
+            asked.append(argv)
+            return "- [ ] manager: May I? | why: x | Yes: y | No: z\n" if "questions.md" in argv[-1] else ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            self.assertIn("May I?", (Path(d) / "state" / "alpha" / "questions.md").read_text())
+            self.assertEqual((Path(d) / "state" / "alpha" / "notes.md").read_text(), "")
+        self.assertIn("/f/factory/state/alpha/questions.md", asked[0][-1])
+
+    def test_copies_the_nodes_history_days_into_local_history(self):
+        import tempfile
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+
+        def run(argv):
+            if "history" in argv[-1]:
+                return "=====FILE history/2026-12-23.md\n## 09:13 manager done\nbrief\n\n=====FILE history/2026-12-24.md\n## 08:00 manager done\nnext\n\n"
+            return ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            h = Path(d) / "state" / "alpha" / "history"
+            self.assertIn("brief", (h / "2026-12-23.md").read_text())
+            self.assertIn("next", (h / "2026-12-24.md").read_text())
+
+    def test_copies_the_nodes_tickets_roadmap_and_meetings(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+        def run(argv):
+            script = argv[-1]
+            if "docs/tickets" in script:
+                return ("=====FILE docs/roadmap.md\n# Roadmap\n## Now: x\n- [A-1](tickets/A-1.md)\n"
+                        "=====FILE docs/tickets/A-1.md\n---\nid: A-1\ntitle: First\nstatus: doing\n---\nWhy\n"
+                        "=====FILE ../../etc/passwd.md\nnope\n=====FILE docs/x.txt\nnope\n")
+            if "meetings" in script:
+                return "=====FILE meetings/2026-12-23-topic.md\n# Topic\nDecision: yes\n"
+            return ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            base = Path(d) / "state" / "alpha"
+            self.assertIn("First", (base / "mirror" / "docs" / "tickets" / "A-1.md").read_text())
+            self.assertTrue((base / "mirror" / "docs" / "roadmap.md").exists())
+            self.assertFalse((base / "mirror" / "docs" / "x.txt").exists())
+            self.assertFalse((Path(d) / "etc").exists())
+            self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
+
+    def test_a_ticket_the_node_deleted_leaves_the_copy(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets"
+            old.mkdir(parents=True)
+            (old / "A-9.md").write_text("old")
+            remote.pull(floor, lambda a: "=====FILE docs/tickets/A-1.md\nnew\n" if "docs/tickets" in a[-1] else "", d)
+            self.assertFalse((old / "A-9.md").exists())
+            self.assertTrue((old / "A-1.md").exists())
+
+    def test_an_unreadable_node_keeps_the_copy(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        with tempfile.TemporaryDirectory() as d:
+            old = Path(d) / "state" / "alpha" / "mirror" / "docs"
+            old.mkdir(parents=True)
+            (old / "roadmap.md").write_text("kept")
+            remote.pull(floor, lambda a: None, d)
+            self.assertEqual((old / "roadmap.md").read_text(), "kept")
+
+    def test_copies_todays_tokens_of_the_floor(self):
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+        out = json.dumps({"date": "2026-12-23", "floors": {"alpha": {"used": 5, "cached": 2, "opus": 1}, "other": {"used": 9}}})
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, lambda a: out if "tokens.json" in a[-1] else "", d)
+            got = json.loads((Path(d) / "state" / "alpha" / "tokens.json").read_text())
+            self.assertEqual((got["used"], got["date"]), (5, "2026-12-23"))
+
+    def test_an_unreachable_node_leaves_the_files_alone(self):
+        import tempfile
+        floor = {"id": "alpha", "machine": "node1", "node_factory": "/f/factory"}
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, lambda a: None, d)
+            self.assertFalse((Path(d) / "state").exists())
+
+
+class NodeFloorBoard(unittest.TestCase):
+    def test_the_board_reads_a_node_floors_copy_like_a_checkout(self):
+        import board
+        floor = {"id": "alpha", "name": "Alpha", "machine": "node1", "increments": True}
+        with tempfile.TemporaryDirectory() as d:
+            was, board.FACTORY = board.FACTORY, Path(d)
+            try:
+                docs = Path(d) / "state" / "alpha" / "mirror" / "docs"
+                (docs / "tickets").mkdir(parents=True)
+                (docs / "tickets" / "A-1.md").write_text("---\nid: A-1\ntitle: First\nstatus: doing\npriority: 1\n---\n## Why\nBecause\n")
+                (docs / "roadmap.md").write_text("# Roadmap\n## Now: Ship it\n- [A-1](tickets/A-1.md)\n")
+                items = board.floor_items(floor)
+                self.assertEqual([i["id"] for i in items], ["A-1"])
+                self.assertEqual(board.floor_increment(floor, items), {"goal": "Ship it", "done": 0, "total": 1})
+                shown = board.documents(floor, "# Board")
+                self.assertIn("Roadmap", [t["name"] for t in shown["tabs"]])
+                self.assertEqual(shown["tabs"][-1]["name"], "Tickets")
+                now = next(s for s in board.ticket_list([floor]) if s["name"] == "Now")
+                self.assertEqual([t["id"] for t in now["tickets"]], ["A-1"])
+            finally:
+                board.FACTORY = was
+
+    def test_a_node_floor_without_a_copy_has_no_tickets_and_a_local_floor_is_unchanged(self):
+        import board
+        with tempfile.TemporaryDirectory() as d:
+            was, board.FACTORY = board.FACTORY, Path(d)
+            try:
+                self.assertEqual(board.floor_items({"id": "alpha", "machine": "node1"}), [])
+                self.assertEqual(board.root_of({"id": "b", "path": "/x/b", "machine": "n"}), Path("/x/b"))
+            finally:
+                board.FACTORY = was
+
+    def test_tokens_use_the_nodes_count_for_a_node_floor(self):
+        src = Path(remote.__file__).with_name("tokens.py").read_text()
+        self.assertIn('"tokens.json"', src)
+
+
+if __name__ == "__main__":
+    unittest.main()

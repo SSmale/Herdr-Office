@@ -49,8 +49,15 @@ commit messages: never `main`, never plain `--force`.
 pushed or posted. With `"push": "branches"` the manager may push branches, pull request branches included, to fix CI:
 never main or master, forced or deleting. Pull requests, comments and merges stay yours.
 
-**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them. A `brief` is a private
-file the floor reads but must not copy into its repository.
+**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them, unless the floor also has
+`"merge": true`: then its manager merges reviewed, tested branches into main itself (`roles/_local-merge.md`). A `brief` is
+a private file the floor reads but must not copy into its repository.
+
+**Gitea and GitLab floors** (`"gitea": true` or `"gitlab": true`, with `"push": "branches"`; off by default): agents
+push work branches and open pull requests (`tea`) or merge requests (`glab`), read the comments, and the manager merges
+after review, QA's sign-off and (GitLab) approval. `roles/_gitea.md` and `roles/_gitlab.md` replace the branches-only
+text. The guard is unchanged: `glab mr merge` still needs `"merge": true` and a green pipeline; `tea` is not checked by it, so
+protect `main` on the Gitea server.
 
 **Saved drafts:** text you have typed and not sent is kept in `factory/state/drafts.json` so a panel reload loses nothing. It is plain text on this machine, gitignored, never sent anywhere, and sent or dismissed text is removed from it.
 
@@ -82,7 +89,7 @@ off until you add it). The guard lets the manager run `glab mr create -R <group/
 until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
 repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
-editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
+editing, reviewing, closing or commenting. It may also run `gh pr update-branch <number> -R <owner/name>` (alone, no flags) on a request that passes the same tests. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
 Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
 which auto mode refuses the merge. A token that can write contents is more than the guard allows, and the guard reads command
@@ -95,3 +102,13 @@ adds a note and a Mac notification when it merges.
 A floor's product page (`factory/my/briefs/<floor>.md`) and decisions log let the manager and BA settle a question the
 human already answered. They never settle one that touches money, security, privacy or anything hard to undo: `proxy.py gate`
 sends those to the human, and an agent that is unsure treats it as one. Both files are personal and never committed.
+
+## A full week stops everything
+
+At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignored) `budget.week_full` is true
+(`python3 factory/budget.py week-full` exits 0). Then nothing is exempt:
+- Every message is held, to any agent (building-manager and building-care too; `FIX`, `HUMAN DIRECTION` and `TASK CI`
+  too: they stay exempt only from the 5-hour hold). Panel messages are held even with `queue_panel` on. They are
+  delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
+- The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
+- Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.

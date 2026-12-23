@@ -66,6 +66,20 @@ class History(unittest.TestCase):
 
 
 class Digest(unittest.TestCase):
+    def test_gazette_only_sends_nothing_to_the_manager(self):
+        import timer
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "my").mkdir()
+            (Path(d) / "my" / "digest.json").write_text('{"at": "08:00", "push": false}')
+            sent = []
+            real, timer.history.digest = timer.history.digest, lambda now, since=None: "lamp 1: merged"
+            real_f, timer.FACTORY = timer.FACTORY, Path(d)
+            try:
+                timer.send_digest(datetime.datetime(2026, 12, 9, 8, 1), lambda to, m: sent.append(m) or True, Path(d) / "mark")
+                self.assertEqual(sent, [])
+            finally:
+                timer.history.digest, timer.FACTORY = real, real_f
+
     def test_sends_once_a_day_after_the_time_and_only_with_news(self):
         import timer
         with tempfile.TemporaryDirectory() as d:
