@@ -1,0 +1,111 @@
+# ADR 0004 demo: 3 nodes, 2 people (each with a Herdr app), Gitea as the git server.
+x-node: &node
+  build: {context: ., dockerfile: docker/node/Dockerfile}
+  platform: linux/amd64
+  volumes: [keys:/keys:ro]
+  depends_on: {keygen: {condition: service_completed_successfully}, gitea-tokens: {condition: service_completed_successfully}}
+  healthcheck: {test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/22"], interval: 2s, retries: 60}
+# REPLIES_STATE in the user services only makes `up -d` recreate the person after a node was recreated (hc must re-add the node).
+x-user: &user
+  build: {context: ., dockerfile: docker/user/Dockerfile}
+  platform: linux/amd64
+  volumes: [keys:/keys:ro]
+  shm_size: 512m
+  init: true
+  restart: unless-stopped
+  depends_on: {node1: {condition: service_healthy}, node2: {condition: service_healthy}, node3: {condition: service_healthy}}
+services:
+  keygen:
+    image: alpine:3.20
+    volumes: [keys:/keys]
+    command: >
+      sh -c "apk add -q openssh-keygen &&
+      for u in user1 user2 user3; do [ -f /keys/$$u ] || ssh-keygen -q -t ed25519 -N '' -f /keys/$$u; done; chmod 644 /keys/*"
+  node1: {<<: *node, hostname: node1, ports: ["127.0.0.1:${DEMO_SSH_1:-2201}:22"], volumes: ["keys:/keys:ro", "tokens1:/tokens:ro"], environment: {REPO_PATH: "${DEMO_REPO_ALPHA:-factory/alpha}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_ALPHA:-on}", COMMENTERS: "${DEMO_COMMENTERS_ALPHA:-root}", ALLOW: user1, FLOOR: alpha, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+  node2: {<<: *node, hostname: node2, ports: ["127.0.0.1:${DEMO_SSH_2:-2202}:22"], volumes: ["keys:/keys:ro", "tokens2:/tokens:ro"], environment: {REPO_PATH: "${DEMO_REPO_BETA:-factory/beta}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_BETA:-on}", COMMENTERS: "${DEMO_COMMENTERS_BETA:-root}", ALLOW: "user1 user2", OBSERVE: "${DEMO_OBSERVE-user3}", FLOOR: beta, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+  node3: {<<: *node, hostname: node3, ports: ["127.0.0.1:${DEMO_SSH_3:-2203}:22"], volumes: ["keys:/keys:ro", "tokens3:/tokens:ro"], environment: {REPO_PATH: "${DEMO_REPO_GAMMA:-factory/gamma}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_GAMMA:-on}", COMMENTERS: "${DEMO_COMMENTERS_GAMMA:-root}", ALLOW: user2, FLOOR: gamma, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+  user1:
+    <<: *user
+    hostname: user1
+    environment: {NAME: user1, NODES: "node1 node2", CANDIDATES: "node1 node2 node3", REPLIES_STATE: "${DEMO_REPLIES_ALPHA:-on}${DEMO_REPLIES_BETA:-on}"}
+    ports: ["127.0.0.1:${DEMO_VNC_1:-6081}:6080", "127.0.0.1:${DEMO_PORT_1:-8081}:8080"]
+  user2:
+    <<: *user
+    hostname: user2
+    environment: {NAME: user2, NODES: "node2 node3", CANDIDATES: "node1 node2 node3", REPLIES_STATE: "${DEMO_REPLIES_BETA:-on}${DEMO_REPLIES_GAMMA:-on}"}
+    ports: ["127.0.0.1:${DEMO_VNC_2:-6082}:6080", "127.0.0.1:${DEMO_PORT_2:-8082}:8080"]
+  user3:  # observer (ND-002): ssh key only, watch-only on node2; no Herdr app, no web view
+    build: {context: ., dockerfile: docker/node/Dockerfile}
+    platform: linux/amd64
+    hostname: user3
+    volumes: [keys:/keys:ro]
+    depends_on: {node2: {condition: service_healthy}}
+    entrypoint: ["sh", "-c", "install -d -m 700 /root/.ssh && install -m 600 /keys/user3 /root/.ssh/id && exec sleep infinity"]
+  gitea:
+    image: gitea/gitea:1.22
+    hostname: gitea
+    ports: ["127.0.0.1:${DEMO_GITEA:-3000}:3000"]
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__security__MIN_PASSWORD_LENGTH: "4"
+      GITEA__server__ROOT_URL: http://localhost:${DEMO_GITEA:-3000}/
+      GITEA__database__DB_TYPE: sqlite3
+    volumes: [gitea-data:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:3000/api/healthz"]
+      interval: 10s
+      retries: 30
+  gitea-init:
+    image: gitea/gitea:1.22
+    depends_on: {gitea: {condition: service_healthy}}
+    volumes: [gitea-data:/data, "./docker/gitea-repos.sh:/repos.sh:ro"]
+    user: "1000:1000"
+    environment: {GITEA_WORK_DIR: /data, GITEA_CUSTOM: /data/gitea, REPOS: "alpha:${DEMO_REPO_ALPHA:-factory/alpha}:person1 beta:${DEMO_REPO_BETA:-factory/beta}:person1,person2 gamma:${DEMO_REPO_GAMMA:-factory/gamma}:person2"}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        # idempotent: a volume that already holds root (maybe with an older password) gets the demo password
+        if gitea admin user list 2>/dev/null | grep -qw root; then
+          gitea admin user change-password --username root --password toor --must-change-password=false 2>&1 | tail -1
+        else
+          gitea admin user create --admin --username root --password toor --email root@demo.local --must-change-password=false 2>&1 | tail -1
+        fi
+        # people (ND-014): own accounts, demo password; replies are posted as them with their own token
+        for u in person1 person2; do
+          if gitea admin user list 2>/dev/null | grep -qw $$u; then
+            gitea admin user change-password --username $$u --password toor --must-change-password=false 2>&1 | tail -1
+          else
+            gitea admin user create --username $$u --password toor --email $$u@example.com --must-change-password=false 2>&1 | tail -1
+          fi
+        done
+        A="curl -s -o /dev/null -w %{http_code} -u root:toor -H Content-Type:application/json http://gitea:3000/api/v1"
+        for r in alpha beta gamma; do
+          $$A/user/repos -d "{\"name\":\"$$r\",\"auto_init\":true,\"private\":true,\"readme\":\"Default\",\"default_branch\":\"main\",\"description\":\"floor $$r\"}"; echo " repo $$r"
+          c=$$(printf 'hello from %s\n' $$r | base64 | tr -d '\n')
+          $$A/repos/root/$$r/contents/hello.txt -d "{\"content\":\"$$c\",\"message\":\"add hello.txt\"}"; echo " file $$r"
+          # seed: an open pull request per repo (branch "change" adds notes.txt) to comment on
+          $$A/repos/root/$$r/branches -d '{"new_branch_name":"change","old_branch_name":"main"}'; echo " branch $$r"
+          n=$$(printf 'notes for %s\n' $$r | base64 | tr -d '\n')
+          $$A/repos/root/$$r/contents/notes.txt -d "{\"content\":\"$$n\",\"message\":\"add notes.txt\",\"branch\":\"change\"}"; echo " change $$r"
+          $$A/repos/root/$$r -X PATCH -d '{"private":true}'; echo " private $$r"
+          # main is protected (ND-017): nobody pushes to it, the agent only pushes to the change branch
+          $$A/repos/root/$$r/branch_protections -d '{"branch_name":"main","enable_push":false,"enable_merge_whitelist":false,"required_approvals":0}'; echo " protect main $$r"
+          for p in $$(case $$r in alpha) echo person1;; beta) echo person1 person2;; gamma) echo person2;; esac); do
+            $$A/repos/root/$$r/collaborators/$$p -X PUT -d '{"permission":"write"}'; echo " collaborator $$p on $$r"
+          done
+          $$A/repos/root/$$r/pulls -d '{"head":"change","base":"main","title":"Add notes.txt","body":"Seed pull request: comment here."}'; echo " pr $$r"
+        done
+        # ND-021: the floors' repos (default factory/<floor>)
+        sh /repos.sh
+        exit 0
+  gitea-tokens:  # ND-014: read token per node, write token only for floors with replies on; each node sees only its own volume
+    image: gitea/gitea:1.22
+    depends_on: {gitea-init: {condition: service_completed_successfully}}
+    volumes: [tokens1:/t/node1, tokens2:/t/node2, tokens3:/t/node3, "./docker/gitea-tokens.sh:/tokens.sh:ro"]
+    environment:
+      NODES: "node1:person1:${DEMO_REPLIES_ALPHA:-on} node2:person1:${DEMO_REPLIES_BETA:-on} node3:person2:${DEMO_REPLIES_GAMMA:-on}"
+    entrypoint: ["sh", "/tokens.sh"]
+volumes: {keys: {}, gitea-data: {}, tokens1: {}, tokens2: {}, tokens3: {}}
