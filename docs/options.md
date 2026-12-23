@@ -146,3 +146,6 @@ From the human's ideas on 2026-12-21: [UX-093](tickets/UX-093.md) click off a di
 
 ## R. A Stop hook against unanswered messages (decided: go, one retry)
 From `docs/research/unanswered-and-unflagged.md` option D: [FA-056](tickets/FA-056.md), ready. The human OK'd the hook change (one retry, `stop_hook_active` loop guard) on 2026-12-22. It catches an agent that stops without reporting, which [FA-054](tickets/FA-054.md) and [FA-055](tickets/FA-055.md) cannot.
+
+## S. Ideas taken from a third-party Herdr mod pack (idea; tickets drafted, not refined)
+Ideas only, no code (it is untrusted and built for another version). In order: [UX-116](tickets/UX-116.md) hide names, [UX-117](tickets/UX-117.md) go to the longest-waiting question, [UX-118](tickets/UX-118.md) review a branch read-only. Not wanted: editor, file explorer, search, database explorer, music, machine stats. Usage and cost per agent we already have (budget, Settings).
