@@ -71,6 +71,13 @@ signed off the commit they tested (`factory/signoff.py <group/project> <number> 
 moved on). The manager may also retry a failed job on such a merge request, once, never on a tag, and on `main` only when GitLab says the runner failed (`runner_system_failure`) and `main` is still on that commit; `retry_jobs` (a list of repositories) allows only that retry elsewhere. Set the floor's
 `"warning"` text so the panel shows it, and remove both before the project has users.
 
+**A GitLab floor that opens its own merge requests** (`"open_mr": "<group/project>"` in `floors.json`, with `push` set;
+off until you add it). The guard lets the manager run `glab mr create -R <group/project> --source-branch <branch>
+--target-branch main` with a title and description (also `--fill`, `--yes`, `--draft`, `--label`,
+`--remove-source-branch`), only for that project and a branch other than main or master. Every other flag, such as
+`--web`, `--fork`, `--target-project`, `--push` or an assignee, and any other project is refused. Merging is untouched: the
+`merge` flag rules above still apply. The request is opened with the floor's own token. The GitHub equivalent is `open_pr`.
+
 **A floor that merges its own pull requests** (`"merge_token": "keychain:<service>"` with `gh_repo`; GitHub only, off
 until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same

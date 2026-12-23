@@ -2,7 +2,10 @@
 """The break room's starred answers and reports (a script, no tokens). Kept on this machine only.
 
   pins.py show                                  the pins, newest first, as JSON
-  pins.py toggle <kind> <floor> <time> <text>   star it, or unstar it if already starred; prints starred|unstarred
+  pins.py toggle <kind> <floor> <time> <text> [reply]
+                                                star it, or unstar it if already starred; prints starred|unstarred.
+                                                reply (an answer's reply, as in Your messages) is kept in the pin as
+                                                it was when starred; it is not part of the id
   pins.py starred <kind> <floor> <time> <text>  prints yes|no
 
 kind is `answer` or `report`. The file is factory/state/pins.json: factory/state/ is git-ignored and check.sh fails if
@@ -38,14 +41,17 @@ def starred(kind, floor, when, text, state=STATE):
     return any(p.get("id") == key(kind, floor, when, text) for p in load(state))
 
 
-def toggle(kind, floor, when, text, state=STATE, now=None):
+def toggle(kind, floor, when, text, state=STATE, now=None, reply=None):
     if kind not in KINDS:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
     pins, id = load(state), key(kind, floor, when, text)
     kept = [p for p in pins if p.get("id") != id]
     result = "unstarred"
     if len(kept) == len(pins):
-        kept.append({"id": id, "kind": kind, "floor": floor, "when": when, "text": text, "at": now if now is not None else time.time()})
+        pin = {"id": id, "kind": kind, "floor": floor, "when": when, "text": text, "at": now if now is not None else time.time()}
+        if reply:
+            pin["reply"] = reply
+        kept.append(pin)
         result = "starred"
     state.mkdir(parents=True, exist_ok=True)
     (state / "pins.json").write_text(json.dumps(kept, indent=1) + "\n")
@@ -57,8 +63,8 @@ if __name__ == "__main__":
     try:
         if a[:1] == ["show"]:
             print(json.dumps(show()))
-        elif a[:1] == ["toggle"] and len(a) == 5:
-            print(toggle(*a[1:]))
+        elif a[:1] == ["toggle"] and len(a) in (5, 6):
+            print(toggle(*a[1:5], reply=a[5] if len(a) == 6 else None))
         elif a[:1] == ["starred"] and len(a) == 5:
             print("yes" if starred(*a[1:]) else "no")
         else:

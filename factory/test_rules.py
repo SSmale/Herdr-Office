@@ -215,6 +215,21 @@ class Guard(unittest.TestCase):
             self.assertIsNotNone(check(command), command)
         self.assertIsNotNone(check('gh pr create -R o/app --base main --head a --title t --body b', manager=False))
 
+    def test_a_gitlab_floor_manager_opens_merge_requests_on_its_project_only(self):
+        def check(command, manager=True, open_mr="g/app"):
+            return guard.refusal(command, manager, may_merge=False, may_push="branches", open_mr=open_mr)
+        self.assertIsNone(check('glab mr create -R g/app --source-branch docs/x --target-branch main --title "docs: x" --description "y"'))
+        self.assertIsNone(check("glab mr create -R g/app -s dev/x -b main -t t -d d --yes"))
+        for command in ("glab mr create -R g/other -s a -b main -t t", "glab mr create -s a -b main -t t",
+                        "glab mr create -R g/app -s a -b release -t t", "glab mr create -R g/app -s a -t t",
+                        "glab mr create -R g/app -s main -b main -t t", "glab mr create -R g/app -b main -t t",
+                        "glab mr create -R g/app -s a -b main --web", "glab mr create -R g/app -s a -b main --fork",
+                        "glab mr create -R g/app -s a -b main --target-project g/other", "glab mr create -R g/app -s a -b main --push",
+                        "glab mr create -R g/app -s a -b main --repo=g/other", "glab mr create -R g/app --repo g/other -s a -b main",
+                        "glab mr create -R g/app -s a -b main --assignee someone", "glab mr merge 5 -R g/app"):
+            self.assertIsNotNone(check(command), command)
+        self.assertIsNotNone(check("glab mr create -R g/app -s a -b main -t t", manager=False))
+        self.assertIsNotNone(check("glab mr create -R g/app -s a -b main -t t", open_mr=""))
 
     def test_a_new_check_starts_with_a_fresh_context(self):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")

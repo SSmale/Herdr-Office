@@ -24,6 +24,7 @@ merge=$(setting merge)
 merge_repos=$(setting merge_repos) # exceptions on a floor where only the human merges
 merge_tested=$(setting merge_tested) # more exceptions, which need the tester's sign-off
 retry_jobs=$(setting retry_jobs) # more repositories where the manager may retry a job
+open_mr=$(setting open_mr) # the GitLab project whose merge requests the manager opens itself
 local=$(setting local) # no remote: start from the local main
 under=$(setting under_building) # the floor that works on the factory, for the building manager
 push=$(setting push)
@@ -98,6 +99,8 @@ $(cat "$factory/roles/_under-building.md")"
 $(cat "$factory/roles/_no-push.md")"
   [ "$push" != branches ] || prompt="$prompt
 $(cat "$factory/roles/_push-branches.md")"
+  [ "$role" != MGR ] || [ -z "$open_mr" ] || prompt="$prompt
+$(sed "s|__REPO__|$open_mr|g" "$factory/roles/_open-mr.md")"
   [ "$force" != yes ] || prompt="$prompt
 ## Rewriting a work branch
 On this floor the manager may fix commit messages on a work branch: \`git push --force-with-lease origin
