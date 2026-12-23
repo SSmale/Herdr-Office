@@ -158,3 +158,6 @@ Ideas only, no code (it is untrusted and built for another version). In order: [
 - A better kick-off, for a new floor and for a large piece of work, so the human gives all the information early and is asked less.
 - Review how we ticket and the BA/scrum-master role, which feels clunky: floors should get on with any refined work, and the process should show what is accepted, what depends on what, and so on.
 - [UX-134](tickets/UX-134.md), dropped (status later): ids and names for every sprite; `design/` is private and the building manager indexes the sprites there.
+
+## U. Team access to remote floors (the human, 2026-12-23: later, not now; not refined)
+Each remote is a project; a team member may have read, write or no access, set by their ssh keys. With more than one human, each sees their own view of the factory.
