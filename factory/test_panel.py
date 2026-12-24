@@ -1432,3 +1432,36 @@ class TypingDev(unittest.TestCase):
 
     def test_desks_are_out_of_step_by_their_place(self):
         self.assertNotEqual(self.call("typingFrame(0, 15, 100, 0)"), self.call("typingFrame(0, 15, 100, 1)"))
+
+
+class OfficeLayout(unittest.TestCase):
+    """UX-157: the temporary layout mode of the building manager's office."""
+
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_commands(self):
+        self.assertEqual(self.js('parseCommand("office-layout")'), {"officeLayout": {}})
+        self.assertEqual(self.js('parseCommand("office-layout care x +10")'), {"officeLayout": {"key": "care", "field": "x", "value": "+10"}})
+        self.assertEqual(self.js('parseCommand("office-layout copy")'), {"officeLayout": {"copy": True}})
+
+    def test_edit_moves_scales_and_flips(self):
+        out = self.js('let l = {boss: {x: 10, y: 20, scale: 1, flip: false}}; l = layoutEdit(l, "boss", "x", "+5"); l = layoutEdit(l, "boss", "y", "-1"); l = layoutEdit(l, "boss", "scale", "+0.25"); l = layoutEdit(l, "boss", "flip", "toggle"); l.boss')
+        self.assertEqual(out, {"x": 15, "y": 19, "scale": 1.25, "flip": True})
+        out = self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "a", "x", "40").a.x')
+        self.assertEqual(out, 40)
+
+    def test_scale_never_reaches_zero_and_unknown_keys_change_nothing(self):
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 0.1, flip: false}}, "a", "scale", "-5").a.scale'), 0.1)
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "b", "x", "5")'), {"a": {"x": 1, "y": 1, "scale": 1, "flip": False}})
+
+    def test_copy_text_is_a_plain_js_object_with_every_sprite(self):
+        out = self.js('layoutText({boss: {x: 1, y: 2, scale: 1, flip: false}, care: {x: 3, y: 4, scale: 0.5, flip: true}})')
+        self.assertEqual(out, "{\n  boss: { x: 1, y: 2, scale: 1, flip: false },\n  care: { x: 3, y: 4, scale: 0.5, flip: true },\n}")
+
+    def test_mode_is_wired_into_the_office(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        for needle in ("cmd.officeLayout", "layoutText(", "OFFICE_SPRITES", "office-layout-copy"):
+            self.assertIn(needle, main)
