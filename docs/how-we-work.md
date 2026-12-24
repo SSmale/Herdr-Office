@@ -71,6 +71,7 @@ Use the smallest model that can do the job.
 
 ## Documentation
 - Say the why, not only the what. Code must be maintainable without an LLM.
+- Code comments: write self-documenting code. Comment only unusually complex logic, or why a non-obvious workaround is needed; never what the code does. Leave existing comments alone unless your change touches them; a floor-wide clean-up is its own ticket, when the human asks.
 - Diagrams are Mermaid blocks beside what they explain.
 - ADRs use [MADR](https://adr.github.io/madr/); see [adr/README.md](adr/README.md).
 - Relative links only.

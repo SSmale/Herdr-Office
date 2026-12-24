@@ -24,6 +24,8 @@ Every Claude-specific part, with what it does, why, and what replaces it, is lis
 Run `factory/check.sh` after any change (`CHECK_NO_PANEL=1` without Herdr).
 
 ## Usage numbers
+With a model gateway, `factory/gateway_usage.py` is already such a writer: see [install](install.md#6b-a-model-gateway-instead-of-a-claude-login-optional).
+
 `budget.py` decides whether a floor may start new work. It only **reads** two files, so any program that writes them can replace the Claude-specific writers (`factory/limits.py` and `factory/tokens.py`). This is how to use another token-usage source.
 
 `factory/state/limits.json`:

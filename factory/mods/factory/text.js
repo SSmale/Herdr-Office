@@ -85,6 +85,7 @@ export function parseCommand(text) {
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
+  if (text === "no-human-gate") return { noGate: true }; // the floors with the human's approval switched off, one per line, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
@@ -92,6 +93,10 @@ export function parseCommand(text) {
   if (dl) return { draftsLink: Number(dl[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "week-full-demo") return { weekFullDemo: true }; // show the "Week full" banner as if the week were full (toggle)
+  if (text === "update-check") return { update: "check" }; // press Check for updates
+  if (text === "update-now") return { update: "apply" }; // press Update now in the update banner
+  if (text === "update-later") return { update: "later" }; // press Later in the update banner
+  if (text === "update-undo") return { update: "undo" }; // press Undo update
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
@@ -228,14 +233,57 @@ export function nth(rows, n, isHeld) {
   return row && !isHeld(row) ? row : undefined;
 }
 
+// The terminals of one floor, each read with `get`. A floor on another machine has its agents behind its `via` (a command
+// that runs hc there, as desk.py does), which the host hc knows nothing of. ask(via, args) runs hc with args, through via
+// when it is not empty, and returns the parsed JSON.
+export async function floorTerminals(floor, ask) {
+  const via = floor.machine && floor.via ? floor.via : [];
+  const listing = await ask(via, ["ls"]);
+  const mine = listing.terminals.filter((t) => {
+    if (via.length && !String(t.address || "").startsWith(`${floor.machine}/`)) return false;
+    return (t.name || "").startsWith(`${floor.id}-`) || (floor.also || []).includes(t.name);
+  });
+  return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
+}
+
+// The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
+// another machine may carry no labels, and a seat without a role has no name tag and no chat title.
+export function agentRole(terminal, floorId) {
+  const labelled = terminal.labels && terminal.labels.role;
+  if (labelled) return labelled;
+  const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
+  const role = rest.replace(/\d+$/, "").toUpperCase();
+  return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
+}
+
+// The desks of a floor: the roles it lists, then one more for each live agent no listed desk takes (an agent on another
+// machine whose floor lists fewer roles than it runs), so every agent has a seat. seats() in main.js matches the same way.
+export function seatRoles(listed, agents, floorId) {
+  const taken = new Set();
+  const out = [...listed];
+  for (const a of agents) {
+    const mine = listed.findIndex((l, i) => !taken.has(i) && (a.name === `${floorId}-${l.toLowerCase()}` || (a.role === l.replace(/\d+$/, "") && !/-[a-z]+\d+$/.test(a.name || ""))));
+    if (mine >= 0) { taken.add(mine); continue; }
+    out.push(`${a.role}${(String(a.name || "").match(/(\d+)$/) || ["", ""])[1]}`);
+  }
+  return out;
+}
+
+// How to show a terminal: the panel peeks a local one; one on a machine (address machine/tN) is not known to the host, so it
+// opens in a tab running the floor's hc through its `via`.
+export function peekAction(address, floors) {
+  const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
+  return floor ? ["terminal.open", { argv: [...floor.via, "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view
@@ -372,6 +420,9 @@ export const preselected = (choices, any) => {
   return any ? marked : marked.slice(0, 1);
 };
 
+// Who the inbox sends to once the floors are read: the floor already picked, else the Building (never the lowest floor).
+export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? picked : "building");
+
 // The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
@@ -463,6 +514,7 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 
 // Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
+export const noGateFloors = (floors) => (floors || []).filter((f) => f.human_gate === false).map((f) => f.id).join("\n") || "none";
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
 
 // UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a
@@ -535,4 +587,14 @@ export function towerPlan(n, X, top) {
   const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
   const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
   return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+}
+
+// the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null
+export function updateOffer(state) {
+  const a = state && state.available;
+  if (!a || !a.version) return null;
+  const key = (v) => String(v).replace(/^v/, "").split(".").map(Number);
+  const older = (x, y) => { for (let i = 0; i < 3; i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p < q; } return true; };
+  if (state.skipped && older(key(a.version), key(state.skipped))) return null;
+  return a;
 }

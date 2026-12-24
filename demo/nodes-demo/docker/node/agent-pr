@@ -1,0 +1,3 @@
+#!/bin/sh
+# agent-pr "<title>" ["<body>"]: open ONE pull request from branch change into main of your floor's repo, as the person (ND-022). Fails with replies off.
+exec sudo /usr/local/sbin/agent-git pr-open "$@"

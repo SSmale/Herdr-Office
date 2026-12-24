@@ -212,5 +212,23 @@ class Chat(unittest.TestCase):
             self.assertNotIn("running", older)
 
 
+class RemoteChat(unittest.TestCase):
+    FLOORS = [{"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}]
+
+    def test_runs_chat_on_the_node_for_the_agents_name(self):
+        seen = []
+
+        def run(argv):
+            seen.append(argv)
+            return '{"name": "alpha-manager"}' if argv[0] == "get" else '{"found": true, "entries": []}'
+        out = chat.remote_chat("node1/t4", self.FLOORS, run, before=7)
+        self.assertEqual(out, '{"found": true, "entries": []}')
+        self.assertEqual(seen[1], ["exec", "--on", "node1", "--cwd", "/w/alpha", "python3", "-I", "/f/factory/chat.py", "json", "alpha-manager", "--before", "7"])
+
+    def test_unknown_machine_or_unreachable_node_gives_nothing(self):
+        self.assertIsNone(chat.remote_chat("node9/t1", self.FLOORS, lambda a: "{}"))
+        self.assertIsNone(chat.remote_chat("node1/t1", self.FLOORS, lambda a: None))
+
+
 if __name__ == "__main__":
     unittest.main()

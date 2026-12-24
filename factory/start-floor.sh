@@ -18,6 +18,16 @@ value = floor.get(sys.argv[3])
 print(" ".join(value) if isinstance(value, list) else "yes" if value is True else "no" if value is False else value or "")
 ' "$factory/my/floors.json" "$floor" "$1"
 }
+machine=$(setting machine)
+if [ -n "$machine" ]; then # a floor on another machine: read-only unless its node_agents flag is on and the node's guard matches
+  roles=$(python3 -I -c '
+import json, sys
+f = next(f for f in json.load(open(sys.argv[1]))["floors"] if f["id"] == sys.argv[2])
+print(" ".join(f.get("roles", ["BA"])))' "$factory/my/floors.json" "$floor")
+  # shellcheck disable=SC2086
+  python3 -I "$factory/remote.py" start "$floor" $roles || exit 1
+  exit 0
+fi
 project=$(setting path)
 repos=$(setting repos) # several repositories under the path; empty when the path is one
 merge=$(setting merge)
@@ -28,6 +38,8 @@ open_mr=$(setting open_mr) # the GitLab project whose merge requests the manager
 local=$(setting local) # no remote: start from the local main
 under=$(setting under_building) # the floor that works on the factory, for the building manager
 push=$(setting push)
+gitea=$(setting gitea) # the repository is on the building's own Gitea (tea)
+gitlab=$(setting gitlab) # the repository is on GitLab (glab)
 plugins_off=$(setting plugins_off) # plugins this floor does not load
 force=$(setting force_push) # the manager may rewrite its own work branches
 handover=$(setting handover) # a file under this repository the floor should read first
@@ -70,7 +82,7 @@ start() { # name role-label role-file first-task (model and effort come from mod
     mkdir -p "$tree" # one folder per agent, holding a worktree of each repository
     for repo in $repos; do worktree "$project/$repo" "$tree/$repo"; done
   fi
-  chosen=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1]))[sys.argv[2]]; print(m["model"], m.get("effort", ""))' "$factory/models.json" "$1")
+  chosen=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); m = m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]; print(m["model"], m.get("effort", ""))' "$factory/models.json" "$1")
   model=${chosen% *} effort=${chosen#* }
   name=$floor-$1 role=$2 prompt=$(cat "$factory/roles/_floor-rules.md" "$factory/roles/$3.md") task=$4
   prompt="$prompt
@@ -93,12 +105,20 @@ failed (runner_system_failure) and main has not moved on."
 $(sed "s|__REPOS__|$merge_tested|" "$factory/roles/_tested-merge.md")"
   [ "$local" != yes ] || prompt="$prompt
 $(cat "$factory/roles/_local-only.md")"
+  [ "$local" != yes ] || [ "$merge" != yes ] || prompt="$prompt
+$(cat "$factory/roles/_local-merge.md")"
   [ "$under" != yes ] || prompt="$prompt
 $(cat "$factory/roles/_under-building.md")"
-  [ "$push" = yes ] || [ "$push" = branches ] || prompt="$prompt
+  if [ "$gitea" = yes ]; then prompt="$prompt
+$(cat "$factory/roles/_gitea.md")"
+  elif [ "$gitlab" = yes ]; then prompt="$prompt
+$(cat "$factory/roles/_gitlab.md")"
+  else
+    [ "$push" = yes ] || [ "$push" = branches ] || prompt="$prompt
 $(cat "$factory/roles/_no-push.md")"
-  [ "$push" != branches ] || prompt="$prompt
+    [ "$push" != branches ] || prompt="$prompt
 $(cat "$factory/roles/_push-branches.md")"
+  fi
   [ "$role" != MGR ] || [ -z "$open_mr" ] || prompt="$prompt
 $(sed "s|__REPO__|$open_mr|g" "$factory/roles/_open-mr.md")"
   [ "$force" != yes ] || prompt="$prompt
@@ -136,8 +156,16 @@ Staffing is between you and the building manager, never a question or to-do for 
     BA | RES | MGR) [ ! -s "$factory/my/profile.md" ] || prompt="$prompt
 $(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
   esac
+  case $role in CXR | CXS | CXT) # a Codex agent: its own sandbox is the guard
+    printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g" > "$factory/state/codex-prompt-$name.md"
+    sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_codex.md" >> "$factory/state/codex-prompt-$name.md"
+    set -- sh "$factory/gateway-codex.sh" "$floor" "$1" "$model" "$effort" "$factory/state/codex-prompt-$name.md"
+    [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
+    "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
+    return ;;
+  esac
   settings=$factory/claude-hooks.json
-  window=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]].get("window", ""))' "$factory/models.json" "$1")
+  window=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print((m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]).get("window", ""))' "$factory/models.json" "$1")
   if [ -n "$plugins_off$window" ]; then # this agent's own settings; kept where agents may not write
     settings=$factory/state/settings-$floor-$1.json
     python3 -I -c '
@@ -162,13 +190,14 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || [ "$force" != yes ] || set -- "$@" --allowedTools "Bash(git push --force-with-lease:*)"
   # managers may read the building's files (briefs, docs); never private/
   [ "$role" != MGR ] || set -- "$@" --add-dir "$(dirname "$factory")" --disallowedTools "Read($(dirname "$factory")/private/**)"
-  [ "$role" != MGR ] || set -- "$@" --remote-control "$name"
+  [ "$role" != MGR ] || [ -e "$factory/my/no-remote-control" ] || set -- "$@" --remote-control "$name"
   [ "$work" != --work ] || [ -z "$task" ] || set -- "$@" "$task"
   if [ -n "$gh_ref" ]; then
     flag=
     [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
     set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
   fi
+  set -- sh "$factory/gateway-env.sh" "$@" # the gateway settings, in the agent's own terminal
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 
@@ -186,6 +215,9 @@ print(" ".join(floor.get("roles", ["BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFR
 has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 ! has DEV || start dev DEV dev ""
+for r in $roles; do # more devs: DEV2, DEV3, ...: each its own agent <floor>-dev<n>, desk, chat and budget line
+  case $r in DEV[0-9]*) start "$(echo "$r" | tr A-Z a-z)" DEV dev "" ;; esac
+done
 ! has BA || start ba BA business-analyst ""
 ! has QA || start qa QA qa ""
 ! has UX || start ux UX ux-designer ""
@@ -196,4 +228,7 @@ has() { case " $roles " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 ! has SEC || start sec SEC security ""
 ! has PKG || start pkg PKG packager ""
 ! has CM || start cm CM community-manager ""
+! has CXR || start cxr CXR codex-reviewer ""
+! has CXS || start cxs CXS codex-security ""
+! has CXT || start cxt CXT codex-tester ""
 start manager MGR manager "From this project's tickets and roadmap pick ONE small todo ticket that is unblocked, not an epic, suited to sonnet and with no local branch yet, and send it to the dev."

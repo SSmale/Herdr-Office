@@ -23,6 +23,8 @@ install, logins, `factory/setup.sh`, the panel, the first floor and how to check
 
 **Documents that drift:** every 30 minutes `factory/doccheck.py` (no tokens) reads the roadmap of each floor with increments: no "Updated" date, a Now that is finished or has no ticket, a Next ticket already done, a link to a missing ticket, or an open ticket on neither the roadmap nor `options.md`. The floor's manager is told once, and again only when it changes. It cannot tell whether an idea you sent made it onto a page.
 
+**More than one dev:** a floor's `roles` may list `DEV`, `DEV2`, `DEV3`, ...: each starts its own agent (`<floor>-dev2`), desk, chat and budget line, with the dev role text; the manager gives each its own ticket.
+
 **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
 
 **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see
@@ -48,6 +50,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | [docs/files.md](docs/files.md) | What every file is |
 | [docs/theming.md](docs/theming.md) | Changing the panel's colours and pictures (not pluggable yet) |
 | [docs/versioning.md](docs/versioning.md) | Version numbers, the changelog, releases |
+| [demo/nodes-demo/](demo/nodes-demo/README.md) | A Docker demo of three remote floors, two people and a Gitea server (ports on 127.0.0.1; `scripts/provision-agents.sh` is demo only) |
 
 Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
 

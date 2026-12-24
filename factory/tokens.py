@@ -55,6 +55,13 @@ def main():
                     used += spent
                     opus += spent if "opus" in u.get("model", "") else 0
                     cached += u.get("cache_read_input_tokens") or 0
+        if floor.get("machine"):  # a floor on another machine: the node's own count, copied by remote.py
+            try:
+                mine = json.loads((FACTORY / "state" / floor["id"] / "tokens.json").read_text())
+                if mine.get("date") == today.isoformat():
+                    used, cached, opus = mine.get("used", 0), mine.get("cached", 0), mine.get("opus", 0)
+            except (OSError, ValueError):
+                pass
         floors[floor["id"]] = {"used": used, "cached": cached, "opus": opus}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     part = OUT.with_suffix(f".{os.getpid()}.part")

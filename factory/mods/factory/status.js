@@ -1,12 +1,13 @@
 // Live agent status from herdr-core. Agents are named "<floor id>-<name>" and labelled role=.
 import { hc, exec, readTextFile } from "herdr";
+import { floorTerminals, agentRole } from "./text.js";
 
 const short = (s) => (s.length > 26 ? `${s.slice(0, 25)}…` : s);
 
 // Claude Code reports its state to herdr-core (t.status.state), where "blocked" means it is waiting
 // for the human. The agent's own report (factory/report.py) says when it needs support instead.
 // Hook labels and the title spinner are fallbacks for programs that report nothing.
-function read(t) {
+function read(t, floorId) {
   const labels = t.labels ?? {};
   const spinning = /^[\u2800-\u28ff]/.test(t.title ?? "");
   const reported = t.status?.state ?? labels.status ?? (spinning ? "working" : "idle");
@@ -16,32 +17,33 @@ function read(t) {
   const say = status === "working" ? labels.task ?? "Working"
     : status === "needs" ? labels.ask ?? "Waiting for your approval"
     : status === "blocked" ? labels.task ?? "Blocked" : "";
-  return { address: t.address, name: t.name, role: labels.role, task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
+  return { address: t.address, name: t.name, role: agentRole(t, floorId), task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
 }
 
 // Claude Code's own spinner line while it cannot reach the API. Only a line that starts with a spinner counts,
 // so an agent quoting these words is not flagged.
 export const retrying = (screen) => /^\s*[·✢✳✶✻✽∗*]\s.*(will retry|Retrying in|check your network)/m.test(screen);
 
-async function stuck(agent) {
+const run = (via, args) => (via.length ? exec(via[0], [...via.slice(1), "hc", ...args], { timeout: 30000 }) : hc(args));
+
+async function stuck(agent, via = []) {
   if (agent.status !== "working") return agent;
-  const out = await hc(["read", "--lines", "15", agent.name]);
+  const out = await run(via, ["read", "--lines", "15", agent.address ?? agent.name]);
   return out.code === 0 && retrying(out.stdout) ? { ...agent, status: "blocked", say: "Retrying its connection" } : agent;
 }
 
-async function json(args) {
-  const out = await hc([...args, "--json"]);
+async function json(args, via = []) {
+  const out = await run(via, [...args, "--json"]);
   if (out.code !== 0) throw new Error(out.stderr.trim() || `hc ${args[0]} failed`);
   return JSON.parse(out.stdout);
 }
 
 // { floor id: [{ role, status, say }] }
 export async function liveAgents(floors) {
-  const { terminals } = await json(["ls"]);
   const found = {};
-  for (const floor of floors) {
-    const mine = terminals.filter((t) => t.name?.startsWith(`${floor.id}-`) || floor.also?.includes(t.name));
-    found[floor.id] = await Promise.all(mine.map(async (t) => stuck(read(await json(["get", t.name])))));
+  for (const floor of floors) { // a floor on another machine is read through its via: the host hc has no such machine
+    const terminals = await floorTerminals(floor, (via, args) => json(args, via));
+    found[floor.id] = await Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal, floor.id), via)));
   }
   return found;
 }
@@ -55,6 +57,7 @@ export async function floorState(root, floors) {
     const lines = async (file) => ((await readTextFile(`${dir}/${file}`)) ?? "").split("\n");
     state[floor.id] = {
       questions: (await lines("questions.md")).map((l) => l.match(/^- \[ \] ([\w-]+): (.+)$/)).filter(Boolean).map((m) => ({ from: m[1], text: m[2] })),
+      notReady: ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why
       notes: (await lines("notes.md")).filter((l) => l.startsWith("- ")).slice(-4).map((l) => l.slice(2)),
     };
   }
@@ -106,6 +109,10 @@ export async function demoStatus(root, floors) {
   await Promise.all(floors.filter((f) => f.demo).map(async (f) => {
     const text = await readTextFile(`${root}/factory/state/demo/${f.id}.json`);
     if (text) found[f.id] = JSON.parse(text);
+  }));
+  await Promise.all(floors.filter((f) => f.machine).map(async (f) => { // a floor on another machine (factory/remote.py): read-only state
+    const text = await readTextFile(`${root}/factory/state/remote/${f.id}.json`);
+    if (text) found[`remote:${f.id}`] = JSON.parse(text);
   }));
   return found;
 }

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, draftLink, weekBanner, commandsOf } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -63,7 +63,7 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
 { id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
   stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
 let ROLE_NAMES = {}; // full role names, loaded from factory/role_names.json: the one list
-const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : code; }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
+const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; return n ? n[0].toUpperCase() + n.slice(1) : String(code ?? "Agent"); }; // capitalised so it reads at the start of a label; a role missing from the list shows its raw name
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
@@ -193,6 +193,8 @@ const pressed = (id, onClick, e, cx) => {
   cx?.timer?.after?.(NO_REPLY_AFTER + 20, (cx2) => cx2.notify());
 };
 // the message box's send button text (UX-091)
+// an agent on another machine is reached by its machine/tN address, which a hub resolves and a bare name it does not
+const chatTarget = (a) => (a.address?.includes("/") ? a.address : a.name);
 const sendLabel = (later, target, role) => { const who = target ? `${target.name.toUpperCase()}${role === "ba" ? " ANALYST" : ""}` : ""; return later ? (who ? `HOLD FOR LATER: ${who}` : "HOLD FOR LATER") : who ? `SEND TO ${who}` : "SEND"; };
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
@@ -304,6 +306,8 @@ export default class Factory extends View {
         this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
       } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
+      await this.readUpdate(cx);
+      this.runUpdate("start", cx); // once at panel start, and only when my/auto-update is not off; a failed fetch is silent
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
       const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
@@ -313,7 +317,7 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         if (this.demo) this.offer();
-        this.target = this.view;
+        this.target = startTarget(this.target, this.floors.map((f) => f.id));
         if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
       } catch (e) {
@@ -347,10 +351,12 @@ export default class Factory extends View {
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.drafts) { this.openDrafts(cx); return; }
+    if (cmd.noGate) { this.copy(noGateFloors(this.floors), cx); return; } // `no-human-gate`: the floors that merge without the human's approval
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
     if (cmd.weekFullDemo) { this.weekFullDemo = !this.weekFullDemo; cx.notify(); return; } // `week-full-demo`: the banner on or off, for a screenshot
+    if (cmd.update) { this.runUpdate(cmd.update, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
@@ -536,6 +542,7 @@ export default class Factory extends View {
       error = `No live status: ${e.message ?? e}`;
     }
     this.busy = false;
+    await this.readUpdate(cx);
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
     if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
@@ -690,12 +697,15 @@ export default class Factory extends View {
     // a floor's own list names its team, so add the manager's desk (the building lists its own staff)
     const roles = !floor.roles ? ROLES : floor.id === BUILDING.id ? floor.roles : ["MGR", ...floor.roles.filter((r) => r !== "MGR")];
     const agents = [...(this.live[floor.id] ?? [])];
-    return roles.map((role, i) => {
+    const desks = floor.id === BUILDING.id ? roles : seatRoles(roles, agents, floor.id);
+    return desks.map((listed, i) => {
+      const role = listed.replace(/\d+$/, ""); // DEV2 is a second desk for the same role: same sprite, and an agent labelled DEV
       if (this.demo) {
         const [status, say] = SAMPLE[this.floors.indexOf(floor)]?.[i] ?? ["idle", ""];
         return { role, status, say, staffed: true };
       }
-      const at = agents.findIndex((a) => a.role === role);
+      const own = agents.findIndex((a) => a.name === `${floor.id}-${listed.toLowerCase()}`); // DEV2: <floor>-dev2 first, so each dev has its own desk
+      const at = own >= 0 ? own : agents.findIndex((a) => a.role === role && !/-[a-z]+\d+$/.test(a.name ?? "")); // a numbered agent (floor-dev2) belongs to its own desk only
       if (at < 0) return { role, status: "idle", say: "", staffed: false };
       const agent = agents.splice(at, 1)[0];
       // an agent that reported a question and stopped has its hand up until the question is closed
@@ -723,7 +733,7 @@ export default class Factory extends View {
 
   // Shows an agent's terminal over the panel. Closing it leaves the agent running.
   peek(agent) {
-    if (agent?.address) run("terminal.peek", { terminal: agent.address });
+    if (agent?.address) run(...peekAction(agent.address, this.floors)); // a machine floor's terminal opens through its via
   }
 
   // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
@@ -745,7 +755,7 @@ export default class Factory extends View {
   async loadChat(cx) {
     const open = this.chat;
     if (!open) return;
-    const out = this.demo ? { found: true, entries: SAMPLE_CHAT, running: SAMPLE_RUNNING } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name], { cwd: this.root, timeout: 20000 });
+    const out = this.demo ? { found: true, entries: SAMPLE_CHAT, running: SAMPLE_RUNNING } : await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", chatTarget(open)], { cwd: this.root, timeout: 20000 });
     let data = out;
     if (!this.demo) {
       try { data = JSON.parse(out.stdout); } catch { data = { found: false, entries: [] }; }
@@ -768,7 +778,7 @@ export default class Factory extends View {
   async loadEarlier(cx) {
     const open = this.chat;
     if (!open?.more || this.demo) return;
-    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", open.name, "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
+    const out = await exec("python3", ["-I", `${this.root}/factory/chat.py`, "json", chatTarget(open), "--before", String(open.start)], { cwd: this.root, timeout: 20000 });
     let data;
     try { data = JSON.parse(out.stdout); } catch { return; }
     if (this.chat?.name !== open.name || !data.found || this.chat.start !== open.start) return;
@@ -810,7 +820,7 @@ export default class Factory extends View {
     this.sending = true; // a second Enter or click while it goes would type it twice
     const name = c.name;
     return tracked(cx, async (cx) => {
-      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", name, text], { cwd: this.root, timeout: 30000 });
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "type", chatTarget(c), text], { cwd: this.root, timeout: 30000 });
       if (out.code === 0) {
         this.chatSent.set(name, [...(this.chatSent.get(name) ?? []), { text: text.split(/\s+/).join(" "), at: Date.now() }]);
         this.chatDrafts.delete(name);
@@ -1083,6 +1093,44 @@ export default class Factory extends View {
     }
   }
 
+  // ---- updates from `upstream` (factory/update.py): check, tell, apply -------------------------------------
+  async readUpdate(cx) {
+    if (this.demo || !this.root) return;
+    let next = {};
+    try { next = JSON.parse((await readTextFile(`${this.root}/factory/state/update.json`)) || "{}"); } catch { /* none yet */ }
+    if (JSON.stringify(next) !== JSON.stringify(this.updateState ?? {})) { this.updateState = next; cx.notify(); }
+  }
+
+  // word: check | apply | later | undo. check does nothing without an `upstream` remote (the script knows).
+  async runUpdate(word, cx) {
+    if (this.demo || checking() || !this.root || this.updating) return;
+    this.updating = word;
+    cx.notify();
+    // a click's cx is valid only during the click: the rest runs on the spawned task's own cx
+    return tracked(cx, async (cx) => {
+      try {
+        await exec("python3", ["-I", `${this.root}/factory/update.py`, word], { cwd: this.root, timeout: 1500000 });
+      } catch (e) {
+        if (word !== "check") this.fail(`Update ${word} failed: ${e.message ?? e}`);
+      }
+      this.updating = null;
+      await this.readUpdate(cx);
+      cx.notify();
+    });
+  }
+
+  updateBar() {
+    const a = updateOffer(this.updateState);
+    const busy = !!this.updating;
+    const guard = a.guard?.length ? ` It changes ${a.guard.join(", ")}: only you can apply it.` : "";
+    const first = (a.changelog ?? "").split("\n").filter((l) => l.startsWith("- ")).slice(0, 3).join("  ");
+    return h_flex().id("update-banner").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
+      .child(label(busy ? "Updating…" : `v${String(a.version).replace(/^v/, "")} is available.${guard} ${first}`, 12, C.ink).font_semibold())
+      .child(div().flex_1())
+      .when(!busy, (e) => e.child(button("update-now", "Update now", (_e, cx) => this.runUpdate("apply", cx)).bg(C.cream))
+        .child(button("update-later", "Later", (_e, cx) => this.runUpdate("later", cx)).bg(C.cream)));
+  }
+
   reloadBar() {
     const left = this.reloadAsk.left(Date.now());
     return h_flex().id("reload-popup").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
@@ -1320,7 +1368,7 @@ export default class Factory extends View {
     const ci = this.ciRed(f);
     const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed) });
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "" });
     // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
     const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
     return { text, color };
@@ -1460,7 +1508,8 @@ export default class Factory extends View {
           .child(label(sum.text, 11, sum.color).truncate())
           .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)} replied`, 11, C.red).font_semibold()))
           .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)} waiting`, 11, "#8A5A00").font_semibold()))
-          .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)} drafts`, 11, C.link).font_semibold()));
+          .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)} drafts`, 11, C.link).font_semibold()))
+          .when(f.human_gate === false, (e) => e.child(label("⚠ no human gate", 11, C.red).font_semibold()));
       }).concat([(() => {
         const mt = this.meetingSummary(), selected = this.view === MEETING.id && !this.closed;
         return v_flex().id("rail-meeting-room").flex_none().px(8).py(5).rounded(6).border(2)
@@ -2565,6 +2614,8 @@ export default class Factory extends View {
 
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
+    const rem = this.apps[`remote:${floor.id}`];
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
@@ -2800,15 +2851,18 @@ export default class Factory extends View {
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
+        .child(button("update-check", this.updating === "check" ? "Checking…" : "Check for updates", (_e, cx) => this.runUpdate("check", cx)).bg(C.cream))
+        .when(!!this.updateState?.previous, (e) => e.child(button("update-undo", "Undo update", (_e, cx) => this.runUpdate("undo", cx)).bg(C.cream)))
         .child(button("changelog", "Changelog", (_e, cx) => this.openChangelog(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
+      .when(!!updateOffer(this.updateState), (e) => e.child(this.updateBar()))
       .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar()))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
         const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
-        return e.child(h_flex().flex_1().min_h(0).p(8).overflow_hidden()
+        return e.child(h_flex().flex_1().min_h(0).items_stretch().p(8).overflow_hidden()
           .child(card(cf === BUILDING ? "Building manager's office" : cf?.name ?? "Floor").w(cw).flex_none().min_h(0).overflow_hidden()
             .child(cf === BUILDING ? this.bossView(cw - 16, inner) : cf ? this.floorView(cf, cw - 16, inner) : div().flex_1().bg(C.navy)))
           .child(v_flex().flex_1().min_w(0).min_h(0).h_full().overflow_hidden().child(this.chatView())));

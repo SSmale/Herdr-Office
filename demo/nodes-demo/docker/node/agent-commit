@@ -1,0 +1,5 @@
+#!/bin/sh
+# agent-commit "<message>": git add -A and commit with that one message (no other options, so no -F <file> / --template reading other files). ND-017.
+[ $# -eq 1 ] && [ -n "$1" ] || { echo "usage: agent-commit \"<message>\"" >&2; exit 2; }
+. /usr/local/lib/agent-env.sh
+git add -A && exec git commit -q -m "$1"

@@ -66,6 +66,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Stuck agents:** one retrying its connection shows under "Needs support".
 ![Adding a floor](../screenshots/add-floor.jpg)
 
+- **Remote floors:** a floor with `machine` in `my/floors.json` (see `factory/remote.py`) lives on another machine reached with `hc`; its header line shows the machine, its terminals and the branch and last commit there, read-only. Nothing starts there unless the floor has `"node_agents": true` and the node runs the same guard: see `docs/remote-nodes.md`. Its chat and typing, and the panel's read of its agents (the seats on its card), go through the floor's `via`, and so does its **Terminal** button (it opens a tab running `hc attach` there). Its tickets, roadmap and docs, meetings, history and today's tokens are copied here every few minutes, so Board, Tickets, Docs, History, Meetings and the budget work as for a local floor (`herdr-app do tickets`, then `tickets-floor-<id>` and `tickets-view-docs`; `history` for the rest); on a floor with `"gitea": true` the tickets are Gitea issues (labels `status/*`, `priority/*`; the dev agent takes only issues assigned to it) and the copy is read from them; a floor whose node is not ready says why on its card in place of "empty" (the missing tool, an unreachable node); what still differs is listed in `docs/remote-nodes.md`.
 - **Floors:** "+ Add floor" takes a name and folder, or passes your words to the building manager. A floor's header
   has "Start floor" or "Restart floor"; restarting leaves busy agents alone.
 - **Demo:** try a floor's app on this machine with made-up data. A floor with
@@ -119,6 +120,24 @@ To send an agent a message later, add `{"at": "2026-01-31T21:00", "to": "<termin
 
 ![A floor's question, answered from the panel](../screenshots/question.jpg)
 
+## Updates from `upstream`
+Off unless `factory/my/auto-update` exists. Its first word is the mode: `off` (default), `notify` (check and tell),
+`ask` (tell, and apply when you click; an empty file means this) or `auto` (apply when safe). Nothing happens without a
+git remote named `upstream` (`git remote add upstream <url>`).
+
+- **Check**: at panel start (never when the mode is off) and when the timer finds the last check older than a day; or press *Check for updates*
+  (`herdr-app do factory.update-check`).
+- **Tell**: a banner with the new version and its changelog, buttons *Update now* (`factory.update-now`) and *Later*
+  (`factory.update-later`; the next version is offered again).
+- **Apply**: needs a clean tree; merges into a scratch branch, runs the gate there, and only then moves your branch and
+  runs `setup.sh`. A conflict or a failed gate leaves the branch as it was, and the reason is in the history. Then the
+  panel restarts, and each agent that started earlier restarts once idle.
+- **Undo**: *Undo update* (`factory.update-undo`) goes back to the commit before the last update.
+- **Guarded changes**: an update touching `guard.py`, `permit.py`, hooks, permissions or budget ceilings is never
+  applied unattended: the banner lists those files and it applies only on your click, even in `auto`.
+  `auto` also waits while a question or to-do waits for you.
+
+State: `factory/state/update.json`. Run by hand: `python3 -I factory/update.py check|apply|later|undo`.
 ## How agents report
 ![The managers' history](../screenshots/history.jpg)
 
@@ -138,6 +157,9 @@ the room is empty. Click the room, or "Meetings", for the record.
 
 At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
+`{"push": false}` keeps the gazette edition but sends nothing to the building manager (no phone push).
+
+When more questions wait for you than the last time the timer looked, a macOS notification says how many and where (`factory/notify_human.py`; a count that falls is silent). When an agent's connection drops (state `error`) the timer tells it to carry on, at most 3 times, a minute apart, instead of waiting for the next pace nudge.
 
 Each digest is also kept as an edition of the gazette (`state/gazette.json`, newest 20). An unread edition shows as a
 folded paper at the top of the panel's side list and opens like a newspaper: finished work, floors waiting, a few
@@ -158,3 +180,15 @@ days old, failing builds, an agent refused the same thing twice in a day and swi
 
 ## How old a question or to-do is
 Each question under NEEDS YOU and each item in YOUR TO-DO shows how long it has waited (`5m`, `3h`, `2d`) at the end of its first line. After 24 hours the age turns amber. The time is when the panel first saw the item. `herdr-app do factory.ages-sample` (demo) fills in three questions and three to-dos 5 minutes, 3 hours and 2 days old, so you can see the ages and the amber one.
+
+## Codex agents (optional)
+Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in `factory/my/floors.json` and
+`start-floor.sh` starts that agent with the Codex CLI instead of Claude Code, through the model gateway
+(`factory/my/gateway.env`). A floor without them starts exactly the same agents as before. Codex's sandbox replaces
+`guard.py`: no network, writes only in its worktree and its outbox. Details: `docs/models.md`, "Codex agents".
+
+- **The three-node demo (FA-073):** `demo/nodes-demo/` (Docker, ports on 127.0.0.1, floors `alpha`, `beta`, `gamma`). `scripts/demo.sh` starts it; its `README.md` lists the checks (`scripts/test-*.sh`). `scripts/provision-agents.sh` is demo only and makes its own demo Gitea token, copies your `my/budget.json` (and `my/gateway.env` if you have one) into the containers, and needs a one-time `claude` login in each node (no gateway needed). Its Go tests run in `factory/check.sh` when Go is installed; the rest needs Docker and was not run.
+
+**Reviews on a Gitea floor:** reviewers post line comments and one summary on the pull request; the dev replies on each and pushes. Write a comment on the pull request yourself and `python3 -I factory/gitea_review.py poll <floor>` (the timer runs `poll-all` every 3 minutes for every Gitea floor) sends it to the dev named by `Author:` in the description, or to the dev you tag (`@dev2`), with the link. Nobody approves their own code. Try it without a Gitea: `python3 -m unittest -q factory/test_gitea_review.py`.
+
+**Merge rules:** the manager merges a pull request only when the human has approved it, CI is green (if the repository has CI) and the agent roles its ticket's category needs have approved (default: fix needs QA; ui needs UX and QA; safety needs SEC; any other category needs QA). Anything missing stops the merge and is named: `python3 -I factory/merge_rules.py check <floor> <category> --approved qa,human --ci green` prints `ok` or `not merged, missing: ...`; `merge_rules.py show <floor>` prints the rule. Per floor, in its entry in `factory/my/floors.json`, `"merge_roles": {"ui": ["UX","QA"]}` changes the roles for a category, and `"human_gate": false` removes the need for your approval. That is off by default, only you set it, and a floor with it shows a red "⚠ no human gate" in the side list (`herdr-app do factory.no-human-gate` lists those floors on the clipboard). The other rules still apply with it off.

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Forced command for observer keys (ND-002): the ssh client's requested command is read as ONE terminal id (SSH_ORIGINAL_COMMAND),
+# checked against ^[a-zA-Z0-9_-]+$, then `hc attach --observe`: watch only, keystrokes dropped, no resize.
+# No id: print the terminal list. Anything else is refused. hc is the only program this wrapper ever runs.
+id=${SSH_ORIGINAL_COMMAND:-}
+if [ -z "$id" ]; then
+  exec hc ls
+fi
+case "$id" in
+  *[!a-zA-Z0-9_-]*) echo "refused: a terminal id may only contain letters, digits, _ and -" >&2; exit 2 ;;
+  -*) echo "refused: bad terminal id" >&2; exit 2 ;;
+esac
+exec hc attach --observe "$id"

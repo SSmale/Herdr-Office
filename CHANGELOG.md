@@ -1,5 +1,300 @@
 # Changelog
 
+## 0.84.8 (2026-12-24)
+
+### Other
+- Merge pull request #291 from SSmale/ba/fa-083-roadmap
+- FA-083 on the roadmap beside FA-081
+
+## 0.84.7 (2026-12-24)
+
+### Fixes
+- the seat test knows an agent with no listed desk gets its own (UX-140)
+- an agent its floor lists no desk for still gets a seat, so every live agent shows (UX-140)
+- a machine floor's agents get a role from their name, so desks and chats render (UX-140)
+
+### Other
+- Merge pull request #290 from SSmale/fix/ux-140-machine-seat-role
+- merge origin/main into fix/ux-140-machine-seat-role
+
+## 0.84.6 (2026-12-23)
+
+### Fixes
+- Check for updates no longer shows the stale cx error (UX-139)
+
+### Other
+- Merge pull request #289 from SSmale/fix/ux-139-update-cx
+- Merge branch 'main' into fix/ux-139-update-cx
+
+## 0.84.5 (2026-12-23)
+
+### Fixes
+- the Terminal button opens a machine floor's agent through its via (FA-083)
+
+### Other
+- Merge pull request #288 from SSmale/fix/fa-082-machine-floor-agents
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into fix/fa-082-machine-floor-agents
+
+## 0.84.4 (2026-12-23)
+
+### Other
+- Merge pull request #287 from SSmale/ba/fa-082-roadmap
+- FA-082 on the roadmap beside FA-081
+
+## 0.84.3 (2026-12-23)
+
+### Fixes
+- the panel reads a machine floor's agents through its via, not the host hc (FA-082)
+
+### Other
+- Merge pull request #285 from SSmale/fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+
+## 0.84.2 (2026-12-23)
+
+### Other
+- Merge pull request #286 from SSmale/docs/no-attribution
+- no session links or co-author lines in commits or PR bodies
+
+## 0.84.1 (2026-12-23)
+
+### Other
+- Merge pull request #284 from SSmale/qa/fa-075-077-checked
+- Merge branch 'main' into qa/fa-075-077-checked
+- FA-075, FA-076, FA-077 checked, done
+
+## 0.84.0 (2026-12-23)
+
+### Features
+- merge rules: human approval, green CI and role approvals, with a per-floor option to drop the human (FA-077)
+
+### Other
+- Merge pull request #283 from SSmale/feat/fa-077-merge-rules
+- Merge branch 'main' into feat/fa-077-merge-rules
+
+## 0.83.0 (2026-12-23)
+
+### Features
+- Gitea PR review: line comments plus summary, human comments reach the dev, tag routing, no self-approval (FA-076)
+
+### Fixes
+- the timer polls every Gitea floor for human PR comments (FA-076)
+
+### Other
+- Merge pull request #282 from SSmale/feat/fa-076-gitea-review
+- Merge branch 'main' into feat/fa-076-gitea-review
+- files.md names poll-all (FA-076)
+
+## 0.82.1 (2026-12-23)
+
+### Fixes
+- machine floors check only their forge's CLIs, get the local set-up, and say why they are not ready (FA-081)
+
+### Other
+- Merge pull request #281 from SSmale/feat/fa-081-machine-floor-ready
+- merge main into feat/fa-081-machine-floor-ready
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
+## 0.82.0 (2026-12-23)
+
+### Features
+- Gitea floors keep tickets as issues the Board reads (FA-075)
+
+### Other
+- Merge pull request #280 from SSmale/feat/fa-075-gitea
+- Merge branch 'main' into feat/fa-075-gitea
+
+## 0.81.0 (2026-12-23)
+
+### Features
+- the three-node Docker demo under demo/nodes-demo/ (FA-073)
+
+### Fixes
+- demo node floor entry has a path and gitea:true; demo.sh downloads missing tarballs; tea download documented (FA-073)
+- demo provisioning works without a gateway and makes its own Gitea token (FA-073)
+- fetch-binaries downloads the Linux tarballs and checks sha256; QA evidence (FA-073)
+- token check before any copy, README points to the demo, go test output shown (FA-073)
+- demo provisioning refuses an admin token, README covers it, Go tests in the gate (FA-073)
+
+### Other
+- Merge pull request #279 from SSmale/qa/fa-073-nogateway-checked
+- Merge branch 'main' into qa/fa-073-nogateway-checked
+- FA-073 no-gateway provisioning checked, round trip proven (QA)
+- README points to the demo (FA-073)
+
+## 0.80.4 (2026-12-23)
+
+### Other
+- Merge pull request #278 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-080 in options V
+- UX-136 fix: reload selects the lowest floor instead of the Building inbox
+
+## 0.80.3 (2026-12-23)
+
+### Fixes
+- after a reload the inbox sends to the Building, not the lowest floor (UX-136)
+
+### Other
+- Merge pull request #277 from SSmale/fix/ux-136
+
+## 0.80.2 (2026-12-23)
+
+### Other
+- Merge pull request #276 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- merge main; renumber the node-floor ticket idea to FA-080 (FA-075 is Gitea tickets)
+- FA-075 to FA-079 from the human's epic acceptance criteria; folded into FA-064, FA-073, FA-074
+
+## 0.80.1 (2026-12-23)
+
+### Other
+- Merge pull request #275 from SSmale/feat/fa-072
+- Merge branch 'main' into feat/fa-072
+- ADR 0004, its screenshots, UPSTREAM-PROMPTS.md (FA-072)
+
+## 0.80.0 (2026-12-23)
+
+### Features
+- a node floor shows tickets, roadmap, docs, meetings and spend like a local one (FA-074)
+
+### Other
+- Merge pull request #274 from SSmale/feat/fa-074
+- Merge branch 'main' into feat/fa-074
+
+## 0.79.0 (2026-12-23)
+
+### Features
+- auto-update from upstream, opt in, check/tell/apply (FA-071)
+
+### Fixes
+- update safety: no fetch when off, pinned commit, worktree merge, guarded list, undo checks (FA-071)
+
+### Other
+- Merge pull request #273 from SSmale/feat/fa-071
+- Merge branch 'main' into feat/fa-071
+- Merge branch 'main' into feat/fa-071
+
+## 0.78.0 (2026-12-23)
+
+### Features
+- Codex agents as an option: CXR, CXS, CXT with their own sandbox (FA-070)
+
+### Other
+- Merge pull request #272 from SSmale/feat/fa-070
+- Merge branch 'main' into feat/fa-070
+
+## 0.77.0 (2026-12-23)
+
+### Features
+- small fixes: dropped-connection retry, notification, digest push false (FA-069)
+
+### Other
+- Merge pull request #271 from SSmale/feat/fa-069
+
+## 0.76.0 (2026-12-23)
+
+### Features
+- Gitea and GitLab floors and local merge, opt in (FA-068)
+
+### Other
+- Merge pull request #270 from SSmale/feat/fa-068
+- Merge branch 'main' into feat/fa-068
+
+## 0.75.1 (2026-12-23)
+
+### Other
+- Merge pull request #269 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Next no longer names done tickets
+- roadmap Now heading, UX-134 in options
+- four backlog ideas in Future and options T
+
+## 0.75.0 (2026-12-23)
+
+### Features
+- remote floors through hc and any number of devs (DEV, DEV2, DEV3, ...) (FA-067)
+
+### Fixes
+- quote node values, model lookup for DEV<n>, own desk per dev, wording (FA-067)
+
+### Other
+- Merge pull request #268 from SSmale/feat/fa-067-remote-floors
+- Merge branch 'main' into feat/fa-067-remote-floors
+
+## 0.74.1 (2026-12-23)
+
+### Other
+- Merge pull request #267 from SSmale/ba/comment-rule
+- Merge branch 'main' into ba/comment-rule
+- comment rule matches the building's wording and place
+- comment rule for every floor: only essential comments
+- park the new sprite tickets UX-129 to UX-133 until the sprite audit
+
+## 0.74.0 (2026-12-23)
+
+### Features
+- model gateway option (gateway-env.sh, gateway_usage.py, no-remote-control) (FA-066)
+
+### Other
+- Merge pull request #266 from SSmale/feat/fa-066-gateway
+
+## 0.73.2 (2026-12-23)
+
+### Other
+- Merge pull request #265 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-064 epic is P0: priority 1 on FA-064 to FA-074, first in Now
+- roadmap drops UX-026 and UX-106 (done)
+
+## 0.73.1 (2026-12-23)
+
+### Other
+- Merge pull request #263 from SSmale/mgr/land-ba-2
+- Merge main into the art tickets
+- UX-135 design sandbox window with dummy floors
+- UX-131 roof used as is
+- UX-134 dropped; art tickets read from the inbox, lanterns replace the sign lamp, roof as is
+- tickets UX-133 art demo state and UX-134 sprite ids and names
+- renumber the art tickets to UX-129 to UX-132 (UX-123 to UX-126 were taken)
+- tickets UX-123 to UX-126 for the four new building art sheets
+
+## 0.73.0 (2026-12-23)
+
+### Features
+- the Floor dropdown goes; the usage pane opens a Usage screen with tokens today (UX-122)
+
+### Other
+- Merge pull request #262 from SSmale/feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+
+## 0.72.7 (2026-12-23)
+
+### Other
+- Merge pull request #261 from SSmale/mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- what does not fit in the new building art sheets
+
+## 0.72.6 (2026-12-23)
+
+### Other
+- Merge pull request #260 from SSmale/mgr/land-art-tickets
+- Merge branch 'main' into mgr/land-art-tickets
+- art tickets UX-129 to UX-132
+
+## 0.72.5 (2026-12-23)
+
+### Other
+- Merge pull request #259 from SSmale/mgr/ux121-done
+- rerun CI (timing test flaked)
+- Merge branch 'qa/ux-121-done' into mgr/ux121-done
+- UX-121 status done
+- UX-121 checked, done
+
 ## 0.72.4 (2026-12-23)
 
 ### Other

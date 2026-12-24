@@ -1,0 +1,6 @@
+#!/bin/sh
+# repo-diff [rev]: changes of the working tree against rev (default HEAD), read-only; no options accepted. ND-017.
+rev=${1:-HEAD}; [ $# -le 1 ] || { echo "usage: repo-diff [rev]" >&2; exit 2; }
+case "$rev" in -*|*[!A-Za-z0-9._/~^@-]*) echo "refused: bad revision" >&2; exit 2 ;; esac
+. /usr/local/lib/agent-env.sh
+exec git --no-pager diff --no-ext-diff --no-textconv "$rev" --

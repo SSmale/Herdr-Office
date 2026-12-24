@@ -1,0 +1,70 @@
+{
+  "floors": [
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "machine": "node1",
+      "checkout": "/home/herdr/work/alpha",
+      "node_factory": "/home/herdr/factory-src/factory",
+      "via": [
+        "docker",
+        "exec",
+        "nodes-demo-user1-1"
+      ],
+      "node_agents": true,
+      "gitea": true,
+      "push": "branches",
+      "merge": false,
+      "roles": [
+        "BA",
+        "DEV",
+        "QA",
+        "MGR"
+      ]
+    },
+    {
+      "id": "beta",
+      "name": "Beta",
+      "machine": "node2",
+      "checkout": "/home/herdr/work/beta",
+      "node_factory": "/home/herdr/factory-src/factory",
+      "via": [
+        "docker",
+        "exec",
+        "nodes-demo-user1-1"
+      ],
+      "node_agents": true,
+      "gitea": true,
+      "push": "branches",
+      "merge": false,
+      "roles": [
+        "BA",
+        "DEV",
+        "QA",
+        "MGR"
+      ]
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma",
+      "machine": "node3",
+      "checkout": "/home/herdr/work/gamma",
+      "node_factory": "/home/herdr/factory-src/factory",
+      "via": [
+        "docker",
+        "exec",
+        "nodes-demo-user2-1"
+      ],
+      "node_agents": true,
+      "gitea": true,
+      "push": "branches",
+      "merge": false,
+      "roles": [
+        "BA",
+        "DEV",
+        "QA",
+        "MGR"
+      ]
+    }
+  ]
+}

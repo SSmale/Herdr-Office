@@ -10,6 +10,8 @@ How much work agents do, and with which model. [Back to the README](../README.md
 | manual | 70% | never |
 | slow | 70% | at least 2 hours apart, even after work |
 | steady | 70% | every 30 minutes |
+
+**Dropped connections:** on a floor with a nudging pace (and while its budget says go), the timer tells any agent left on "error" (for example "API Error: Connection lost") to carry on, after a minute, up to 3 times in a row. It does not wait for the pace nudge.
 | fast | 95% | every 5 minutes |
 
 The week is limited apart from the pace, the same for every floor: `week` in `budget.json` has `max` (the ceiling) and

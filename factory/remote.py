@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Floors that live on another machine reached with hc (`hc machine ls`): read-only unless the floor has node_agents.
+
+  remote.py discover <machine>            the floors that machine runs (terminals named <floor>-<role>) and this panel lacks
+  remote.py add <machine> <floor> [dir]   adds one to floors.json with `machine` and `checkout` instead of `path`; starts nothing
+  remote.py ready <floor>                 exit 0 only if the node has this factory's guard installed (see docs/remote-nodes.md)
+  remote.py start <floor> <ROLE>...       starts those roles on the node; only for a floor with "node_agents": true and a ready node
+  remote.py state                         writes state/remote/<floor>.json for every machine floor: terminals, branch, last commit
+
+A floor's `via` (a list, e.g. ["docker", "exec", "box"]) is put in front of hc, for a machine only another hc can reach.
+It reads, except `start` (agents on the node) and the building-manager mailbox terminal, which only appends lines to a file.
+"""
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import add_floor  # noqa: E402
+import gitea_tickets  # noqa: E402
+
+FACTORY = Path(__file__).resolve().parent
+HC = os.path.expanduser("~/.local/bin/hc")
+
+
+def prefix(name):
+    return name.split("-", 1)[0] if "-" in name else None
+
+
+def on(machine, address):
+    return address.startswith(f"{machine}/")
+
+
+def discover(listing, machine, known=()):
+    found = {}
+    for t in listing.get("terminals", []):
+        floor = prefix(t.get("name") or "")
+        if floor and on(machine, t["address"]) and floor not in known:
+            found.setdefault(floor, []).append(t["name"])
+    return found
+
+
+def add(root, machine, floor, cwd=""):
+    path = Path(root) / "my" / "floors.json"
+    data = json.loads(path.read_text())
+    if any(f["id"] == floor for f in data["floors"]):
+        raise ValueError(f"{floor} is already a floor")
+    data["floors"].append({"id": floor, "name": f"{floor.capitalize()} ({machine})", "note": f"On machine {machine}, read-only",
+                           "machine": machine, "checkout": cwd, "push": False, "merge": False, "roles": ["BA"]})
+    path.write_text(json.dumps(data, indent=2))
+    init_floor(root, floor)
+
+
+def init_floor(root, floor):
+    """The same set-up a local floor gets (add_floor.init_floor); floor is its id or its floors.json entry."""
+    return add_floor.init_floor(root, floor["id"] if isinstance(floor, dict) else floor)
+
+
+MIRRORED = ("questions.md", "todos.md", "notes.md")  # what a node's agents leave for the human, shown here like a local floor's
+
+
+def pull(floor, run, local=FACTORY):
+    """Copies the floor's open questions, to-dos and notes from the node into state/<floor>/, so the panel lists them as a local floor's.
+    One way: the node's file wins. A file that cannot be read is left as it was."""
+    folder = Path(local) / "state" / floor["id"]
+    for name in MIRRORED:
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
+        if out is not None:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(out)
+    # the managers' history, so the panel's History view lists a node floor's reports like a local floor's
+    state_dir = f"{node_factory(floor)}/state/{floor['id']}"
+    for name, text in fetch(floor, run, state_dir, "history/*.md", r"history/\d{4}-\d\d-\d\d\.md"):
+        put(folder / name, text)
+    # meetings: meetings.py reads state/<floor>/meetings/, so the Meetings view and the meeting room need nothing more
+    for name, text in fetch(floor, run, state_dir, "meetings/*.md", r"meetings/[\w.-]+\.md"):
+        put(folder / name, text)
+    # the tickets, roadmap and other docs: board.py reads this copy as a local floor's checkout (Board, Tickets, Docs views)
+    tickets = floor.get("tickets", "docs/tickets").strip("/")
+    docs = tickets.rpartition("/")[0] or "."
+    found = fetch(floor, run, floor.get("checkout") or "/", f"{docs}/*.md {tickets}/*.md {docs}/adr/*.md", r"[\w./-]+\.md")
+    issues = gitea_issues(floor, run, tickets) if floor.get("gitea") is True else []
+    if found or issues:
+        shutil.rmtree(folder / "mirror", ignore_errors=True)  # a ticket the node deleted goes too
+        for name, text in found:
+            put(folder / "mirror" / name, text)
+        for name, text in issues:  # on a Gitea floor the issue is the ticket: it wins over a file of the same id
+            put(folder / "mirror" / tickets / name, text)
+    # today's tokens of this floor on the node, so the budget counts its spend
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/tokens.json')} 2>/dev/null; true"])
+    try:
+        mine = json.loads(out)["floors"][floor["id"]] if out else None
+        if mine:
+            put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
+    except (ValueError, KeyError, TypeError):
+        pass
+
+
+def gitea_issues(floor, run, tickets):
+    """[(ID.md, ticket text)] of the floor's Gitea issues, read on the node with tea. Nothing when it cannot be read."""
+    out = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "issues", "list", "--state", "all",
+               "--output", "json", "--fields", "index,title,body,labels,assignees,state", "--limit", "200"])
+    return gitea_tickets.tickets_from(out) if out else []
+
+
+def put(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def fetch(floor, run, base, globs, name_ok):
+    """[(relative name, text)] of the node's files matching the globs under base, one hc call; a name not matching
+    name_ok, or climbing out of base, is dropped. Nothing when the node cannot be read."""
+    out = run(["exec", "--on", floor["machine"], "sh", "-c",
+               f"cd {shlex.quote(base)} 2>/dev/null && for f in {globs}; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
+    found = []
+    for part in (out or "").split("=====FILE ")[1:]:
+        name, _, text = part.partition("\n")
+        name = name.strip()
+        if re.fullmatch(name_ok, name) and ".." not in name and not name.startswith("/"):
+            found.append((name, text))
+    return found
+
+
+def state(floor, listing, run):
+    machine = floor["machine"]
+    terminals = [{"name": t["name"], "agent": t.get("agent", ""), "state": t.get("state", ""), "status": t.get("status", "")}
+                 for t in listing.get("terminals", []) if on(machine, t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
+    out = run(["exec", "--on", machine, "--cwd", floor.get("checkout") or "/",
+               "sh", "-c", "git log -1 --format='%h %s' 2>/dev/null; git rev-parse --abbrev-ref HEAD 2>/dev/null"])
+    lines = (out or "").strip().split("\n") if out else []
+    return {"machine": machine, "terminals": terminals, "commit": lines[0] if len(lines) > 1 else "", "branch": lines[1] if len(lines) > 1 else ""}
+
+
+def needed_clis(floor):
+    """The CLIs this floor's agents use on the node: hc, git, python3 and the agent's own CLI, and its forge's, if any.
+    Gitea floors use the bundle's own client, so they need neither gh nor glab; a floor that merges locally needs none."""
+    clis = ["hc", "git", "python3", "codex" if floor.get("agent") == "codex" else "claude"]
+    if floor.get("gitea") is True or floor.get("local") is True:
+        return clis
+    if floor.get("gitlab") is True:
+        return clis + ["glab"]
+    if floor.get("push") or floor.get("merge") is True:
+        return clis + ["gh"]
+    return clis
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def node_factory(floor):
+    return floor.get("node_factory") or (floor.get("checkout") or "").rstrip("/") + "/factory"
+
+
+def ready(floor, run, local=FACTORY, clis=None):
+    """Why this node may not run agents yet, or "" when its guard is the same as ours."""
+    if not floor.get("machine"):
+        return f"{floor['id']} is not a machine floor"
+    if floor.get("node_agents") is not True:
+        return f"{floor['id']}: node_agents is off, the floor stays read-only"
+    base = node_factory(floor)
+    asked = clis if clis is not None else needed_clis(floor)
+    out = run(["exec", "--on", floor["machine"], "sh", "-c",
+               f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
+               f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
+               f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done"])
+    if out is None:
+        return f"{floor['id']}: {floor['machine']} is unreachable; check `hc machine ls`, then that it is on and connected"
+    lines = out.strip().split("\n")
+    theirs = {l.split()[1].rsplit("/", 1)[-1]: l.split()[0] for l in lines if len(l.split()) == 2}
+    for name in ("guard.py", "permit.py"):
+        if theirs.get(name) != sha(Path(local) / name):
+            return f"{floor['id']}: {name} on {floor['machine']} is missing or differs from this building's; install it first"
+    missing = [l.split(":", 1)[1] for l in lines if l.startswith("missing:")]
+    if missing:
+        return f"{floor['id']}: {', '.join(missing)} not installed on {floor['machine']}; install {'it' if len(missing) == 1 else 'them'} there"
+    lines = [l for l in lines if not l.startswith("missing:")]
+    if not lines or not lines[-1].strip().isdigit() or int(lines[-1]) < 1:
+        return f"{floor['id']}: {base}/claude-hooks.json on {floor['machine']} does not call its guard.py"
+    return ""
+
+
+def card_reason(floor, run, listing):
+    """One line for the floor's card when its node is not ready, or ready with nobody running yet; "" when all is well."""
+    why = ready(floor, run)
+    if why:
+        return why
+    mine = [t for t in listing.get("terminals", []) if on(floor["machine"], t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
+    return "" if mine else f"{floor['id']}: ready, no agents running yet; start the floor"
+
+
+def write_reason(root, floor_id, why):
+    """state/<floor>/not-ready.txt holds the reason the panel shows on the card; no file when there is none."""
+    path = Path(root) / "state" / floor_id / "not-ready.txt"
+    if why:
+        put(path, why + "\n")
+    else:
+        path.unlink(missing_ok=True)
+
+
+def prompt_files(floor, role_file):
+    """The role texts a node agent gets: what its floor may do decides the push and merge rules."""
+    files = ["_floor-rules.md", f"{role_file}.md"]
+    files.append("_gitea.md" if floor.get("gitea") is True else "_gitlab.md" if floor.get("gitlab") is True else "_push-branches.md" if floor.get("push") == "branches" else "_no-push.md" if floor.get("push") is not True else "_floor-rules.md")
+    if floor.get("merge") is not True:
+        files.append("_no-merge.md")
+    return list(dict.fromkeys(files))
+
+
+def start_argv(floor, role, model, effort, prompt):
+    """The hc command that starts one agent on the node, with the node's own guard settings."""
+    name = f"{floor['id']}-{'manager' if role == 'MGR' else role.lower()}"  # the guard knows a manager by the -manager ending
+    claude = ["sh", f"{node_factory(floor)}/gateway-env.sh", "claude", "--name", name, "--model", model, *(["--effort", effort] if effort else []),
+              "--permission-mode", "auto", "--settings", f"{node_factory(floor)}/claude-hooks.json",
+              "--strict-mcp-config", "--append-system-prompt", prompt]
+    return ["run", "--bg", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "--name", name,
+            "--label", f"floor={floor['id']}", "--label", f"role={role.rstrip('0123456789')}", *claude]
+
+
+def mailbox_path(floor):
+    return f"{node_factory(floor)}/state/{floor['id']}/to-building.txt"
+
+
+def mailbox_argv(floor):
+    """A terminal on the node named building-manager, so a node manager's `hc send building-manager ...` has someone to land on.
+    It only appends each line to a file; relay() carries them here."""
+    path = mailbox_path(floor)
+    loop = f"while IFS= read -r l; do mkdir -p \"$(dirname {shlex.quote(path)})\"; printf '%s\\n' \"$l\" >> {shlex.quote(path)}; done"  # made per line: the node's state folder may be recreated
+    return ["run", "--bg", "--on", floor["machine"], "--name", "building-manager", "--cwd", "/", "sh", "-c", loop]
+
+
+def relay(floor, run, send, local=FACTORY):
+    """Sends this machine's building manager the lines the node's mailbox took since last time; send(text) does the sending."""
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(mailbox_path(floor))} 2>/dev/null; true"])
+    if out is None:
+        return
+    lines = [l for l in out.split("\n") if l.strip()]
+    mark = Path(local) / "state" / floor["id"] / "relayed.n"
+    try:
+        done = int(mark.read_text())
+    except (OSError, ValueError):
+        done = 0
+    if done > len(lines):
+        done = 0  # the file was emptied
+    for line in lines[done:]:
+        send(f"[from {floor['id']}-manager on {floor['machine']}] {line}")
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    mark.write_text(str(len(lines)))
+
+
+def hc_runner(via=()):
+    def run(argv):
+        try:
+            done = subprocess.run([*via, HC if not via else "hc", *argv], capture_output=True, text=True, timeout=60)
+            return done.stdout if done.returncode == 0 else None
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+    return run
+
+
+def listing_of(run):
+    out = run(["ls", "--json"])
+    try:
+        return json.loads(out) if out else {}
+    except ValueError:
+        return {}
+
+
+def main(argv):
+    floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+    if argv[:1] == ["discover"] and len(argv) == 2:
+        found = discover(listing_of(hc_runner()), argv[1], [f["id"] for f in floors])
+        print(json.dumps(found, indent=2))
+    elif argv[:1] == ["add"] and len(argv) >= 3:
+        add(FACTORY, argv[1], argv[2], argv[3] if len(argv) > 3 else "")  # the set-up a local floor gets, in add()
+    elif argv[:1] == ["ready"] and len(argv) == 2:
+        floor = next(f for f in floors if f["id"] == argv[1])
+        why = ready(floor, hc_runner(floor.get("via", ())))
+        if why:
+            sys.exit(why)
+    elif argv[:1] == ["start"] and len(argv) >= 3:
+        floor = next(f for f in floors if f["id"] == argv[1])
+        run = hc_runner(floor.get("via", ()))
+        why = ready(floor, run)
+        if why:
+            sys.exit(why)
+        models = json.loads((FACTORY / "models.json").read_text())
+        files = {"BA": "business-analyst", "DEV": "dev", "QA": "qa", "UX": "ux-designer", "SEC": "security", "MGR": "manager"}
+        for role in argv[2:]:
+            key = "manager" if role == "MGR" else role.lower()
+            roles = FACTORY / "roles"
+            prompt = "\n".join((roles / f).read_text() for f in prompt_files(floor, files.get(role.rstrip("0123456789"), role.lower())))
+            prompt = prompt.replace("__REPO__", node_factory(floor).rsplit("/", 1)[0])  # the building's folder on the node
+            m = models.get(key) or models.get(key.rstrip("0123456789"), {"model": "sonnet"})
+            if '"state":"live"' in (run(["get", f"{floor['id']}-{key}", "--json"]) or ""):
+                continue  # left as it is, as on a local floor
+            run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
+    elif argv == ["state"]:
+        out = FACTORY / "state" / "remote"
+        out.mkdir(parents=True, exist_ok=True)
+        for f in [f for f in floors if f.get("machine")]:
+            run = hc_runner(f.get("via", ()))
+            new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
+            (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
+            write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run)))
+            if new and f.get("node_agents") is True and not ready(f, run):
+                subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
+            pull(f, run)
+            if f.get("node_agents") is True:
+                listing = listing_of(run)
+                if not any(t.get("name") == "building-manager" and on(f["machine"], t["address"]) for t in listing.get("terminals", [])):
+                    run(mailbox_argv(f))
+                mine = next((t["address"] for t in listing_of(hc_runner()).get("terminals", [])
+                             if t.get("name") == "building-manager" and "/" not in t["address"]), None)
+                if mine:
+                    relay(f, run, lambda text: hc_runner()(["send", mine, text]))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

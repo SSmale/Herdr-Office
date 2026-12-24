@@ -31,12 +31,24 @@ def add(root, name, path, note):
             raise ValueError("That folder is not a git repository and holds none")
     data["floors"].append(entry)
     floors_file.write_text(json.dumps(data, indent=2) + "\n")
-    budget_file = root / "my" / "budget.json"
-    budget = json.loads(budget_file.read_text())
-    budget["floors"][floor] = {"pace": "manual", "weight": 1}
-    budget_file.write_text(json.dumps(budget, indent=2) + "\n")
-    (root / "inbox" / floor).mkdir(parents=True, exist_ok=True)
+    init_floor(root, floor)
     return floor
+
+
+def init_floor(root, floor):
+    """What every new floor, local or on a machine, gets: manual pace and an equal weight, its inbox and its state folder.
+    True when it was new (its inbox did not exist), so a caller can start its agents once."""
+    root = Path(root)
+    new = not (root / "inbox" / floor).is_dir()
+    budget_file = root / "my" / "budget.json"
+    if budget_file.is_file():
+        budget = json.loads(budget_file.read_text())
+        if floor not in budget.setdefault("floors", {}):
+            budget["floors"][floor] = {"pace": "manual", "weight": 1}
+            budget_file.write_text(json.dumps(budget, indent=2) + "\n")
+    (root / "inbox" / floor).mkdir(parents=True, exist_ok=True)
+    (root / "state" / floor).mkdir(parents=True, exist_ok=True)
+    return new
 
 
 def main():

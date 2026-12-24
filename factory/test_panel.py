@@ -344,11 +344,23 @@ class Commands(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_update_commands_and_offer(self):
+        self.assertEqual(self.parse("update-now"), {"update": "apply"})
+        self.assertEqual(self.parse("update-later"), {"update": "later"})
+        self.assertEqual(self.parse("update-check"), {"update": "check"})
+        self.assertEqual(self.parse("update-undo"), {"update": "undo"})
+        expr = ('[updateOffer({}), updateOffer({available: {version: "0.2.0"}}).version, updateOffer({available: {version: "0.2.0"}, skipped: "0.2.0"}), '
+                'updateOffer({available: {version: "0.3.0"}, skipped: "0.2.0"}).version]')
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [None, "0.2.0", None, "0.3.0"])
+
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
 
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+        self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
@@ -793,6 +805,10 @@ class Sign(unittest.TestCase):
     def test_only_blocked(self):
         self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
 
+    def test_a_machine_floor_that_is_not_ready_says_why_instead_of_empty(self):
+        self.assertEqual(self.sign({"why": "alpha: glab not installed on node1"}), "alpha: glab not installed on node1")
+        self.assertEqual(self.sign({"why": "x", "working": 1}), "1 working")
+
     def test_order_and_zero_counts_hidden(self):
         self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
         self.assertEqual(self.sign({"working": 2}), "2 working")
@@ -922,6 +938,23 @@ class Preselected(unittest.TestCase):
         self.assertIn("this.drafts.get(", body)
 
 
+START_TARGET = """
+console.log(JSON.stringify([startTarget(null, ["a", "b"]), startTarget("b", ["a", "b"]), startTarget("gone", ["a"])]));
+"""
+
+
+class StartTarget(unittest.TestCase):
+    def test_the_inbox_goes_to_the_building_unless_a_floor_was_picked(self):
+        script = (SOURCE.read_text().replace("export ", "")) + START_TARGET
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["building", "b", "building"])
+
+    def test_a_reload_uses_it_and_does_not_copy_the_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.target = startTarget(this.target, this.floors.map((f) => f.id));", panel)
+        self.assertNotIn("this.target = this.view;", panel)
+
+
 class ChatFitsPane(unittest.TestCase):
     def test_only_the_entries_list_gives_way(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -1045,3 +1078,12 @@ class Commands(unittest.TestCase):
 
     def test_a_repeat_is_listed_once(self):
         self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])
+
+
+class UpdateCx(unittest.TestCase):
+    def test_run_update_uses_the_spawned_cx_after_its_await(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("async runUpdate(word, cx) {")[1].split("\n  }\n")[0]
+        before, after = body.split("return tracked(cx, async (cx) => {")
+        self.assertNotIn("await", before)  # the click's cx is used only before any await
+        self.assertIn("await exec(", after)  # the work after it runs on the spawned task's own cx
