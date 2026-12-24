@@ -36,7 +36,11 @@ Not in it: anything that replaces what exists.
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 - [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
 - [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
-- Sprites overnight, priority 1 (the human, 2026-12-24): [UX-131](tickets/UX-131.md) the new roof (build on PR #264), [UX-108](tickets/UX-108.md) break room and store room doors, [UX-138](tickets/UX-138.md) three more meeting-room characters, with UX-132 above. [UX-142](tickets/UX-142.md) (BA, MGR, DEV characters) is under Next until the manager names its sheet
+- The human's order (2026-12-24), `order:` on each ticket: (1) hitboxes and roof, done ([UX-143](tickets/UX-143.md), [UX-131](tickets/UX-131.md)); (2) terminals and chat logs for remote floors: [FA-082](tickets/FA-082.md) and [FA-083](tickets/FA-083.md) are done, [UX-140](tickets/UX-140.md) done, [FA-084](tickets/FA-084.md) live attach is the last one (order 1, in review); chat read and type already go through the via, no new ticket; (3) new sprites for remote floors:
+  - [UX-142](tickets/UX-142.md) BA, floor manager and dev characters (order 2). Art needed from the human: no sheet for them exists yet.
+  - [UX-108](tickets/UX-108.md) break room and store room doors (order 3), sheet `doors-storeroom-breakroom.jpg` already given.
+  - [UX-132](tickets/UX-132.md) remote floor slabs, fine and broken (order 4), sheet `remote-floors.jpg` already given.
+  - [UX-138](tickets/UX-138.md) three more meeting-room characters (order 5), sheets already given.
 - [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
 - [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
 - [FA-084](tickets/FA-084.md): fix, Terminal on a machine floor's agent opens a live attach (in review, priority 1)
