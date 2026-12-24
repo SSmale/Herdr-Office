@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.87.0 (2026-12-24)
+
+### Features
+- safety: no agent can use the human's gh or glab login (FA-058)
+- safety: no agent can use the human's gh or glab login (FA-058)
+
+### Fixes
+- the guard refuses glab's macOS login folder, ~/Library/Application Support/glab-cli (FA-058)
+- safety: the guard refuses env -u/-i, cd/globs/editors on the gh login, git credential and Read of it (FA-058)
+
+### Other
+- Merge pull request #252 from SSmale/feat/fa-058-no-human-login
+- Merge branch 'main' into feat/fa-058-no-human-login
+- safety.md names glab's macOS login folder (FA-058)
+- FA-058 checked, not met
+- merge the old pre-rebase branch head (FA-058)
+- Merge remote-tracking branch 'origin/main' into feat/fa-058-no-human-login
+
 ## 0.86.0 (2026-12-24)
 
 ### Features
