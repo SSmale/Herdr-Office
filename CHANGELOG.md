@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.116.3 (2026-12-24)
+
+### Fixes
+- the desk-draw test accepts the artOf draw with one or two closing parens
+
+### Other
+- Merge pull request #405 from SSmale/fix/sprites-desk-regex
+
 ## 0.116.2 (2026-12-24)
 
 ### Fixes
