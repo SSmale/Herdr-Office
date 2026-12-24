@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.102.0 (2026-12-24)
+
+### Features
+- Check for updates, Undo update and Changelog move into Settings (UX-137)
+
+### Other
+- Merge pull request #354 from SSmale/feat/ux-137
+- Merge branch 'main' into feat/ux-137
+- Merge branch 'main' into feat/ux-137
+
 ## 0.101.4 (2026-12-24)
 
 ### Fixes
