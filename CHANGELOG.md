@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.102.3 (2026-12-24)
+
+### Other
+- Merge pull request #358 from SSmale/docs/fa-100-104-done
+- Merge branch 'main' into docs/fa-100-104-done
+- roadmap marks FA-080 and FA-100 to FA-104 merged
+
+## 0.102.2 (2026-12-24)
+
+### Fixes
+- the roof takes the human's fit (up 12, scale 1.03) in towerPlan, live and demo the same (UX-147)
+
+### Other
+- Merge pull request #357 from SSmale/feat/ux-147
+- Merge branch 'main' into feat/ux-147
+- UX-147 checked numbers
+
 ## 0.102.1 (2026-12-24)
 
 ### Other
