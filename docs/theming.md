@@ -10,7 +10,7 @@ What a "theme" is made of, and where it lives today:
 |---|---|---|
 | Interface colours (borders, cards, buttons, text, signs) | `C` and `BORDER` at the top of `factory/mods/factory/main.js` | Fixed in code |
 | Status colours on the status pills | `LIT` in the same file | Fixed in code |
-| Building, desk, person and chair pictures | `factory/mods/factory/assets/cut16/*.png` | Fixed in code: `CUT` names the folder |
+| Building, desk, person and chair pictures | `factory/mods/factory/assets/cut17/*.png` | Fixed in code: `CUT` names the folder |
 | Text and text-box colours | The Herdr app theme, read with `theme()` | By the app, not the panel |
 | The layout's `"theme"` value | `factory/examples/factory.json` (`"theme": "paper"`) | By the layout; see "Not supported yet" |
 
@@ -24,7 +24,7 @@ app, not `C`.
 
 ## How the pictures work
 
-The scene is a stack of PNGs in `factory/mods/factory/assets/cut16/`, placed by `picture()` using the name without
+The scene is a stack of PNGs in `factory/mods/factory/assets/cut17/`, placed by `picture()` using the name without
 `.png`:
 
 - Building: `ground`, `storey`, `storey-red` (a floor with failing CI), `storey-boss`, `roof`, `room`, `table`, `meet*`
@@ -48,8 +48,8 @@ Do this in a copy so the original stays as it is.
    const C = { navy: "#CFE3F0", cream: "#1E2A33", surface: "#26343F", ink: "#EAF1F5", green: "#8CD3A0", red: "#F08A76", gold: "#E3A72E", muted: "#9FB1BD", white: "#2C3C48", pale: "#3A4A33", mint: "#24402E", rose: "#4A2A26", link: "#7FB2F0" };
    ```
    `navy` is used for borders, `ink` and `cream` for text and backgrounds, so check the result reads well.
-3. Pictures. Copy the folder: `cp -R factory/mods/factory/assets/cut16 factory/mods/factory/assets/mine`, replace the
-   PNGs you want (same file name, same pixel size), then point the code at it: change `const CUT = "mods/factory/assets/cut16";`
+3. Pictures. Copy the folder: `cp -R factory/mods/factory/assets/cut17 factory/mods/factory/assets/mine`, replace the
+   PNGs you want (same file name, same pixel size), then point the code at it: change `const CUT = "mods/factory/assets/cut17";`
    to `"mods/factory/assets/mine"`. Any picture you leave alone stays as it was.
 4. Try it. Without Herdr: `CHECK_NO_PANEL=1 factory/check.sh`. With the panel, give the layout the sample data
    (`"demo": true` in the mod's props, see [using.md](using.md)) and reload the panel in Herdr. Open it, then look at

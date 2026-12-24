@@ -5,7 +5,9 @@ import shutil
 import subprocess
 import tempfile
 import time
+import types
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import add_floor
@@ -152,6 +154,21 @@ class Guard(unittest.TestCase):
                        {"statusCheckRollup": [{"conclusion": "SUCCESS"}, {"conclusion": "", "status": "IN_PROGRESS"}]},
                        {"statusCheckRollup": [{"conclusion": "FAILURE"}]}):
             self.assertFalse(guard.fit_to_merge({**good, **change}, "o/app"), change)
+
+    def test_a_pull_request_of_a_hundred_files_is_judged_on_every_path(self):
+        pr = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "main", "author": {"login": "o"},
+              "files": [{"path": "a%d.png" % i} for i in range(100)], "statusCheckRollup": [{"conclusion": "SUCCESS"}]}
+        def run(cmd, **kw):
+            if cmd[1] == "pr":
+                return types.SimpleNamespace(stdout=json.dumps(pr), returncode=0)
+            return types.SimpleNamespace(stdout="\n".join(extra), returncode=0)
+        extra = ["a%d.png" % i for i in range(146)]
+        with mock.patch.object(guard.subprocess, "run", run):
+            self.assertTrue(guard.own_pr("326", "/", "o/app"))
+            extra[-1] = ".github/workflows/x.yml"
+            self.assertFalse(guard.own_pr("326", "/", "o/app"))
+            extra[:] = ["a.png"]  # list cut short: refuse
+            self.assertFalse(guard.own_pr("326", "/", "o/app"))
 
     def test_main_is_retried_only_when_the_runner_failed(self):
         job = {"ref": "main", "tag": False, "status": "failed", "failure_reason": "runner_system_failure", "commit": {"id": "abc"}}

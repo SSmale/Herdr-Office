@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.97.1 (2026-12-24)
+
+### Fixes
+- allow the live.json read in the remote-access test (FA-102)
+
+### Other
+- Merge pull request #342 from SSmale/feat/fa-102
+- Merge branch 'main' into feat/fa-102
+- live read of a node floor's state (FA-102)
+
+## 0.97.0 (2026-12-24)
+
+### Features
+- remote floors draw as fine or broken slabs (UX-132)
+
+### Other
+- Merge pull request #337 from SSmale/feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs
+- Merge remote-tracking branch 'origin/main' into feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs-check
+
+## 0.96.1 (2026-12-24)
+
+### Fixes
+- judge a pull request of 100 or more files on every path (guard)
+
+### Other
+- Merge pull request #341 from SSmale/fix/fa-guard-100-files
+
+## 0.96.0 (2026-12-24)
+
+### Features
+- Start floor, Product page, Pace and CI buttons work on a remote floor (FA-101)
+
+### Other
+- Merge pull request #340 from SSmale/feat/fa-101
+- merge main into feat/fa-101 (FA-101)
+
 ## 0.95.0 (2026-12-24)
 
 ### Features

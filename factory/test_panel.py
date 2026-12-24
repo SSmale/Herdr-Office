@@ -104,6 +104,22 @@ class StoreyPlan(unittest.TestCase):
         self.assertTrue(got[3]["building"])
         self.assertEqual(got[4]["tower"]["floors"], 3)
 
+    def test_a_remote_floor_is_fine_when_its_node_has_terminals_and_broken_when_not(self):  # UX-132
+        script = SOURCE.read_text().replace("export ", "") + """
+console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-dev"}]}), remoteSlabName({machine: "m", terminals: []}),
+  remoteSlabName(undefined), parseCommand("remote-fine"), parseCommand("remote-broken"), remoteSlabBox("remote-fine", 10, 20)]));"""
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[:3], ["remote-fine", "remote-broken", "remote-broken"])
+        self.assertEqual((got[3]["remoteDemo"], got[4]["remoteDemo"]), ("fine", "broken"))
+        self.assertAlmostEqual(got[5]["w"], 277.5)  # the storey's body width
+        self.assertAlmostEqual(got[5]["y"] + got[5]["h"], 20 + 690 * 0.375)  # stands on the storey's base
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("remoteSlabName(", panel)
+        for name in ("remote-fine", "remote-broken"):  # the box sizes are the PNGs' sizes
+            png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
+            w, h = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+            self.assertIn(f'"{name}": [{w}, {h}]', SOURCE.read_text())
+
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("rooftop", panel)
@@ -183,7 +199,7 @@ class StoreyPlan(unittest.TestCase):
             self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
     def test_a_red_storey_is_the_same_size_as_the_healthy_one_and_is_loaded_before_it_is_needed(self):
-        cut = SOURCE.parent / "assets" / "cut16"
+        cut = SOURCE.parent / "assets" / "cut17"
         dims = [(cut / f"{n}.png").read_bytes()[16:24] for n in ("storey-large", "storey-large-red")]
         self.assertEqual(dims[0], dims[1])  # same box, so it tucks up under the floor above exactly like the blue one
         panel = (SOURCE.parent / "main.js").read_text()
@@ -282,7 +298,7 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
         self.assertIn('door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null)', rail)
         for name in ("door-break", "door-store"):
-            self.assertTrue((SOURCE.parent / "assets" / "cut16" / f"{name}.png").exists(), name)
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
 
     def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
         panel = (SOURCE.parent / "main.js").read_text()
