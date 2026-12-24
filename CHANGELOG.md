@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.114.7 (2026-12-24)
+
+### Fixes
+- ux: the manager's office desks, the treasurer's too, stand on the floor (UX-155)
+
+### Other
+- Merge pull request #397 from SSmale/fix/ux-155-office
+- Merge branch 'main' into fix/ux-155-office
+
 ## 0.114.6 (2026-12-24)
 
 ### Other
