@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.91.0 (2026-12-24)
+
+### Features
+- the community manager may post its own replies and close answered issues on floors that switch it on (FA-086)
+
+### Other
+- Merge pull request #316 from SSmale/feat/fa-086-cm-autopost
+
 ## 0.90.0 (2026-12-24)
 
 ### Features
