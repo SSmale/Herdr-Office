@@ -1,4 +1,7 @@
 """Move a backlog ticket up or down inside its group: python3 -I factory/reorder.py up|down <ticket id>
+Add a comment under `## Comments` of a node floor's ticket: python3 -I factory/reorder.py comment <ticket id> <text>
+On a floor on another machine the node's file is edited through hc (no commit), then the panel's copy; if the node
+cannot be reached nothing changes.
 Park a ticket as later (writes only its `status:` line): python3 -I factory/reorder.py park <ticket id>
 
 `--demo` tries it on scratch tickets in a temporary folder. Reads state/tickets-<floor>.json (what the panel shows) and swaps the ticket with its neighbour: in the Backlog, within its group
@@ -98,17 +101,70 @@ def park(sections, which):
     return found[2]["file"]
 
 
-def run(args, say=print):
+def node_floor(sections, which):
+    """The floors.json entry of a ticket's floor when that floor is on another machine, else None."""
+    found = find(sections, which)
+    if not found:
+        return None
+    try:
+        floors = json.loads((board.FACTORY / "my" / "floors.json").read_text())["floors"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return next((f for f in floors if f.get("machine") and f["id"] == found[2].get("floor")), None)
+
+
+def write_all(floor, changes, field, run=None):
+    """Set `field` in each (file, value). On a node floor the node's file is changed first, and the local copy only if
+    every node edit worked; returns "" or why not. A local floor's files are written directly."""
+    if floor:
+        import remote
+        run = run or remote.hc_runner(floor.get("via", ()))
+        for path, number in changes:
+            why = remote.edit_on_node(floor, run, path, "field", field, str(number))
+            if why:
+                return why
+    for path, number in changes:
+        set_order(path, number, field)
+    return ""
+
+
+def comment(sections, which, text, run=None):
+    """Add a comment under `## Comments` in a node floor's ticket (node first, then its copy); "" or why not."""
+    found = find(sections, which)
+    if not found:
+        return f"{which} is not in the ticket list"
+    floor = node_floor(sections, which)
+    if not floor:
+        return f"{which} is on a local floor: send the comment to its analyst"
+    if not text.strip():
+        return "the comment is empty"
+    import remote
+    why = remote.edit_on_node(floor, run or remote.hc_runner(floor.get("via", ())), found[2]["file"], "comment", text)
+    if not why:
+        path = Path(found[2]["file"])
+        path.write_text(remote.edit_text(path.read_text(), "comment", text))
+    return why
+
+
+def run(args, say=print, node_run=None):
+    if args[:1] == ["comment"] and len(args) >= 3:
+        why = comment(board.read_ticket_list(), args[1], " ".join(args[2:]), node_run)
+        say(why or f"comment added to {args[1]}")
+        return 1 if why else 0
     if len(args) != 2 or args[0] not in ("up", "down", "park"):
         say(__doc__)
         return 2
     sections = board.read_ticket_list()
+    floor = node_floor(sections, args[1])
     if args[0] == "park":
         got = park(sections, args[1])
         if not Path(got).is_absolute():
             say(got)
             return 1
-        set_order(got, "later", "status")
+        why = write_all(floor, [(got, "later")], "status", node_run)
+        if why:
+            say(why)
+            return 1
         board.write_ticket_list()
         say(f"{args[1]} parked as later")
         return 0
@@ -117,8 +173,10 @@ def run(args, say=print):
         say(why_not(sections, args[1], args[0]) or f"{args[1]} did not move: its neighbour has the same number")
         return 1
     field = field_of(find(sections, args[1])[0])
-    for path, number in changes:
-        set_order(path, number, field)
+    why = write_all(floor, changes, field, node_run)
+    if why:
+        say(why)
+        return 1
     board.write_ticket_list()
     say(f"{len(changes)} ticket(s) changed")
     return 0

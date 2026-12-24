@@ -437,7 +437,7 @@ export default class Factory extends View {
       else if (cmd.tickets === "view" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: cmd.id });
       else if (cmd.tickets === "doc" && this.tix) this.showTickets(cx, { floor: this.tix.floor, sub: "docs", doc: Number(cmd.id) });
       else if (cmd.tickets === "park") this.moveTicket("park", cmd.id, cx);
-      else if (cmd.tickets === "comment") { const t = (this.ticketList ?? []).flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) this.commentOn(t, cx); }
+      else if (cmd.tickets === "comment") { const t = (this.ticketList ?? []).flatMap((x) => x.tickets).find((x) => x.id === cmd.id); if (t) { this.commentOn(t, cx); } }
       else if (cmd.tickets === "fold") { this.foldTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "more") { this.moreTickets(cmd.id); cx.notify(); }
       else if (cmd.tickets === "up" || cmd.tickets === "down") this.moveTicket(cmd.tickets, cmd.id, cx);
@@ -557,6 +557,7 @@ export default class Factory extends View {
     }
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
     if (!floor) return;
+    if (screen === "power") { this.open(floor.id, cx); return this.power(floor, !!this.live[floor.id]?.length, cx); }
     if (screen === "product") { this.open(floor.id, cx); return this.productPage(floor, cx, true); }
     this.open(floor.id, cx);
     this.history = null;
@@ -1038,6 +1039,10 @@ export default class Factory extends View {
     const text = this.draft.trim();
     const floor = [...this.floors, BUILDING].find((f) => f.id === this.target);
     if (!text || !floor) return;
+    if (this.nodeComment && floor.machine && text.startsWith(this.nodeComment.start.trim())) { // a comment on a node floor's ticket goes into the node's file
+      const words = text.slice(this.nodeComment.start.trim().length).trim();
+      if (words) return this.commentNode(this.nodeComment.id, words, cx);
+    }
     const role = this.role === "ba" ? "ba" : "manager";
     return this.desk(role === "ba" ? "post-ba" : "post", floor.id, this.later.floor ? `Held for later: ${floor.id}-${role}` : `Sent to ${floor.id}-${role}`, cx, text, () => { this.putDraft(""); this.draft = ""; this.role = "manager"; }, this.later.floor);
   }
@@ -1996,12 +2001,30 @@ export default class Factory extends View {
     });
   }
 
+  // Comment on a node floor's ticket: reorder.py adds it under `## Comments` in the node's file, then the copy; nothing changes if the node is unreachable
+  commentNode(id, words, cx) {
+    return tracked(cx, async (cx) => {
+      let failed = false;
+      try {
+        const out = await exec("python3", ["-I", `${this.root}/factory/reorder.py`, "comment", id, words], { cwd: `${this.root}/factory`, timeout: 60000 });
+        if (out.code) { failed = true; this.fail((out.stdout || out.stderr).trim().split("\n").pop() || `Could not comment on ${id}`); }
+        else { this.clearNote(); this.putDraft(""); this.draft = ""; this.nodeComment = null; this.ticketList = await this.readTickets(this.tix?.floor ?? "all"); }
+      } catch (e) {
+        failed = true;
+        this.fail(`Could not comment on ${id}: ${e.message ?? e}`);
+      }
+      cx.notify();
+      if (failed) throw new Error(this.note);
+    });
+  }
+
   // Comment: the inbox box, to that floor's analyst, started with the ticket; a half-typed message is kept and added to
   commentOn(t, cx) {
     const floor = [...this.floors, BUILDING].find((f) => f.id === t.floor) ?? [...this.floors, BUILDING].find((f) => f.id === this.tix?.floor);
     if (!floor) return;
     const start = `Comment on ${t.id} (${t.title}): `;
     const text = this.draft.trim() ? `${this.draft.trimEnd()}\n\n${start}` : start;
+    this.nodeComment = floor.machine ? { id: t.id, start } : null;
     this.target = floor.id;
     this.role = "ba";
     this.draft = text;
@@ -2681,7 +2704,7 @@ export default class Factory extends View {
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
@@ -2867,11 +2890,11 @@ export default class Factory extends View {
     const app = floor && this.demoLine(floor);
     const appOn = ["starting", "up"].includes(this.apps[floor?.id]?.status);
     const controls = h_flex().gap(4)
-      .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
+      .when(!!(floor?.path || floor?.machine), (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", draftsButton(this.draftCount(floor.id)), (_e, cx) => this.openDrafts(cx))))
-      .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
+      .when(!!(floor?.path || floor?.machine) && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("history-open", "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .child(close);
     const building = this.slim
