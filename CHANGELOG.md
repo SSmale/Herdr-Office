@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.105.1 (2026-12-24)
+
+### Other
+- Merge pull request #372 from SSmale/ba/ux090-done
+- UX-090 done, delivered by UX-142; roadmap Now fixed
+
 ## 0.105.0 (2026-12-24)
 
 ### Features
