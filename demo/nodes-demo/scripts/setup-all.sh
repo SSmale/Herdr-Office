@@ -1,0 +1,111 @@
+#!/bin/sh
+# FA-106: one command makes the three demo nodes real remote floors of THIS building, on this Mac. Run it again any time
+# (after a guard.py change it re-provisions; with nothing to do it changes nothing). Docker must be running.
+#
+#   scripts/setup-all.sh
+#
+# In order: the demo key, the demo stack, the machines node1..3 in your hc, the Linux tea binary, the nodes' agents
+# (provision-agents.sh + this building's guard.py/permit.py), the three floors, then a ready/state line per floor.
+# The key (step 1) comes first so the nodes are started with it once and never restarted for it.
+# DEMO ONLY. Key: ~/.ssh/herdr-demo (made here if missing). The script never reads, copies or changes another key and refuses
+# a name outside herdr-demo*. Demo Gitea tokens are made by provision-agents.sh into factory/my/demo-tokens (not committed, never printed).
+# Claude login is yours: `docker compose exec -u herdr nodeN claude` then /login, once per node (the script ends by saying which).
+# Test hooks (fakes on PATH): SETUP_KEY, SETUP_BUILDING, SETUP_SCRIPTS, SETUP_VENDOR, TEA_URL; HC, DOCKER, PYTHON, SSH_KEYGEN.
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd)
+BUILDING=${SETUP_BUILDING:-$(cd "$here/../.." && pwd)}
+SCRIPTS=${SETUP_SCRIPTS:-$here/scripts}
+HC=${HC:-hc}; DOCKER=${DOCKER:-docker}; PYTHON=${PYTHON:-python3}; SSH_KEYGEN=${SSH_KEYGEN:-ssh-keygen}
+DEMO_HUMAN_KEY=${SETUP_KEY:-$HOME/.ssh/herdr-demo}
+TEA_VERSION=0.9.2
+TEA_URL=${TEA_URL:-https://dl.gitea.com/tea/$TEA_VERSION/tea-$TEA_VERSION-linux-amd64}
+NODE_FACTORY=/home/herdr/factory-src/factory
+STEP=start
+trap 'rc=$?; [ $rc = 0 ] || echo "setup-all: failed at step $STEP" >&2' EXIT
+die() { echo "setup-all: $*" >&2; exit 1; }
+case $(basename "$DEMO_HUMAN_KEY") in herdr-demo*) ;; *) STEP=key; die "refused: the key must be named herdr-demo*, not $(basename "$DEMO_HUMAN_KEY")" ;; esac
+cd "$here"
+compose() { "$DOCKER" compose "$@"; }
+dn() { n=$1; shift; compose exec -T -u herdr "node$n" "$@"; } # run as herdr on node N
+
+STEP="1 demo key"
+if [ ! -f "$DEMO_HUMAN_KEY" ] || [ ! -f "$DEMO_HUMAN_KEY.pub" ]; then
+  mkdir -p "$(dirname "$DEMO_HUMAN_KEY")" && chmod 700 "$(dirname "$DEMO_HUMAN_KEY")" 2>/dev/null || true
+  rm -f "$DEMO_HUMAN_KEY" "$DEMO_HUMAN_KEY.pub"
+  "$SSH_KEYGEN" -q -t ed25519 -N "" -C herdr-demo -f "$DEMO_HUMAN_KEY"
+  echo "made $DEMO_HUMAN_KEY"
+fi
+
+STEP="2 demo stack"
+DEMO_HUMAN_KEY_PUB=$(cat "$DEMO_HUMAN_KEY.pub")
+DEMO_HUMAN_KEY=$DEMO_HUMAN_KEY_PUB sh "$SCRIPTS/demo.sh" >/dev/null # fetches the binaries when vendor/ is missing; a stack that is up stays
+pub_key=$(cut -d' ' -f2 "$DEMO_HUMAN_KEY.pub")
+for n in 1 2 3; do # the key may have come after the node started
+  dn $n sh -c "grep -qF '$pub_key' /home/herdr/.ssh/authorized_keys || cat >> /home/herdr/.ssh/authorized_keys" < "$DEMO_HUMAN_KEY.pub"
+done
+
+STEP="3 machines"
+state_of() { "$HC" machine ls --json | "$PYTHON" -I -c 'import json,sys
+for m in json.load(sys.stdin)["machines"]:
+    if m["name"] == sys.argv[1]: print(m["state"])' "$1"; }
+for n in 1 2 3; do
+  name=node$n; st=$(state_of $name)
+  via="ssh -p 220$n -i $DEMO_HUMAN_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 herdr@127.0.0.1"
+  if [ -z "$st" ]; then "$HC" machine add --name $name --install --via "$via" >/dev/null || die "hc machine add $name failed: is the stack up?"; echo "machine $name added"
+  elif [ "$st" != connected ]; then "$HC" machine login $name >/dev/null 2>&1 || die "machine $name is $st and hc machine login did not help"; fi
+done
+i=0; until [ -z "$(for n in 1 2 3; do [ "$(state_of node$n)" = connected ] || echo x; done)" ]; do
+  i=$((i+1)); [ $i -gt 30 ] && die "node1-3 are not all connected: see hc machine ls"; sleep 2
+done
+
+STEP="4 tea and tokens"
+VENDOR=${SETUP_VENDOR:-$here/vendor}
+TEA_BIN=$VENDOR/tea-linux-amd64
+if [ ! -x "$TEA_BIN" ]; then
+  mkdir -p "$VENDOR"
+  curl -fsSL -o "$TEA_BIN.part" "$TEA_URL" && curl -fsSL "$TEA_URL.sha256" | cut -d' ' -f1 > "$TEA_BIN.sha" || die "could not download tea ($TEA_URL)"
+  [ "$(shasum -a 256 "$TEA_BIN.part" | cut -d' ' -f1)" = "$(cat "$TEA_BIN.sha")" ] || { rm -f "$TEA_BIN.part"; die "tea sha256 mismatch"; }
+  rm -f "$TEA_BIN.sha"; chmod 755 "$TEA_BIN.part"; mv "$TEA_BIN.part" "$TEA_BIN"
+fi
+mkdir -p "$BUILDING/factory/my" && chmod 700 "$BUILDING/factory/my" 2>/dev/null || true
+
+STEP="5 agents on the nodes"
+sum_of() { "$PYTHON" -I -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
+stale=
+for n in 1 2 3; do
+  theirs=$(dn $n sh -c "cat $NODE_FACTORY/guard.py $NODE_FACTORY/permit.py 2>/dev/null | sha256sum | cut -d' ' -f1" || true)
+  mine=$(cat "$BUILDING/factory/guard.py" "$BUILDING/factory/permit.py" | "$PYTHON" -I -c 'import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')
+  [ "$theirs" = "$mine" ] || stale="$stale $n"
+done
+if [ -n "$stale" ]; then
+  [ -r "$BUILDING/factory/my/budget.json" ] || die "factory/my/budget.json is missing: run factory/setup.sh first"
+  BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
+  for n in $stale; do # provision-agents.sh sends the committed files: send the ones in this working tree, then rebuild the node's hooks from them
+    for f in guard.py permit.py; do dn $n sh -c "cat > $NODE_FACTORY/$f" < "$BUILDING/factory/$f"; done
+    dn $n sh -c "cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null"
+    echo "node$n provisioned"
+  done
+fi
+
+STEP="6 floors"
+"$PYTHON" -I "$here/scripts/add-demo-floors.py" "$BUILDING"
+
+STEP="7 ready and state"
+remote() { (cd "$BUILDING" && "$PYTHON" -I factory/remote.py "$@"); }
+remote state >/dev/null 2>&1 || true
+for pair in alpha:node1 beta:node2 gamma:node3; do
+  floor=${pair%%:*}; node=${pair#*:}
+  st=$(state_of $node)
+  why=$(remote ready $floor 2>&1) && ok=ready || ok="not ready: $(echo "$why" | tail -1)"
+  mgr=$("$HC" ls --json | "$PYTHON" -I -c 'import json,sys
+for t in json.load(sys.stdin).get("terminals", []):
+    if t.get("name") == sys.argv[1] and t["address"].startswith(sys.argv[2] + "/"): print(t["address"]); break' "$floor-manager" "$node")
+  if [ -n "$mgr" ]; then lines=$("$HC" read "$mgr" 2>/dev/null | wc -l | tr -d ' '); attach="hc attach $mgr"; else lines=0; attach="no $floor-manager terminal yet"; fi
+  echo "$floor: ${st:-not added}, $ok, terminal: $attach, chat log lines: $lines"
+done
+STEP=done
+login=
+for n in 1 2 3; do
+  [ -n "$(dn $n sh -c 'test -s ~/.claude/.credentials.json && echo y' 2>/dev/null)" ] || login="$login node$n"
+done
+[ -z "${login:-}" ] || echo "Claude login still needed (once per node):$login: docker compose exec -u herdr nodeN claude, then /login"

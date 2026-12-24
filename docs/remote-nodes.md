@@ -76,6 +76,16 @@ Once the epic is tested you may keep one node and move the other floors onto it.
 4. Try the floor on the kept node end to end: a ticket in Gitea, a pull request reviewed, a merge.
 5. Only then stop the old node (`docker compose down` keeps its volumes) and, when you are sure, delete the volume yourself.
 
+## Try remote floors on this Mac
+One command turns the three demo nodes into real remote floors of this building: `demo/nodes-demo/scripts/setup-all.sh` (Docker running; run it again any time, it changes nothing when there is nothing to do).
+In order it makes the demo key `~/.ssh/herdr-demo` (never touches another key), starts the demo, adds `node1`, `node2`, `node3` with `hc machine add`, fetches the Linux `tea`
+(checked against its published sha256, kept under the uncommitted `vendor/`), runs `provision-agents.sh` and copies this building's `guard.py` and `permit.py` to each node whose copy differs
+(so it re-provisions after a guard change; the node's hooks are rebuilt from them by its own `setup.sh`), adds the floors `alpha`, `beta`, `gamma` through the ordinary add path (`add_floor.init_floor`) and prints one line per floor:
+connected, ready (`remote.py ready`), the attach command and the manager's chat lines. A step that fails stops it with `setup-all: failed at step <n> <name>`.
+Demo Gitea tokens go to `factory/my/demo-tokens` and are never printed. The one human step is `claude /login` once per node; the script ends by naming the nodes that still need it.
+Check in the panel: `herdr-app do factory.floor-state alpha` prints nothing when the floor is connected; `herdr-app do "factory.peek-action node1/<terminal>"` puts the attach command on the clipboard.
+To add an instance of your own see [how-to-remote-instance.md](how-to-remote-instance.md).
+
 ## Try it with the demo
 `demo/nodes-demo/` runs three node floors (`alpha`, `beta`, `gamma`) in Docker with a Gitea server, bound to 127.0.0.1. Start it with `demo/nodes-demo/scripts/demo.sh` and copy `demo/nodes-demo/floors.example.json` into `factory/my/floors.json`. `scripts/provision-agents.sh` is run by hand; it widens what a node manager may `hc send` and hands out a demo Gitea token, so read it first. The demo has been built, not yet run end to end: the QA run is the open step.
 

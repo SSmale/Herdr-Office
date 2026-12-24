@@ -10,13 +10,15 @@
 # Claude on the node: with no gateway the agents use a claude.ai subscription. The script copies NO credentials. Log in once in
 # each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3). The safer
 # of the two ways, because mounting your host credentials would put your subscription in every container.
+# Optional: TOKEN_DIR=<folder> keeps the tokens there instead of .tokens.
 # Optional: GITEA_TOKEN_FILE=<file> uses your own person* token for all three floors instead of making one.
 # Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
 # BUILDING needs factory/my/budget.json; factory/my/gateway.env is copied only if it exists (never committed).
 set -eu
 : "${BUILDING:?path of the factory checkout}" "${TEA_BIN:?tea binary for linux amd64}"
 GITEA=http://localhost:${DEMO_GITEA:-3000}/api/v1
-mkdir -p .tokens && chmod 700 .tokens
+TOKEN_DIR=${TOKEN_DIR:-.tokens} # setup-all.sh keeps them under factory/my
+mkdir -p "$TOKEN_DIR" && chmod 700 "$TOKEN_DIR"
 MERGE=${MERGE:-false}
 for f in "$BUILDING/factory/my/budget.json" "$TEA_BIN" ${GITEA_TOKEN_FILE:+"$GITEA_TOKEN_FILE"}; do
   [ -r "$f" ] || { echo "missing: $f" >&2; exit 1; }
@@ -28,7 +30,7 @@ for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
   root() { docker exec -i -u root "$c" "$@"; }
 
   # Gitea: the person's own token, made here through the demo's API (never an admin's); tea and git log in with it on stdin
-  TF=${GITEA_TOKEN_FILE:-.tokens/$floor}
+  TF=${GITEA_TOKEN_FILE:-$TOKEN_DIR/$floor}
   if [ -z "${GITEA_TOKEN_FILE:-}" ]; then
     curl -s -o /dev/null -u "$person:toor" -X DELETE "$GITEA/users/$person/tokens/provision-$floor"
     tok=$(curl -s -u "$person:toor" -H Content-Type:application/json \
