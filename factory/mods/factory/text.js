@@ -72,6 +72,8 @@ export function parseCommand(text) {
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
   if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
+  const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
+  if (tp) return { pressTerminal: tp[1] || true };
   const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
   if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
@@ -296,6 +298,15 @@ export function peekAction(address, floors) {
   // the panel is an app without the shell's PATH, so docker and ssh are looked for in their usual places too (FA-087)
   const found = 'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"; exec "$@"';
   return floor ? ["terminal.open", { argv: ["sh", "-c", found, "sh", ...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
+// Why a Terminal press cannot show the terminal, or "" (FA-097). The panel's `run` gives no answer, so without this a press
+// that opened nothing looked like a dead button. `live` is the addresses of the terminals the host runs.
+export function peekProblem(address, floors, live) {
+  const a = String(address);
+  if (peekAction(a, floors)[0] === "terminal.open") return ""; // a machine floor's agent opens through its via
+  if (a.indexOf("/") > 0) return `Terminal: ${a} is on another machine and its floor has no via to reach it`;
+  return live.includes(a) ? "" : `Terminal: ${a} is not running here any more`;
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
