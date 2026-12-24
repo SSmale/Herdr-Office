@@ -70,3 +70,40 @@ class Peek(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class MachineSeatRole(unittest.TestCase):
+    def role(self, terminal, floor="alpha"):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(agentRole({json.dumps(terminal)}, {json.dumps(floor)})));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr[-500:]
+        return json.loads(out.stdout)
+
+    def test_a_seat_with_no_labels_gets_its_role_from_its_name(self):
+        self.assertEqual(self.role({"name": "alpha-manager", "address": "node1/t1"}), "MGR")
+        self.assertEqual(self.role({"name": "alpha-dev2"}), "DEV")
+
+    def test_a_labelled_role_wins_and_a_nameless_seat_still_has_a_role(self):
+        self.assertEqual(self.role({"name": "alpha-x", "labels": {"role": "QA"}}), "QA")
+        self.assertEqual(self.role({"address": "node1/t4"}), "AGENT")
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class EveryAgentSeated(unittest.TestCase):
+    def roles(self, listed, agents, floor="alpha"):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(seatRoles({json.dumps(listed)}, {json.dumps(agents)}, {json.dumps(floor)})));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr[-500:]
+        return json.loads(out.stdout)
+
+    def test_an_agent_the_floor_lists_no_desk_for_gets_one(self):
+        agents = [{"name": f"alpha-{n}", "role": r} for n, r in [("manager", "MGR"), ("ba", "BA"), ("dev", "DEV"), ("qa", "QA")]]
+        self.assertEqual(self.roles(["MGR", "BA"], agents), ["MGR", "BA", "DEV", "QA"])
+
+    def test_listed_desks_are_kept_and_not_doubled(self):
+        agents = [{"name": "alpha-dev", "role": "DEV"}, {"name": "alpha-dev2", "role": "DEV"}]
+        self.assertEqual(self.roles(["MGR", "DEV", "DEV2"], agents), ["MGR", "DEV", "DEV2"])
+
+    def test_an_unlisted_numbered_agent_keeps_its_number(self):
+        self.assertEqual(self.roles(["MGR"], [{"name": "alpha-qa2", "role": "QA"}]), ["MGR", "QA2"])

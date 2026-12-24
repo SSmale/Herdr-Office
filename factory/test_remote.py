@@ -222,14 +222,16 @@ class ThreeDevs(unittest.TestCase):
             self.skipTest("no node")
         js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
         body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]
-        script = ("const ROLES=[], BUILDING={id:'building'};\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
+        text = (Path(__file__).resolve().parent / "mods" / "factory" / "text.js").read_text()
+        seat_roles = text[text.index("export function seatRoles"):text.index("// How to show a terminal")].replace("export ", "")
+        script = ("const ROLES=[], BUILDING={id:'building'};\n" + seat_roles + "\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
                   "};\nconst run = (roles, live) => o.seats.call({demo:false, live:{alpha:live}, state:{alpha:{}}}, {id:'alpha', roles}).map((s) => s.role + ':' + (s.name||''));\n"
                   "console.log(JSON.stringify([run(['DEV','DEV2','DEV3'],[{name:'alpha-dev2',role:'DEV'},{name:'alpha-dev3',role:'DEV'},{name:'alpha-dev',role:'DEV'}]),"
                   "run(['DEV'],[{name:'alpha-dev2',role:'DEV'}]), run(['DEV'],[{name:'alpha-dev',role:'DEV'}])]));")
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True)
         got = json.loads(out.stdout)
         self.assertEqual(got[0], ["MGR:", "DEV:alpha-dev", "DEV:alpha-dev2", "DEV:alpha-dev3"])
-        self.assertEqual(got[1], ["MGR:", "DEV:"])  # a lone DEV desk does not take dev2
+        self.assertEqual(got[1], ["MGR:", "DEV:", "DEV:alpha-dev2"])  # a lone DEV desk does not take dev2, which gets a desk of its own
         self.assertEqual(got[2], ["MGR:", "DEV:alpha-dev"])
 
 
