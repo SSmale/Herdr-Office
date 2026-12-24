@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.91.2 (2026-12-24)
+
+### Other
+- Merge pull request #318 from SSmale/ba/ux-demo-copy
+- renumber demo-copy ticket UX-143 to UX-144
+- UX-143 fix, demo web view details cannot be copied
+
 ## 0.91.1 (2026-12-24)
 
 ### Other
