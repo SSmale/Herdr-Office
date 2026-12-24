@@ -28,6 +28,36 @@ class Base(unittest.TestCase):
         return gazette.build(datetime.datetime(2026, 12, 9, now_hour), datetime.datetime(2026, 12, 9, since_hour), self.state)
 
 
+class FloorItems(Base):
+    def item(self, name, text, floor="lamp"):
+        d = self.state / floor / "gazette"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / name).write_text(text)
+        return d
+
+    def test_an_item_is_a_section_named_for_the_floor_and_shows_once(self):
+        d = self.item("ha.md", "# Home Assistant 2026.12\nNew dashboards.\nSee [x](http://e.com) <b>bold</b>")
+        e = self.build()
+        self.assertEqual(e["stories"][0]["floor"], "lamp")
+        self.assertEqual(e["stories"][0]["headline"], "Home Assistant 2026.12")
+        self.assertIn("http://e.com", e["stories"][0]["text"])
+        self.assertTrue((d / "used" / "ha.md").exists())
+        self.assertFalse((d / "ha.md").exists())
+        self.assertIsNone(self.build())
+
+    def test_a_long_body_is_cut(self):
+        self.item("a.md", "# T\n" + "word " * 400)
+        self.assertLessEqual(len(self.build()["stories"][0]["text"]), gazette.ITEM)
+
+    def test_no_title_or_empty_is_skipped(self):
+        self.item("a.md", "no title\nbody")
+        self.item("b.md", "# Only a title")
+        self.item("c.md", "")
+        self.assertIsNone(self.build())
+        self.put(10, "real")
+        self.assertEqual([s["headline"] for s in self.build()["stories"]], ["real"])
+
+
 class Gazette(Base):
 
     def test_a_finished_report_is_a_story_with_headline_and_body(self):
