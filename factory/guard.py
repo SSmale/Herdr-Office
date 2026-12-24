@@ -333,7 +333,7 @@ def fit_to_merge(pr, repo):
     files = [f.get("path", "") for f in pr.get("files") or []]
     return (pr.get("state") == "OPEN" and pr.get("isCrossRepository") is False and pr.get("baseRefName") == "main"
             and (pr.get("author") or {}).get("login") == repo.split("/")[0]
-            and 0 < len(files) < 100 and not any(f.startswith(".github/") for f in files)  # gh lists 100 at most
+            and 0 < len(files) and not any(f.startswith(".github/") for f in files)  # own_pr fetches the whole list when gh shows 100
             and bool(checks) and all((c.get("conclusion") or c.get("state")) in ("SUCCESS", "NEUTRAL", "SKIPPED") for c in checks))
 
 
@@ -341,7 +341,15 @@ def own_pr(number, cwd, repo):
     try:
         out = subprocess.run(["gh", "pr", "view", number, "-R", repo, "--json", "state,isCrossRepository,baseRefName,author,files,statusCheckRollup"],
                              cwd=cwd, capture_output=True, text=True, timeout=30)
-        return fit_to_merge(json.loads(out.stdout), repo)
+        pr = json.loads(out.stdout)
+        if len(pr.get("files") or []) >= 100:  # gh shows 100 at most: read every path (GET) so .github/ can be ruled out; decided 2026-12-24
+            more = subprocess.run(["gh", "api", f"repos/{repo}/pulls/{number}/files", "--paginate", "--jq", ".[].filename"],
+                                  cwd=cwd, capture_output=True, text=True, timeout=60)
+            names = more.stdout.split()
+            if more.returncode or len(names) < 100:
+                return False
+            pr["files"] = [{"path": n} for n in names]
+        return fit_to_merge(pr, repo)
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
 
