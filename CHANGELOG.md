@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.98.0 (2026-12-24)
+
+### Features
+- a node floor's spend is counted from its session logs without tokens.py on the node (FA-103)
+
+### Other
+- Merge pull request #343 from SSmale/feat/fa-102
+- Merge branch 'main' into feat/fa-102
+
 ## 0.97.1 (2026-12-24)
 
 ### Fixes
