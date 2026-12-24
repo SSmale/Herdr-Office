@@ -1,5 +1,76 @@
 # Changelog
 
+## 0.87.6 (2026-12-24)
+
+### Other
+- Merge pull request #301 from SSmale/qa/ux-125-checked
+- Merge branch 'main' into qa/ux-125-checked
+- UX-125 checked, rail and tower, labels shot
+
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
+## 0.87.4 (2026-12-24)
+
+### Fixes
+- one word for one thing: To-Do, Newer/Older Editions, Close, and the same state badges on rail and tower (UX-125)
+
+### Other
+- Merge pull request #299 from SSmale/feat/ux-125-one-word
+- merge origin/main into feat/ux-125-one-word
+
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
+## 0.87.2 (2026-12-24)
+
+### Fixes
+- chat-add adds an entry the chat view can draw (UX-113)
+- the chat-up/chat-new readout waits for the scroll to be laid out (UX-113)
+- chat-up, chat-new and chat-add report the list's place using only real ScrollHandle methods (UX-113)
+- the chat pane no longer stops drawing on a missing scroll method (UX-113)
+- a new chat message does not make the list jump (UX-113)
+
+### Other
+- Merge pull request #297 from SSmale/fix/ux-113-chat-no-jump
+- Merge branch 'main' into fix/ux-113-chat-no-jump
+
+## 0.87.1 (2026-12-24)
+
+### Fixes
+- the chat screen has one Terminal button (UX-123)
+
+### Other
+- Merge pull request #296 from SSmale/fix/ux-123-one-terminal
+
+## 0.87.0 (2026-12-24)
+
+### Features
+- safety: no agent can use the human's gh or glab login (FA-058)
+- safety: no agent can use the human's gh or glab login (FA-058)
+
+### Fixes
+- the guard refuses glab's macOS login folder, ~/Library/Application Support/glab-cli (FA-058)
+- safety: the guard refuses env -u/-i, cd/globs/editors on the gh login, git credential and Read of it (FA-058)
+
+### Other
+- Merge pull request #252 from SSmale/feat/fa-058-no-human-login
+- Merge branch 'main' into feat/fa-058-no-human-login
+- safety.md names glab's macOS login folder (FA-058)
+- FA-058 checked, not met
+- merge the old pre-rebase branch head (FA-058)
+- Merge remote-tracking branch 'origin/main' into feat/fa-058-no-human-login
+
 ## 0.86.0 (2026-12-24)
 
 ### Features

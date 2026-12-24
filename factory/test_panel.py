@@ -290,10 +290,11 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("now-terminal"', 'button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 5)
+        self.assertNotIn('"now-terminal"', panel)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -388,6 +389,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
+        self.assertEqual(self.parse("answer-copy"), {"answerCopy": "text"})
+        self.assertEqual(self.parse("answer-link"), {"answerCopy": "link"})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
@@ -456,6 +459,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
         self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
+        self.assertEqual(self.parse("chat-add"), {"chatAdd": True})
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
@@ -632,6 +636,45 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
         self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
+
+
+class ChatPlace(unittest.TestCase):
+    def test_the_panel_uses_only_what_its_runtime_has(self):
+        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a ScrollHandle has only scroll_to_item, offset,
+        # content_size, viewport_size and release (no top_item, no set_offset: a call is a silent no-op or a throw)
+        main = (SOURCE.parent / "main.js").read_text()
+        for name in ("setTimeout", "top_item", "set_offset"):
+            self.assertNotIn(name, main)
+
+    def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
+        # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
+        import re
+        main = (SOURCE.parent / "main.js").read_text()
+        looks = set(re.findall(r"(\w+): \[(?:\"You\"|roleName\(c\.role\)|\"\"), C\.", main))
+        self.assertTrue({"said", "wrote", "tool"} <= looks, looks)
+        added = re.search(r"entries: \[\.\.\.c0\.entries, \{ kind: \"(\w+)\"", main).group(1)
+        self.assertIn(added, looks)
+
+    def place(self, **kw):
+        a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatPlace({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_at_the_end_stays_at_the_end(self):
+        self.assertEqual(self.place(atEnd=True, top=3, rows=8), {"at": "end"})
+
+    def test_scrolled_up_keeps_top_row_and_offset(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=9), {"at": "hold", "row": 2, "offset": 14})
+
+    def test_rows_put_in_front_move_the_top_row_with_them(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=205, added=200), {"at": "hold", "row": 202, "offset": 14})
+
+    def test_an_empty_list_has_nowhere_to_be(self):
+        self.assertEqual(self.place(rows=0, atEnd=True), {"at": "none"})
+        self.assertEqual(self.place(rows=0), {"at": "none"})
+
+    def test_a_top_row_past_the_list_is_clamped(self):
+        self.assertEqual(self.place(top=9, offset=3, rows=4), {"at": "hold", "row": 3, "offset": 3})
 
 
 class ChatFollow(unittest.TestCase):
