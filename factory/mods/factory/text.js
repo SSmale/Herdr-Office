@@ -646,6 +646,7 @@ export function paneOf(i, status) {
 // drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
 const ROOF_UP = 8; // UX-143: the roof sits this much higher than its rim tips on the storey tips, so no cornice shows under the rim
+const ROOF_NUDGE = 12, ROOF_SCALE = 1.03; // UX-147: the human's fit in the live Building (roof tuner): 12 more up, scaled 1.03 about the roof's centre
 const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690, BOSS_EDGE = 445, FLOOR_EDGE = 300; // UX-146: art rows of the ornate storey's lower edge and a floor's slab tip, at the body edge
 export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
@@ -661,7 +662,7 @@ export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no o
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + (j === 0 ? 0 : drop + STEP * (j - 1)) }));
   const base = (n ? storeys[n - 1].y : y0) + STOREY_BASE * TK; // the lowest base front corner (n 0: the top storey's spot)
   const pieces = {
-    roof: { x: X + BODY / 2 - 655 * RF, y: top - ROOF_UP, w: 1345 * RF, h: 736 * RF },
+    roof: { x: X + BODY / 2 - 655 * RF - 1345 * RF * (ROOF_SCALE - 1) / 2, y: top - ROOF_UP - ROOF_NUDGE, w: 1345 * RF * ROOF_SCALE, h: 736 * RF * ROOF_SCALE },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
   return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
