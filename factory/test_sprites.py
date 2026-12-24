@@ -87,7 +87,8 @@ class SpriteSizes(unittest.TestCase):
         desk = tuple(int(v) for v in re.search(r"const DESK = \[(\d+), (\d+)\]", text).groups())
         drawn.append(desk)
         # UX-035: the office desks are drawn in an OFFICE box (box.w, box.h) whose size is DESK; the older package copy draws literal sizes
-        office = bool(re.search(r"img\(`\$\{\[\"BOSS\", \"CARE\", \"DESK\"\]\[i\]\}-[^`]*`, box\.left, box\.top, box\.w, box\.h\)", text))
+        office = bool(re.search(r"img\(`\$\{\[\"BOSS\", \"CARE\", \"DESK\"\]\[i\]\}-[^`]*`, box\.left, box\.top, box\.w, box\.h\)", text)
+                      or re.search(r"img\(artOf\(`\$\{\[\"BOSS\", \"CARE\", \"DESK\"\]\[i\]\}-[^`]*`, [^)]*\)\), box\.left, box\.top, box\.w, box\.h\)", text))
         if office:
             # UX-155: OFFICE is built by deskBox(), the floor's own desk box, whose size is DESK
             self.assertRegex(text, r"OFFICE = .*deskBox\(")
