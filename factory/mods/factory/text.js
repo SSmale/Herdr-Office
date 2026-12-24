@@ -74,6 +74,8 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
+  if (fs) return { floorState: fs[1] };
   const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
   if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
@@ -301,6 +303,16 @@ export function peekAction(address, floors) {
   // the panel is an app without the shell's PATH, so docker and ssh are looked for in their usual places too (FA-087)
   const found = 'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"; exec "$@"';
   return floor ? ["terminal.open", { argv: ["sh", "-c", found, "sh", ...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
+// FA-105: why a machine floor's agent cannot be reached at all (its machine is not added or not connected), or "". `state` is
+// status.js's floorState; only the lines that begin "machine " count, a node that is merely not ready can still be attached to.
+export function machineReason(address, floors, state) {
+  const a = String(address);
+  const floor = a.indexOf("/") > 0 ? floors.find((f) => f.machine && a.startsWith(`${f.machine}/`)) : null;
+  const entry = floor && state ? state[floor.id] : null;
+  const why = entry && entry.notReady ? entry.notReady : "";
+  return why.startsWith("machine ") ? why : "";
 }
 
 // Why a Terminal press cannot show the terminal, or "" (FA-097). The panel's `run` gives no answer, so without this a press

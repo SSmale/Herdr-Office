@@ -326,9 +326,23 @@ def ci(floor, run):
     return out
 
 
+def machine_reason(floor, listing):
+    """Why the floor's machine cannot be reached at all (FA-105): not added to hc here, or added but not connected; "" when it is up
+    or when the floor goes through a via (that machine belongs to another hc). `listing` is `hc ls --json`, whose `machines` are `hc machine ls`."""
+    if floor.get("via") or not floor.get("machine"):
+        return ""
+    name = floor["machine"]
+    known = {m.get("name"): m for m in listing.get("machines", [])}
+    if name not in known:
+        return f"machine {name} is not added: run hc machine add {name} <ssh-target>"
+    if known[name].get("state") != "connected":
+        return f"machine {name} is not connected: run hc machine login {name}"
+    return ""
+
+
 def card_reason(floor, run, listing):
-    """One line for the floor's card when its node is not ready, or ready with nobody running yet; "" when all is well."""
-    why = ready(floor, run)
+    """One line for the floor's card when its machine or node is not ready, or ready with nobody running yet; "" when all is well."""
+    why = machine_reason(floor, listing) or ready(floor, run)
     if why:
         return why
     mine = [t for t in listing.get("terminals", []) if on(floor["machine"], t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]

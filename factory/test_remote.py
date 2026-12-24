@@ -128,8 +128,18 @@ class Remote(unittest.TestCase):
         floor["gitlab"] = True
         self.assertIn("glab", remote.card_reason(floor, lambda argv: run(argv) + "missing:glab\n", LISTING))
         self.assertIn("unreachable", remote.card_reason(floor, lambda argv: None, LISTING))
-        self.assertIn("no agents", remote.card_reason(floor, run, {"terminals": []}))
+        self.assertIn("no agents", remote.card_reason(floor, run, {"machines": LISTING["machines"], "terminals": []}))
         self.assertEqual(remote.card_reason(floor.copy(), run, LISTING), "")  # ready and staffed: nothing to say
+
+    def test_machine_not_added_or_not_connected_says_the_fix(self):
+        floor, run = self._node()
+        none = {"machines": [], "terminals": []}
+        down = {"machines": [{"name": "node1", "state": "disconnected"}], "terminals": []}
+        self.assertEqual(remote.card_reason(floor, run, none), "machine node1 is not added: run hc machine add node1 <ssh-target>")
+        self.assertEqual(remote.card_reason(floor, run, down), "machine node1 is not connected: run hc machine login node1")
+        self.assertEqual(remote.machine_reason(floor, LISTING), "")  # up: no reason
+        self.assertEqual(remote.machine_reason({**floor, "via": ["docker", "exec", "x"]}, none), "")  # its machine is another hc's
+        self.assertEqual(remote.machine_reason({"id": "local"}, none), "")  # a local floor
 
     def test_state_pass_writes_and_clears_the_reason_file(self):
         with tempfile.TemporaryDirectory() as t:

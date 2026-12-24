@@ -89,3 +89,10 @@ floor with `"node_agents": true` and a ready node then has its `roles` started o
 `remote.py state` writes the reason a floor is not ready to `state/<floor>/not-ready.txt` (the missing tool, the
 unreachable node, a guard that differs, or "ready, no agents running yet") and removes it when there is none. The
 floor's card in the panel shows that line in place of "empty" while nothing is working or waiting.
+
+Before any of that, the machine itself can be missing (FA-105). The state pass reads `hc ls --json`'s machines and writes one of two lines, with the fix, to the same file:
+
+- `machine <name> is not added: run hc machine add <name> <ssh-target>`
+- `machine <name> is not connected: run hc machine login <name>`
+
+The card shows it; the agent's **Terminal** button stays but reads `Terminal (off)` and says the line instead of opening a tab; the chat shows it where the log would be empty. A floor with a `via` is left out (its machine belongs to that other `hc`). Fixing the machine clears it at the next `remote.py state` run. Check it with `herdr-app do factory.floor-state <floor>` (the card line), `factory.peek-action <address>` (the line, or the attach command when the machine is up) and `factory.chat-<agent name>`.
