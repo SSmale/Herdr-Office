@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.91.2 (2026-12-24)
+
+### Other
+- Merge pull request #318 from SSmale/ba/ux-demo-copy
+- renumber demo-copy ticket UX-143 to UX-144
+- UX-143 fix, demo web view details cannot be copied
+
+## 0.91.1 (2026-12-24)
+
+### Other
+- Merge pull request #317 from SSmale/ba/roadmap-fa086
+- FA-086 on the roadmap, status check after merge
+
+## 0.91.0 (2026-12-24)
+
+### Features
+- the community manager may post its own replies and close answered issues on floors that switch it on (FA-086)
+
+### Other
+- Merge pull request #316 from SSmale/feat/fa-086-cm-autopost
+
 ## 0.90.0 (2026-12-24)
 
 ### Features
