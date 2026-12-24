@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.2 (2026-12-24)
+
+### Fixes
+- paint the red storey picture ahead of need so a red floor never shows bare foundation (UX-146)
+
+### Other
+- Merge pull request #330 from SSmale/fix/ux-146-red
+- Merge branch 'main' into fix/ux-146-red
+
 ## 0.92.1 (2026-12-24)
 
 ### Fixes
