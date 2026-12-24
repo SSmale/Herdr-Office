@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.116.0 (2026-12-24)
+
+### Features
+- ux: the office at the human's fixed layout, boss desk mirrored, layout mode kept (UX-157)
+
+### Fixes
+- ux: office layout mode no longer crashes (no structuredClone in the shell); the Layout button and treasurer label read (UX-157)
+
+### Other
+- Merge pull request #402 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+
 ## 0.115.0 (2026-12-24)
 
 ### Features
