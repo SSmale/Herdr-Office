@@ -827,3 +827,8 @@ export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale,
 // A pure function of the window width (one place decides, so every part agrees).
 export const NARROW_W = 900;
 export const isNarrow = (width) => Number(width) > 0 && Number(width) < NARROW_W;
+
+// UX-162: the building drawing's scale. Wide: fitted to the pane's width and height. Narrow (scroll): fitted to the width only, so
+// every floor card stays readable and the pane scrolls (never below a readable 0.6).
+export const buildingScale = (w, h, width, total, scroll) =>
+  scroll ? Math.max(0.6, Math.min(1.1, (w - 8) / width)) : Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));

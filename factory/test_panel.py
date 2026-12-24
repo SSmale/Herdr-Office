@@ -559,20 +559,30 @@ class WeekBanner(unittest.TestCase):
         self.assertIn("cmd.weekFullDemo", main)
 
 
-class Commands(unittest.TestCase):
-    def parse(self, text):
-        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
-        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
-
+class NarrowPanel(unittest.TestCase):
     def test_narrow_width_rule(self):
         script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([NARROW_W, [0, 705, 899, 900, 1200, 1280].map(isNarrow)]));"
         out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [900, [False, True, True, False, False, False]])
 
+    def test_building_scale_readable_when_narrow(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([buildingScale(669, 308, 650, 1500, false), buildingScale(669, 308, 650, 1500, true), buildingScale(300, 308, 650, 1500, true)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        wide, narrow, tiny = json.loads(out.stdout)
+        self.assertLess(wide, 0.25)  # fitted to the height: unreadable cards
+        self.assertGreater(narrow, 0.95)  # fitted to the width: the pane scrolls
+        self.assertEqual(tiny, 0.6)
+
     def test_panel_width_command(self):
         script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'
         out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [{"panelWidth": "705"}, {"panelWidth": "off"}, {"usage": "panel-width"}])
+
+
+class Commands(unittest.TestCase):
+    def parse(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
     def test_update_commands_and_offer(self):
         self.assertEqual(self.parse("update-now"), {"update": "apply"})

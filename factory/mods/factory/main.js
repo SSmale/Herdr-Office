@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -77,7 +77,7 @@ const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
-const NARROW_BUILDING = 480, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
+const NARROW_BUILDING = 420, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
 const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
 // sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
@@ -1508,7 +1508,7 @@ export default class Factory extends View {
       : { text: "no meeting", color: C.muted, on };
   }
 
-  building(w, h) {
+  building(w, h, scroll = false) { // scroll: the narrow stacked layout (UX-162)
     const demo = this.towerDemo; // `do factory.tower-<n>[-red][-seats-<m>]`: n sample floors, for looking at the drawing (UX-119)
     const floors = demo ? Array.from({ length: demo.floors }, (_, i) => ({ id: `tower-${i}`, name: `Floor ${i + 1}`, tower: i })) : this.floors;
     const n = floors.length;
@@ -1520,7 +1520,7 @@ export default class Factory extends View {
     const STEP = large ? Math.round(tower.step) : plan.step;
     const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
     const width = X + (large ? 460 : 504), total = large ? tower.total : FLOORS + STEP * Math.max(0, n - 1) + 504;
-    const k = Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
+    const k = buildingScale(w, h, width, total, scroll);
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const scene = div().relative().w(q(width)).h(q(total));
@@ -1626,6 +1626,7 @@ export default class Factory extends View {
         .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
         .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
     }
+    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().overflow_y_scroll().bg(C.navy).child(scene);
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
@@ -3140,7 +3141,7 @@ export default class Factory extends View {
       ? card("FLOORS", grow).w(RAIL).flex_none().child(this.rail())
       : card("BUILDING OVERVIEW", h_flex().gap(4).child(add).child(shrink))
         .when(this.closed || narrow, (e) => e.flex_1().min_w(0)).when(!this.closed && !narrow, (e) => e.w(leftW).flex_none())
-        .child(this.building(narrow ? width - 36 : leftW - 4, narrow ? NARROW_BUILDING - 112 : inner - 112)).child(this.meters());
+        .child(this.building(narrow ? width - 36 : leftW - 4, narrow ? NARROW_BUILDING - 112 : inner - 112, narrow)).child(this.meters());
     return v_flex().id("factory").size_full().when(!!this.heightCap, (e) => e.h(this.heightCap)).when(!!this.widthCap, (e) => e.w(this.widthCap)).overflow_hidden().bg(C.surface)
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .child(h_flex().when(!narrow, (e) => e.h(HEADER)).when(narrow, (e) => e.min_h(HEADER).flex_wrap().py(6).gap_y(6)).flex_none().px(16).gap(14).items_center().bg(C.navy)
