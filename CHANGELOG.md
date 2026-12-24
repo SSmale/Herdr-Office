@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.103.6 (2026-12-24)
+
+### Fixes
+- only remote reads get the short timeout, start keeps 60 s (FA-108)
+- a lost remote connection no longer freezes the panel (FA-108)
+
+### Other
+- Merge pull request #365 from SSmale/fix/fa-108
+- Merge origin/main into fix/fa-108
+
 ## 0.103.5 (2026-12-24)
 
 ### Other
