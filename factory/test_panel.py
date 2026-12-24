@@ -812,6 +812,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
         self.assertIsNone(self.js('parseCommand("settings-set x")'))
+        self.assertEqual(self.js('parseCommand("press-gazette")'), {"gazette": "open"})  # UX-083
+        self.assertEqual(self.js('parseCommand("gazette-unread")'), {"gazetteUnread": True})
         self.assertEqual(self.js('parseCommand("gazette-minimise")'), {"gazette": "minimise"})
         self.assertEqual(self.js('parseCommand("gazette-read")'), {"gazette": "read"})
         self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})

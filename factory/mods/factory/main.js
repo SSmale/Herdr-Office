@@ -381,6 +381,7 @@ export default class Factory extends View {
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
+    if (cmd.gazetteUnread) { this.copy(this.gazette.some((e) => !e.read) ? "1" : "0", cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
     if (cmd.typing) { this.copy(`typing desks: ${this.typing || 0}; timer repaints: ${this.typing ? "on" : "off"}`, cx); return; } // UX-097: `typing`
@@ -1588,6 +1589,14 @@ export default class Factory extends View {
       .child(v_flex().flex_1().min_w(0)
         .child(label(MEETING.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
         .child(label(mt.text, Math.max(8, q(19)), mt.color).truncate())));
+    // an unread edition of the newspaper lies by the front door; pressing it opens the gazette like the side card (UX-083)
+    if (this.gazette.some((e) => !e.read)) {
+      scene.child(v_flex().id("building-gazette").absolute().left(q(X + 10)).top(q(total - 120)).w(q(150)).h(q(88)).px(q(6)).justify_center()
+        .bg("#FBF8EE").rounded(4).border(1).border_b(4).border_color(C.ink).cursor_pointer()
+        .on_click((_e, cx) => this.pressPaper("open", cx))
+        .child(label("The Factory Gazette", Math.max(8, q(19)), C.ink).font_family("Georgia").font_bold().truncate())
+        .child(label("New edition", Math.max(8, q(18)), "#55544C").truncate()));
+    }
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 

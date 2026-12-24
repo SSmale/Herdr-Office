@@ -158,7 +158,7 @@ the room is empty. Each member sits as one of four characters, chosen by role (a
 
 ![Meetings tab](../screenshots/meetings.jpg)
 
-At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
+At the times in `my/digest.json` (default 09:00 and 17:30, the start and end of the work day; `"off"` stops it) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
 `{"push": false}` keeps the gazette edition but sends nothing to the building manager (no phone push).
 
@@ -168,6 +168,10 @@ Each digest is also kept as an edition of the gazette (`state/gazette.json`, new
 folded paper at the top of the panel's side list and opens like a newspaper: finished work, floors waiting, a few
 stories per floor and what needs you. It stays until you press Read, and Minimise folds it away without reading it.
 Each edition built by `gazette.build` also carries a `page` (FA-046), the one fixed page of about 25 lines: `spend` (5-hour %, week %, % an hour, from `limits.json`), `needs` (each open question with its floor; none reads NOTHING NEEDS YOU), `floors` (at most three `shipped` and `doing` lines each and one `blocked` line, "+N more" as `more`; shipped = tickets whose `status:` line became done/merged/closed in a commit of the floor repo during the window (not report text), so `finished` no longer counts manager reports), `building` (fixes and health flags only) and `footer` (next edition and what the timer will do). The phone digest reuses the `needs` and shipped/blocked lines (`gazette.digest_text`). An edition without `page` keeps the old story layout. The drawing is UX's.
+
+A floor can put its own item in the next edition (UX-082): a markdown file `state/<floor>/gazette/<name>.md`, first line `# Title`, the rest the body. `gazette.build` adds it as a story under the floor's name, as plain text cut to 600 characters (links and markup are not opened or run), then moves the file to `gazette/used/` so it shows once. An item alone makes an edition (so a monthly item reaches the next digest); a file with no title or no body is skipped.
+
+An unread edition also shows as a small newspaper by the front door on the building view (UX-083); pressing it opens the gazette like the side card, and it goes once the edition is read. `herdr-app do factory.press-gazette` presses it and `factory.gazette-unread` puts 1 or 0 on the clipboard.
 
 Commands: `herdr-app do factory.gazette`, `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`.
 

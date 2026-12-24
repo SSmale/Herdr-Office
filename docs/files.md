@@ -48,6 +48,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/audit.py` | Where the tokens went, as a weekly report |
 | `factory/permit.py`, `front-desk-hooks.json` | One-time permissions, and what stops the front desk answering them for you |
 | `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
+| `factory/clip.sh`, `factory/test_clip.py` | Record a short screen clip into `factory/my/clips/` (private, ignored; never committed) and print its path |
 | `factory/roles/` | Instructions for each role |
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/sandbox.py` | The design sandbox: a second Herdr window (own `HERDR_APP_HOME` in `/tmp`) with the panel of a branch on sample floors; `open`, `do`, `shot`, `status`, `close` |
@@ -57,7 +58,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
-| `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed); `build` adds the one-page `page` and `digest_text` the phone digest from it |
+| `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed); `build` adds the one-page `page` and the floors' own items (`state/<floor>/gazette/*.md`, then moved to `used/`), `digest_text` the phone digest from it |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed) |
 | `factory/promptlog.py`, `docs/permission-prompts.md` | Notification hook that logs each tool permission prompt (tool, command shape, floor, role, time) to `state/prompts.jsonl` (not committed); `promptlog.py report [days]` counts them. [The result](permission-prompts.md) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh` | Hooks: fallback status, and passing unreported stops to the manager |
