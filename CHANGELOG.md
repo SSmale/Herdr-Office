@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.87.2 (2026-12-24)
+
+### Fixes
+- chat-add adds an entry the chat view can draw (UX-113)
+- the chat-up/chat-new readout waits for the scroll to be laid out (UX-113)
+- chat-up, chat-new and chat-add report the list's place using only real ScrollHandle methods (UX-113)
+- the chat pane no longer stops drawing on a missing scroll method (UX-113)
+- a new chat message does not make the list jump (UX-113)
+
+### Other
+- Merge pull request #297 from SSmale/fix/ux-113-chat-no-jump
+- Merge branch 'main' into fix/ux-113-chat-no-jump
+
 ## 0.87.1 (2026-12-24)
 
 ### Fixes
