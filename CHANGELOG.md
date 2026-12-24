@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.113.1 (2026-12-24)
+
+### Other
+- Merge pull request #386 from SSmale/qa/ux-149-checked
+- Merge branch 'main' into qa/ux-149-checked
+- Merge branch 'main' into qa/ux-149-checked
+- UX-149 checked live and in the sandbox, done
+
+## 0.113.0 (2026-12-24)
+
+### Features
+- prune_branches is a dry run by default and counts squash and rebase merges, --remote for merged pull requests (FA-032)
+
+### Other
+- Merge pull request #387 from SSmale/feat/fa-032-prune-branches
+- Merge branch 'main' into feat/fa-032-prune-branches
+
+## 0.112.0 (2026-12-24)
+
+### Features
+- a release carries up to 3 screenshots in its GitHub notes (FA-012)
+
+### Other
+- Merge pull request #377 from SSmale/feat/fa-012-release-shots
+- Merge branch 'main' into feat/fa-012-release-shots
+
+## 0.111.1 (2026-12-24)
+
+### Other
+- Merge pull request #385 from SSmale/qa/ux-135-083-checked
+- UX-083 criteria ticked
+- UX-135 and UX-083 checked in the design sandbox, UX-135 done
+
+## 0.111.0 (2026-12-24)
+
+### Features
+- an unread gazette edition shows as a newspaper on the building view, factory.press-gazette and gazette-unread (UX-083)
+
+### Fixes
+- UX-083 belongs in factory/mods/factory, the panel the tests and the factory use
+
+### Other
+- Merge pull request #383 from SSmale/feat/ux-083-gazette-item
+
 ## 0.110.0 (2026-12-24)
 
 ### Features

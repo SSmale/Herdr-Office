@@ -3,6 +3,9 @@
 
 With no number it is worked out from the conventional commits since the last tag: a breaking change (`feat!:` or a
 BREAKING CHANGE line) is major, `feat` minor, anything else patch. The first release needs a number.
+--dry-run prints the version and the release body (notes, then screenshots) and changes nothing.
+--images X.Y.Z [BASE] prints the screenshot links for that version (the release workflow appends them to the notes).
+A release carries up to 3 screenshots named, one `screenshots/<file>` per line, in docs/screenshots/release/<version>.txt.
 --if-new (used by the release workflow on every merge) does nothing, and succeeds, when nothing has changed since the last tag.
 """
 import datetime
@@ -54,7 +57,24 @@ def git(repo, *args):
     return done.stdout.strip()
 
 
-def release(repo=REPO, version=None, if_new=False):
+def images(repo, version, base=""):
+    """Markdown image links for the screenshots a release lists; "" when it lists none; exits naming a missing file."""
+    listing = Path(repo) / "docs" / "screenshots" / "release" / f"{version}.txt"
+    if not listing.exists():
+        return ""
+    names = [l.strip() for l in listing.read_text().splitlines() if l.strip()]
+    if len(names) > 3:
+        sys.exit(f"{listing.name}: at most 3 screenshots, not {len(names)}")
+    out = []
+    for name in names:
+        path = Path("docs") / name
+        if ".." in path.parts or not (Path(repo) / path).is_file():
+            sys.exit(f"{listing.name}: screenshot not found: {name}")
+        out.append(f"![{Path(name).name}]({base}{path})")
+    return "\n\n".join(out)
+
+
+def release(repo=REPO, version=None, if_new=False, dry_run=False):
     if git(repo, "status", "--porcelain", "--untracked-files=no"):
         sys.exit("commit or put aside your changes first")
     last = subprocess.run(["git", "-C", str(repo), "describe", "--tags", "--abbrev=0", "--match", "v*"], capture_output=True, text=True).stdout.strip()
@@ -73,6 +93,9 @@ def release(repo=REPO, version=None, if_new=False):
     if git(repo, "tag", "-l", f"v{version}"):
         sys.exit(f"v{version} exists")
     body = notes(subjects) if last else "First tagged version."
+    if dry_run:
+        shots = images(repo, version)
+        return f"v{version}\n\n{body}" + (f"\n\n{shots}" if shots else "")
     log = Path(repo) / "CHANGELOG.md"
     old = log.read_text().split("\n", 2)[2] if log.exists() else ""  # under the "# Changelog" title
     log.write_text(f"# Changelog\n\n## {version} ({datetime.date.today()})\n\n{body}\n\n{old.lstrip()}".rstrip("\n") + "\n")
@@ -84,7 +107,10 @@ def release(repo=REPO, version=None, if_new=False):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--if-new"]
+    if sys.argv[1:2] == ["--images"] and 3 <= len(sys.argv) <= 4:
+        print(images(REPO, sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else ""))
+        sys.exit(0)
+    args = [a for a in sys.argv[1:] if a not in ("--if-new", "--dry-run")]
     if len(args) > 1:
         sys.exit(__doc__)
-    print(release(REPO, args[0] if args else None, "--if-new" in sys.argv) or "nothing new since the last tag")
+    print(release(REPO, args[0] if args else None, "--if-new" in sys.argv, "--dry-run" in sys.argv) or "nothing new since the last tag")
