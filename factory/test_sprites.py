@@ -88,7 +88,9 @@ class SpriteSizes(unittest.TestCase):
         drawn.append(desk)
         # UX-035: the office desks are drawn in an OFFICE box (box.w, box.h) whose size is DESK; the older package copy draws literal sizes
         if re.search(r"img\(`\$\{\[\"BOSS\", \"CARE\", \"DESK\"\]\[i\]\}-[^`]*`, box\.left, box\.top, box\.w, box\.h\)", text):
-            self.assertRegex(text, r"OFFICE = .*w: DESK\[0\], h: DESK\[1\]")
+            # UX-155: OFFICE is built by deskBox(), the floor's own desk box, whose size is DESK
+            self.assertRegex(text, r"OFFICE = .*deskBox\(")
+            self.assertRegex(text, r"deskBox = .*w: DESK\[0\], h: DESK\[1\]")
             drawn += [desk] * 3
         self.assertGreaterEqual(len(drawn), 5)
         for w, h in drawn:
