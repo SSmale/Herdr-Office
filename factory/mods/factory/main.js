@@ -556,6 +556,7 @@ export default class Factory extends View {
     }
     const floor = [...this.floors, BUILDING].find((f) => f.id === id);
     if (!floor) return;
+    if (screen === "power") { this.open(floor.id, cx); return this.power(floor, !!this.live[floor.id]?.length, cx); }
     if (screen === "product") { this.open(floor.id, cx); return this.productPage(floor, cx, true); }
     this.open(floor.id, cx);
     this.history = null;
@@ -2699,7 +2700,7 @@ export default class Factory extends View {
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}`, 11, C.ink));
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
@@ -2885,11 +2886,11 @@ export default class Factory extends View {
     const app = floor && this.demoLine(floor);
     const appOn = ["starting", "up"].includes(this.apps[floor?.id]?.status);
     const controls = h_flex().gap(4)
-      .when(!!floor?.path, (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
+      .when(!!(floor?.path || floor?.machine), (e) => e.child(button("power", this.powering === floor.id ? "Working…" : running ? "Restart floor" : "Start floor", (_e, cx) => this.power(floor, running, cx))))
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", draftsButton(this.draftCount(floor.id)), (_e, cx) => this.openDrafts(cx))))
-      .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
+      .when(!!(floor?.path || floor?.machine) && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
       .child(button("history-open", "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .child(close);
     const building = this.slim

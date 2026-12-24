@@ -189,6 +189,34 @@ def ready(floor, run, local=FACTORY, clis=None):
     return ""
 
 
+def ci(floor, run):
+    """The build state of a node floor's pull requests, asked through the node: {red, problems, unknown, note}.
+    Only a Gitea floor has checks to ask; any other says "no CI". A node that cannot be asked is unknown, never red."""
+    out = {"red": False, "problems": [], "unknown": [], "note": ""}
+    if floor.get("gitea") is not True or not floor.get("repo"):
+        out["note"] = "no CI"
+        return out
+    def ask(path):
+        got = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "api", path])
+        return json.loads(got) if got else None
+    try:
+        pulls = ask(f"repos/{floor['repo']}/pulls?state=open")
+        if pulls is None:
+            out["unknown"].append(f"{floor['machine']} could not be asked")
+            return out
+        seen = 0
+        for pr in pulls:
+            status = ask(f"repos/{floor['repo']}/commits/{pr['head']['sha']}/status") or {}
+            seen += status.get("total_count", 0)
+            if status.get("state") in ("failure", "error"):
+                out["problems"].append(f"{floor['id']}: PR #{pr['number']} is failing")
+        out["red"] = bool(out["problems"])
+        out["note"] = "" if seen or out["red"] else "no CI"
+    except (ValueError, KeyError, TypeError) as error:
+        out["unknown"].append(f"{floor['id']}: {error}"[:120])
+    return out
+
+
 def card_reason(floor, run, listing):
     """One line for the floor's card when its node is not ready, or ready with nobody running yet; "" when all is well."""
     why = ready(floor, run)
@@ -359,6 +387,7 @@ def main(argv):
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
             write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run)))
+            put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
             pull(f, run)

@@ -95,6 +95,15 @@ def check(repo):
     return problems, on_main
 
 
+def from_node(floor):
+    """A node floor's build state, as `remote.py state` last asked the node for it; nothing known yet is unknown, not red."""
+    try:
+        got = json.loads((FACTORY / "state" / "ci-remote" / f"{floor['id']}.json").read_text())
+    except (OSError, ValueError):
+        got = {"red": False, "problems": [], "unknown": ["not asked yet"], "note": ""}
+    return {**got, "told": []}
+
+
 def main():
     try:
         before = json.loads(OUT.read_text())
@@ -102,6 +111,9 @@ def main():
         before = {}
     result = {}
     for floor in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]:
+        if floor.get("machine"):
+            result[floor["id"]] = from_node(floor)
+            continue
         if not floor.get("path") or floor.get("local"):  # no remote to ask
             continue
         old = before.get(floor["id"], {})
