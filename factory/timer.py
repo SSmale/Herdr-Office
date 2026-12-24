@@ -223,14 +223,17 @@ def send_scheduled():
             path.write_text(json.dumps(left, indent=2) + "\n")
 
 
+DIGEST_DEFAULT = ["09:00", "17:30"]  # start and end of the work day; my/digest.json overrides
+
+
 def send_digest(now=None, send=say.send, mark=None):
     """Asks the building manager to push the news to the phone at each time in my/digest.json: {"at": ["06:00", "16:00"]}
-    (default one at 18:00; "off" stops). Covers what was reported since the previous time."""
+    (default 09:00 and 17:30, the start and end of the work day; "off" stops). Covers what was reported since the previous time."""
     now = now or datetime.datetime.now()
     mark = mark or FACTORY / "state" / "digest.json"
     file = FACTORY / "my" / "digest.json"
     mine = json.loads(file.read_text()) if file.exists() else {}
-    setting = mine.get("at", "18:00")
+    setting = mine.get("at", DIGEST_DEFAULT)
     if setting == "off":
         return False
     times = sorted([setting] if isinstance(setting, str) else setting)
