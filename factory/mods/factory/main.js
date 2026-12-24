@@ -1767,6 +1767,7 @@ export default class Factory extends View {
     }
     this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
     for (const b of bubbles) scene.child(b);
+    scene.child(div().absolute().left(q(8)).top(q(4)).child(button("office-layout-open", "Layout", (_e, cx) => this.officeLayoutCmd({}, cx)))); // UX-157: temporary
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
