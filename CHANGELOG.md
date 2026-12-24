@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.109.1 (2026-12-24)
+
+### Other
+- Merge pull request #381 from SSmale/qa/fa-013-checked
+- Merge branch 'main' into qa/fa-013-checked
+- FA-013 checked, done
+
 ## 0.109.0 (2026-12-24)
 
 ### Features
