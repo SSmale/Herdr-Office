@@ -22,3 +22,12 @@ Shots in `factory/state/herdr/shots/ux162b/`, taken by resizing the real window 
 - Still fails: each card is about 30 px high and clips its own text. The floor name sits on the card's top edge and the status line ("idle", "1 blocked", "2 working") is cut in half, and long names are cut ("Smale.Co…", "Budget tr…"). The cards are not readable, so the ticket's "no clipped list" is not met.
 - 1200 wide is the unchanged three-column layout and reads fine (`a-1200.png`).
 - Not checked: `factory.gazette` at 705 left the building view shown (`e-gazette-705.png`), so no gazette shot; button presses and the inbox scroll are still not done.
+
+## Retest 3 on `fix/ux-162-cards` (25de257)
+Shots in `factory/state/herdr/shots/ux162c/`, real window resized to 705x476 (wheel events sent with a small swift helper), window restored to 1728 wide.
+- Pass: the floor cards are now large and readable (`a-building-705.png`: "Building / idle", "Herdr / 1 blocked · 3 working"). The header wraps, no button cut off.
+- Pass: the header's Settings button (`herdr-app do factory.settings`) opens the page at 705 and it reads and scrolls inside the pane (`b-settings-705.png`).
+- Pass: scrolling the page moves from the building pane to the floor pane (`d-scroll1.png`) and on to the inbox (`k-scroll.png`).
+- Fail (inbox, probably): at the bottom of the page the inbox pane shows the send box, NEEDS YOU and the top of NEEDS SUPPORT, then ends. Wheel events over the pane in either direction left the shot byte for byte the same (`l-inbox-scroll.png`, `m-inbox2.png`, `n-inbox-up.png`), so YOUR TO-DO and the rest of the list could not be reached. The wheel events are synthetic, so a human should confirm that the inbox pane scrolls inside.
+- Not tried: the building pane's own scroll to the lower floor cards, as no command scrolls it and the wheel moved the page instead.
+- Gazette at 705: `factory.gazette` leaves the top of the page on the building, as the gazette is a pane further down the stack; not shot. At 900 wide the wide layout is unchanged from before this ticket and the gazette is squeezed to one word per line, with the title clipped (`c-gazette-900.png`), which predates it.
