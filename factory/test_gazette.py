@@ -234,6 +234,19 @@ class Page(Base):
         self.write("health.json", {"found": ["lamp-dev not running", "lamp-dev not running"]})
         self.assertEqual(self.page()["building"], ["Fixed the timer loop", "lamp-dev not running"])
 
+    def test_coming_up_is_ready_tickets_by_order_three_at_most(self):
+        floors = self.repo((1, "LA-001", "One", "ready"), (2, "LA-002", "Two", "ready"), (3, "LA-003", "Three", "ready"),
+                           (4, "LA-004", "Four", "ready"), (5, "LA-005", "Idea", "idea"), (6, "LA-006", "Done", "done"))
+        d = self.state / "repo" / "docs" / "tickets"
+        for i, o in ((1, 4), (2, 1), (3, 3), (4, 2)):
+            p = d / f"LA-00{i}.md"
+            p.write_text(p.read_text().replace("status:", f"order: {o}\nstatus:"))
+        self.assertEqual(self.page(floors)["coming"], {"lamp": ["LA-002 Two", "LA-004 Four", "LA-003 Three"]})
+
+    def test_a_floor_with_nothing_ready_adds_nothing_to_coming_up(self):
+        floors = self.repo((1, "LA-001", "One", "done"))
+        self.assertEqual(self.page(floors)["coming"], {})
+
     def test_footer(self):
         self.assertEqual(self.page(nxt="18:00")["footer"], "Next edition 18:00 · timer: nothing stalled")
         self.write("ci.json", {"lamp": {"red": True, "problems": ["x"]}})
