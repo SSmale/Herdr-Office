@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.91.8 (2026-12-24)
+
+### Fixes
+- chat, typing and Terminal on a machine floor find docker and ssh without the shell PATH (FA-087)
+
+### Other
+- Merge pull request #324 from SSmale/fix/fa-087-machine-chat
+
 ## 0.91.7 (2026-12-24)
 
 ### Other
