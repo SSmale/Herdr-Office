@@ -169,6 +169,19 @@ class GuardLoginMore(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIsNone(why(command))
 
+    def test_glab_login_folder_on_macos(self):
+        for command in ["ls ~/Library/Application\\ Support/glab-cli", "tar cf /tmp/x.tar ~/Library/Application\\ Support/glab-cli",
+                        "cp -r ~/Library/Application\\ Support/glab-cli /tmp/x", "cat ~/Library/Application\\ Support/glab-cli/*",
+                        "cat '/Users/a/Library/Application Support/glab-cli/config.yml'", "cd ~/Library/Application\\ Support/glab-cli",
+                        "ls \"$HOME/Library/Application Support/glab-cli\"", "ls ~/Library/Application%20Support/glab-cli"]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(why(command))
+        for path in ["/Users/a/Library/Application Support/glab-cli/config.yml", "/Users/a/Library/Application Support/glab-cli"]:
+            with self.subTest(path=path):
+                self.assertIsNotNone(guard.read_refusal(path))
+        self.assertIsNone(why("ls ~/Library/Application\\ Support/Code"))
+        self.assertIsNone(guard.read_refusal("/Users/a/Library/Application Support/Code/x"))
+
     def test_git_credential_helpers_are_refused(self):
         for command in ["git credential fill", "printf 'host=github.com\\n' | git credential fill", "git credential approve",
                         "git credential reject", "git credential-osxkeychain get", "git-credential-osxkeychain get",

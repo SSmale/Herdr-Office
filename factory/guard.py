@@ -102,7 +102,7 @@ SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
 READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "bat", "od", "xxd", "strings", "cp", "mv", "tee", "nl"}
 
 
-LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|(^|/)(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b"
+LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|Application(\\? |%20)Support/glab-cli\b|(^|/)(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b"
                        r"|\.config/\S*[*?\[{]|(^|/)g[^/\s]*[*?\[][^/\s]*/(hosts|config)")
 LOGIN_NAME = re.compile(r"\b(gh:github\.com|glab(-cli)?\b)")
 LOGIN_READERS = {"vim", "vi", "nvim", "nano", "emacs", "pbcopy", "source", ".", "open", "code", "view", "ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
@@ -111,7 +111,7 @@ LOGIN_READERS = {"vim", "vi", "nvim", "nano", "emacs", "pbcopy", "source", ".", 
 def read_refusal(path):
     """Why the Read tool may not open this file (the human's gh or glab login), or None."""
     p = os.path.expanduser(str(path))
-    return "the human's gh and glab login is not read by agents" if LOGIN_DIR.search(p) or re.search(r"\.config/(gh|glab-cli)/?$", p) else None
+    return "the human's gh and glab login is not read by agents" if LOGIN_DIR.search(p) or re.search(r"\.config/(gh|glab-cli)/?$|Application Support/glab-cli/?$", p) else None
 
 
 def reads_secret(words, i):
