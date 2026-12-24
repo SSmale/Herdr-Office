@@ -4,7 +4,7 @@
 Usage: python3 factory/cut_panes.py <design/sprites folder> [out folder]   (macOS: uses sips)
 Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, roof.png (already transparent), building-foundation.jpg.
 The sheet has the right wall face in the top row and the left face in the bottom row; colours run red, blue, yellow, green.
-The PNGs are committed in assets/cut15 so every checkout draws them.
+The PNGs are committed in assets/cut16 so every checkout draws them.
 """
 import shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
@@ -101,7 +101,7 @@ def cut(sheet, out):
 
 if __name__ == "__main__":
     here = Path(__file__).parent
-    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut15"
+    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut16"
     out.mkdir(parents=True, exist_ok=True)
     cut(folder / "window-panes-colours.jpeg", out)
     cut_boxes(folder, out)
