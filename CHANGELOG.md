@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.87.7 (2026-12-24)
+
+### Other
+- Merge pull request #302 from SSmale/fix/ux-120-shots
+- Merge branch 'main' into fix/ux-120-shots
+- UX-120 to check, what landed and the shots still owed
+
 ## 0.87.6 (2026-12-24)
 
 ### Other
