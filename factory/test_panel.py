@@ -70,7 +70,7 @@ class StoreyPlan(unittest.TestCase):
         t = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(len(t["storeys"]), 3)
         rf = t["pieces"]["roof"]["w"] / 1345
-        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
         self.assertIn("const BOSS_STOREY = true;", SOURCE.with_name("main.js").read_text())
 
     def test_the_tower_pieces_share_one_width_and_meet(self):
@@ -87,7 +87,7 @@ class StoreyPlan(unittest.TestCase):
             # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
             rf = p["roof"]["w"] / 1345
             if n:
-                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
             # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
             if n:
                 lowest = t["storeys"][n - 1]
@@ -146,10 +146,31 @@ class StoreyPlan(unittest.TestCase):
         self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
         self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
         self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
-        # its slab tip (art 222 of 700) sits on the storey's (298), its base (697) on the storey's (690)
+        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
         sy = b["h"] / 700
         self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
-        self.assertAlmostEqual(b["y"] + 697 * sy, 690 * 0.375, places=1)
+        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+
+    def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
+        t = self.tower(3)
+        self.assertAlmostEqual(t["boss"]["w"], 740 * 0.375, places=6)
+        self.assertLessEqual(1181 * t["pieces"]["roof"]["w"] / 1345, t["boss"]["w"] + 1e-6)  # the rim is as wide as the band, no overhang
+        self.assertEqual(t["pieces"]["roof"]["y"], 0)  # top 8 minus the 8 it was moved up
+
+    def test_click_rows_cover_each_floors_panes_without_overlap_or_gap(self):  # UX-143
+        for n in (1, 3, 9):
+            script = SOURCE.read_text().replace("export ", "") + f"\nconst t = towerPlan({n} + 1, 190, 8); console.log(JSON.stringify({{t, rows: hitRows(t), panes: Array.from({{length: 9}}, (_, i) => paneBox(i))}}));"
+            got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+            rows, t = got["rows"], got["t"]
+            self.assertEqual(len(rows), n + 1)
+            self.assertAlmostEqual(rows[0]["top"], t["pieces"]["roof"]["y"], places=6)  # the roof is the Building's
+            for a, b in zip(rows, rows[1:]):
+                self.assertAlmostEqual(a["bottom"], b["top"], places=6)  # no gap, no overlap
+            for st, r in zip(t["storeys"], rows):
+                self.assertLess(r["top"], r["bottom"])
+                for p in got["panes"]:
+                    self.assertTrue(r["top"] <= st["y"] + p["y"] + p["h"] / 2 <= r["bottom"], f"{n} floors: pane centre outside its own row")
+            self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
