@@ -17,3 +17,18 @@ Sound: `gh-env.sh` (empty config folders, inherited tokens unset, floor token ne
 ## Notes
 - Guard, hook and permission changes need the human's OK before merge (CLAUDE.md).
 - If any of 1-4 is left, add it to the "Honest limit" paragraph in `docs/safety.md`.
+
+## Re-review of head 07c5bcb (PR 252)
+
+Checked by calling `guard.refusal` / `guard.read_refusal` on about 110 commands. Scans: none needed (no dependency or CI change); `CHECK_NO_PANEL=1 factory/check.sh` passes. Not a security fix beyond the guard: `gh-env.sh`, `ghtoken.py`, `health.py` still sound.
+
+Findings 1 (`env -u/-i`), 3 (cd into the folder, globs in the path, vim/pbcopy/source/open) and 4 (`git credential fill`, `credential-*`) are closed for the spelled forms. Finding 2 is half closed: the guard's Read check exists but is dead code until `Read` is in the guard matcher (`factory/examples/claude-hooks.json`, human's OK), and `--disallowedTools Read(~/.config/gh/**)` is not added (docs/safety.md says so).
+
+Still allowed (limits to name in the "Honest limit" paragraph, none blocks the merge):
+- `cd ~/.config; cat gh/h*` (the `cd` names the parent, the read a relative path with a glob), also `cd ~/.config; tar cf - gh`, `cp -r gh /tmp/x`, `ls gh`.
+- `grep -r oauth_token ~/.config`, `find ~/.config -exec cat {} +`, `grep -r oauth ~`: the folder is not named.
+- A variable or substitution: `H=~/.config/gh; cat $H/hosts.yml`, `cat $(echo ~/.config/gh/hosts.yml)`, a script or `python3 -c` that builds the path in pieces.
+- A symlink: `ln -s ~/.config/gh /tmp/x` then `cat` or the Read tool on `/tmp/x/hosts.yml`.
+- `while read l; do ..; done < ~/.config/gh/hosts.yml`, `mapfile`.
+- `git fetch|ls-remote https://github.com/...` uses git's own credential helper (osxkeychain, or `gh auth setup-git`) with the human's stored token; the wrapper does not set `GIT_CONFIG_GLOBAL` or an empty `credential.helper`.
+- `echo $GITLAB_TOKEN` (`SECRET_VAR` covers only `GH_TOKEN` / `GITHUB_TOKEN`): the floor's own token, not the human's.
