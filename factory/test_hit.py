@@ -78,7 +78,24 @@ console.log(JSON.stringify(bad));""")
         self.assertTrue(all([b["w"], b["h"]] == o["desk"] for b in o["office"]))
         boss, others = o["office"][0], o["office"][1:]
         self.assertTrue(all(boss["top"] < b["top"] for b in others))
-        self.assertTrue(all(boss["left"] > b["left"] for b in others))
+        self.assertTrue(all(boss["left"] > b["left"] for b in others[:2]))  # the caretaker and the front desk; the treasurer (UX-155) stands lower right
+
+    def test_the_office_has_four_desks_all_on_the_floor_none_clipped(self):  # UX-155
+        o = run("console.log(JSON.stringify({ office: OFFICE, desk: DESK }));")["office"]
+        self.assertEqual(len(o), 4)  # boss, caretaker, front desk, treasurer
+        for b in o:  # the seat the desk's picture is drawn for, back in steps along the walls: inside the floor's 0.2-4.7 / 0.85-4.75
+            x, y = b["left"] + 82, b["top"] + 77
+            u, v = ((x - 396) / 64 + (y - 175) / 32) / 2, ((y - 175) / 32 - (x - 396) / 64) / 2
+            self.assertTrue(0.2 <= u <= 4.7 and 0.85 <= v <= 4.75, (b, u, v))
+            self.assertTrue(0 <= b["left"] and b["left"] + b["w"] <= 802 and b["top"] + b["h"] <= 609, b)
+
+    def test_no_office_desk_hides_another_s_centre(self):  # UX-155
+        bad = run("""
+const c = (b) => [b.left + b.w / 2, b.top + b.h / 2];
+const bad = [];
+OFFICE.forEach((a, i) => OFFICE.forEach((b, j) => { if (i !== j) { const [x, y] = c(b); if (x > a.left && x < a.left + a.w && y > a.top && y < a.top + a.h) bad.push([i, j]); } }));
+console.log(JSON.stringify(bad));""")
+        self.assertEqual(bad, [])
 
 
 if __name__ == "__main__":
