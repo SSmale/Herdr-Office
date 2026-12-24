@@ -242,6 +242,7 @@ export default class Factory extends View {
     this.notesPage = null; // the full manager notes page (UX-026): { floor, notes: [{ text, star }], note }
     this.settings = null; // the Settings screen: { data from settings.py show, note }
     this.adding = !!p.adding; // the add-floor form is open
+    this.startNow = false; // its Start now tick (UX-126): off, the safe default
     this.form = { name: "", path: "", note: "" };
     this.fields = Object.fromEntries([["name", "Name, as shown on the floor"], ["path", "Folder: a git repository, or one holding several"], ["note", "Anything the building manager should know"]]
       .map(([key, placeholder]) => {
@@ -373,6 +374,13 @@ export default class Factory extends View {
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
+    if (cmd.addField) { this.adding = true; this.answering = null; this.form[cmd.addField] = cmd.text; this.fields[cmd.addField].set_value(cmd.text); cx.notify(); return; } // `add-name|add-path|add-note <text>`
+    if (cmd.addFloor) { // `add-floor` opens the form, `add-tick` presses Start now, `add-press` presses Add
+      if (cmd.addFloor === "open") { this.adding = true; this.answering = null; this.clearNote(); cx.notify(); }
+      else if (cmd.addFloor === "tick" && this.adding) { this.startNow = !this.startNow; cx.notify(); }
+      else if (cmd.addFloor === "add" && this.adding) pressed("add-only", (_e, cx2) => this.addFloor(this.startNow, cx2), null, cx);
+      return;
+    }
     if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
     if (cmd.answerCopy) { const a = this.answering; if (a && !a.todo) { const t = cmd.answerCopy === "link" ? link(a.q.text) : a.q.text.split(" | ").join("\n"); if (t) this.copy(t, cx); } return; }
     if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
@@ -2735,6 +2743,7 @@ export default class Factory extends View {
         const id = (await this.script("add_floor.py", [name, path, note])).split("\n").pop();
         this.floors = JSON.parse(await readTextFile(`${this.root}/factory/my/floors.json`)).floors;
         this.adding = false;
+        this.startNow = false;
         this.open(id, cx);
         this.target = id;
         this.done(`Added ${name}`);
@@ -2750,6 +2759,7 @@ export default class Factory extends View {
   askForFloor(cx) {
     const { name, path, note } = this.form;
     this.adding = false;
+    this.startNow = false;
     this.target = BUILDING.id;
     this.draft = `Set up a new floor. Name: ${name || "?"}. Folder: ${path || "?"}. ${note}`;
     this.send(cx);
@@ -2764,10 +2774,10 @@ export default class Factory extends View {
         .child(label("A new floor's agents may not push or merge: set push and merge in factory/my/floors.json to allow it. Starting costs no tokens; its pace decides whether it takes work by itself.", 11, C.muted))
         .when(!!this.note, (e) => e.child(this.noteLine(12, C.red)))
         .child(h_flex().gap(6).justify_end()
-          .child(button("add-cancel", "Cancel", (_e, cx) => { this.adding = false; this.clearNote(); cx.notify(); }))
+          .child(button("add-cancel", "Cancel", (_e, cx) => { this.adding = false; this.startNow = false; this.clearNote(); cx.notify(); }))
           .child(button("add-ask", "Ask the building manager", (_e, cx) => this.askForFloor(cx)))
-          .child(button("add-only", "Add", (_e, cx) => this.addFloor(false, cx)))
-          .child(button("add-start", "Add and start", (_e, cx) => this.addFloor(true, cx)))));
+          .child(button("add-start-now", this.startNow ? "☑ Start now" : "☐ Start now", (_e, cx) => { this.startNow = !this.startNow; cx.notify(); }).bg(this.startNow ? C.gold : C.cream))
+          .child(button("add-only", "Add", (_e, cx) => this.addFloor(this.startNow, cx), true))));
   }
 
   // the whole question, any choices offered after " | ", and a box for your own words

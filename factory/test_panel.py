@@ -218,6 +218,13 @@ class Buttons(unittest.TestCase):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
+    def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
+        self.assertIn("this.startNow = false", add)
+        cancel = panel[panel.index('button("add-cancel"'):panel.index('button("add-start-now"')]
+        self.assertIn("this.startNow = false", cancel)
+
     def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("const NO_REPLY_AFTER = 30000", panel)
@@ -412,6 +419,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
+        self.assertEqual(self.parse("add-floor"), {"addFloor": "open"})
+        self.assertEqual(self.parse("add-name My floor"), {"addField": "name", "text": "My floor"})
+        self.assertEqual(self.parse("add-path /x/y"), {"addField": "path", "text": "/x/y"})
+        self.assertEqual(self.parse("add-tick"), {"addFloor": "tick"})
+        self.assertEqual(self.parse("add-press"), {"addFloor": "add"})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
         self.assertEqual(self.parse("later-answer"), {"later": "answer"})
         self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
