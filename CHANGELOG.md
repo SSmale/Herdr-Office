@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.88.0 (2026-12-24)
+
+### Features
+- consolidate.py checks a node floor is safe to leave and prints the plan to move it (FA-079)
+
+### Fixes
+- Send now says why it did not send, and error notes wrap (UX-141)
+- Check for updates uses the task's own cx after the await (UX-139)
+
+### Other
+- Merge pull request #308 from SSmale/fix/ux-139-141
+- Merge branch 'main' into fix/ux-139-141
+- README lists consolidate.py and the shrink procedure (FA-079)
+- UX-139 and UX-140 are on main
+- merge main
+- FA-079 ready, check and plan script, procedure in remote-nodes
+- sprites overnight at priority 1: UX-131 roof (build on PR 264), UX-108 doors, UX-138 characters, UX-142 desk characters
+- UX-141 fix, Send now on a queued message errors unreadably
+- UX-140 fix, hover on a machine floor's sprite errors
+- UX-139 fix, Check for updates shows cx is no longer valid
+- UX-138 three more meeting-room characters, parked with the other art
+- UX-137 update buttons and change log move to Settings; UX-132 listed under Now
+- UX-132 remote-floor slabs moved into the FA-064 epic, ready, priority 1
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
 ## 0.87.11 (2026-12-24)
 
 ### Other
