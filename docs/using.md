@@ -169,6 +169,8 @@ folded paper at the top of the panel's side list and opens like a newspaper: fin
 stories per floor and what needs you. It stays until you press Read, and Minimise folds it away without reading it.
 Each edition built by `gazette.build` also carries a `page` (FA-046), the one fixed page of about 25 lines: `spend` (5-hour %, week %, % an hour, from `limits.json`), `needs` (each open question with its floor; none reads NOTHING NEEDS YOU), `floors` (at most three `shipped` and `doing` lines each and one `blocked` line, "+N more" as `more`; shipped = tickets whose `status:` line became done/merged/closed in a commit of the floor repo during the window (not report text), so `finished` no longer counts manager reports), `building` (fixes and health flags only) and `footer` (next edition and what the timer will do). The phone digest reuses the `needs` and shipped/blocked lines (`gazette.digest_text`). An edition without `page` keeps the old story layout. The drawing is UX's.
 
+A floor can put its own item in the next edition (UX-082): a markdown file `state/<floor>/gazette/<name>.md`, first line `# Title`, the rest the body. `gazette.build` adds it as a story under the floor's name, as plain text cut to 600 characters (links and markup are not opened or run), then moves the file to `gazette/used/` so it shows once. An item alone makes an edition (so a monthly item reaches the next digest); a file with no title or no body is skipped.
+
 Commands: `herdr-app do factory.gazette`, `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`.
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`
