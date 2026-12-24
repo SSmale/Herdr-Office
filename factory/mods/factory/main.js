@@ -1706,8 +1706,8 @@ export default class Factory extends View {
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
     const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
     if (bank) {
-      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 380, 395, 130, 124));
-      scene.child(div().absolute().left(q(310)).top(q(500)).w(q(260)).flex().justify_center()
+      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 580, 370, 130, 124));
+      scene.child(div().absolute().left(q(515)).top(q(496)).w(q(260)).flex().justify_center()
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
     }
