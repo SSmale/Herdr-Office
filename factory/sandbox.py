@@ -47,6 +47,9 @@ def build(tree, home=HOME):
     layout["children"][0]["content"]["props"].update({"demo": True, "sandbox": True})
     (home / "layouts/factory.json").write_text(json.dumps(layout))
     (home / "shared.json").write_text(json.dumps({"layout": "factory", "frame.welcomed": "finished"}))
+    live = pathlib.Path.home() / ".config/herdr-app/update-notes.json"  # the app's "Updated to ..." toast shows once per version: a fresh home would show it over every picture
+    if live.is_file():
+        shutil.copy(live, home / "update-notes.json")
     return home
 
 

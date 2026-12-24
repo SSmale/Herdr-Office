@@ -70,7 +70,7 @@ const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20
 const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
 const SAMPLE_ARCHIVE = [{ floor: "lamp", when: "2026-11-30", text: "Closed floor: the basket report, whole.", at: 2 }, { floor: "lamp", when: "2026-11-01", text: "An old message.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
-const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
 const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
