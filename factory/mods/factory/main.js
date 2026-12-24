@@ -67,6 +67,7 @@ const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; r
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
+const SAMPLE_ARCHIVE = [{ floor: "lamp", when: "2026-11-30", text: "Closed floor: the basket report, whole.", at: 2 }, { floor: "lamp", when: "2026-11-01", text: "An old message.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
@@ -254,6 +255,8 @@ export default class Factory extends View {
     this.apps = {}; // the floors' demos (this.demo is the panel's own sample data)
     this.usage = null;
     this.pins = []; // starred answers and reports (pins.py), shown in the break room
+    this.storeroom = null; // the store room screen: { open: the archive index shown whole or -1, note }
+    this.archive = [];
     this.breakroom = null; // the break room screen: { open: the pin index shown whole or -1, note }
     this.notesPage = null; // the full manager notes page (UX-026): { floor, notes: [{ text, star }], note }
     this.settings = null; // the Settings screen: { data from settings.py show, note }
@@ -362,7 +365,7 @@ export default class Factory extends View {
 
   // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
   // `herdr-app shot` (nothing here sends, answers or changes anything)
-  leaveScreens() { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; } // back to the Building view (UX-148: the remote demo shows there too)
+  leaveScreens() { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.storeroom = this.notesPage = null; } // back to the Building view (UX-148: the remote demo shows there too)
 
   command(text, cx) {
     const cmd = parseCommand(text);
@@ -438,9 +441,10 @@ export default class Factory extends View {
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
-    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; return; }
+    if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.storeroom = this.notesPage = null; return; }
     if (cmd.rail) { this.slim = !this.slim; if (this.slim) this.closed = false; cx.notify(); return; }
     if (cmd.railBreakroom) return this.pressRailDoor(cx);
+    if (cmd.storeroom) return this.storeCommand(cmd, cx);
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
       if (cmd.notes === "open") this.openNotes(cx);
@@ -1622,14 +1626,14 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(MEETING.id, cx))
           .child(label(`${mt.on.length ? "● " : ""}${MEETING.name}`, 12, C.ink).font_semibold().truncate())
           .child(label(mt.text, 11, mt.color).truncate());
-      })(), (() => { // UX-108: the break room door opens the break room; the iron store room door is a picture only (no screen yet)
+      })(), (() => { // UX-108: the break room door opens the break room; the iron store room door opens the store room (UX-149)
         const door = (id, pic, name, sub, press) => h_flex().id(id).flex_none().px(8).py(3).gap(8).items_center().rounded(6).border(2)
           .border_color(C.navy).bg(C.white).opacity(press ? 1 : 0.6).when(!!press, (e) => e.cursor_pointer().on_click((_e, cx) => press(cx)))
           .child(image(`${CUT}/${pic}.png`).w(25).h(44).flex_none())
           .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
         return v_flex().id("rail-doors").flex_none().gap(6)
           .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)))
-          .child(door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null));
+          .child(door("rail-storeroom", "door-store", "Store room", "old reports and messages", (cx) => this.openStoreroom(cx)));
       })()]));
   }
 
@@ -2361,13 +2365,13 @@ export default class Factory extends View {
   // Manager notes page (UX-026): the last N notes of one floor (N is `notes.cap` on the Settings page), read-only, starred ones bold
   openNotes(cx) {
     const f = [...this.floors, BUILDING].find((x) => x.id === this.view) ?? BUILDING;
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.settings = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = this.settings = null;
     return this.loadNotes(f.id, cx);
   }
 
   // The Usage screen (UX-122), from the usage pane: plan limits and tokens today per floor. It shares the notes page's slot.
   openUsage(cx) {
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.settings = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = this.settings = null;
     this.notesPage = { usage: true };
     cx.notify();
   }
@@ -2423,7 +2427,7 @@ export default class Factory extends View {
 
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
   openSettings(cx) {
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = null;
     this.settings = { data: null, note: "" };
     return tracked(cx, async (cx) => { await this.loadSettings(cx); });
   }
@@ -2503,7 +2507,7 @@ export default class Factory extends View {
 
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files
   openBreakroom(cx) {
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.storeroom = null;
     this.breakroom = { open: -1, note: "" };
     cx.notify();
     return tracked(cx, async (cx) => { await this.loadPins(cx); });
@@ -2551,6 +2555,52 @@ export default class Factory extends View {
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
+  }
+
+  // Store room (UX-149): the read-only archive of old reports and messages (archive.py); nothing here writes or deletes
+  openStoreroom(cx) {
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
+    this.storeroom = { open: -1, note: "" };
+    cx.notify();
+    return tracked(cx, async (cx) => {
+      try { this.archive = this.demo ? SAMPLE_ARCHIVE : JSON.parse(await this.py("archive.py", ["show"])); }
+      catch (e) { if (this.storeroom) this.storeroom = { ...this.storeroom, note: `Archive not read: ${e.message ?? e}` }; }
+      cx.notify();
+    });
+  }
+
+  storeCommand(cmd, cx) {
+    if (cmd.storeroom === "open") return this.openStoreroom(cx);
+    if (!this.storeroom) return;
+    if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1 }; cx.notify(); return; }
+    if (cmd.storeroom === "count") this.copy(`${this.archive.length}`, cx);
+  }
+
+  storeroomView() {
+    const s = this.storeroom, a = this.archive[s.open];
+    const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+    const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
+    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).children(kids));
+    if (a) return room(
+      h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
+        .child(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))),
+      div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
+        .child(TextView.markdown(`archive-${s.open}`, a.text.replace(/\n/g, "  \n")).raw_html(false).selectable().scrollable()
+          .on_link_click((url, cx) => this.followLink(url, cx))));
+    return room(
+      h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.ink).font_semibold()).child(div().flex_1())
+        .child(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); })),
+      label("What is no longer live, read-only, newest first. Nothing is moved or deleted here and no tokens are spent.", 12, C.muted).w_full().min_w(0).whitespace_normal(),
+      ...(s.note ? [label(s.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()] : []),
+      v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+        .child(label(`Stored (${this.archive.length})`, 12, C.muted).font_semibold())
+        .when(!this.archive.length, (e) => e.child(label("Nothing stored", 12, C.muted)))
+        .children(this.archive.map((x, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+          .child(h_flex().gap(6).items_center().child(label(head(x), 11, C.muted).font_semibold().flex_1().min_w(0))
+            .child(button(`archive-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i }; cx.notify(); })))
+          .child(label(preview(x.text), 13, C.ink).w_full().min_w(0).whitespace_normal()))));
   }
 
   // the command's way to open a reference file; a click goes through the link helper
@@ -3012,8 +3062,9 @@ export default class Factory extends View {
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !!this.notesPage, (e) => e.child(this.notesView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !!this.settings, (e) => e.child(this.settingsView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !this.notesPage && !!this.breakroom, (e) => e.child(this.breakroomView()))
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.history && !this.settings && !this.notesPage && !!this.storeroom, (e) => e.child(this.storeroomView()))
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && this.adding, (e) => e.child(this.addForm()))
-      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.notesPage && !this.breakroom, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
+      .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.notesPage && !this.breakroom && !this.storeroom, (e) => e.child(h_flex().flex_1().min_h(0).p(8).gap(8)
         .child(building)
         .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView()))
         .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
