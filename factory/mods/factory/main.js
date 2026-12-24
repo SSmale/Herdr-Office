@@ -322,6 +322,7 @@ export default class Factory extends View {
     this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
     this.chatNote = ""; // why the last send did not go
     this.breakScroll = ScrollHandle.new(); // the break room list keeps its place while an item is open
+    this.inboxScroll = ScrollHandle.new(); this.pageScroll = ScrollHandle.new(); this.buildScroll = ScrollHandle.new(); // UX-162: the stacked layout's scrolling panes
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatTries = 0; // frames spent on the jump
@@ -377,7 +378,7 @@ export default class Factory extends View {
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
     cx.timer.every(TYPING_MS, (cx) => { if (this.typing) cx.notify(); }); // UX-097: one repaint timer for every typing desk; floorView sets `typing`, so nothing repaints while no developer works
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.paneSpot && ++this.paneSpot.ticks >= 2) { const s = this.paneSpot; this.paneSpot = null; this.copy(s.text + s.spot(), cx); } if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -498,6 +499,14 @@ export default class Factory extends View {
       if (cmd.chatScroll === "all") { this.chat.tools = true; this.chat.entries.forEach((e, i) => { if (e.kind === "tool") this.chat.calls.add(`${this.chat.name}:${this.chat.start + i}`); if (e.output) this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`); }); cx.notify(); }
       else if (cmd.chatScroll === "new") { this.spotTicks = 0; this.spotBefore = `${this.chatSpot()} | chat-new`; this.jumpChat(cx); }
       else { this.spotTicks = 0; this.spotBefore = `${this.chatSpot()} | chat-up`; this.chatScroll.scroll_to_item(0); cx.notify(); }
+      return;
+    }
+    if (cmd.scrollPane) { // `scroll-<building|page|inbox> <top|bottom>` (UX-162): the clipboard says where the pane was and, 1 s later, where it is
+      const h = { building: this.buildScroll, page: this.pageScroll, inbox: this.inboxScroll }[cmd.scrollPane], kids = { building: 1, page: 3, inbox: this.inboxKids || 1 }[cmd.scrollPane];
+      const spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`;
+      const before = spot();
+      h.scroll_to_item(cmd.scrollTo === "top" ? 0 : kids - 1); cx.notify();
+      this.paneSpot = { text: `${cmd.scrollPane} ${cmd.scrollTo} | before: ${before} | after: `, spot, ticks: 0 }; // the 1 s timer finishes it after the frame
       return;
     }
     if (cmd.panelWidth) { // `panel-width <px|off>`: the panel is drawn that wide, as a small window would (UX-162)
@@ -1626,7 +1635,7 @@ export default class Factory extends View {
         .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
         .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
     }
-    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().overflow_y_scroll().bg(C.navy).child(scene);
+    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().track_scroll(this.buildScroll).overflow_y_scroll().bg(C.navy).child(scene);
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
@@ -2826,7 +2835,7 @@ export default class Factory extends View {
     return button(`later-${kind}`, on ? "✉ Send later: on" : "✉ Send later", (_e, cx) => { this.later[kind] = !this.later[kind]; cx.notify(); }).bg(on ? C.gold : C.cream);
   }
 
-  inbox() {
+  inbox(narrow = false) {
     const targets = [...this.floors, BUILDING];
     const target = targets.find((f) => f.id === this.target);
     // NEEDS YOU and what is above it stay put; only the area below scrolls
@@ -2848,6 +2857,11 @@ export default class Factory extends View {
       .when(this.hasSupport(), (e) => e.child(this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose)))
       .child(this.todo())
       .child(this.messages());
+    if (narrow) { // UX-162: stacked, the whole inbox is one scrolling list, so the form at the top can never leave the list no room
+      const kids = [top.flex_none(), ...(fold ? [fold] : []), ...(this.hasSupport() ? [this.alerts("NEEDS SUPPORT", "blocked", C.red, C.rose)] : []), this.todo(), this.messages()];
+      this.inboxKids = kids.length;
+      return v_flex().id("inbox-scroll").flex_1().min_h(0).gap(10).track_scroll(this.inboxScroll).overflow_y_scroll().children(kids.map((k, i) => i ? v_flex().flex_none().px(10).child(k) : k));
+    }
     return v_flex().flex_1().min_h(0).child(top).child(rest);
   }
 
@@ -3190,13 +3204,13 @@ export default class Factory extends View {
       // UX-162: a narrow window stacks building, floor and inbox in one column that scrolls, each pane at a fixed height that scrolls inside
       .when(!this.chat && !this.docs && !this.ticketList && !this.answering && !this.opened && !this.adding && !this.history && !this.settings && !this.notesPage && !this.breakroom && !this.storeroom && narrow, (e) => {
         const fw = width - 36, fh = Math.max(NARROW_PANE, inner);
-        return e.child(v_flex().id("narrow-body").flex_1().min_h(0).p(8).gap(8).overflow_y_scroll()
+        return e.child(v_flex().id("narrow-body").flex_1().min_h(0).p(8).gap(8).track_scroll(this.pageScroll).overflow_y_scroll()
           .child(building.h(NARROW_BUILDING).flex_none())
           .when(!this.closed && !!this.openEdition(), (e) => e.child(this.paperView().h(fh).flex_none()))
           .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_none().h(fh).min_w(0)
             .when(!!app, (c) => c.child(app))
             .child(meeting ? this.meetingView(fw, fh - 40) : floor === BUILDING ? this.bossView(fw, fh - 40) : floor ? this.floorView(floor, fw, app ? fh - 80 : fh - 40) : div().flex_1().bg(C.navy))))
-          .child(card("INBOX").w_full().flex_none().h(NARROW_PANE).child(this.inbox())));
+          .child(card("INBOX").w_full().flex_none().h(NARROW_PANE).child(this.inbox(true))));
       })
       .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar())); // last: drawn over every view
   }

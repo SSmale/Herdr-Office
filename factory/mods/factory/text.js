@@ -188,6 +188,9 @@ export function parseCommand(text) {
   const pw = text.match(/^panel-width (off|\d+)$/); // UX-162: draw the panel that many px wide (a small window), off = the window
   if (pw) return { panelWidth: pw[1] };
   if (text === "panel-width") return { usage: text };
+  const sc = text.match(/^scroll-(building|page|inbox) (top|bottom)$/); // UX-162: scroll a pane of the stacked layout, no mouse needed
+  if (sc) return { scrollPane: sc[1], scrollTo: sc[2] };
+  if (/^scroll-(building|page|inbox)$/.test(text) || text === "scroll") return { usage: "scroll" };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below

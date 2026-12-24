@@ -578,6 +578,14 @@ class NarrowPanel(unittest.TestCase):
         out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), [{"panelWidth": "705"}, {"panelWidth": "off"}, {"usage": "panel-width"}])
 
+    def test_scroll_pane_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify(["scroll-inbox bottom", "scroll-building top", "scroll-page bottom", "scroll-inbox", "scroll-floor top"].map(parseCommand)));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got[:3], [{"scrollPane": "inbox", "scrollTo": "bottom"}, {"scrollPane": "building", "scrollTo": "top"}, {"scrollPane": "page", "scrollTo": "bottom"}])
+        self.assertEqual(got[3], {"usage": "scroll"})
+        self.assertIsNone(got[4])
+
 
 class Commands(unittest.TestCase):
     def parse(self, text):
