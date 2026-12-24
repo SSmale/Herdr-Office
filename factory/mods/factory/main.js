@@ -1719,10 +1719,11 @@ export default class Factory extends View {
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
     const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
     if (bank) {
-      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 580, 370, 130, 124));
-      scene.child(div().absolute().left(q(515)).top(q(496)).w(q(260)).flex().justify_center()
-        .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
-          .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
+      const tb = OFFICE[3]; // UX-155: the treasurer's desk is floor-sized and on the floor, its line just under it
+      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, tb.left, tb.top, tb.w, tb.h));
+      scene.child(div().absolute().left(q(tb.left + tb.w / 2 - 100)).top(q(tb.top + tb.h - 8)).w(q(200)).flex().justify_center()
+        .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white).min_w(0)
+          .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink).truncate())));
     }
     this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
     for (const b of bubbles) scene.child(b);

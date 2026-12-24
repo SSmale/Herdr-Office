@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.114.8 (2026-12-24)
+
+### Fixes
+- the desk-size test follows the office's deskBox definition (UX-155)
+
+### Other
+- Merge pull request #399 from SSmale/fix/ux-155-test-hit
+- Merge branch 'main' into fix/ux-155-test-hit
+
+## 0.114.7 (2026-12-24)
+
+### Fixes
+- ux: the manager's office desks, the treasurer's too, stand on the floor (UX-155)
+
+### Other
+- Merge pull request #397 from SSmale/fix/ux-155-office
+- Merge branch 'main' into fix/ux-155-office
+
+## 0.114.6 (2026-12-24)
+
+### Other
+- Merge pull request #396 from SSmale/mgr/ux-156
+- the office layout controls ticket is UX-157
+- UX-156 office sprite layout controls, UX-155 to check
+
 ## 0.114.5 (2026-12-24)
 
 ### Other
