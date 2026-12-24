@@ -2722,7 +2722,7 @@ export default class Factory extends View {
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.liveLine(rem)}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.liveLine(rem)}${this.state?.[floor.id]?.mirrorFrom ? ` · tickets from ${this.state[floor.id].mirrorFrom}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;

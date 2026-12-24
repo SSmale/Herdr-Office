@@ -24,13 +24,11 @@ A feature reaches a floor's files only through these entry points; `factory/test
 
 The Board, Tickets and Docs views, the History and Meetings views, the inbox (questions, to-dos, notes), the chat and the budget
 work for a node floor as for a local one. The copy is one way and lands in `factory/state/<floor>/`: `mirror/` (the node
-checkout's docs and tickets, which `board.py` reads as it reads a local checkout), `history/`, `meetings/` and `tokens.json`.
+repository's docs and tickets as they are on its `main` branch, or its default branch if there is none, never a work branch or an uncommitted edit; the card says `tickets from main at <sha>`; `board.py` reads it as it reads a local checkout), `history/`, `meetings/` and `tokens.json`.
 Each is as old as the last `remote.py state` run (`remote_every`), except what you act on: the open questions, to-dos and notes, and the node's own `inbox/` (a message its agent wrote), are read live by `remote.py live <floor>` when you pick the floor in the inbox, and reused for 5 seconds so the node is not hammered. A message already in this machine's `inbox/<floor>/` is never replaced. The floor's card shows `live <n> s ago`, or `node unreachable, showing the copy from <n> s ago` when the read fails (`state/<floor>/live.json`).
 
 Still different:
 
-- The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
-  sections and the Docs tabs use that copy.
 - Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
 - Start floor, Product page, Pace and the build state work as for a local floor. Start floor runs `start-floor.sh`, which starts the
   roles on the node when `node_agents` is on; otherwise the card says why (the reason `remote.py ready` gives). The Product page and
