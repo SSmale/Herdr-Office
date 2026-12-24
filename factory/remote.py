@@ -136,10 +136,12 @@ def pull(floor, run, local=FACTORY):
     # the tickets, roadmap and other docs: board.py reads this copy as a local floor's checkout (Board, Tickets, Docs views)
     tickets = floor.get("tickets", "docs/tickets").strip("/")
     docs = tickets.rpartition("/")[0] or "."
-    found = fetch(floor, run, floor.get("checkout") or "/", f"{docs}/*.md {tickets}/*.md {docs}/adr/*.md", r"[\w./-]+\.md")
+    where = "" if docs == "." else docs + "/"
+    sha, found = fetch_main(floor, run, floor.get("checkout") or "/", [where, tickets + "/", where + "adr/"], r"[\w./-]+\.md")
     issues = gitea_issues(floor, run, tickets) if floor.get("gitea") is True else []
     if found or issues:
         shutil.rmtree(folder / "mirror", ignore_errors=True)  # a ticket the node deleted goes too
+        put(folder / "mirror-from.txt", f"main at {sha}\n" if sha else "")  # the card says which commit the copy is from
         for name, text in found:
             put(folder / "mirror" / name, text)
         for name, text in issues:  # on a Gitea floor the issue is the ticket: it wins over a file of the same id
@@ -189,6 +191,38 @@ def gitea_issues(floor, run, tickets):
 def put(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+
+
+def from_line(sha):
+    """The card's words for the commit of main the copied tickets come from; empty when unknown."""
+    return f"from main at {sha}" if sha else ""
+
+
+def fetch_main(floor, run, base, dirs, name_ok):
+    """(short sha, [(relative name, text)]) of the .md files directly in the dirs on the node repository's main, one hc call,
+    read with git so a work branch or an uncommitted edit never shows. main is the branch named main, else the repository's
+    default branch (origin/HEAD). Nothing when there is neither, or the node cannot be read."""
+    paths = " ".join(shlex.quote(d) for d in dirs if d)
+    root = "git ls-tree --name-only $r" if "" in dirs else ""
+    lists = f"git ls-tree --name-only $r -- {paths}" if paths else ""
+    script = (f"cd {shlex.quote(base)} 2>/dev/null && "
+              "r=$(git rev-parse -q --verify 'main^{commit}' || git rev-parse -q --verify 'origin/HEAD^{commit}') && [ -n \"$r\" ] && "
+              "{ echo \"=====REF $(git rev-parse --short $r)\"; "
+              + ("{ " + (root + "; " if root else "") + lists + "; }" if lists or root else "true")
+              + " | while IFS= read -r f; do case \"$f\" in *.md) echo \"=====FILE $f\"; git show \"$r:$f\";; esac; done; }; true")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", script])
+    sha = ""
+    found = []
+    pieces = re.split(r"(?m)^=====(REF|FILE) ", out or "")[1:]
+    for kind, part in zip(pieces[::2], pieces[1::2]):
+        head, _, text = part.partition("\n")
+        if kind == "REF":
+            sha = head.strip()
+        else:
+            name = head.strip()
+            if re.fullmatch(name_ok, name) and ".." not in name and not name.startswith("/"):
+                found.append((name, text))
+    return sha, found
 
 
 def fetch(floor, run, base, globs, name_ok):

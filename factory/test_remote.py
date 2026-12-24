@@ -318,6 +318,35 @@ class Pull(unittest.TestCase):
             self.assertFalse((Path(d) / "etc").exists())
             self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
 
+    def test_a_dirty_node_checkout_shows_mains_version_and_its_sha(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            node = Path(d) / "node"
+            (node / "docs" / "tickets").mkdir(parents=True)
+            git = lambda *a: subprocess.run(["git", "-C", str(node), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            (node / "docs" / "tickets" / "A-1.md").write_text("---\nid: A-1\nstatus: ready\n---\nmain version\n")
+            git("add", "."); git("commit", "-qm", "x")
+            sha = git("rev-parse", "--short", "HEAD")
+            git("checkout", "-q", "-b", "work")
+            (node / "docs" / "tickets" / "A-1.md").write_text("half edited")  # dirty, on a work branch
+            (node / "docs" / "tickets" / "A-2.md").write_text("untracked")
+            floor = {"id": "alpha", "machine": "node1", "checkout": str(node), "node_factory": "/f/factory"}
+
+            def run(argv):
+                if argv[:3] == ["exec", "--on", "node1"] and "git" in argv[-1]:
+                    return subprocess.run(["sh", "-c", argv[-1]], capture_output=True, text=True).stdout
+                return ""
+            remote.pull(floor, run, d)
+            mirror = Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets"
+            self.assertIn("main version", (mirror / "A-1.md").read_text())
+            self.assertFalse((mirror / "A-2.md").exists())
+            self.assertEqual((Path(d) / "state" / "alpha" / "mirror-from.txt").read_text().strip(), f"main at {sha}")
+
+    def test_the_card_line_says_which_commit_the_tickets_are_from(self):
+        self.assertEqual(remote.from_line("abc1234"), "from main at abc1234")
+        self.assertEqual(remote.from_line(""), "")
+
     def test_a_gitea_floor_copies_its_issues_as_tickets(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory", "gitea": True}
         issues = json.dumps([{"index": 7, "title": "T-1: Login", "body": "---\nid: T-1\ntitle: Login\nstatus: todo\n---\nWhy\n",
