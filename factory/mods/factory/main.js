@@ -2743,6 +2743,7 @@ export default class Factory extends View {
         const id = (await this.script("add_floor.py", [name, path, note])).split("\n").pop();
         this.floors = JSON.parse(await readTextFile(`${this.root}/factory/my/floors.json`)).floors;
         this.adding = false;
+        this.startNow = false;
         this.open(id, cx);
         this.target = id;
         this.done(`Added ${name}`);
@@ -2758,6 +2759,7 @@ export default class Factory extends View {
   askForFloor(cx) {
     const { name, path, note } = this.form;
     this.adding = false;
+    this.startNow = false;
     this.target = BUILDING.id;
     this.draft = `Set up a new floor. Name: ${name || "?"}. Folder: ${path || "?"}. ${note}`;
     this.send(cx);
@@ -2772,7 +2774,7 @@ export default class Factory extends View {
         .child(label("A new floor's agents may not push or merge: set push and merge in factory/my/floors.json to allow it. Starting costs no tokens; its pace decides whether it takes work by itself.", 11, C.muted))
         .when(!!this.note, (e) => e.child(this.noteLine(12, C.red)))
         .child(h_flex().gap(6).justify_end()
-          .child(button("add-cancel", "Cancel", (_e, cx) => { this.adding = false; this.clearNote(); cx.notify(); }))
+          .child(button("add-cancel", "Cancel", (_e, cx) => { this.adding = false; this.startNow = false; this.clearNote(); cx.notify(); }))
           .child(button("add-ask", "Ask the building manager", (_e, cx) => this.askForFloor(cx)))
           .child(button("add-start-now", this.startNow ? "☑ Start now" : "☐ Start now", (_e, cx) => { this.startNow = !this.startNow; cx.notify(); }).bg(this.startNow ? C.gold : C.cream))
           .child(button("add-only", "Add", (_e, cx) => this.addFloor(this.startNow, cx), true))));

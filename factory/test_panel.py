@@ -218,6 +218,13 @@ class Buttons(unittest.TestCase):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
+    def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
+        self.assertIn("this.startNow = false", add)
+        cancel = panel[panel.index('button("add-cancel"'):panel.index('button("add-start-now"')]
+        self.assertIn("this.startNow = false", cancel)
+
     def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("const NO_REPLY_AFTER = 30000", panel)
