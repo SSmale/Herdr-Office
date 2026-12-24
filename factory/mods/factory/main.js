@@ -69,8 +69,8 @@ const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
-// UX-131: false draws no navy Building storey: the roof sits on the top normal storey. Set true to restore the ornate storey under the roof.
-const BOSS_STOREY = false;
+// UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
+const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
