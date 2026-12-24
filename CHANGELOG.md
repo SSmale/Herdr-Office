@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.118.0 (2026-12-24)
+
+### Features
+- the health check flags a manager who says work waits on the owner with nothing open for them
+
+### Other
+- Merge pull request #412 from SSmale/feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- FA-123 item 3 dropped
+
 ## 0.117.5 (2026-12-24)
 
 ### Fixes
