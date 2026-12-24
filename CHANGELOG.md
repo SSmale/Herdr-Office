@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.96.0 (2026-12-24)
+
+### Features
+- Start floor, Product page, Pace and CI buttons work on a remote floor (FA-101)
+
+### Other
+- Merge pull request #340 from SSmale/feat/fa-101
+- merge main into feat/fa-101 (FA-101)
+
 ## 0.95.0 (2026-12-24)
 
 ### Features
