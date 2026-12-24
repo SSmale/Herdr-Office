@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.119.1 (2026-12-24)
+
+### Other
+- Merge pull request #414 from SSmale/qa/ux-162-findings
+- UX-162 done, checked evidence
+- Merge branch 'main' into qa/ux-162-findings
+- UX-162 retest 6 passes
+- UX-162 retest 5 findings
+- UX-162 retest 4 findings
+- UX-162 retest 3 findings
+- UX-162 retest findings
+- UX-162 QA findings
+- note the ok reply proves nothing
+- why the UX-162 live checks were blocked
+
 ## 0.119.0 (2026-12-24)
 
 ### Features
