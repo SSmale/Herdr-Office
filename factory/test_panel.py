@@ -638,14 +638,11 @@ class Newspaper(unittest.TestCase):
 
 class ChatPlace(unittest.TestCase):
     def test_the_panel_uses_only_what_its_runtime_has(self):
-        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a guessed ScrollHandle method must never be
-        # called outside a try, in a frame or a refresh
-        import re
+        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a ScrollHandle has only scroll_to_item, offset,
+        # content_size, viewport_size and release (no top_item, no set_offset: a call is a silent no-op or a throw)
         main = (SOURCE.parent / "main.js").read_text()
-        self.assertNotIn("setTimeout", main)
-        for m in re.finditer(r"\.(top_item|set_offset)\(", main):
-            before = main[max(0, m.start() - 160):m.start()]
-            self.assertIn("try", before, f"{m.group(1)} is called outside a try")
+        for name in ("setTimeout", "top_item", "set_offset"):
+            self.assertNotIn(name, main)
 
     def place(self, **kw):
         a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw

@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatPlace, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -287,7 +287,6 @@ export default class Factory extends View {
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatTries = 0; // frames spent on the jump
     this.spotBefore = null; // `chat-add`: the view before the entry, waiting for the frame that shows it
-    this.chatHold = null; // where a scrolled-up reader was before a refresh: the next frame puts the list back there (UX-113)
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
@@ -333,7 +332,7 @@ export default class Factory extends View {
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore) { const b = this.spotBefore; this.spotBefore = null; this.copy(`before: ${b} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore) { const b = this.spotBefore; this.spotBefore = null; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -417,8 +416,8 @@ export default class Factory extends View {
     if (cmd.chatScroll) { // `chat-up` scrolls the open chat to its oldest message, `chat-new` presses "New messages"
       if (!this.chat) return;
       if (cmd.chatScroll === "all") { this.chat.tools = true; this.chat.entries.forEach((e, i) => { if (e.kind === "tool") this.chat.calls.add(`${this.chat.name}:${this.chat.start + i}`); if (e.output) this.chatOpen.add(`${this.chat.name}:${this.chat.start + i}`); }); cx.notify(); }
-      else if (cmd.chatScroll === "new") this.jumpChat(cx);
-      else { this.chatScroll.scroll_to_item(0); cx.notify(); }
+      else if (cmd.chatScroll === "new") { this.spotBefore = `${this.chatSpot()} | chat-new`; this.jumpChat(cx); }
+      else { this.spotBefore = `${this.chatSpot()} | chat-up`; this.chatScroll.scroll_to_item(0); cx.notify(); }
       return;
     }
     if (cmd.chatHeight) { // `chat-height <px|min|off>`: the panel is drawn that high (as a small window would), `chat-fit` then measures against it
@@ -498,7 +497,6 @@ export default class Factory extends View {
       const before = this.chatSpot(), n = this.chat.entries.length, c0 = this.chat;
       const f = chatFollow({ first: false, atBottom: this.chatAtBottom(), grew: true, newBelow: c0.newBelow });
       this.chatJump = f.jump;
-      this.holdChat(n + 1);
       this.chat = { ...c0, entries: [...c0.entries, { kind: "agent", text: `Added by chat-add (${n + 1})` }], newBelow: f.newBelow };
       cx.notify();
       this.spotBefore = before; // the 1 s timer puts before and after on the clipboard once the frame has been drawn
@@ -784,29 +782,16 @@ export default class Factory extends View {
     if (changed) {
       const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: start + all.length > this.chat.start + this.chat.entries.length, newBelow: this.chat.newBelow });
       this.chatJump = f.jump;
-      this.holdChat(all.length, (this.chat.base ?? 0) > start ? 0 : (this.chat.start - start > 0 ? this.chat.start - start : 0));
       this.chat = { ...this.chat, found: !!data.found, entries: all, start, more, earlier, base, running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
   }
 
-  // UX-113: a reader scrolled up keeps the same top row and offset through a refresh, Load earlier and a fold change
-  holdChat(rows, added = 0) {
-    this.chatHold = null;
-    try { // never lets a scroll handle that lacks a method stop the chat drawing
-      const h = this.chatScroll;
-      let top = 0;
-      try { top = h.top_item(); } catch { top = 0; }
-      const p = chatPlace({ atEnd: this.chatAtBottom(), top, offset: h.offset().y, rows, added });
-      if (p.at === "hold" && !this.chatJump) this.chatHold = p;
-    } catch { this.chatHold = null; }
-  }
-
-  // the view of the chat's list as `at-end: yes|no top-row: <n> offset: <px>`
+  // UX-113: the view of the chat's list as `at-end: yes|no top-row: <n> offset: <px>`. The scroll handle has no setter and no
+  // top item (only scroll_to_item, offset, content_size and viewport_size), so the top row is estimated from the offset.
   chatSpot() {
-    const h = this.chatScroll;
-    let top = "?";
-    try { top = h.top_item(); } catch { top = "?"; }
+    const h = this.chatScroll, rows = this.chat ? this.chat.entries.length : 0, all = h.content_size().height;
+    const top = rows && all > 0 ? Math.min(rows - 1, Math.floor((h.offset().y / all) * rows)) : 0;
     return `at-end: ${this.chatAtBottom() ? "yes" : "no"} top-row: ${top} offset: ${Math.round(h.offset().y)}`;
   }
 
@@ -821,7 +806,6 @@ export default class Factory extends View {
     this.chat = { ...this.chat, earlier: [...data.entries, ...this.chat.earlier], base: data.start };
     await this.loadChat(cx);
     this.chatJump = false;
-    this.holdChat(this.chat.entries.length, open.more ? this.chat.earlier.length : 0);
     if (this.chat) this.chat.newBelow = false;
   }
 
@@ -972,10 +956,6 @@ export default class Factory extends View {
     } else {
       this.chatTries = 0;
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
-    }
-    if (this.chatHold && !this.chatJump) { // a refresh moved a reader who was scrolled up: put the list back
-      const hd = this.chatHold; this.chatHold = null;
-      try { this.chatScroll.set_offset({ x: 0, y: hd.offset }); } catch { /* no such method: the list stays where the refresh left it */ }
     }
     return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
       .on_size_change((size, cx) => { this.chatBox = size; cx.notify(); })
