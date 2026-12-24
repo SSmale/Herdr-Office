@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.89.0 (2026-12-24)
+
+### Features
+- triage also reads items closed or merged in the last 14 days (FA-051)
+
+### Other
+- Merge pull request #309 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+
 ## 0.88.0 (2026-12-24)
 
 ### Features
