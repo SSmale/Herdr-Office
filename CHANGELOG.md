@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.102.1 (2026-12-24)
+
+### Other
+- Merge pull request #356 from SSmale/ba/roadmap-drift-3
+- roadmap drift, UX-142 done, Next empty, stale statuses
+
 ## 0.102.0 (2026-12-24)
 
 ### Features
