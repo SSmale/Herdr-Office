@@ -152,6 +152,9 @@ const preview = (say = "") => {
   return text.length > 110 ? `${text.slice(0, 109)}…` : text;
 };
 const label = (s, size, color) => div().text_size(size).line_height(`${Math.round(size * 1.35)}px`).text_color(color).child(s);
+// the meeting room's seated people: "" is the original, the others are named in the file (meet-<name>-f0..3, meet-<name>-b0..3). A role always sits as the same one.
+const MEETING_CHARS = ["", "yellow-", "green-", "overalls-"];
+const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MEETING_CHARS[h % MEETING_CHARS.length]; };
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
@@ -1613,7 +1616,7 @@ export default class Factory extends View {
       const { chair, base, side } = SEATS[i], who = members[i];
       if (!who) return [img(`chair-${i}`, chair[0], chair[1], 96, 152)];
       const pose = i === 0 ? 0 : 1 + ((i - 1) % 3), sc = 0.62, labelY = side === "f" ? base[1] - 300 : base[1] + 15;
-      return [img(`meet-${side}${pose}`, base[0] - 190 * sc, base[1] - (side === "f" ? 385 : 350) * sc, 312 * sc, 416 * sc),
+      return [img(`meet-${meetingCharacter(who)}${side}${pose}`, base[0] - 190 * sc, base[1] - (side === "f" ? 385 : 350) * sc, 312 * sc, 416 * sc),
         div().absolute().left(q(base[0] - 90)).top(q(labelY)).w(q(180)).flex().justify_center()
           .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(i === 0 ? C.gold : C.white)
             .child(label(roleName(who), Math.max(9, q(15)), C.ink).font_semibold()))];
