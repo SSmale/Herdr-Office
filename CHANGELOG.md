@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.92.2 (2026-12-24)
+
+### Fixes
+- paint the red storey picture ahead of need so a red floor never shows bare foundation (UX-146)
+
+### Other
+- Merge pull request #330 from SSmale/fix/ux-146-red
+- Merge branch 'main' into fix/ux-146-red
+
+## 0.92.1 (2026-12-24)
+
+### Fixes
+- tuck the first floor up under the ornate storey so no sky shows (UX-146)
+
+### Other
+- Merge pull request #329 from SSmale/fix/ux-146-roof-gap
+- Merge branch 'main' into fix/ux-146-roof-gap
+
+## 0.92.0 (2026-12-24)
+
+### Features
+- new art for the BA, floor manager and dev desks (UX-142)
+
+### Fixes
+- floor manager desks fitted in the cell, not cut at the left edge (UX-142)
+
+### Other
+- Merge pull request #326 from SSmale/feat/ux-142-new-art
+- Merge origin/main into feat/ux-142-new-art
+
 ## 0.91.10 (2026-12-24)
 
 ### Other

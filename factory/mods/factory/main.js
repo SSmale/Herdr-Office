@@ -1451,6 +1451,7 @@ export default class Factory extends View {
     const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
     const bossSeats = demo ? [{ staffed: true, status: "working" }, { staffed: true, status: "needs" }, { staffed: true, status: "idle" }] : this.seats(BUILDING);
     if (large) { const f = tower.pieces.foundation; scene.child(img("foundation", f.x, f.y, f.w, f.h)); }
+    if (large) scene.child(img("storey-large-red", 0, 0, 1, 1).opacity(0.01)); // warm the red picture, so a floor that turns red is never one frame of bare foundation (UX-146)
     else if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
     // bottom storey first, so each one sits on the one below
     for (let j = n - 1; j >= (large && BOSS_STOREY ? -1 : 0); j--) {
