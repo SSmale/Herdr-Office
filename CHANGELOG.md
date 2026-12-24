@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.100.0 (2026-12-24)
+
+### Features
+- three more meeting-room characters, picked by role (UX-138)
+
+### Other
+- Merge pull request #345 from SSmale/feat/ux-138-meeting-chars
+
 ## 0.99.0 (2026-12-24)
 
 ### Features
