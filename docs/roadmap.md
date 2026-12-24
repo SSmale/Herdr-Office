@@ -39,6 +39,8 @@ Not in it: anything that replaces what exists.
 - Sprites overnight, priority 1 (the human, 2026-12-24): [UX-131](tickets/UX-131.md) the new roof (build on PR #264), [UX-108](tickets/UX-108.md) break room and store room doors, [UX-138](tickets/UX-138.md) three more meeting-room characters, with UX-132 above. [UX-142](tickets/UX-142.md) (BA, MGR, DEV characters) is under Next until the manager names its sheet
 - [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
 - [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
+- [FA-084](tickets/FA-084.md): fix, Terminal on a machine floor's agent opens a live attach (in review, priority 1)
+- [FA-085](tickets/FA-085.md): fix, a node agent's first start skips the trust and autocompact prompts (priority 2)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
 ## Then: fixes after the larger floor
