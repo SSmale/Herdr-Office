@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.113.3 (2026-12-24)
+
+### Other
+- Merge pull request #388 from SSmale/qa/ux-126-checked
+- UX-126 checked, the human tried the real Add press
+
 ## 0.113.2 (2026-12-24)
 
 ### Other
