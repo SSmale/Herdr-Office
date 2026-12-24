@@ -12,6 +12,14 @@ A node's open questions, to-dos and notes, its managers' history days, its meeti
 they are listed and answered like a local floor's. An answer or message is written here, then copied to the node's inbox and
 sent to the agent through the floor's hc (`desk.py` `tell`), with the node's own path.
 
+## The access layer
+A feature reaches a floor's files only through these entry points; `factory/test_floor_reads.py` (Python) and `factory/test_remote_access.py` (panel) fail on a bypass, each allow-list entry carrying its reason.
+
+- `board.root_of(floor)`: the floor's checkout, or a node floor's copy under `state/<floor>/mirror/` (tickets, docs, roadmap).
+- `remote.py` `fetch`, `pull`, `state`, `relay`: read the node through `hc exec --on` and write the copy (mirror, history, meetings, `tokens.json`).
+- `desk.py` and `chat.py`: chat, typing and answers, run on the node through the floor's `via`.
+- the panel's `run(via, ...)` in `status.js`, and the state mirror files it reads.
+
 ## What a node floor shows, and what still differs
 
 The Board, Tickets and Docs views, the History and Meetings views, the inbox (questions, to-dos, notes), the chat and the budget
