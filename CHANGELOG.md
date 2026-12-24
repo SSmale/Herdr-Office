@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.84.7 (2026-12-24)
+
+### Fixes
+- the seat test knows an agent with no listed desk gets its own (UX-140)
+- an agent its floor lists no desk for still gets a seat, so every live agent shows (UX-140)
+- a machine floor's agents get a role from their name, so desks and chats render (UX-140)
+
+### Other
+- Merge pull request #290 from SSmale/fix/ux-140-machine-seat-role
+- merge origin/main into fix/ux-140-machine-seat-role
+
 ## 0.84.6 (2026-12-23)
 
 ### Fixes
