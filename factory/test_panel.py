@@ -300,6 +300,17 @@ class Buttons(unittest.TestCase):
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
 
+    def test_the_meeting_room_has_four_characters_picked_by_role(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('MEETING_CHARS = ["", "yellow-", "green-", "overalls-"]', panel)
+        self.assertIn("meet-${meetingCharacter(who)}${side}${pose}", panel)
+        for char in ("yellow", "green", "overalls"):
+            for side in "fb":
+                for pose in range(4):
+                    png = SOURCE.parent / "assets" / "cut17" / f"meet-{char}-{side}{pose}.png"
+                    self.assertTrue(png.exists(), png.name)
+                    self.assertEqual(png.read_bytes()[16:24], (312).to_bytes(4, "big") + (416).to_bytes(4, "big"), png.name)
+
     def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
         panel = (SOURCE.parent / "main.js").read_text()
         add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]

@@ -152,7 +152,7 @@ room, the options and the decision ("No decision yet" while open), read from the
 
 **The meeting room.** A sign on the building's lawn opens it. While a meeting is on (its file has no decision and was
 written in the last 30 minutes) the sign shows a green lamp and the topic, and the members sit at the table; otherwise
-the room is empty. Click the room, or the History button on the Meeting Room (it opens on the Meetings tab), for the record.
+the room is empty. Each member sits as one of four characters, chosen by role (a role is always the same person); the far seats face you and the near ones are seen from behind. Click the room, or the History button on the Meeting Room (it opens on the Meetings tab), for the record.
 
 ![The meeting room](../screenshots/meeting-room.jpg)
 
