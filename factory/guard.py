@@ -433,7 +433,7 @@ def writes_rules(words, cwd):
     return False
 
 
-LABEL_CMDS = ("label", "create-label", "list-labels")
+LABEL_CMDS = ("label", "create-label", "list-labels", "autopost", "close")  # autopost and close refuse themselves on a floor without community_autopost (FA-086)
 
 
 def community_script(agent, args):
