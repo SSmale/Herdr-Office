@@ -15,7 +15,7 @@ DIRECT = re.compile(r"""\[\s*["'](?:path|checkout)["']\s*\]|\.get\(\s*["'](?:pat
 # file -> (lines that may match, why they are safe)
 ALLOWED = {
     "board.py": (2, "the access layer: root_of picks the checkout or the node floor's mirror"),
-    "remote.py": (5, "the access layer: runs on the node through hc exec --on, and writes the mirror"),
+    "remote.py": (6, "the access layer: runs on the node through hc exec --on, and writes the mirror; node_ticket_path names the node checkout of a ticket the node edits"),
     "desk.py": (1, "the access layer: names the node's factory folder for hc exec --on"),
     "chat.py": (2, "the access layer: names the node's factory folder for hc exec --on"),
     "consolidate.py": (3, "runs on the node through hc exec --on"),
