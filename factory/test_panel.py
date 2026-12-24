@@ -1272,3 +1272,30 @@ class NoteWraps(unittest.TestCase):
         line = panel.split("  noteLine(size, color) {", 1)[1].split("\n  }\n", 1)[0]
         self.assertIn(".whitespace_normal()", line)
         self.assertIn('"note-close"', line)
+
+
+class DemoBar(unittest.TestCase):  # UX-144
+    def lines(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_each_note_is_a_line_of_its_own(self):
+        got = self.lines('demoBarLines("f", {status: "up", url: "http://x", note: "user a\\npass b_*"})')
+        self.assertEqual(got, ["Demo up at http://x", "user a", "pass b_*"])
+
+    def test_no_bar_without_a_demo_and_failed_names_the_log(self):
+        self.assertEqual(self.lines('[demoBarLines("f", undefined), demoBarLines("f", {status: "stopped"})]'), [None, None])
+        self.assertIn("factory/state/demo/f.log", self.lines('demoBarLines("f", {status: "failed"})')[0])
+
+    def test_text_is_shown_as_written_and_the_same_text_gives_the_same_view(self):
+        got = self.lines('[barHtml(["a<b>&_c"]), barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"})) === barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"}))]')
+        self.assertEqual(got, ["<p>a&lt;b&gt;&amp;_c</p>", True])
+
+    def test_commands(self):
+        self.assertEqual(self.lines('[parseCommand("demo-bar f"), parseCommand("demo-bar-select f")]'), [{"demoBar": "f", "select": False}, {"demoBar": "f", "select": True}])
+
+    def test_the_bar_is_a_selectable_text_view_not_a_label(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("  demoLine(floor) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertEqual(body.count(".selectable()"), 2)  # the remote floor's bar and the demo's
+        self.assertNotIn("label(", body)

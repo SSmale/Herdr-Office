@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.101.4 (2026-12-24)
+
+### Fixes
+- the demo bar above the floor is selectable text, one NOTE a line, and copies with Cmd+C (UX-144)
+
+### Other
+- Merge pull request #355 from SSmale/feat/ux-144
+- Merge branch 'main' into feat/ux-144
+
 ## 0.101.3 (2026-12-24)
 
 ### Other
