@@ -158,7 +158,8 @@ const label = (s, size, color) => div().text_size(size).line_height(`${Math.roun
 const MEETING_CHARS = ["", "yellow-", "green-", "overalls-"];
 const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MEETING_CHARS[h % MEETING_CHARS.length]; };
 // UX-152: the iron door slab (417x742 art, wall piece included) in floor-view scene units, on the right wall past the whiteboard (room art 1114 wide drawn at 802)
-const STORE_DOOR = { x: 605, y: 193, w: 60, h: 107 };
+const STORE_DOOR = { x: 606, y: 205, w: 50, h: 89 }; // sized to the gap between the whiteboard's foot and the plant, its base on the wall line
+const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+ desk floor (its box starts at y 275), which would otherwise cover the door's foot
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
@@ -1772,8 +1773,6 @@ export default class Factory extends View {
     const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
     // UX-152: the iron store room door is on the floor's right wall, in the bare stretch past the whiteboard, drawn before the desks so none is covered; it opens the store room
     scene.child(img("door-store", STORE_DOOR.x, STORE_DOOR.y, STORE_DOOR.w, STORE_DOOR.h));
-    scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR.h))
-      .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx)));
     const typing = typingSeats(seats);
     this.typing = typing.filter(Boolean).length;
     const frame = (s, i) => typing[i] ? `dev-type-${String(typingFrame(Date.now(), TYPING_FRAMES, TYPING_MS, s.i)).padStart(2, "0")}` : null;
@@ -1792,6 +1791,8 @@ export default class Factory extends View {
     // big as its picture but never over another desk's: where two meet, the nearer desk centre wins (hit.js)
     const staffed = seats.filter((s) => s.staffed);
     this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
+    scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR_HIT))
+      .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
     // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
