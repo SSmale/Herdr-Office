@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.87.8 (2026-12-24)
+
+### Other
+- Merge pull request #303 from SSmale/mgr/ux-120-done
+- Merge remote-tracking branch 'origin/mgr/ux-120-done' into mgr/ux-120-done
+- merge main into mgr/ux-120-done
+- Merge branch 'main' into mgr/ux-120-done
+- UX-120 done, the Building storey criterion superseded by UX-131
+- UX-136 status done
+- UX-136 done, UX-120 shots checked (Building storey open)
+
 ## 0.87.7 (2026-12-24)
 
 ### Other
