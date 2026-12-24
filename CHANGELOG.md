@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.104.3 (2026-12-24)
+
+### Fixes
+- the store room content sits at the top, not centred (UX-149)
+
+### Other
+- Merge pull request #371 from SSmale/fix/ux-149-top-align
+
 ## 0.104.2 (2026-12-24)
 
 ### Fixes
