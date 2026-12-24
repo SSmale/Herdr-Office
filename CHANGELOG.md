@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.113.2 (2026-12-24)
+
+### Other
+- Merge pull request #384 from SSmale/ba/grill-ux082
+- Merge branch 'main' into ba/grill-ux082
+- Merge branch 'ba/grill-ux082' of github.com:SSmale/Herdr-Office into ba/grill-ux082
+- UX-153 basement store room with project cabinets
+- UX-152 store room door on the floor wall
+- Merge branch 'main' into ba/grill-ux082
+- FA-111 roles use the design sandbox for visual checks
+
 ## 0.113.1 (2026-12-24)
 
 ### Other
