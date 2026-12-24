@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.91.10 (2026-12-24)
+
+### Other
+- Merge pull request #327 from SSmale/docs/remote-floor-rule
+- Merge branch 'main' into docs/remote-floor-rule
+- every feature must work on a remote floor via its via
+
+## 0.91.9 (2026-12-24)
+
+### Fixes
+- demo web view pauses its refresh while text is selected (UX-144)
+
+### Other
+- Merge pull request #325 from SSmale/fix/ux-144-selectable-details
+- Merge branch 'main' into fix/ux-144-selectable-details
+
 ## 0.91.8 (2026-12-24)
 
 ### Fixes
