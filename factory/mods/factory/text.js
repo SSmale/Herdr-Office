@@ -783,3 +783,14 @@ export function layoutEdit(layout, key, field, value) {
 }
 // the plain JS object "Copy layout" puts on the clipboard, one line a sprite
 export const layoutText = (layout) => `{\n${Object.entries(layout).map(([k, v]) => `  ${k}: { x: ${v.x}, y: ${v.y}, scale: ${v.scale}, flip: ${v.flip} },`).join("\n")}\n}`;
+
+// UX-157 step 2: the office as the human laid it out (copied from the layout mode). Boss desk mirrored.
+export const OFFICE_LAYOUT = {
+  room: { x: 0, y: 24, scale: 1, flip: false },
+  boss: { x: 253, y: 282, scale: 1.05, flip: true },
+  care: { x: 299, y: 162, scale: 1, flip: false },
+  desk: { x: 403, y: 223, scale: 1, flip: false },
+  bank: { x: 504, y: 289, scale: 1, flip: false },
+};
+// a sprite's box (left, top, w, h) once a layout entry has placed and scaled it
+export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale, h: box.h * v.scale });
