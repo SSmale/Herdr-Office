@@ -223,9 +223,17 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
+
+    def test_the_floor_header_has_one_button_for_each_thing(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        for gone in ('button("board"', 'button("pace"', 'meeting ? "Meetings" : "History"'):
+            self.assertNotIn(gone, panel)
+        top = panel[panel.index('button("update-check"'):panel.index('button("reload-now"')]
+        for top_id in ("tickets-open", "breakroom-open", "settings-open"):
+            self.assertIn(f'button("{top_id}"', top)
 
     def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
         panel = (SOURCE.parent / "main.js").read_text()

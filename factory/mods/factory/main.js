@@ -74,7 +74,6 @@ const BOSS_STOREY = false;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
-const PACES = { off: "no new work", manual: "works only when you ask", slow: "takes work every 2 hours", steady: "takes work every 30 min", fast: "takes work every 5 min" };
 const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
 // sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
@@ -2712,31 +2711,6 @@ export default class Factory extends View {
     });
   }
 
-  // off → manual → steady → fast, saved to my/budget.json
-  nextPace(floor, cx) {
-    if (checking() || this.demo) return;
-    return tracked(cx, async (cx) => {
-      try {
-        const path = `${this.root}/factory/my/budget.json`;
-        const old = await readTextFile(path);
-        const budget = JSON.parse(old);
-        const names = Object.keys(budget.paces);
-        const now = budget.floors[floor.id] ?? { pace: "off", weight: 1 };
-        budget.floors[floor.id] = { ...now, pace: names[(names.indexOf(now.pace) + 1) % names.length] };
-        await writeTextFile(path, `${JSON.stringify(budget, null, 2)}\n`, old);
-        this.done(`${floor.name}: ${PACES[budget.floors[floor.id].pace] ?? budget.floors[floor.id].pace}`);
-      } catch (e) {
-        this.fail(`Pace not changed: ${e.message ?? e}`);
-      }
-      await this.refresh(cx);
-      cx.notify();
-    });
-  }
-
-  paceOf(floor) {
-    return this.demo ? "steady" : this.usage?.floors?.[floor.id]?.pace ?? "off";
-  }
-
   addFloor(start, cx) {
     if (checking() || this.demo) return;
     const { name, path, note } = this.form;
@@ -2860,13 +2834,8 @@ export default class Factory extends View {
       .when(!!floor?.demo, (e) => e.child(button("demo", "Demo", (_e, cx) => this.runDemo(floor, "start", cx))))
       .when(appOn, (e) => e.child(button("demo-stop", "Stop demo", (_e, cx) => this.runDemo(floor, "stop", cx))))
       .when(!!floor && !meeting && !!floor.roles?.includes?.("CM"), (e) => e.child(button("drafts-open", draftsButton(this.draftCount(floor.id)), (_e, cx) => this.openDrafts(cx))))
-      .when(!!floor && !meeting, (e) => e.child(button("board", "Board", (_e, cx) => this.showTickets(cx, { floor: floor.id }))))
       .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("product-page", "Product page", (_e, cx) => this.productPage(floor, cx))))
-      .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)))
-      .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)))
-      .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)))
-      .child(button("history-open", meeting ? "Meetings" : "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
-      .when(!!floor?.path && floor !== BUILDING, (e) => e.child(button("pace", `Pace: ${this.paceOf(floor)}`, (_e, cx) => this.nextPace(floor, cx))))
+      .child(button("history-open", "History", (_e, cx) => meeting ? this.openHistory(this.meetings[0] ? { id: this.meetings[0].floor } : BUILDING, cx, "meetings") : this.openHistory(floor ?? BUILDING, cx)))
       .child(close);
     const building = this.slim
       ? card("FLOORS", grow).w(RAIL).flex_none().child(this.rail())
@@ -2887,6 +2856,9 @@ export default class Factory extends View {
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
         .child(button("update-check", this.updating === "check" ? "Checking…" : "Check for updates", (_e, cx) => this.runUpdate("check", cx)).bg(C.cream))
         .when(!!this.updateState?.previous, (e) => e.child(button("update-undo", "Undo update", (_e, cx) => this.runUpdate("undo", cx)).bg(C.cream)))
+        .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)).bg(C.cream))
+        .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)).bg(C.cream))
+        .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)).bg(C.cream))
         .child(button("changelog", "Changelog", (_e, cx) => this.openChangelog(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
