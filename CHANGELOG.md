@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.100.4 (2026-12-24)
+
+### Other
+- Merge pull request #349 from SSmale/ba/roadmap-drift-fixes
+- Merge branch 'main' into ba/roadmap-drift-fixes
+- FA-106 one command sets up the demo remote instances
+
 ## 0.100.3 (2026-12-24)
 
 ### Other
