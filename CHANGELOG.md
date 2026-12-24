@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.91.3 (2026-12-24)
+
+### Other
+- Merge pull request #319 from SSmale/ux/hit-fit
+- Merge branch 'main' into ux/hit-fit
+- UX-143 roof moves up, narrow part matches the floor width
+- ticket UX-143, building click boxes sit 39 units below the windows
+
 ## 0.91.2 (2026-12-24)
 
 ### Other
