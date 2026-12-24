@@ -172,6 +172,31 @@ def digest_text(p):
     return "; ".join(out)
 
 
+ITEM = 600  # characters of a floor's own item
+
+
+def _items(state):
+    """The floors' own items: `state/<floor>/gazette/*.md`, `# Title` then body. Moved to `used/` so each shows once;
+    a file with no title or no body is skipped (and left where it is)."""
+    found = []
+    for path in sorted(Path(state).glob("*/gazette/*.md")):
+        try:
+            head, _, body = path.read_text().strip().partition("\n")
+        except (OSError, ValueError):
+            continue
+        title = plain(head, 100) if head.startswith("#") else ""
+        text = plain(body, ITEM)
+        if not title or not text:
+            continue
+        found.append({"floor": path.parent.parent.name, "headline": title, "text": text})
+        try:
+            (path.parent / "used").mkdir(exist_ok=True)
+            path.replace(path.parent / "used" / path.name)
+        except OSError:
+            pass
+    return found
+
+
 def build(now, since, state=STATE, nxt="", repos=None):
     """The edition for what the managers reported after `since` up to `now`, or None when nothing was."""
     stories, asks, floors, finished = [], [], 0, 0
@@ -192,6 +217,7 @@ def build(now, since, state=STATE, nxt="", repos=None):
             story = {"floor": folder.parent.name, "headline": plain(head, 100), "text": plain(body, 160 if e["kind"] in WAITING else 240)}
             (asks if e["kind"] in WAITING else mine).append(story)
         stories += mine[:PER_FLOOR]
+    stories += _items(state)
     if not stories and not asks:
         return None
     pg = page(now, since, state, nxt, repos)
