@@ -271,8 +271,8 @@ export async function floorTerminals(floor, ask) {
 // The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
 // another machine may carry no labels, and a seat without a role has no name tag and no chat title.
 export function agentRole(terminal, floorId) {
-  const labelled = terminal.labels && terminal.labels.role;
-  if (labelled) return labelled;
+  const labelled = String((terminal.labels && terminal.labels.role) || "").toUpperCase(); // UX-148: a node may label it "manager" or "dev": the desks are MGR, DEV
+  if (labelled) return labelled === "MANAGER" ? "MGR" : labelled;
   const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
   const role = rest.replace(/\d+$/, "").toUpperCase();
   return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
@@ -628,6 +628,16 @@ export function storeyPlan(large) {
 export const remoteSlabName = (rem) => rem && Array.isArray(rem.terminals) && rem.terminals.length ? "remote-fine" : "remote-broken";
 // The slab pictures (px) are scaled to the storey's body width (277.5) and stand on its base: centred on the body, bottom on the front corner.
 export const REMOTE_SLABS = { "remote-fine": [498, 387], "remote-broken": [497, 388] };
+// UX-148: the painted window holes of a remote slab, art pixels in the slab picture: centre x, centre y, width, height, left face (5) then
+// right face (3). Measured from remote-broken.png (the fine one hides its fourth left hole behind nothing but the same wall); the two
+// pictures differ by a pixel. Panes fit these as the storey's fit WINDOW_BOXES.
+export const SLAB_WINDOWS = [[36, 211.5, 35, 72], [81.5, 234, 34, 73], [127.5, 258, 35, 73], [173, 280, 35, 73], [219, 304, 35, 73],
+  [291.5, 299, 40, 77], [345.5, 272.5, 40, 78], [453.5, 217, 38, 77]];
+// Where slab window i's pane goes, drawn units from the slab picture's corner (the picture is drawn at 277.5/498).
+export function slabPaneBox(i) {
+  const [x, y, w, h] = SLAB_WINDOWS[i], k = 277.5 / 498;
+  return { x: (x - w / 2) * k, y: (y - h / 2) * k, w: w * k, h: h * k };
+}
 export function remoteSlabBox(name, storeyX, storeyY) {
   const [pw, ph] = REMOTE_SLABS[name], k = 277.5 / 498;
   const w = pw * k, h = ph * k;
