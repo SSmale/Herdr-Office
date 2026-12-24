@@ -255,6 +255,19 @@ export function agentRole(terminal, floorId) {
   return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
 }
 
+// The desks of a floor: the roles it lists, then one more for each live agent no listed desk takes (an agent on another
+// machine whose floor lists fewer roles than it runs), so every agent has a seat. seats() in main.js matches the same way.
+export function seatRoles(listed, agents, floorId) {
+  const taken = new Set();
+  const out = [...listed];
+  for (const a of agents) {
+    const mine = listed.findIndex((l, i) => !taken.has(i) && (a.name === `${floorId}-${l.toLowerCase()}` || (a.role === l.replace(/\d+$/, "") && !/-[a-z]+\d+$/.test(a.name || ""))));
+    if (mine >= 0) { taken.add(mine); continue; }
+    out.push(`${a.role}${(String(a.name || "").match(/(\d+)$/) || ["", ""])[1]}`);
+  }
+  return out;
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
 export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
