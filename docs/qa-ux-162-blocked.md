@@ -1,11 +1,17 @@
-# UX-162 QA: what blocked the live checks
+# UX-162 QA result: fails the narrow building view
 
-Branch `fix/fa-122-remote-history`, commit `76479f1`.
+Branch `fix/fa-122-remote-history`, commit `76479f1`. The gate and `test_panel` pass (159 tests).
 
-- Gate: `PATH=<node 20>:$PATH CHECK_NO_PANEL=1 factory/check.sh` passes. `python3 -m unittest -q factory.test_panel` passes (159 tests).
-- `~/.config/herdr-app/mods/factory` is a link to the main checkout's `factory/mods/factory`, so the running Herdr loads main's mod.
-- Main's `main.js` has no `panelWidth` command (`git grep -c panelWidth` finds nothing there), so the branch's width cap is not loaded.
-- `herdr-app do factory.panel-width 705` replied `herdr-app: expected --<arg>, got "705"`, and `off` replied the same. That is the generic argument error, not a result of the new command.
-- Without the branch mod loaded, no screenshot at 705x476 or 900 wide can show the stacked layout, and the header buttons cannot be pressed in it.
-- Needed: the mod link pointed at a checkout of `76479f1` (the building manager's), or the branch merged and brought home.
-- `herdr-app do factory.panel-width --arg 705` printed `{"ok": true}`, but so does `factory.chat-height` with no argument, so `ok` does not show the command took effect. Main's mod has no `panelWidth` handler, so it did nothing.
+## How it was tried
+- `factory.panel-width --arg 705` only changes the layout decision (clipboard: `width: 705`, `narrow: yes`). The panel is not drawn narrower, so those shots look wide and prove nothing.
+- Real shots: the Herdr window was resized with `osascript` (System Events, `set size of window 1`) to 705x476, 899x700, 900x700 and 1200x800, then restored to 1728x999. Shots with `herdr-app shot` in `factory/state/herdr/shots/ux162/`.
+
+## Findings
+1. FAIL, 705x476 and 899x700 (`f-building-705x476.png`, `g-building-899.png`): the building pane is 330 px high, so the art gets about 218 px. The floor cards are squashed to about 28 px each: their names and statuses print over one another, and the tower is cut off at the bottom. This is the overlap the ticket asked to remove.
+2. OK: the header wraps onto a second row at 705 and at 899, no button is cut off.
+3. OK: the stack order (building, then floor or gazette, then inbox) and the 900 break point (`h-building-900.png` is the wide layout).
+4. At 900x700 with the gazette open, the wide layout squeezes the gazette to one word per line and clips its title (`h-building-900.png`). It is the unchanged wide layout, so it may not be new: not compared with main.
+5. Not done: button presses at 705 (the narrow view needs a fix first), the inbox list scroll, and the 1200x800 before and after comparison (`i-building-1200.png` taken on the branch only; there is no pre-change shot).
+
+## To fix
+Give the building pane in the stacked layout enough height for its cards (about 13 floors at 28 px each is too small), or scroll the pane, or drop the cards to a compact list at narrow width.
