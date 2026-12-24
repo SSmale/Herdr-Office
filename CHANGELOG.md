@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.106.0 (2026-12-24)
+
+### Features
+- an animated typing developer at a working developer's desk (UX-097)
+
+### Other
+- Merge pull request #373 from SSmale/feat/ux-097-typing-dev
+- Merge branch 'main' into feat/ux-097-typing-dev
+
 ## 0.105.1 (2026-12-24)
 
 ### Other
