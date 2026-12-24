@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.87.1 (2026-12-24)
+
+### Fixes
+- the chat screen has one Terminal button (UX-123)
+
+### Other
+- Merge pull request #296 from SSmale/fix/ux-123-one-terminal
+
 ## 0.87.0 (2026-12-24)
 
 ### Features
