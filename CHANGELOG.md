@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.85.3 (2026-12-24)
+
+### Other
+- Merge pull request #294 from SSmale/qa/checked-066-074
+- FA-066..071, 073, 082, 083 checked, done; FA-074 gaps noted
+
 ## 0.85.2 (2026-12-24)
 
 ### Fixes
