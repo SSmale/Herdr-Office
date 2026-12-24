@@ -25,6 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import add_floor  # noqa: E402
 import gitea_tickets  # noqa: E402
+import tokens  # noqa: E402
 import viapath  # noqa: E402
 
 viapath.fix()
@@ -151,8 +152,33 @@ def pull(floor, run, local=FACTORY):
         mine = json.loads(out)["floors"][floor["id"]] if out else None
         if mine:
             put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
+            return
     except (ValueError, KeyError, TypeError):
         pass
+    counted = count_logs(floor, run)
+    if counted is not None:  # a node that cannot be reached leaves the copy as it was; tokens.py shows a stale copy as unknown
+        put(folder / "tokens.json", json.dumps(counted))
+
+
+def count_logs(floor, run, today=None):
+    """Today's spend of the floor, counted here from the node's Claude session logs (read with hc exec), for a node
+    without tokens.py. {"date", "used", "cached", "opus"}, {"date", "unknown": reason} when the logs cannot be read,
+    None when the node cannot be reached at all."""
+    from datetime import date
+    today = today or date.today()
+    base = {"date": today.isoformat()}
+    if not floor.get("checkout"):
+        return None  # no checkout to find the logs by: tokens.py shows it as unknown
+    pre = re.sub(r"[^A-Za-z0-9]", "-", floor["checkout"].rstrip("/") + "/.claude/worktrees/factory-")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c",
+               f"cd \"$HOME/.claude/projects\" 2>/dev/null || {{ echo =====NOLOGS; exit 0; }}; "
+               f"for d in {shlex.quote(pre)}*; do [ -d \"$d\" ] && find \"$d\" -name '*.jsonl' -newermt {today.isoformat()} "
+               "-exec grep -h '\"usage\"' {} +; done; true"])
+    if out is None:
+        return None
+    if out.startswith("=====NOLOGS"):
+        return {**base, "unknown": "the node has no Claude session logs"}
+    return {**base, **tokens.totals(tokens.usages(out.splitlines(), today).values())}
 
 
 def gitea_issues(floor, run, tickets):
