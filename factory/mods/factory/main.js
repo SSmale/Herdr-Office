@@ -286,6 +286,7 @@ export default class Factory extends View {
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatTries = 0; // frames spent on the jump
+    this.spotBefore = null; // `chat-add`: the view before the entry, waiting for the frame that shows it
     this.chatHold = null; // where a scrolled-up reader was before a refresh: the next frame puts the list back there (UX-113)
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
@@ -332,7 +333,7 @@ export default class Factory extends View {
     });
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore) { const b = this.spotBefore; this.spotBefore = null; this.copy(`before: ${b} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -500,7 +501,7 @@ export default class Factory extends View {
       this.holdChat(n + 1);
       this.chat = { ...c0, entries: [...c0.entries, { kind: "agent", text: `Added by chat-add (${n + 1})` }], newBelow: f.newBelow };
       cx.notify();
-      setTimeout(() => this.copy(`before: ${before} | after: ${this.chatSpot()}`, cx), 600);
+      this.spotBefore = before; // the 1 s timer puts before and after on the clipboard once the frame has been drawn
       return;
     }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
@@ -791,15 +792,22 @@ export default class Factory extends View {
 
   // UX-113: a reader scrolled up keeps the same top row and offset through a refresh, Load earlier and a fold change
   holdChat(rows, added = 0) {
-    const h = this.chatScroll, top = typeof h.top_item === "function" ? h.top_item() : 0;
-    const p = chatPlace({ atEnd: this.chatAtBottom(), top, offset: h.offset().y, rows, added });
-    this.chatHold = p.at === "hold" && !this.chatJump ? p : null;
+    this.chatHold = null;
+    try { // never lets a scroll handle that lacks a method stop the chat drawing
+      const h = this.chatScroll;
+      let top = 0;
+      try { top = h.top_item(); } catch { top = 0; }
+      const p = chatPlace({ atEnd: this.chatAtBottom(), top, offset: h.offset().y, rows, added });
+      if (p.at === "hold" && !this.chatJump) this.chatHold = p;
+    } catch { this.chatHold = null; }
   }
 
   // the view of the chat's list as `at-end: yes|no top-row: <n> offset: <px>`
   chatSpot() {
     const h = this.chatScroll;
-    return `at-end: ${this.chatAtBottom() ? "yes" : "no"} top-row: ${typeof h.top_item === "function" ? h.top_item() : "?"} offset: ${Math.round(h.offset().y)}`;
+    let top = "?";
+    try { top = h.top_item(); } catch { top = "?"; }
+    return `at-end: ${this.chatAtBottom() ? "yes" : "no"} top-row: ${top} offset: ${Math.round(h.offset().y)}`;
   }
 
   // "Load earlier": the 200 entries before the oldest shown (chat.py json <agent> --before <n>), put in front of them
@@ -967,7 +975,7 @@ export default class Factory extends View {
     }
     if (this.chatHold && !this.chatJump) { // a refresh moved a reader who was scrolled up: put the list back
       const hd = this.chatHold; this.chatHold = null;
-      if (typeof this.chatScroll.set_offset === "function") this.chatScroll.set_offset({ x: 0, y: hd.offset });
+      try { this.chatScroll.set_offset({ x: 0, y: hd.offset }); } catch { /* no such method: the list stays where the refresh left it */ }
     }
     return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
       .on_size_change((size, cx) => { this.chatBox = size; cx.notify(); })
