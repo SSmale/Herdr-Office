@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.117.0 (2026-12-24)
+
+### Features
+- ux: gazette page as three columns plus Waiting For You, small paper summary (UX-161)
+
+### Fixes
+- ux: gazette column headings on one line, small paper card sized to its text (UX-161)
+
+### Other
+- Merge pull request #406 from SSmale/feat/ux-161-gazette-columns
+- Merge branch 'main' into feat/ux-161-gazette-columns
+- sprites test fix
+- UX-161 gazette columns
+
 ## 0.116.3 (2026-12-24)
 
 ### Fixes
