@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.93.0 (2026-12-24)
+
+### Features
+- a command presses the rail's Break room door (UX-108)
+- break room and store room doors on the floors rail (UX-108)
+
+### Fixes
+- the inert store room door card is dimmed (UX-108)
+
+### Other
+- Merge pull request #334 from SSmale/feat/ux-108-break-room-door
+- Merge branch 'main' into feat/ux-108-break-room-door
+
 ## 0.92.4 (2026-12-24)
 
 ### Fixes
