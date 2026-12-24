@@ -1589,9 +1589,9 @@ export default class Factory extends View {
           .child(label(`${mt.on.length ? "● " : ""}${MEETING.name}`, 12, C.ink).font_semibold().truncate())
           .child(label(mt.text, 11, mt.color).truncate());
       })(), (() => { // UX-108: the break room door opens the break room; the iron store room door is a picture only (no screen yet)
-        const door = (id, pic, name, sub, press) => h_flex().id(id).flex_none().px(8).py(5).gap(8).items_center().rounded(6).border(2)
+        const door = (id, pic, name, sub, press) => h_flex().id(id).flex_none().px(8).py(3).gap(8).items_center().rounded(6).border(2)
           .border_color(C.navy).bg(C.white).opacity(press ? 1 : 0.6).when(!!press, (e) => e.cursor_pointer().on_click((_e, cx) => press(cx)))
-          .child(image(`${CUT}/${pic}.png`).w(34).h(60).flex_none())
+          .child(image(`${CUT}/${pic}.png`).w(25).h(44).flex_none())
           .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
         return v_flex().id("rail-doors").flex_none().gap(6)
           .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)))
@@ -2464,8 +2464,9 @@ export default class Factory extends View {
 
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files
   openBreakroom(cx) {
-    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = null;
+    this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = null;
     this.breakroom = { open: -1, note: "" };
+    cx.notify();
     return tracked(cx, async (cx) => { await this.loadPins(cx); });
   }
 

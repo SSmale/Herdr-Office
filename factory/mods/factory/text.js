@@ -139,7 +139,7 @@ export function parseCommand(text) {
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
   if (ao) return { answerOpen: Number(ao[1]) };
   if (text === "rail") return { rail: true }; // press the building's ‹ / › button: toggle the slim FLOORS rail (UX-108)
-  if (text === "rail-breakroom") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
+  if (text === "rail-breakroom" || text === "press-break-room-door") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
   if (text === "breakroom-back" || text === "breakroom-fit") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
