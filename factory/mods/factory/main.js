@@ -77,7 +77,7 @@ const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
-const NARROW_BUILDING = 330, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
+const NARROW_BUILDING = 480, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
 const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
 // sample data for any floors: by floor position, then desk index → [status, what the speech bubble says]
