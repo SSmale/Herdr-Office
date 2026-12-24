@@ -502,7 +502,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.scrollPane) { // `scroll-<building|page|inbox> <top|bottom>` (UX-162): the clipboard says where the pane was and, 1 s later, where it is
-      const h = { building: this.buildScroll, page: this.pageScroll, inbox: this.inboxScroll }[cmd.scrollPane], kids = { building: 1, page: 3, inbox: this.inboxKids || 1 }[cmd.scrollPane];
+      const h = { building: this.buildScroll, page: this.pageScroll, inbox: this.inboxScroll }[cmd.scrollPane], kids = { building: 2, page: 3, inbox: this.inboxKids || 1 }[cmd.scrollPane];
       const spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`;
       const before = spot();
       h.scroll_to_item(cmd.scrollTo === "top" ? 0 : kids - 1); cx.notify();
@@ -1635,7 +1635,7 @@ export default class Factory extends View {
         .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
         .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
     }
-    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().track_scroll(this.buildScroll).overflow_y_scroll().bg(C.navy).child(scene.flex_none()); // flex_none: the drawing keeps its full height, else it shrinks to the pane and nothing scrolls
+    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().track_scroll(this.buildScroll).overflow_y_scroll().bg(C.navy).child(scene.flex_none()).child(div().id("building-end").flex_none().h(1)); // building-end: the last child, so scroll-building bottom has an item to reveal. flex_none: the drawing keeps its full height, else it shrinks to the pane and nothing scrolls
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 

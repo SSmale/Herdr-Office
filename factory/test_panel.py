@@ -576,7 +576,9 @@ class NarrowPanel(unittest.TestCase):
         main = (SOURCE.parent / "main.js").read_text()
         # the scrolling drawing must not shrink to the pane (QA: content measured as the view, offset stuck at 0)
         self.assertIn('id("building-scroll")', main)
-        self.assertRegex(main, r'id\("building-scroll"\)[^\n]*child\(scene\.flex_none\(\)\)')
+        self.assertRegex(main, r'id\("building-scroll"\)[^\n]*child\(scene\.flex_none\(\)\)\.child\(div\(\)\.id\("building-end"\)')
+        # scroll_to_item(kids - 1) is the bottom only when the pane has a last child other than the first
+        self.assertRegex(main, r"building: 2, page: 3")
 
     def test_panel_width_command(self):
         script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'
