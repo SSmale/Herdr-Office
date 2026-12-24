@@ -363,6 +363,13 @@ class Buttons(unittest.TestCase):
         self.assertIn("The archive could not be read:", panel)
         self.assertIn("`unreadable: ${this.archiveWhy}`", panel)
 
+    def test_no_timer_global_the_shell_lacks_is_used_outside_the_one_default(self):  # UX-149
+        text = (SOURCE.parent / "text.js").read_text()
+        self.assertEqual(text.count("setTimeout"), 1)
+        self.assertEqual(text.count("clearTimeout"), 1)
+        self.assertIn("if (timer) timer.cancel()", text)
+        self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
+
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
@@ -372,8 +379,14 @@ class Buttons(unittest.TestCase):
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
         self.assertIn("Nothing stored", view)
-        self.assertIn("room-storage.jpg", view)
-        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.jpg").exists())
+        self.assertIn("room-storage.png", view)
+        self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
+        self.assertIn("the archive was read and is empty", view)
+        self.assertIn("Not read", view)
+        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.png").exists())
+        png = (SOURCE.parent / "assets" / "cut17" / "room-storage.png").read_bytes()
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(png[25], 6)  # RGBA: the magenta is keyed out
 
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()

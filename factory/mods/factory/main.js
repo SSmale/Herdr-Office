@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { useTimer, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -354,6 +354,7 @@ export default class Factory extends View {
       await this.restore(cx);
       await this.refresh(cx);
     });
+    useTimer((ms, fn) => cx.timer.after(ms, () => fn())); // the shell has no global timers (the floor reads of FA-108 use this)
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
     cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
@@ -2600,10 +2601,10 @@ export default class Factory extends View {
     const s = this.storeroom, a = this.archive[s.open];
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
-    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().relative().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
-        .when(!a, (e) => e.child(image(`${CUT}/room-storage.jpg`).absolute().left(0).top(0).size_full().opacity(0.4))) // the room art behind the list (UX-149)
-        .children(kids));
+    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the art sits beside the list, never under its text (UX-149)
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
+        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8).children(kids))
+        .when(!a, (e) => e.child(image(`${CUT}/room-storage.png`).w(260).h(208).flex_none())));
     if (a) return room(
       h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
         .child(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))),
@@ -2617,7 +2618,7 @@ export default class Factory extends View {
       ...(s.note ? [label(s.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()] : []),
       v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
         .child(label(`Stored (${this.archive.length})`, 12, C.muted).font_semibold())
-        .when(!this.archive.length, (e) => e.child(label("Nothing stored", 12, C.muted)))
+        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "Nothing stored: the archive was read and is empty (no files in factory/state/archive)", 12, C.muted).w_full().min_w(0).whitespace_normal()))
         .children(this.archive.map((x, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
           .child(h_flex().gap(6).items_center().child(label(head(x), 11, C.muted).font_semibold().flex_1().min_w(0))
             .child(button(`archive-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i }; cx.notify(); })))

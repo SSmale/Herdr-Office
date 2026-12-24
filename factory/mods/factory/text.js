@@ -280,13 +280,18 @@ export const viaArgs = (via) => (via[0] === "ssh" ? [via[0], "-o", "ConnectTimeo
 // FA-108: read every floor at once. `read(floor)` returns that floor's agents; one that fails or is silent for `ms` is
 // marked unreachable and keeps its last good agents (`last`), so one lost node never delays the others.
 // Returns { found: { floor id: agents }, unreachable: Set of floor ids }.
+// The shell has no global timers (a call to one fails): the panel hands over cx.timer.after, whose handle is
+// cancelled with .cancel(). Without it (the tests under node) the global timers are used.
+let timerAfter = (ms, fn) => { const h = setTimeout(fn, ms); return { cancel: () => clearTimeout(h) }; };
+export const useTimer = (after) => { timerAfter = after; };
+
 export async function readFloors(floors, read, last = {}, ms = VIA_TIMEOUT) {
   const found = {};
   const unreachable = new Set();
   await Promise.all(floors.map(async (floor) => {
     let timer;
-    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), ms); });
-    try { found[floor.id] = await Promise.race([read(floor), late]); } catch { found[floor.id] = last[floor.id] ?? []; unreachable.add(floor.id); } finally { clearTimeout(timer); }
+    const late = new Promise((_, no) => { timer = timerAfter(ms, () => no(new Error("timeout"))); });
+    try { found[floor.id] = await Promise.race([read(floor), late]); } catch { found[floor.id] = last[floor.id] ?? []; unreachable.add(floor.id); } finally { if (timer) timer.cancel(); }
   }));
   return { found, unreachable };
 }
