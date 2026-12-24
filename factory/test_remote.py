@@ -131,6 +131,28 @@ class Remote(unittest.TestCase):
         self.assertIn("no agents", remote.card_reason(floor, run, {"terminals": []}))
         self.assertEqual(remote.card_reason(floor.copy(), run, LISTING), "")  # ready and staffed: nothing to say
 
+    def test_machine_not_added_or_not_connected_says_the_fix(self):
+        floor, run = self._node()
+        up = [{"name": "node1", "state": "connected"}]
+        down = [{"name": "node1", "state": "disconnected"}]
+        self.assertEqual(remote.card_reason(floor, run, LISTING, []), "machine node1 is not added: run hc machine add node1 <ssh-target>")
+        self.assertEqual(remote.card_reason(floor, run, LISTING, down), "machine node1 is not connected: run hc machine login node1")
+        self.assertEqual(remote.card_reason(floor, run, LISTING, up), "")  # up: no reason
+        self.assertEqual(remote.machine_reason(floor, None), "")  # list unreadable: no guess
+        self.assertEqual(remote.machine_reason({**floor, "via": ["docker", "exec", "x"]}, []), "")  # its machine is another hc's
+        self.assertEqual(remote.machine_reason({"id": "local"}, []), "")  # a local floor
+
+    def test_the_machines_come_from_hc_machine_ls_in_its_real_shape(self):
+        asked = []
+        def run(argv):
+            asked.append(argv)
+            return '{"machines":[]}'
+        self.assertEqual(remote.machines_of(run), [])
+        self.assertEqual(asked, [["machine", "ls", "--json"]])
+        self.assertEqual(remote.machines_of(lambda argv: '{"machines":[{"name":"node1","state":"connected"}]}')[0]["name"], "node1")
+        self.assertIsNone(remote.machines_of(lambda argv: None))
+        self.assertIsNone(remote.machines_of(lambda argv: '{"terminals":[]}'))  # not the shape of `hc ls --json`
+
     def test_state_pass_writes_and_clears_the_reason_file(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

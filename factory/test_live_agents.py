@@ -161,3 +161,30 @@ class PeekFailsAloud(unittest.TestCase):
         self.assertIn("peekProblem(", main)
         self.assertIn("cmd.pressTerminal", main)
         self.assertIn("pressTerminal", (SOURCE.parent / "text.js").read_text())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class MachineOff(unittest.TestCase):
+    """FA-105: an agent on a machine that is not added or not connected: Terminal and the chat say why."""
+    floors = [{"id": "a", "machine": "node1"}, {"id": "b"}]
+
+    def reason(self, address, state):
+        script = PEEK + f"\nconsole.log(JSON.stringify(machineReason({json.dumps(address)}, {json.dumps(self.floors)}, {json.dumps(state)})));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr[-500:]
+        return json.loads(out.stdout)
+
+    def test_the_reason_line_replaces_the_attach_command(self):
+        line = "machine node1 is not added: run hc machine add node1 <ssh-target>"
+        self.assertEqual(self.reason("node1/t1", {"a": {"notReady": line}}), line)
+
+    def test_a_node_that_is_only_not_ready_or_a_local_floor_gives_none(self):
+        self.assertEqual(self.reason("node1/t1", {"a": {"notReady": "a: glab not installed"}}), "")
+        self.assertEqual(self.reason("node1/t1", {"a": {"notReady": ""}}), "")
+        self.assertEqual(self.reason("t9", {"b": {"notReady": "machine x is not added: run"}}), "")
+
+    def test_the_panel_has_the_commands(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("cmd.floorState", main)
+        self.assertIn("machineReason(agent.address", main)
+        self.assertIn("floor-state", SOURCE.read_text())
