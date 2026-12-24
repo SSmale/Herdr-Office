@@ -7,11 +7,9 @@ from pathlib import Path
 SOURCE = Path(__file__).parent / "mods" / "factory" / "hit.js"
 
 # the building manager's office: the manager, the caretaker and the front desk, as drawn in main.js
-OFFICE = [dict(left=205, top=326, w=165, h=157), dict(left=395, top=235, w=130, h=124), dict(left=560, top=305, w=130, h=124)]
 
 
 def run(body):
-    body = body.replace("OFFICE", json.dumps(OFFICE))
     script = SOURCE.read_text().replace("export ", "") + "\n" + body
     out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
@@ -74,6 +72,13 @@ layouts.forEach((seats, li) => seats.forEach((s, i) => { const bub = bubbleBox(s
   seats.forEach((o, j) => { if ((j === i || o.y > s.y) && overlap(bub, deskBox(o.x, o.y))) bad.push([li, i, j]); }); }));
 console.log(JSON.stringify(bad));""")
         self.assertEqual(bad, [])
+
+    def test_the_office_desks_are_floor_sized_and_the_managers_is_up_and_right(self):
+        o = run("console.log(JSON.stringify({ office: OFFICE, desk: DESK }));")
+        self.assertTrue(all([b["w"], b["h"]] == o["desk"] for b in o["office"]))
+        boss, others = o["office"][0], o["office"][1:]
+        self.assertTrue(all(boss["top"] < b["top"] for b in others))
+        self.assertTrue(all(boss["left"] > b["left"] for b in others))
 
 
 if __name__ == "__main__":

@@ -58,3 +58,6 @@ export function hitAt(areas, x, y, centres = areas) {
 // a speech bubble sits just above its desk's picture: never over it, so never over a desk in front of it
 export const BUBBLE = { w: 200, h: 26 };
 export const bubbleBox = (x, y) => ({ left: x - 132, top: deskBox(x, y).top - BUBBLE.h - 1, w: BUBBLE.w, h: BUBBLE.h });
+
+// the building manager's office (UX-035): the manager's desk up and right, then the caretaker's and the front desk's, every sprite the size of a floor's desk
+export const OFFICE = [{ left: 560, top: 200 }, { left: 215, top: 300 }, { left: 400, top: 340 }].map((b) => ({ ...b, w: DESK[0], h: DESK[1] }));
