@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.85.0 (2026-12-24)
+
+### Features
+- art: new roof for the tower, cut15 art folder (UX-131)
+
+### Other
+- Merge pull request #264 from SSmale/feat/ux-131-roof
+- Merge remote-tracking branch 'origin/feat/ux-131-roof' into feat/ux-131-roof
+- merge origin/main into feat/ux-131-roof
+- Merge origin/main into feat/ux-131-roof
+- UX-131 checked, done (QA)
+
 ## 0.84.8 (2026-12-24)
 
 ### Other
