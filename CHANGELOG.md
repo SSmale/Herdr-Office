@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.102.3 (2026-12-24)
+
+### Other
+- Merge pull request #358 from SSmale/docs/fa-100-104-done
+- Merge branch 'main' into docs/fa-100-104-done
+- roadmap marks FA-080 and FA-100 to FA-104 merged
+
 ## 0.102.2 (2026-12-24)
 
 ### Fixes
