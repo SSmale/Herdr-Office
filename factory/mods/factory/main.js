@@ -157,6 +157,8 @@ const label = (s, size, color) => div().text_size(size).line_height(`${Math.roun
 // the meeting room's seated people: "" is the original, the others are named in the file (meet-<name>-f0..3, meet-<name>-b0..3). A role always sits as the same one.
 const MEETING_CHARS = ["", "yellow-", "green-", "overalls-"];
 const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MEETING_CHARS[h % MEETING_CHARS.length]; };
+// UX-152: the iron door slab (417x742 art, wall piece included) in floor-view scene units, on the right wall past the whiteboard (room art 1114 wide drawn at 802)
+const STORE_DOOR = { x: 605, y: 193, w: 60, h: 107 };
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
@@ -1648,8 +1650,7 @@ export default class Factory extends View {
           .child(image(`${CUT}/${pic}.png`).w(25).h(44).flex_none())
           .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
         return v_flex().id("rail-doors").flex_none().gap(6)
-          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)))
-          .child(door("rail-storeroom", "door-store", "Store room", "old reports and messages", (cx) => this.openStoreroom(cx)));
+          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)));
       })()]));
   }
 
@@ -1769,6 +1770,10 @@ export default class Factory extends View {
     const name = (s) => (s.role === "DEV" && devs.length > 1 ? `${roleName("DEV")} ${devs.indexOf(s.i) + 1}` : roleName(s.role));
     seats.sort((a, b) => a.y - b.y); // far desks first
     const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
+    // UX-152: the iron store room door is on the floor's right wall, in the bare stretch past the whiteboard, drawn before the desks so none is covered; it opens the store room
+    scene.child(img("door-store", STORE_DOOR.x, STORE_DOOR.y, STORE_DOOR.w, STORE_DOOR.h));
+    scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR.h))
+      .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx)));
     const typing = typingSeats(seats);
     this.typing = typing.filter(Boolean).length;
     const frame = (s, i) => typing[i] ? `dev-type-${String(typingFrame(Date.now(), TYPING_FRAMES, TYPING_MS, s.i)).padStart(2, "0")}` : null;
