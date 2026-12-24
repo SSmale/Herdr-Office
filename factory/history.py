@@ -76,11 +76,24 @@ def drafts_line(waiting):
     return "; ".join(f"{n} draft{'s' * (n != 1)} waiting on {floor}" for floor, n in sorted(waiting.items()))
 
 
+def refresh_remote(floor, root=None, run=None):
+    """A floor on another machine: read its history from the node now (remote.live, reused for 5 s), so a report shows
+    at once and not at the next timer run. A node that cannot be read leaves the last copy."""
+    root = root or STATE.parent
+    try:
+        entry = next(f for f in json.loads((root / "my" / "floors.json").read_text())["floors"] if f["id"] == floor and f.get("machine"))
+        import remote
+        remote.live(entry, run or remote.hc_runner(entry.get("via", ()), remote.VIA_TIMEOUT), local=root)
+    except (OSError, ValueError, KeyError, StopIteration):
+        pass
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["add"] and len(args) == 5:
         add(*args[1:])
     elif args[:1] == ["json"] and 2 <= len(args) <= 4:
+        refresh_remote(args[1])
         print(json.dumps(days(args[1], *(args[2:3] or [""]), *(int(a) for a in args[3:]))))
     elif args == ["digest"]:
         print(digest())
