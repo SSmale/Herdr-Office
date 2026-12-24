@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.101.0 (2026-12-24)
+
+### Features
+- a floor whose machine is not added or not connected says why, with the fix, on the card, Terminal and the chat (FA-105)
+
+### Fixes
+- read the machines from hc machine ls --json, not hc ls (FA-105)
+
+### Other
+- Merge pull request #350 from SSmale/feat/fa-105
+- Merge branch 'main' into feat/fa-105
+- QA FA-105 retest checked
+- merge feat/fa-105
+- QA FA-105 checked, blocked
+
 ## 0.100.4 (2026-12-24)
 
 ### Other
