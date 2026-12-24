@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.95.0 (2026-12-24)
+
+### Features
+- Up, Down, Park and Comment on a node floor's ticket edit the node's file (FA-080)
+
+### Other
+- Merge pull request #339 from SSmale/feat/fa-080
+- Merge remote-tracking branch 'origin/feat/fa-080' into feat/fa-080
+- remote.py may name the node checkout for a ticket edit (FA-080)
+- Merge branch 'main' into feat/fa-080
+- Merge branch 'main' into feat/fa-080
+
 ## 0.94.2 (2026-12-24)
 
 ### Other

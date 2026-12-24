@@ -31,7 +31,6 @@ Still different:
 
 - The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
   sections and the Docs tabs use that copy.
-- Up, Down, Park and Comment on a node floor's ticket change the copy, which the next copy overwrites: ticket FA-080.
 - Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
 - A message you send goes to the floor's manager through its hc as before; the node's own `inbox/` is not copied back.
 - Start floor, Product page, Pace and the build state work as for a local floor. Start floor runs `start-floor.sh`, which starts the
@@ -40,6 +39,8 @@ Still different:
   requests' commit checks, asked through the node by `remote.py state` (`factory/state/ci-remote/<floor>.json`) and shown by
   `ci.py` like any floor's; a floor with no checks says "no CI" on its card. `herdr-app do factory.power-<floor>` presses Start floor.
 - The node's `board.json` is not copied: this machine's `board.py` builds the Board from the copied tickets.
+
+Up, Down, Park and Comment on a node floor's ticket edit the node checkout's file through `hc exec` (no commit; the node's own agents commit), then the copy. A node that cannot be reached changes nothing.
 
 ## The flag
 
