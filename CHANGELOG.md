@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.108.0 (2026-12-24)
+
+### Features
+- factory/clip.sh records a short screen clip into the ignored clips folder (FA-013)
+
+### Other
+- Merge pull request #378 from SSmale/feat/fa-013-clips
+
 ## 0.107.2 (2026-12-24)
 
 ### Fixes
