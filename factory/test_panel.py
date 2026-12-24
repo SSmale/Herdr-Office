@@ -1432,3 +1432,56 @@ class TypingDev(unittest.TestCase):
 
     def test_desks_are_out_of_step_by_their_place(self):
         self.assertNotEqual(self.call("typingFrame(0, 15, 100, 0)"), self.call("typingFrame(0, 15, 100, 1)"))
+
+
+class OfficeLayout(unittest.TestCase):
+    """UX-157: the temporary layout mode of the building manager's office."""
+
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_commands(self):
+        self.assertEqual(self.js('parseCommand("office-layout")'), {"officeLayout": {}})
+        self.assertEqual(self.js('parseCommand("office-layout care x +10")'), {"officeLayout": {"key": "care", "field": "x", "value": "+10"}})
+        self.assertEqual(self.js('parseCommand("office-layout copy")'), {"officeLayout": {"copy": True}})
+
+    def test_edit_moves_scales_and_flips(self):
+        out = self.js('let l = {boss: {x: 10, y: 20, scale: 1, flip: false}}; l = layoutEdit(l, "boss", "x", "+5"); l = layoutEdit(l, "boss", "y", "-1"); l = layoutEdit(l, "boss", "scale", "+0.25"); l = layoutEdit(l, "boss", "flip", "toggle"); l.boss')
+        self.assertEqual(out, {"x": 15, "y": 19, "scale": 1.25, "flip": True})
+        out = self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "a", "x", "40").a.x')
+        self.assertEqual(out, 40)
+
+    def test_scale_never_reaches_zero_and_unknown_keys_change_nothing(self):
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 0.1, flip: false}}, "a", "scale", "-5").a.scale'), 0.1)
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "b", "x", "5")'), {"a": {"x": 1, "y": 1, "scale": 1, "flip": False}})
+
+    def test_copy_text_is_a_plain_js_object_with_every_sprite(self):
+        out = self.js('layoutText({boss: {x: 1, y: 2, scale: 1, flip: false}, care: {x: 3, y: 4, scale: 0.5, flip: true}})')
+        self.assertEqual(out, "{\n  boss: { x: 1, y: 2, scale: 1, flip: false },\n  care: { x: 3, y: 4, scale: 0.5, flip: true },\n}")
+
+    def test_mode_is_wired_into_the_office(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        body = main.split("officeLayoutCmd(a, cx) {")[1].split("officeLayoutPanel")[0]
+        self.assertIn("this.view = BUILDING.id", body)  # the command selects the Building floor itself
+        self.assertLess(body.index("this.view = BUILDING.id"), body.index("this.layoutMode = true"))
+        for needle in ("cmd.officeLayout", "layoutText(", "OFFICE_SPRITES", "office-layout-copy"):
+            self.assertIn(needle, main)
+
+
+    def test_fixed_layout_is_the_humans_and_the_boxes_follow_it(self):  # UX-157 step 2
+        out = self.js('OFFICE_LAYOUT')
+        self.assertEqual(out["boss"], {"x": 253, "y": 282, "scale": 1.05, "flip": True})
+        self.assertEqual(out["room"], {"x": 0, "y": 24, "scale": 1, "flip": False})
+        self.assertEqual(list(out), ["room", "boss", "care", "desk", "bank"])
+        box = self.js('layoutBox({left: 0, top: 0, w: 200, h: 100}, {x: 10, y: 20, scale: 1.5, flip: false})')
+        self.assertEqual(box, {"left": 10, "top": 20, "w": 300, "h": 150})
+
+    def test_flipped_art_is_a_real_mirror_file(self):
+        cut = SOURCE.parent / "assets" / "cut17"
+        for st in ("idle", "working", "needs", "blocked"):
+            a, b = (cut / f"BOSS-{st}.png").read_bytes(), (cut / f"BOSS-{st}-flip.png").read_bytes()
+            self.assertEqual(a[16:24], b[16:24])
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("OFFICE_LAYOUT", main)

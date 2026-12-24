@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -160,6 +160,18 @@ const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toL
 // UX-152: the iron door slab (417x742 art, wall piece included) in floor-view scene units, on the right wall past the whiteboard (room art 1114 wide drawn at 802)
 const STORE_DOOR = { x: 606, y: 205, w: 50, h: 89 }; // sized to the gap between the whiteboard's foot and the plant, its base on the wall line
 const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+ desk floor (its box starts at y 275), which would otherwise cover the door's foot
+// UX-157: the sprites the office layout mode moves (temporary): the room, the four desks. x, y, w, h as drawn today
+const OFFICE_SPRITES = [
+  { key: "room", name: "Room", art: "room-boss", box: { left: 0, top: 34, w: 802, h: 575 } },
+  { key: "boss", name: "Manager Desk", art: "BOSS-idle", box: OFFICE[0] },
+  { key: "care", name: "Caretaker Desk", art: "CARE-idle", box: OFFICE[1] },
+  { key: "desk", name: "Front Desk", art: "DESK-idle", box: OFFICE[2] },
+  { key: "bank", name: "Treasurer Desk", art: "BANK-idle", box: OFFICE[3] },
+];
+// the office as laid out (UX-157): each sprite's box once placed; `art` names the picture, the boss desk's mirrored one ends -flip
+const FLIPPED = new Set(["BOSS"]); // only the manager's desk has mirrored files (the toolkit cannot mirror a picture on its own)
+const placed = (i) => layoutBox(OFFICE[i], OFFICE_LAYOUT[["boss", "care", "desk", "bank"][i]]);
+const artOf = (name, flip) => (flip && FLIPPED.has(name.split("-")[0]) ? `${name}-flip` : name);
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
   .child(h_flex().h(34).flex_none().px(12).gap(8).items_center().justify_between()
@@ -387,6 +399,7 @@ export default class Factory extends View {
     if (cmd.gazetteUnread) { this.copy(this.gazette.some((e) => !e.read) ? "1" : "0", cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
+    if (cmd.officeLayout) { this.officeLayoutCmd(cmd.officeLayout, cx); return; } // UX-157: `office-layout [copy | <sprite> <x|y|scale|flip> <value>]`
     if (cmd.typing) { this.copy(`typing desks: ${this.typing || 0}; timer repaints: ${this.typing ? "on" : "off"}`, cx); return; } // UX-097: `typing`
     if (cmd.refreshTime) { const t0 = Date.now(); this.busy = false; this.refresh(cx).then(() => this.copy(`${Date.now() - t0} ms`, cx)); return; } // FA-108: `refresh-time`: how long one refresh takes
     if (cmd.floorState) { this.copy(this.state?.[cmd.floorState]?.notReady ?? "", cx); return; } // `floor-state <floor>`: the reason line its card shows (FA-105)
@@ -1688,21 +1701,54 @@ export default class Factory extends View {
       .cursor_pointer().on_click((_e, cx) => this.openHistory(now ? { id: now.floor } : BUILDING, cx, "meetings")).child(scene);
   }
 
+  // UX-157: the temporary layout mode. No values are saved: "Copy Layout" puts them on the clipboard.
+  officeLayoutCmd(a, cx) {
+    if (!this.layout) this.layout = JSON.parse(JSON.stringify(OFFICE_LAYOUT)); // the shell has no structuredClone
+    if (a.copy) { this.copy(layoutText(this.layout), cx); return; }
+    if (a.key) this.layout = layoutEdit(this.layout, a.key, a.field, a.value);
+    else { this.towerDemo = null; this.leaveScreens(); }
+    this.view = BUILDING.id; // the command opens the office itself, as `building` does (UX-157)
+    this.closed = false;
+    this.layoutMode = true;
+    cx.notify();
+  }
+
+  // the controls beside the office in layout mode: x, y, scale and flip for each sprite
+  officeLayoutPanel() {
+    const act = (a) => (_e, cx) => this.officeLayoutCmd(a, cx);
+    const step = (key, field, d, text) => button(`office-layout-${key}-${field}${d}`, text, act({ key, field, value: d > 0 ? `+${d}` : `${d}` }));
+    return v_flex().id("office-layout").w(300).flex_none().h_full().gap(4).p(6).overflow_y_scroll().bg(C.cream).border(1).border_color(C.navy)
+      .child(h_flex().gap(4).child(label("Office Layout", 13, C.ink).font_semibold())
+        .child(button("office-layout-copy", "Copy Layout", act({ copy: true })))
+        .child(button("office-layout-close", "Close", (_e, cx) => { this.layoutMode = false; cx.notify(); })))
+      .children(OFFICE_SPRITES.map((p) => {
+        const v = this.layout[p.key];
+        return v_flex().gap(2).child(label(`${p.name}: x ${v.x} y ${v.y} scale ${v.scale}${v.flip ? " flipped" : ""}`, 11, C.ink).font_semibold())
+          .child(h_flex().gap(2).flex_wrap()
+            .child(step(p.key, "x", -10, "x-10")).child(step(p.key, "x", -1, "x-1")).child(step(p.key, "x", 1, "x+1")).child(step(p.key, "x", 10, "x+10"))
+            .child(step(p.key, "y", -10, "y-10")).child(step(p.key, "y", -1, "y-1")).child(step(p.key, "y", 1, "y+1")).child(step(p.key, "y", 10, "y+10"))
+            .child(step(p.key, "scale", -0.05, "s-.05")).child(step(p.key, "scale", 0.05, "s+.05"))
+            .child(button(`office-layout-${p.key}-flip`, "Flip", act({ key: p.key, field: "flip", value: "toggle" }))));
+      }))
+      .child(label("Flip is recorded and marked; the toolkit cannot mirror a picture.", 10, C.muted));
+  }
+
   // the building manager's office, shared with the caretaker, the front desk and the treasurer
   bossView(w, h) {
+    if (this.layoutMode && this.layout) return this.officeLayoutView(w, h);
     const k = Math.max(0.35, Math.min(1.4, (w - 8) / 802, (h - 8) / 642));
     const q = (v) => Math.round(v * k);
     const img = picture(q);
     const s = this.seats(BUILDING)[0];
     const bubbles = [], desks = [];
-    const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
+    const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", OFFICE_LAYOUT.room.x, OFFICE_LAYOUT.room.y, 802, 575));
     // UX-035: the three desks are floor-sized (hit.js OFFICE), carry no labels (a name tag shows on hover, as on a floor) and
     // a prompt only when that desk needs you or is blocked
     const staff = [s, ...[1, 2].map((i) => this.seats(BUILDING)[i])];
     staff.forEach((p, i) => {
       if (!p.staffed) return;
-      const box = OFFICE[i], x = box.left + 82, y = box.top + 77; // the seat that deskBox(x, y) puts the sprite on
-      scene.child(img(`${["BOSS", "CARE", "DESK"][i]}-${p.status}`, box.left, box.top, box.w, box.h));
+      const box = placed(i), x = box.left + 82, y = box.top + 77; // the laid-out desk (UX-157); its seat is the same distance in
+      scene.child(img(artOf(`${["BOSS", "CARE", "DESK"][i]}-${p.status}`, OFFICE_LAYOUT[["boss", "care", "desk"][i]].flip), box.left, box.top, box.w, box.h));
       desks.push({ key: `building-${i}`, box, seat: p });
       if (this.hovered === `building-${i}`) {
         scene.child(div().absolute().left(q(box.left)).top(q(box.top + box.h)).w(q(box.w)).flex().justify_center()
@@ -1719,15 +1765,29 @@ export default class Factory extends View {
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
     const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
     if (bank) {
-      const tb = OFFICE[3]; // UX-155: the treasurer's desk is floor-sized and on the floor, its line just under it
-      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, tb.left, tb.top, tb.w, tb.h));
-      scene.child(div().absolute().left(q(tb.left + tb.w / 2 - 100)).top(q(tb.top + tb.h - 8)).w(q(200)).flex().justify_center()
+      const tb = placed(3); // UX-155: the treasurer's desk is floor-sized and on the floor, its line just under it
+      scene.child(img(artOf(`BANK-${bank.floors.length ? "working" : "idle"}`, OFFICE_LAYOUT.bank.flip), tb.left, tb.top, tb.w, tb.h));
+      scene.child(div().absolute().left(q(tb.left + tb.w / 2 - 150)).top(q(tb.top + tb.h - 8)).w(q(300)).flex().justify_center()
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white).min_w(0)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink).truncate())));
     }
     this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
     for (const b of bubbles) scene.child(b);
+    scene.child(div().absolute().left(q(8)).top(q(4)).child(div().p(2).rounded(6).bg(C.cream).child(button("office-layout-open", "Layout", (_e, cx) => this.officeLayoutCmd({}, cx))))); // UX-157: temporary
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
+  }
+
+  officeLayoutView(w, h) {
+    const pw = 300, k = Math.max(0.35, Math.min(1.4, (w - pw - 12) / 802, (h - 8) / 642));
+    const q = (v) => Math.round(v * k), img = picture(q);
+    const scene = div().relative().w(q(802)).h(q(642));
+    for (const p of OFFICE_SPRITES) {
+      const v = this.layout[p.key], sw = p.box.w * v.scale, sh = p.box.h * v.scale;
+      scene.child(img(artOf(p.art, v.flip), v.x, v.y, sw, sh));
+      if (v.flip && !FLIPPED.has(p.art.split("-")[0])) scene.child(div().absolute().left(q(v.x)).top(q(v.y)).px(3).bg(C.gold).child(label("flipped", Math.max(9, q(13)), C.ink)));
+    }
+    return h_flex().flex_1().gap(4).items_start().justify_center().overflow_hidden().bg(C.navy)
+      .child(v_flex().flex_1().items_center().justify_center().child(scene)).child(this.officeLayoutPanel());
   }
 
   // Who sits where: rows and columns like a real office. n desks go in ceil(n/4) rows with the same columns in each, spread

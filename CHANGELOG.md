@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.116.0 (2026-12-24)
+
+### Features
+- ux: the office at the human's fixed layout, boss desk mirrored, layout mode kept (UX-157)
+
+### Fixes
+- ux: office layout mode no longer crashes (no structuredClone in the shell); the Layout button and treasurer label read (UX-157)
+
+### Other
+- Merge pull request #402 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+
+## 0.115.0 (2026-12-24)
+
+### Features
+- ux: layout mode for the manager's office sprites, entry button and docs (UX-157)
+- ux: layout mode for the manager's office sprites (UX-157, wip)
+
+### Fixes
+- ux: office-layout opens the building manager's office itself (UX-157)
+- ux: Title Case on the layout mode's labels, its panel scrolls (UX-157)
+
+### Other
+- Merge pull request #401 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+- Merge branch 'ux/157-audit' into feat/ux-157-office-layout
+
+## 0.114.9 (2026-12-24)
+
+### Fixes
+- the desk-draw test counts the office branch as 3 draws, with no floor minimum
+
+### Other
+- Merge pull request #400 from SSmale/fix/ci-desk-draw-test
+
+## 0.114.8 (2026-12-24)
+
+### Fixes
+- the desk-size test follows the office's deskBox definition (UX-155)
+
+### Other
+- Merge pull request #399 from SSmale/fix/ux-155-test-hit
+- Merge branch 'main' into fix/ux-155-test-hit
+
 ## 0.114.7 (2026-12-24)
 
 ### Fixes
