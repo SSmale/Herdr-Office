@@ -7,9 +7,12 @@
   community.py list-labels <floor id>      prints the labels of the floor's own repository
   community.py label <floor id> <number> add|remove <label>   sets one existing label on an issue or pull request
   community.py create-label <floor id> <label> [color]        makes one new label (color: six hex digits)
+  community.py autopost <floor id>         floors with `community_autopost: true` only: posts every waiting draft, as `send` does
+  community.py close <floor id> <number> --reason "<text>"   same floors only: comments the reason, then closes one open issue (never a pull request)
 
 The label commands work on the floor's own repository only (`gh_repo` in floors.json), never one named on the command line,
-and each call (refusals too) adds a line to `state/<floor>/community/audit.log`. Nothing else is edited: no comments, closing or deleting.
+and each call (refusals too) adds a line to `state/<floor>/community/audit.log`. Nothing else is edited: no deleting.
+The floor setting `community_autopost` (floors.json, default off) switches on autopost and close; off, drafts stay drafts and close refuses.
 
 A draft is `state/<floor>/community/<name>.md`: the item's link on the first line, the reply below it. A sent draft moves
 to `community/sent/`. The post uses the token of the floor's `app_token` reference in floors.json (a keychain or 1Password
@@ -172,7 +175,7 @@ def labels_today(floor_dir, now=None):
     if not log.is_file():
         return 0
     day = time.strftime("%Y-%m-%d", time.localtime(now or time.time()))
-    return sum(1 for l in log.read_text().splitlines() if l.startswith(day) and l.endswith(" ok"))
+    return sum(1 for l in log.read_text().splitlines() if l.startswith(day) and l.endswith(" ok") and l.split()[2:3] and l.split()[2] in ("add", "remove", "create"))
 
 
 def labels_waiting(state, floors, now=None):
@@ -247,6 +250,48 @@ def floor_repo(floor, path=None):
     return next((f.get("gh_repo", "") for f in floors if f.get("id") == floor), "")
 
 
+def autopost_on(floor, path=None):
+    """True only when the floor's `community_autopost` is the JSON value true (the one place it is read)."""
+    try:
+        floors = json.loads((path or FACTORY / "my" / "floors.json").read_text())["floors"]
+    except (OSError, ValueError, KeyError):
+        return False
+    return any(f.get("id") == floor and f.get("community_autopost") is True for f in floors)
+
+
+def autopost(floor_dir, on, get_token, poster=post):
+    """[(draft, ok, message)] for every waiting draft posted through `send`; nothing at all when the setting is off."""
+    if not on:
+        return []
+    return [(d["file"], *send(floor_dir, d["file"], get_token, poster)) for d in drafts(floor_dir)]
+
+
+def close(floor_dir, repo, number, reason, token, on, api=_api, poster=post):
+    """(ok, message). Comments the reason, then closes one open issue of the floor's repository; every refusal is logged."""
+    def refuse(why):
+        audit(floor_dir, number, "close", "-", "refused: " + why)
+        return False, why
+    if not on:
+        return refuse("community_autopost is off for this floor")
+    if not str(number).isdigit() or not reason.strip():
+        return refuse("expected: close <floor> <number> --reason \"<text>\"")
+    item, err = api("GET", f"/repos/{repo}/issues/{number}", token)
+    if err:
+        return refuse(err.replace(token, "***"))
+    item = item or {}
+    if "pull_request" in item:
+        return refuse(f"#{number} is a pull request; only issues are closed")
+    if item.get("state") != "open":
+        return refuse(f"#{number} is not open")
+    err = poster(repo, int(number), reason.strip(), token)
+    if not err:
+        _, err = api("PATCH", f"/repos/{repo}/issues/{number}", token, {"state": "closed", "state_reason": "completed"})
+    if err:
+        return refuse(err.replace(token, "***"))
+    audit(floor_dir, number, "close", "-", "ok")
+    return True, f"Closed {repo}#{number}"
+
+
 def run_labels(argv):
     """The three label commands; (exit code, line)."""
     floor, rest, cmd = argv[1], argv[2:], argv[0]
@@ -286,6 +331,19 @@ def main(argv):
         return 0 if ok else 1
     if len(argv) in (3, 4) and argv[0] == "send":
         ok, msg = send(FACTORY / "state" / argv[1], argv[2], lambda: app_token(argv[1]), seen=argv[3] if len(argv) == 4 else None)
+        print(msg)
+        return 0 if ok else 1
+    if argv and argv[0] == "autopost" and len(argv) == 2:
+        out = autopost(FACTORY / "state" / argv[1], autopost_on(argv[1]), lambda: app_token(argv[1]))
+        print("\n".join(f"{n}: {m}" for n, _, m in out) or "nothing posted (setting off, or no drafts)")
+        return 0 if all(ok for _, ok, _ in out) else 1
+    if argv and argv[0] == "close" and len(argv) == 5 and argv[3] == "--reason":
+        repo, fd = floor_repo(argv[1]), FACTORY / "state" / argv[1]
+        token, why = app_token(argv[1]) if repo else ("", "")
+        if not token:
+            print("this floor has no gh_repo or GitHub App token")
+            return 1
+        ok, msg = close(fd, repo, argv[2], argv[4], token, autopost_on(argv[1]))
         print(msg)
         return 0 if ok else 1
     if argv and argv[0] in ("label", "create-label", "list-labels") and len(argv) >= 2:
