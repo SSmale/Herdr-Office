@@ -2237,7 +2237,7 @@ export default class Factory extends View {
     }
     return tracked(cx, async (cx) => {
       const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, verb, id, ...(hold ? ["--hold"] : []), ...(message ? [message] : [])], { cwd: this.root, timeout: 30000 });
-      if (out.code === 0) this.done(said); else this.fail((out.stdout || out.stderr).trim());
+      if (out.code === 0) this.done(verb === "release" && out.stdout.trim() ? (out.stdout.trim() === "sent" ? said : out.stdout.trim()) : said); else this.fail((out.stdout || out.stderr).trim());
       if (out.code === 0) then?.();
       await this.refresh(cx);
       cx.notify();
@@ -2623,7 +2623,7 @@ export default class Factory extends View {
   noteTick(cx) { if (this.noteState && !noteShown(this.noteState, Date.now())) { this.noteState = null; cx.notify(); } }
   noteLine(size, color) {
     const failed = !!this.noteState?.failed;
-    const text = label(this.note, size, failed ? C.red : color);
+    const text = label(this.note, size, failed ? C.red : color).whitespace_normal(); // a long note wraps in full (UX-141)
     if (!failed) return text;
     return h_flex().gap(6).items_center().child(div().flex_1().min_w(0).child(text))
       .child(button("note-close", "×", (_e, cx) => { this.clearNote(); cx.notify(); }));
