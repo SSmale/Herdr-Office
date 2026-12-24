@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -368,6 +368,7 @@ export default class Factory extends View {
     if (cmd.weekFullDemo) { this.weekFullDemo = !this.weekFullDemo; cx.notify(); return; } // `week-full-demo`: the banner on or off, for a screenshot
     if (cmd.update) { this.runUpdate(cmd.update, cx); return; }
     if (cmd.reloadNow) { this.reloadNow(cx); return; }
+    if (cmd.reloadState) { this.copy(reloadState(this.reloadAsk.due), cx); return; }
     if (cmd.reloadNotNow) { if (this.reloadAsk.due !== null) this.notNow(cx); return; }
     if (cmd.undo) { this.undo([...this.pending.items.keys()].pop(), cx); return; }
     if (cmd.act) { // `dismiss-<n>` / `done-<n>`: press that card's button
@@ -1168,7 +1169,7 @@ export default class Factory extends View {
 
   reloadBar() {
     const left = this.reloadAsk.left(Date.now());
-    return h_flex().id("reload-popup").flex_none().px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
+    return h_flex().id("reload-popup").absolute().top(HEADER).left(0).right(0).px(10).py(6).gap(10).items_center().bg(C.gold).border_b(1).border_color(C.ink)
       .child(label(`The panel reloads in ${left} ${left === 1 ? "second" : "seconds"}. What you have typed is saved and comes back.`, 12, C.ink).font_semibold())
       .child(div().flex_1())
       .child(button("reload-go", "Reload now", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
@@ -2890,7 +2891,6 @@ export default class Factory extends View {
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
       .when(!!updateOffer(this.updateState), (e) => e.child(this.updateBar()))
-      .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar()))
       // the dialog takes the place of the panels, so nothing behind it can be clicked
       .when(!!this.chat, (e) => { // the chat takes the right two-thirds; the chat's floor stays in view on the left
         const cf = this.chat.floor ?? floor, cw = Math.round((width - 32) / 3);
@@ -2915,6 +2915,7 @@ export default class Factory extends View {
         .when(!this.closed && !this.openEdition(), (e) => e.child(card(title, controls).flex_1().min_w(0)
           .when(!!app, (c) => c.child(app))
           .child(meeting ? this.meetingView(free - leftW - 4, inner) : floor === BUILDING ? this.bossView(free - leftW - 4, inner) : floor ? this.floorView(floor, free - leftW - 4, app ? inner - 40 : inner) : div().flex_1().bg(C.navy))))
-        .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))));
+        .child(card("INBOX").w(SIDE).flex_none().child(this.inbox()))))
+      .when(this.reloadAsk.due !== null, (e) => e.child(this.reloadBar())); // last: drawn over every view
   }
 }

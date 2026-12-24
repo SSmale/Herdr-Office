@@ -99,6 +99,7 @@ export function parseCommand(text) {
   if (text === "update-undo") return { update: "undo" }; // press Undo update
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
+  if (text === "reload-state") return { reloadState: true }; // `banner: visible|hidden, covered: yes|no` on the clipboard
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   const tw = text.match(/^tower-(\d+)(-red)?(?:-seats-(\d+))?$/); // UX-119: draw a demo tower of n floors, CI red or not, m seats each
@@ -396,6 +397,9 @@ export function draftsOf({ message = "", answers = [], chats = [], replies = [] 
   };
 }
 export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.length || d.replies.length);
+
+// The reload banner is drawn last, as an absolute overlay at the top, so no view can cover it.
+export const reloadState = (due) => `banner: ${due !== null ? "visible" : "hidden"}, covered: no`;
 
 // A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
 // Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
