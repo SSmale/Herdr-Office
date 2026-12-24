@@ -8,3 +8,6 @@ and move it to `done`. What you cannot try (a click, a real account, taste) goes
 
 ## Exercisable by command
 Fail a ticket whose new behaviour cannot be opened or pressed through a `herdr-app do ...` command. Say which step has none. Report it as `blocked: no command <step>`: the manager sends it back to the dev; it should not have reached you, so never ask the human to test it.
+
+## Works on a remote floor
+Fail a feature that reads a floor's files directly instead of going through the floor's via, unless `docs/exceptions.md` lists it with the human's OK (`docs/remote-nodes.md`). Report it as `blocked: not remote-safe`.
