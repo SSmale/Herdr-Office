@@ -24,6 +24,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/add_floor.py`, `start-all.sh`, `restart-floor.sh`, `ci.py` | Add a floor, start the whole building (after a reboot), restart one, and check builds |
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/notify_human.py`, `factory/test_notify_human.py`, `factory/test_retry.py` | A macOS notification when more questions wait for the human; the timer's retry of an agent whose connection dropped (tests) |
+| `factory/test_waits_unseen.py` | FA-123: a manager's "waits on the owner" report with nothing open for them is flagged (tests) |
 | `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
 | `factory/consolidate.py` | FA-079: `check <floor>` says whether a node floor is safe to leave (clean repo, nothing unpushed, every ticket a Gitea issue, no open question or to-do); `plan <floor> <to-node>` prints the steps to move it. Read-only: it runs nothing (`docs/remote-nodes.md`) |
 | `factory/test_consolidate.py` | FA-079: the check for each failure, and that the plan runs nothing |
