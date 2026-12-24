@@ -78,6 +78,8 @@ export function parseCommand(text) {
   if (fs) return { floorState: fs[1] };
   const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable
   if (db) return { demoBar: db[2], select: !!db[1] };
+  const ta = text.match(/^(terminal-action|attach-shells) (\S+)$/); // FA-107: what Terminal would run now, or how many attach shells the address has
+  if (ta) return { terminalAction: ta[2], count: ta[1] === "attach-shells" };
   const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
   if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
@@ -303,8 +305,19 @@ function withTerminal(via) {
 export function peekAction(address, floors) {
   const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
   // the panel is an app without the shell's PATH, so docker and ssh are looked for in their usual places too (FA-087)
-  const found = 'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"; exec "$@"';
+  // FA-107: the shell is labelled attach=<address> so a second press finds it, and ends itself when the attach ends: the host
+  // keeps a login shell running after its command, which piled up one per press
+  const path = 'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"';
+  const found = `${path}; hc label "$HC_TERMINAL_ID" "attach=${String(address).replace(/[^\w./-]/g, "")}" >/dev/null 2>&1; "$@"; hc kill "$HC_TERMINAL_ID"`;
   return floor ? ["terminal.open", { argv: ["sh", "-c", found, "sh", ...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
+// FA-107: what Terminal runs, given the attach shells already open for the address (`shells`, host terminals labelled
+// attach=<address>). One open shell is peeked over the panel like a local agent's; a press never opens a second.
+export function terminalAction(address, floors, shells = []) {
+  const action = peekAction(address, floors);
+  if (action[0] !== "terminal.open" || !shells.length) return action;
+  return ["terminal.peek", { terminal: shells[0].address }];
 }
 
 // FA-105: why a machine floor's agent cannot be reached at all (its machine is not added or not connected), or "". `state` is
