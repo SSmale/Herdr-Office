@@ -26,7 +26,7 @@ Suggested order is the `#` column. Epics 1 and 2 are sign-off only, so they go f
 Merged in a feature pull request, status still short of done. QA marks each `done` with evidence.
 - Status `review` or `check`, code merged: UX-113, UX-114, UX-122, UX-123, UX-128, UX-135, UX-137, UX-143, UX-144, UX-147, FA-105, FA-106, FA-107, FA-109, FA-017, FA-033, UX-104, UX-105.
 - `human`, but the code is merged (#340): FA-101. Its criteria need a QA check, not the human.
-- `ready`, built in a docs-only pull request, not built: UX-148 is correct as `ready`; FA-032, FA-035, FA-057, FA-060, FA-063 show merge commits in the log that are docs-only, so they are correct as `ready` and need checking by a dev.
+- `ready`, but the log has only docs commits for it: UX-148 (correct as `ready`). Not checked for the other `ready` tickets whose merge commits are from `ba/` branches (FA-032, FA-035, FA-057, FA-060, FA-063): a dev should confirm they are not built.
 - `check` since the first release with no later commit: FA-039, FA-040, FA-041, FA-086. Probably done; QA to confirm.
 - `human` that probably moved: UX-070 and UX-077 have many commits mentioning them. Ask the human only if QA cannot prove them.
 
