@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.117.3 (2026-12-24)
+
+### Other
+- Merge pull request #410 from SSmale/docs/gitea-floor-brief
+- brief for a floor manager on a Gitea floor
+
 ## 0.117.2 (2026-12-24)
 
 ### Other
