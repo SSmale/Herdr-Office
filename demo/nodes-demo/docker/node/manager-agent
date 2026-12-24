@@ -7,12 +7,12 @@ export ANTHROPIC_API_KEY=$(cat /home/herdr/.anthropic-key) FLOOR=$floor
 [ -s /home/herdr/.anthropic-base-url ] && export ANTHROPIC_BASE_URL=$(cat /home/herdr/.anthropic-base-url) # optional gateway, e.g. LiteLLM
 export DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 tail=${ANTHROPIC_API_KEY: -20}
-cat > /home/herdr/.claude.json <<JSON
-{"hasCompletedOnboarding":true,"theme":"dark","customApiKeyResponses":{"approved":["$tail"],"rejected":[]},
- "projects":{"/home/herdr/work/$floor":{"hasTrustDialogAccepted":true,"hasCompletedProjectOnboarding":true}}}
-JSON
-mkdir -p /home/herdr/.claude
-cat > /home/herdr/.claude/settings.json <<'JSON'
+export CLAUDE_CONFIG_DIR=${CLAUDE_CONFIG_DIR:-/home/herdr/.claude} # FA-109: config (and login) in the node's volume
+mkdir -p "$CLAUDE_CONFIG_DIR"
+# merge into the existing file: it also holds the login's oauthAccount and the trust answers of provision-agents.sh
+f="$CLAUDE_CONFIG_DIR/.claude.json"; [ -s "$f" ] && jq -e type "$f" >/dev/null 2>&1 || echo '{}' > "$f"
+jq --arg tail "$tail" --arg w "/home/herdr/work/$floor" '. * {hasCompletedOnboarding:true,theme:"dark",customApiKeyResponses:{approved:[$tail],rejected:[]},projects:{($w):{hasTrustDialogAccepted:true,hasCompletedProjectOnboarding:true}}}' "$f" > "$f.new" && mv "$f.new" "$f"
+cat > "$CLAUDE_CONFIG_DIR/settings.json" <<'JSON'
 {"permissions":{"allow":[]}}
 JSON
 # wait for the entrypoint's clone, so the agent never starts in an empty directory

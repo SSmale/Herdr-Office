@@ -106,6 +106,6 @@ done
 STEP=done
 login=
 for n in 1 2 3; do
-  [ -n "$(dn $n sh -c 'test -s ~/.claude/.credentials.json && echo y' 2>/dev/null)" ] || login="$login node$n"
+  [ -n "$(dn $n sh -c 'test -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" && echo y' 2>/dev/null)" ] || login="$login node$n"
 done
 [ -z "${login:-}" ] || echo "Claude login still needed (once per node):$login: docker compose exec -u herdr nodeN claude, then /login"

@@ -82,7 +82,7 @@ In order it makes the demo key `~/.ssh/herdr-demo` (never touches another key), 
 (checked against its published sha256, kept under the uncommitted `vendor/`), runs `provision-agents.sh` and copies this building's `guard.py` and `permit.py` to each node whose copy differs
 (so it re-provisions after a guard change; the node's hooks are rebuilt from them by its own `setup.sh`), adds the floors `alpha`, `beta`, `gamma` through the ordinary add path (`add_floor.init_floor`) and prints one line per floor:
 connected, ready (`remote.py ready`), the attach command and the manager's chat lines. A step that fails stops it with `setup-all: failed at step <n> <name>`.
-Demo Gitea tokens go to `factory/my/demo-tokens` and are never printed. The one human step is `claude /login` once per node; the script ends by naming the nodes that still need it.
+Demo Gitea tokens go to `factory/my/demo-tokens` and are never printed. The one human step is `claude /login` once per node (kept in the node's `claudeN` volume, so recreating the containers does not lose it); the script ends by naming the nodes that still need it.
 Check in the panel: `herdr-app do factory.floor-state alpha` prints nothing when the floor is connected; `herdr-app do "factory.peek-action node1/<terminal>"` puts the attach command on the clipboard.
 To add an instance of your own see [how-to-remote-instance.md](how-to-remote-instance.md).
 
