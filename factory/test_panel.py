@@ -337,7 +337,8 @@ class Buttons(unittest.TestCase):
         self.assertIn('door("rail-breakroom", "door-break", "Break room"', rail)
         self.assertIn("this.pressRailDoor(cx)", rail)
         self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
-        self.assertIn('door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null)', rail)
+        self.assertIn('door("rail-storeroom", "door-store", "Store room", "old reports and messages", (cx) => this.openStoreroom(cx))', rail)
+        self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
 
@@ -345,8 +346,20 @@ class Buttons(unittest.TestCase):
         text = (SOURCE.parent / "text.js").read_text()
         self.assertIn('text === "press-break-room-door"', text)
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("this.cm = this.settings = this.notesPage = null;\n    this.breakroom = { open: -1", panel)
+        self.assertIn("this.cm = this.settings = this.notesPage = this.storeroom = null;\n    this.breakroom = { open: -1", panel)
         self.assertIn(".w(25).h(44).flex_none()", panel)
+
+    def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
+        self.assertIn('this.py("archive.py", ["show"])', panel)
+        for button in ("storeroom-back", "storeroom-close", "archive-show-"):
+            self.assertIn(button, panel)
+        view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
+        self.assertNotIn("writeTextFile", view)
+        self.assertIn("Nothing stored", view)
+        self.assertIn("room-storage.jpg", view)
+        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.jpg").exists())
 
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -745,6 +758,11 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
         self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
+        self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
+        self.assertEqual(self.js('parseCommand("press-store-room-door")'), {"storeroom": "open"})
+        self.assertEqual(self.js('parseCommand("storeroom-show-1")'), {"storeroom": "show", "n": 1})
+        self.assertEqual(self.js('parseCommand("storeroom-back")'), {"storeroom": "back"})
+        self.assertEqual(self.js('parseCommand("storeroom-count")'), {"storeroom": "count"})
         self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
