@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.106.0 (2026-12-24)
+
+### Features
+- an animated typing developer at a working developer's desk (UX-097)
+
+### Other
+- Merge pull request #373 from SSmale/feat/ux-097-typing-dev
+- Merge branch 'main' into feat/ux-097-typing-dev
+
+## 0.105.1 (2026-12-24)
+
+### Other
+- Merge pull request #372 from SSmale/ba/ux090-done
+- UX-090 done, delivered by UX-142; roadmap Now fixed
+
+## 0.105.0 (2026-12-24)
+
+### Features
+- a break room picture beside the break room list (UX-150)
+
+### Other
+- Merge pull request #370 from SSmale/feat/ux-150-break-room
+- Merge branch 'main' into feat/ux-150-break-room
+
+## 0.104.3 (2026-12-24)
+
+### Fixes
+- the store room content sits at the top, not centred (UX-149)
+
+### Other
+- Merge pull request #371 from SSmale/fix/ux-149-top-align
+
 ## 0.104.2 (2026-12-24)
 
 ### Fixes

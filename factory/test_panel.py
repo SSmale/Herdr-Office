@@ -370,6 +370,22 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (timer) timer.cancel()", text)
         self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
 
+    def test_the_break_room_has_its_picture_beside_the_list_and_files_md_names_only_real_files(self):  # UX-150
+        import re
+        panel = (SOURCE.parent / "main.js").read_text()
+        view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
+        self.assertIn("room-break.png", view)
+        self.assertNotIn(".absolute()", view)
+        for kept in ("breakroom-close", "pin-show-", "break-link-", "Nothing starred yet"):
+            self.assertIn(kept, view)
+        self.assertIn("pin-unstar", panel)
+        files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
+        for path in re.findall(r"`(factory/mods/factory/assets/cut17/[\w.-]+\.(?:png|jpg))`", files):
+            self.assertTrue((SOURCE.parents[3] / path).exists(), path)
+        for name in ("room-break", "room-storage"):
+            png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
+            self.assertEqual(png[25], 6, name)
+
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
