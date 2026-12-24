@@ -29,12 +29,6 @@ Each is as old as the last `remote.py state` run (`remote_every`), except what y
 
 Still different:
 
-<<<<<<< HEAD
-- Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
-=======
-- The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
-  sections and the Docs tabs use that copy.
->>>>>>> origin/main
 - Start floor, Product page, Pace and the build state work as for a local floor. Start floor runs `start-floor.sh`, which starts the
   roles on the node when `node_agents` is on; otherwise the card says why (the reason `remote.py ready` gives). The Product page and
   Pace live in this building (`factory/my/briefs/`, `factory/my/budget.json`). The build state of a Gitea floor is its open pull
