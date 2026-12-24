@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.103.2 (2026-12-24)
+
+### Fixes
+- manager-agent merges into .claude.json so the login survives a restart (FA-109)
+- demo nodes keep their Claude login across container recreate (FA-109)
+
+### Other
+- Merge pull request #361 from SSmale/fix/fa-109
+- Merge branch 'main' into fix/fa-109
+
 ## 0.103.1 (2026-12-24)
 
 ### Fixes
