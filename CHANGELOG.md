@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.89.2 (2026-12-24)
+
+### Fixes
+- the reload banner is an overlay drawn over every view (UX-115)
+
+### Other
+- Merge pull request #311 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+- Merge main into fix/fa-051
+
 ## 0.89.1 (2026-12-24)
 
 ### Fixes
