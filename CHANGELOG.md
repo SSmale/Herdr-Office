@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.114.9 (2026-12-24)
+
+### Fixes
+- the desk-draw test counts the office branch as 3 draws, with no floor minimum
+
+### Other
+- Merge pull request #400 from SSmale/fix/ci-desk-draw-test
+
 ## 0.114.8 (2026-12-24)
 
 ### Fixes
