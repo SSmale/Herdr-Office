@@ -74,6 +74,8 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  const ol = text.match(/^office-layout(?: (copy)| (\S+) (x|y|scale|flip) (\S+))?$/); // UX-157: the office's layout mode; `copy` copies it; `<sprite> <field> <value>` edits it
+  if (ol) return { officeLayout: ol[1] ? { copy: true } : ol[2] ? { key: ol[2], field: ol[3], value: ol[4] } : {} };
   if (text === "typing") return { typing: true }; // UX-097: how many desks type now (clipboard)
   if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
@@ -532,6 +534,31 @@ export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? pi
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
 
+// The gazette page's four columns (UX-161): lines of {floor?, text}; the floor is named only when more than one floor has lines anywhere.
+export function pageColumns(pg, nameOf = (f) => f) {
+  const coming = pg.coming ?? {};
+  const cols = {
+    waiting: pg.needs.map((n) => ({ floor: n.floor, text: n.text })),
+    shipped: pg.floors.flatMap((b) => b.shipped.map((t) => ({ floor: b.floor, text: t }))),
+    doing: pg.floors.flatMap((b) => [...b.doing.map((t) => ({ floor: b.floor, text: t })), ...(b.blocked ? [{ floor: b.floor, text: `Blocked: ${b.blocked}` }] : [])]),
+    coming: Object.entries(coming).flatMap(([f, list]) => list.slice(0, 3).map((t) => ({ floor: f, text: t }))),
+  };
+  const many = new Set([...cols.shipped, ...cols.doing, ...cols.coming].map((l) => l.floor)).size > 1;
+  const out = {};
+  for (const [k, list] of Object.entries(cols)) out[k] = list.map((l) => ({ ...l, floor: k === "waiting" || many ? nameOf(l.floor) : "" }));
+  return out;
+}
+
+// The small paper on the building view (UX-161): how many wait for the human and one line per floor with something to say.
+export function paperSummary(e, nameOf = (f) => f) {
+  const pg = e.page;
+  const lines = (pg?.floors ?? []).map((b) => {
+    const bits = [b.shipped.length ? `shipped ${b.shipped.length}` : "", b.blocked ? "blocked 1" : ""].filter(Boolean);
+    return bits.length ? `${nameOf(b.floor)}: ${bits.join(", ")}` : "";
+  }).filter(Boolean);
+  return { waiting: pg ? pg.needs.length : (e.waiting ?? 0), lines };
+}
+
 // Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
 // once the file agrees, so a refresh that began before the press cannot bring the paper back.
 export function withRead(editions, ids) {
@@ -763,3 +790,32 @@ export const TYPING_FRAMES = 15, TYPING_MS = 100;
 export const typingSeats = (seats) => seats.map((s) => s.role === "DEV" && !!s.staffed && s.status === "working");
 // `seat` shifts each desk a few frames so the developers do not type in step
 export const typingFrame = (now, n = TYPING_FRAMES, ms = TYPING_MS, seat = 0) => (Math.floor(now / ms) + seat * 4) % n;
+
+// UX-157: the office layout mode. `layout` is { key: { x, y, scale, flip } }. A value "+5" / "-5" moves by that much, a plain
+// number sets it, "toggle" turns flip over. Scale stays at 0.1 or more; a key that is not there changes nothing.
+export function layoutEdit(layout, key, field, value) {
+  const cur = layout[key];
+  if (!cur) return layout;
+  const next = { ...cur };
+  if (field === "flip") next.flip = value === "toggle" ? !cur.flip : value === "true";
+  else {
+    const n = Number(value);
+    if (Number.isNaN(n)) return layout;
+    const v = /^[+-]/.test(value) ? cur[field] + n : n;
+    next[field] = Math.round((field === "scale" ? Math.max(0.1, v) : v) * 100) / 100;
+  }
+  return { ...layout, [key]: next };
+}
+// the plain JS object "Copy layout" puts on the clipboard, one line a sprite
+export const layoutText = (layout) => `{\n${Object.entries(layout).map(([k, v]) => `  ${k}: { x: ${v.x}, y: ${v.y}, scale: ${v.scale}, flip: ${v.flip} },`).join("\n")}\n}`;
+
+// UX-157 step 2: the office as the human laid it out (copied from the layout mode). Boss desk mirrored.
+export const OFFICE_LAYOUT = {
+  room: { x: 0, y: 24, scale: 1, flip: false },
+  boss: { x: 253, y: 282, scale: 1.05, flip: true },
+  care: { x: 299, y: 162, scale: 1, flip: false },
+  desk: { x: 403, y: 223, scale: 1, flip: false },
+  bank: { x: 504, y: 289, scale: 1, flip: false },
+};
+// a sprite's box (left, top, w, h) once a layout entry has placed and scaled it
+export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale, h: box.h * v.scale });

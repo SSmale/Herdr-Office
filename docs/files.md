@@ -5,6 +5,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | Path | What it is |
 |---|---|
 | `docs/install.md` | The install guide for a new machine, written for an agent to follow |
+| `docs/gitea-floor-brief.md` | Brief for a floor manager on a Gitea floor: flow, tokens, commands, traps, limits |
 | `docs/mockups/gazette/` | The picked gazette layout (UX-161): `layout-a.html` and its `style.css`, open in a browser |
 | `docs/exceptions.md` | Log of the human's exceptions to the remote-floor rule (date, feature, why, OK) |
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
