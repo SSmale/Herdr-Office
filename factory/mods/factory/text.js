@@ -615,10 +615,23 @@ export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no o
     roof: { x: X + BODY / 2 - 655 * RF, y: top, w: 1345 * RF, h: 736 * RF },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
-  // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): stretched to the storey's height, tip to base
-  const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
-  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
+  // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): one scale on both axes (UX-143, no
+  // stretch), its slab tip (art 222) on the storey's tip (298) under the roof; its lower edge ends a little above a normal storey's base
+  const BOSS_S = 740 / 998;
+  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_TIP * TK - 222 * BOSS_S * TK, w: 998 * BOSS_S * TK, h: 700 * BOSS_S * TK };
   return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+}
+
+// UX-143: the click rows of the Building view, from the same plan the drawing uses: row i covers storey i of `tower` (storey 0 the
+// Building's own) from the roof/previous row down to the next, centred on the painted panes; the last runs to the base. Edges in scene units.
+export function hitRows(tower) {
+  const top = Math.min(...WINDOW_BOXES.map(([, y, , h]) => y - h / 2)), bot = Math.max(...WINDOW_BOXES.map(([, y, , h]) => y + h / 2));
+  const mid = (top + bot) / 2 * TK, edges = tower.storeys.map((s) => s.y + mid - tower.step / 2); // a storey's box starts half a step above its pane centre
+  const last = tower.storeys.length - 1;
+  return tower.storeys.map((s, i) => ({
+    top: i === 0 ? tower.pieces.roof.y : edges[i],
+    bottom: i === last ? s.y + STOREY_BASE * TK : edges[i + 1],
+  }));
 }
 
 // the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null

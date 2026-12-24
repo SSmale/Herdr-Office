@@ -146,10 +146,25 @@ class StoreyPlan(unittest.TestCase):
         self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
         self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
         self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
-        # its slab tip (art 222 of 700) sits on the storey's (298), its base (697) on the storey's (690)
+        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
         sy = b["h"] / 700
         self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
-        self.assertAlmostEqual(b["y"] + 697 * sy, 690 * 0.375, places=1)
+        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+
+    def test_click_rows_cover_each_floors_panes_without_overlap_or_gap(self):  # UX-143
+        for n in (1, 3, 9):
+            script = SOURCE.read_text().replace("export ", "") + f"\nconst t = towerPlan({n} + 1, 190, 8); console.log(JSON.stringify({{t, rows: hitRows(t), panes: Array.from({{length: 9}}, (_, i) => paneBox(i))}}));"
+            got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+            rows, t = got["rows"], got["t"]
+            self.assertEqual(len(rows), n + 1)
+            self.assertAlmostEqual(rows[0]["top"], t["pieces"]["roof"]["y"], places=6)  # the roof is the Building's
+            for a, b in zip(rows, rows[1:]):
+                self.assertAlmostEqual(a["bottom"], b["top"], places=6)  # no gap, no overlap
+            for st, r in zip(t["storeys"], rows):
+                self.assertLess(r["top"], r["bottom"])
+                for p in got["panes"]:
+                    self.assertTrue(r["top"] <= st["y"] + p["y"] + p["h"] / 2 <= r["bottom"], f"{n} floors: pane centre outside its own row")
+            self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
