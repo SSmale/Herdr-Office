@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.109.0 (2026-12-24)
+
+### Features
+- the gazette digest defaults to 09:00 and 17:30, the start and end of the work day (UX-102)
+
+### Other
+- Merge pull request #380 from SSmale/feat/ux-102-gazette-times
+- Merge branch 'main' into feat/ux-102-gazette-times
+
+## 0.108.1 (2026-12-24)
+
+### Other
+- Merge pull request #379 from SSmale/ba/grill-ux082
+- UX-082 and UX-083 settled and ready (assumed lines, named checks)
+
 ## 0.108.0 (2026-12-24)
 
 ### Features
