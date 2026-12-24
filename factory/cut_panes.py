@@ -6,7 +6,7 @@ Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, ro
 The sheet has the right wall face in the top row and the left face in the bottom row; colours run red, blue, yellow, green.
 The PNGs are committed in assets/cut15 so every checkout draws them.
 """
-import struct, subprocess, sys, tempfile, zlib
+import shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
 COLOURS = ("red", "blue", "yellow", "green")
@@ -77,26 +77,9 @@ def png_rows(path):
 
 
 def cut_roof(folder, out):
-    """UX-131: roof.png is already transparent; keep the roof slab and wipe the stray dots around it (anything over 3 px from it)."""
-    img = png_rows(folder / "roof.png")
-    h, w = len(img), len(img[0])
-    seen, best = set(), []
-    for y0 in range(h):
-        for x0 in range(w):
-            if img[y0][x0][3] > 128 and (x0, y0) not in seen:
-                seen.add((x0, y0))
-                stack, part = [(x0, y0)], []
-                while stack:
-                    x, y = stack.pop()
-                    part.append((x, y))
-                    for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                        if 0 <= q[0] < w and 0 <= q[1] < h and q not in seen and img[q[1]][q[0]][3] > 128:
-                            seen.add(q)
-                            stack.append(q)
-                best = max(best, part, key=len)
-    near = {(x + dx, y + dy) for x, y in best for dx in range(-3, 4) for dy in range(-3, 4)}
-    png(out / "rooftop.png", [[px if (x, y) in near else (0, 0, 0, 0) for x, px in enumerate(row)] for y, row in enumerate(img)])
-    print("rooftop", w, h)
+    """UX-131: roof.png is already transparent and is used exactly: the cut is a byte for byte copy (test_sprites compares the pixels)."""
+    shutil.copyfile(folder / "roof.png", out / "rooftop.png")
+    print("rooftop copied")
 
 
 def cut(sheet, out):

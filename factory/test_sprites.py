@@ -53,6 +53,13 @@ class FindsTheMod(unittest.TestCase):
 
 
 class SpriteSizes(unittest.TestCase):
+    def test_the_rooftop_is_the_painted_roof_exactly(self):  # UX-131: no cleaning, no cut: same pixels as roof.png when the private source is at hand
+        import cut_panes
+        src = Path(__file__).parent.parent / "design" / "sprites" / "roof.png"
+        if not src.exists() or not (ASSETS / "rooftop.png").exists():
+            self.skipTest("design/sprites/roof.png is private and not here")
+        self.assertEqual(cut_panes.png_rows(src), cut_panes.png_rows(ASSETS / "rooftop.png"))
+
     def test_every_state_of_one_desk_has_the_same_source_size(self):
         for role, states in desk_sets().items():
             self.assertEqual(len(set(states.values())), 1, f"{role}: {states}")
