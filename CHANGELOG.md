@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.93.1 (2026-12-24)
+
+### Fixes
+- a command toggles the slim FLOORS rail (UX-108)
+
+### Other
+- Merge pull request #335 from SSmale/fix/ux-108-rail-toggle
+
 ## 0.93.0 (2026-12-24)
 
 ### Features
