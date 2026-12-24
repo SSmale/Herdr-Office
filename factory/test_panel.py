@@ -152,6 +152,30 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
                     self.assertLessEqual(abs(g - want), 1, f"{name} window {i}: pane {got} hole {(cx * k, cy * k, w * k, h * k)}")
                 self.assertGreater(b["w"], 0)
 
+    def test_a_remote_slab_has_a_pane_on_each_of_its_painted_holes(self):  # UX-148
+        sys.path.insert(0, str(Path(__file__).parent))
+        import windows_measure
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(Array.from({length: SLAB_WINDOWS.length}, (_, i) => slabPaneBox(i))));"
+        boxes = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(boxes), 8)  # five on the left face, three on the right
+        dark = lambda p: p[3] > 200 and sum(p[:3]) < 200
+        w, h, px = windows_measure.read_png(windows_measure.CUT / "remote-broken.png")
+        k = 277.5 / 498
+        for i, b in enumerate(boxes):  # the dark frame of the hole runs along each pane's edge, and wall lies just outside it
+            x0, y0, x1, y1 = (int(v / k) for v in (b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]))
+            cy = (y0 + y1) // 2
+            self.assertTrue(any(dark(px[cy][x]) for x in range(x0, x0 + 4)), f"slab window {i} left edge")
+            self.assertTrue(any(dark(px[cy][x]) for x in range(x1 - 4, x1)), f"slab window {i} right edge")
+            self.assertFalse(dark(px[cy][x0 - 4]) or dark(px[cy][x1 + 4]), f"slab window {i} spills onto the wall")
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("slabPaneBox(i)", panel)
+        self.assertIn('slab === "remote-broken" ? null', panel)  # a broken floor shows no live panes
+
+    def test_a_remote_floor_of_three_roles_gets_three_panes_with_their_states(self):  # UX-148
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(['working','idle','needs'].map((s, i) => paneOf(i, s))));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-l"])
+
     def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
         t = self.tower(3)
         b, st = t["boss"], t["storeys"][0]
