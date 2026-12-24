@@ -2582,7 +2582,9 @@ export default class Factory extends View {
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
     const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy).children(kids));
+      .child(v_flex().relative().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
+        .when(!a, (e) => e.child(image(`${CUT}/room-storage.jpg`).absolute().left(0).top(0).size_full().opacity(0.4))) // the room art behind the list (UX-149)
+        .children(kids));
     if (a) return room(
       h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
         .child(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))),

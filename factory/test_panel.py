@@ -358,6 +358,8 @@ class Buttons(unittest.TestCase):
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
         self.assertIn("Nothing stored", view)
+        self.assertIn("room-storage.jpg", view)
+        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.jpg").exists())
 
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()
