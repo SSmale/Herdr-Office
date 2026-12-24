@@ -2627,7 +2627,7 @@ export default class Factory extends View {
     const top = v_flex().flex_none().p(10).gap(10)
       .child(h_flex().flex_none().flex_wrap().gap(4).children(targets.map((f) => div().id(`to-${f.id}`).px(7).py(2).rounded(6).border(1)
         .border_color(C.navy).bg(f.id === this.target ? C.navy : C.white).cursor_pointer()
-        .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.clearNote(); cx.notify(); })
+        .on_click((_e, cx) => { this.target = f.id; this.role = "manager"; this.clearNote(); this.liveRead(f, cx); cx.notify(); })
         .child(label([f.name, this.unread(f.id) && `● ${this.unread(f.id)}`, this.unanswered(f.id) && `◌ ${this.unanswered(f.id)}`, this.draftCount(f.id) && `✎ ${this.draftCount(f.id)}`].filter(Boolean).join(" "), 11, f.id === this.target ? C.cream : C.ink)))))
       .child(boxed(Textarea.new(this.input)).text_size(12))
       .child(v_flex().flex_none().gap(6).items_start()
@@ -2701,10 +2701,28 @@ export default class Factory extends View {
     });
   }
 
+  // a node floor's inbox is read live when opened (remote.py keeps a 5 s cache), then the panel reloads what it copied
+  liveRead(floor, cx) {
+    if (checking() || this.demo || !floor.machine) return;
+    return tracked(cx, async (cx) => {
+      await exec("python3", ["-I", `${this.root}/factory/remote.py`, "live", floor.id], { cwd: this.root, timeout: 60000 });
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  // how fresh a node floor's state is: its age, or that the node cannot be reached and a copy is shown
+  liveLine(rem) {
+    const l = rem.live;
+    if (!l) return "";
+    const age = (t) => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? `${s} s` : `${Math.round(s / 60)} min`; };
+    return l.ok ? ` · live ${age(l.at)} ago` : ` · node unreachable, showing the copy from ${age(l.copy)} ago`;
+  }
+
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
+    if (rem) return div().flex_none().px(10).py(4).bg(C.pale).child(label(`On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.liveLine(rem)}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`, 11, C.ink));
     const app = this.apps[floor.id];
     if (!app || app.status === "stopped") return null;
     const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floor.id}.log`;
