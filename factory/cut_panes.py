@@ -157,3 +157,6 @@ if __name__ == "__main__":
         cut_remote(folder, out)
     if (folder / "room-storage-large.jpeg").exists():
         cut_room(folder, out, "room-storage-large.jpeg", "room-storage")
+    for where in (folder, folder / "breakroom"):  # UX-150: the break room mockup sits in the break room folder
+        if (where / "breakroom-mockup.jpeg").exists():
+            cut_room(where, out, "breakroom-mockup.jpeg", "room-break")
