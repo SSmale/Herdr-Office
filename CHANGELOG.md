@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.103.1 (2026-12-24)
+
+### Fixes
+- a remote agent's Terminal reuses one labelled attach tab and leaves no shell behind (FA-107)
+
+### Other
+- Merge pull request #360 from SSmale/fix/fa-107
+- Merge branch 'main' into fix/fa-107
+- merge main into fix/fa-107
+- FA-107 remote Terminal shows over the panel and leaks no shells
+
 ## 0.103.0 (2026-12-24)
 
 ### Features
