@@ -36,8 +36,8 @@ Not in it: anything that replaces what exists.
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 - [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
 - [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
-- The human's order (2026-12-24), `order:` on each ticket: (1) hitboxes and roof, done ([UX-143](tickets/UX-143.md), [UX-131](tickets/UX-131.md)); (2) terminals and chat logs for remote floors: [FA-082](tickets/FA-082.md) and [FA-083](tickets/FA-083.md) are done, [UX-140](tickets/UX-140.md) done, [FA-084](tickets/FA-084.md) live attach is the last one (order 1, in review); chat read and type already go through the via, no new ticket; (3) new sprites for remote floors:
-  - [UX-142](tickets/UX-142.md) BA, floor manager and dev characters (order 2). Done.
+- The human's order (2026-12-24), `order:` on each ticket: (1) hitboxes and roof: [UX-131](tickets/UX-131.md) done, [UX-143](tickets/UX-143.md) in review (the roof is reopened as [UX-147](tickets/UX-147.md)); (2) terminals and chat logs for remote floors: [FA-082](tickets/FA-082.md) and [FA-083](tickets/FA-083.md) are done, [UX-140](tickets/UX-140.md) done, [FA-084](tickets/FA-084.md) live attach is the last one (order 1, in review); chat read and type already go through the via, no new ticket; (3) new sprites for remote floors:
+  - [UX-142](tickets/UX-142.md) BA, floor manager and dev characters (order 2). Done, merged in v0.102.0.
   - [UX-108](tickets/UX-108.md) break room and store room doors (order 3), sheet `doors-storeroom-breakroom.jpg` already given.
   - [UX-132](tickets/UX-132.md) remote floor slabs, fine and broken (order 4), sheet `remote-floors.jpg` already given.
   - [UX-138](tickets/UX-138.md) three more meeting-room characters (order 5), sheets already given.
@@ -61,7 +61,7 @@ Not in it: the Copy button and manager notes (Next).
 - [UX-140](tickets/UX-140.md): fix, hovering a machine floor's sprite shows "child(value) expects an element" (priority 1)
 - [UX-141](tickets/UX-141.md): fix, Send now on a queued message: say why it failed, wrap the error in full (priority 1)
 - [UX-146](tickets/UX-146.md): fix, the tower's top storey sits down on the floor below so the roof is joined (in review, priority 1)
-- [UX-144](tickets/UX-144.md): fix, the demo web view's details can be selected and copied (it pauses its redraw while text is selected) (priority 1)
+- [UX-144](tickets/UX-144.md): fix, the demo bar in the panel can be selected and copied (the web-view part is merged; the panel part is rewritten and in the fix list above) (priority 1)
 - [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
@@ -74,8 +74,8 @@ Not in it: the Copy button and manager notes (Next).
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
-## Next: easier to use
-Nothing refined yet: UX-142 is done. The next increment is picked after the Now work above.
+## Next: empty
+Nothing is refined. UX-142 is done, so the next increment is still to be picked after the Now work above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
