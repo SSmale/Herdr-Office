@@ -10,6 +10,16 @@ To see it working first, run the demo: [remote-nodes.md](remote-nodes.md) ("Try 
 5. Agents (optional): install this building's `guard.py`, `permit.py` and hooks on the machine, set `"node_agents": true`, and check `python3 -I factory/remote.py ready <floor>`. A card that says why it is not ready tells you the fix.
 6. Claude login: run `claude` on the machine once and `/login`, unless you use a gateway.
 
+## Demo nodes with real Claude (token from the keychain)
+Instead of `/login` in each node, the demo nodes can use a long-lived Claude token kept in the macOS keychain.
+1. Once: `security add-generic-password -s herdr-claude-setup-token -a "$USER" -w` (it prompts; paste the token).
+2. From `demo/nodes-demo`, start the stack with the token in that one command's environment only (no profile export, no file):
+   `CLAUDE_CODE_OAUTH_TOKEN=$(security find-generic-password -s herdr-claude-setup-token -w) docker compose up -d`
+   `docker-compose.yml` passes `CLAUDE_CODE_OAUTH_TOKEN` to the three nodes by name (no value in the file). Never print the token.
+3. In a node the entrypoint moves it out of the environment into `/home/herdr/.claude-oauth-token` (mode 600, agent user). `factory/gateway-env.sh` exports it for the agents `hc run` starts (they do not inherit the environment). A `CLAUDE_CODE_OAUTH_TOKEN` in a `gateway.env` wins.
+4. The local building's `factory/my/gateway.env` is never written, and `provision-agents.sh` does not copy the token anywhere else.
+The token is in the compose environment, so `docker inspect` on a node shows it: use this on your own machine only.
+
 ## What is demo-only, what is yours
 | Demo only (never use elsewhere) | Yours |
 |---|---|
