@@ -48,6 +48,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
 | `factory/roles/` | Instructions for each role |
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
+| `factory/sandbox.py` | The design sandbox: a second Herdr window (own `HERDR_APP_HOME` in `/tmp`) with the panel of a branch on sample floors; `open`, `do`, `shot`, `status`, `close` |
 | `factory/shots.py` | Retakes the screenshots from sample data |
 | `factory/demo_video.py`, `demo_video.swift` | FA-017 demo: a timelapse mp4 of the office from building history ([note](demo-fa-017.md)) |
 | `factory/report.py`, `factory/paths.py` | How agents report to the panel; `paths.py` refuses once a relative path that is no file |

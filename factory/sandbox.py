@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""The design sandbox (UX-135): a second Herdr window, apart from the live panel, showing sample floors.
+
+  python3 factory/sandbox.py open [branch|folder]   open it, from a branch or a worktree folder (default: this folder)
+  python3 factory/sandbox.py do <command> [args]    run `herdr-app do ...` in the sandbox only
+  python3 factory/sandbox.py shot [file.png]        save a picture of the sandbox window
+  python3 factory/sandbox.py status                 what the sandbox window shows
+  python3 factory/sandbox.py close                  close it and delete its home; the live panel is untouched
+
+The sandbox is its own app home (HERDR_APP_HOME) with one mod, the panel of that branch, in demo mode: sample floors
+only, no floors file, no state or inbox folder, no token (the app starts with a bare environment)."""
+import json, os, pathlib, shutil, signal, subprocess, sys, time
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+HOME = pathlib.Path(os.environ.get("HERDR_SANDBOX_HOME") or f"/tmp/herdr-sandbox-{os.getuid()}")  # short: a socket path has a size limit
+KEEP_ENV = ("PATH", "HOME", "USER", "LOGNAME", "LANG", "TMPDIR", "DISPLAY", "SHELL")  # nothing else is passed: no token, no floor setting
+
+
+def tree_of(ref):
+    """The folder holding the panel for a folder or a branch name (a branch must be checked out in a worktree)."""
+    here = pathlib.Path(ref).expanduser()
+    if here.is_dir():
+        found = here.resolve()
+    else:
+        out = subprocess.run(["git", "-C", str(REPO), "worktree", "list", "--porcelain"], capture_output=True, text=True).stdout
+        found, cur = None, None
+        for line in out.splitlines():
+            if line.startswith("worktree "):
+                cur = line[9:]
+            elif line == f"branch refs/heads/{ref}":
+                found = pathlib.Path(cur)
+        if not found:
+            raise SystemExit(f"sandbox: no folder or checked-out branch called {ref!r}")
+    if not (found / "factory/mods/factory/main.js").is_file():
+        raise SystemExit(f"sandbox: {found} has no factory/mods/factory/main.js")
+    return found
+
+
+def build(tree, home=HOME):
+    """Write the sandbox's app home: the branch's panel as the only mod, its layout in demo mode, nothing of the live setup."""
+    if home.exists():
+        shutil.rmtree(home)
+    (home / "mods").mkdir(parents=True)
+    (home / "layouts").mkdir()
+    (home / "mods/factory").symlink_to(tree / "factory/mods/factory")
+    layout = json.loads((tree / "factory/examples/factory.json").read_text().replace("__REPO__", str(tree)))
+    layout["children"][0]["content"]["props"].update({"demo": True, "sandbox": True})
+    (home / "layouts/factory.json").write_text(json.dumps(layout))
+    (home / "shared.json").write_text(json.dumps({"layout": "factory", "frame.welcomed": "finished"}))
+    return home
+
+
+def env(home=HOME):
+    clean = {k: os.environ[k] for k in KEEP_ENV if k in os.environ}
+    clean["HERDR_APP_HOME"] = str(home)
+    return clean
+
+
+def app(*args, home=HOME):
+    return subprocess.run(["herdr-app", *args], env=env(home), capture_output=True, text=True)
+
+
+def running(home=HOME):
+    try:
+        pid = int((home / "pid").read_text())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def open_sandbox(ref):
+    if running():
+        close()
+    tree = tree_of(ref)
+    build(tree)
+    proc = subprocess.Popen(["herdr-app"], env=env(), stdout=open(HOME / "app.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+    (HOME / "pid").write_text(str(proc.pid))
+    for _ in range(40):
+        time.sleep(0.5)
+        if app("status").returncode == 0:
+            print(f"sandbox open from {tree}; drive it with: python3 factory/sandbox.py do factory.building")
+            return 0
+    print(f"sandbox: the window did not answer; see {HOME}/app.log", file=sys.stderr)
+    return 1
+
+
+def close():
+    pid = running()
+    if pid:
+        os.kill(pid, signal.SIGTERM)
+    shutil.rmtree(HOME, ignore_errors=True)
+    print("sandbox closed")
+    return 0
+
+
+def main(argv):
+    cmd, rest = (argv[0] if argv else "open"), argv[1:]
+    if cmd == "open":
+        return open_sandbox(rest[0] if rest else str(REPO))
+    if cmd == "close":
+        return close()
+    if cmd in ("do", "shot", "status", "ls") and not running():
+        print("sandbox: not open; run `python3 factory/sandbox.py open` first", file=sys.stderr)
+        return 1
+    if cmd in ("do", "shot", "status", "ls"):
+        r = app(cmd, *rest)
+        print(r.stdout + r.stderr, end="")
+        return r.returncode
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
