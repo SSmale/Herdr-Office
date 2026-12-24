@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.90.0 (2026-12-24)
+
+### Features
+- the community manager sets labels through one audited command (FA-059)
+
+### Other
+- Merge pull request #315 from SSmale/feat/fa-059-cm-labels
+- Merge branch 'main' into feat/fa-059-cm-labels
+
 ## 0.89.4 (2026-12-24)
 
 ### Fixes
