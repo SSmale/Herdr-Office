@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.103.7 (2026-12-24)
+
+### Other
+- Merge pull request #366 from SSmale/ba/epics-audit
+- Merge branch 'main' into ba/epics-audit
+- epics audit, soften unchecked claim
+- epics audit of all open tickets
+
 ## 0.103.6 (2026-12-24)
 
 ### Fixes
