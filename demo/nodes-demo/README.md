@@ -25,6 +25,9 @@ is built from `ALLOW` in `docker-compose.yml`.
 The web view (`web/`, Go standard library) runs inside each user container and shows what that user's own `hc ls`
 and `hc read` return: each node with its state, floors and terminals, read-only. Open one browser tab per user. Test: `docker run --rm -v $PWD/web:/w -w /w golang:1.20 go test ./...`.
 
+## Remote floors of your own factory
+`scripts/setup-all.sh` makes the three nodes real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
+
 ## Floor demo
 One command: `scripts/demo.sh` builds and starts everything, waits until both web views show their floors and prints
 the two URLs. It runs `scripts/fetch-binaries.sh` itself if `vendor/` is missing (tarballs in `~/Downloads`, or `DEMO_TARBALLS=<folder>`).
