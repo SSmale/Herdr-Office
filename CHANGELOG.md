@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.92.0 (2026-12-24)
+
+### Features
+- new art for the BA, floor manager and dev desks (UX-142)
+
+### Fixes
+- floor manager desks fitted in the cell, not cut at the left edge (UX-142)
+
+### Other
+- Merge pull request #326 from SSmale/feat/ux-142-new-art
+- Merge origin/main into feat/ux-142-new-art
+
 ## 0.91.10 (2026-12-24)
 
 ### Other
