@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.99.0 (2026-12-24)
+
+### Features
+- a node floor's tickets and docs are copied from its main branch, and the card says which commit (FA-104)
+
+### Fixes
+- resolve the remote-nodes.md merge (FA-104)
+
+### Other
+- Merge pull request #344 from SSmale/feat/fa-104
+- merge main into feat/fa-104 (FA-104)
+
 ## 0.98.0 (2026-12-24)
 
 ### Features
