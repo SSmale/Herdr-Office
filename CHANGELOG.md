@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.85.1 (2026-12-24)
+
+### Other
+- Merge pull request #292 from SSmale/qa/bundle-checked
+- Merge branch 'main' into qa/bundle-checked
+- FA-081 checked, done
+
 ## 0.85.0 (2026-12-24)
 
 ### Features
