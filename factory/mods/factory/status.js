@@ -1,6 +1,6 @@
 // Live agent status from herdr-core. Agents are named "<floor id>-<name>" and labelled role=.
 import { hc, exec, readTextFile } from "herdr";
-import { floorTerminals, agentRole } from "./text.js";
+import { floorTerminals, agentRole, readFloors, viaArgs, VIA_TIMEOUT } from "./text.js";
 
 const short = (s) => (s.length > 26 ? `${s.slice(0, 25)}…` : s);
 
@@ -24,7 +24,7 @@ function read(t, floorId) {
 // so an agent quoting these words is not flagged.
 export const retrying = (screen) => /^\s*[·✢✳✶✻✽∗*]\s.*(will retry|Retrying in|check your network)/m.test(screen);
 
-const run = (via, args) => (via.length ? exec(via[0], [...via.slice(1), "hc", ...args], { timeout: 30000 }) : hc(args));
+const run = (via, args) => (via.length ? (([cmd, ...rest]) => exec(cmd, [...rest, "hc", ...args], { timeout: VIA_TIMEOUT }))(viaArgs(via)) : hc(args));
 
 async function stuck(agent, via = []) {
   if (agent.status !== "working") return agent;
@@ -43,13 +43,18 @@ export async function attachShells(address) {
   try { return (await json(["ls", "--label", `attach=${address}`])).terminals ?? []; } catch { return []; }
 }
 
-// { floor id: [{ role, status, say }] }
+// { floor id: [{ role, status, say }] }. Floors are read at once, each within VIA_TIMEOUT (FA-108); a floor that does not
+// answer keeps its last agents and is in `lost` until a read works again.
+let lastAgents = {};
+export const lost = new Set();
 export async function liveAgents(floors) {
-  const found = {};
-  for (const floor of floors) { // a floor on another machine is read through its via: the host hc has no such machine
+  const { found, unreachable } = await readFloors(floors, async (floor) => { // a floor on another machine is read through its via: the host hc has no such machine
     const terminals = await floorTerminals(floor, (via, args) => json(args, via));
-    found[floor.id] = await Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal, floor.id), via)));
-  }
+    return Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal, floor.id), via)));
+  }, lastAgents);
+  lastAgents = found;
+  lost.clear();
+  unreachable.forEach((id) => lost.add(id));
   return found;
 }
 
@@ -63,7 +68,7 @@ export async function floorState(root, floors) {
     state[floor.id] = {
       questions: (await lines("questions.md")).map((l) => l.match(/^- \[ \] ([\w-]+): (.+)$/)).filter(Boolean).map((m) => ({ from: m[1], text: m[2] })),
       mirrorFrom: ((await lines("mirror-from.txt"))[0] ?? "").trim(), // a node floor's tickets come from this commit of its main
-      notReady: ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why
+      notReady: lost.has(floor.id) ? "unreachable: its machine did not answer, the last good state is shown" : ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why (FA-108: or that it is unreachable)
       notes: (await lines("notes.md")).filter((l) => l.startsWith("- ")).slice(-4).map((l) => l.slice(2)),
     };
   }

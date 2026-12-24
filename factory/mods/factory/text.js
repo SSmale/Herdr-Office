@@ -74,6 +74,7 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
   const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable
@@ -266,6 +267,24 @@ export async function floorTerminals(floor, ask) {
     return (t.name || "").startsWith(`${floor.id}-`) || (floor.also || []).includes(t.name);
   });
   return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
+}
+
+// FA-108: every call through a floor's via is short, so a lost connection cannot freeze the panel. An ssh via also gets a connect timeout.
+export const VIA_TIMEOUT = 5000;
+export const viaArgs = (via) => (via[0] === "ssh" ? [via[0], "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", ...via.slice(1)] : via);
+
+// FA-108: read every floor at once. `read(floor)` returns that floor's agents; one that fails or is silent for `ms` is
+// marked unreachable and keeps its last good agents (`last`), so one lost node never delays the others.
+// Returns { found: { floor id: agents }, unreachable: Set of floor ids }.
+export async function readFloors(floors, read, last = {}, ms = VIA_TIMEOUT) {
+  const found = {};
+  const unreachable = new Set();
+  await Promise.all(floors.map(async (floor) => {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), ms); });
+    try { found[floor.id] = await Promise.race([read(floor), late]); } catch { found[floor.id] = last[floor.id] ?? []; unreachable.add(floor.id); } finally { clearTimeout(timer); }
+  }));
+  return { found, unreachable };
 }
 
 // The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
