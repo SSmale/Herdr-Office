@@ -45,3 +45,10 @@ Shots in `factory/state/herdr/shots/ux162e/`, 705x476, window restored to 1728 w
 - FAIL: `factory.scroll-building bottom`, read after 4 s, still reports `after: offset: 0`, and the shot (`scroll-building-bottom.png`, `b2-bottom.png`) shows the roof with only the Building and Herdr cards. The lower floors are still not reached.
 - Likely cause (`factory/mods/factory/main.js` line 505 to 508): the building scroll has `kids: 1`, and `bottom` calls `scroll_to_item(kids - 1)`, which is item 0, the same as `top`. A single tall child cannot be scrolled to its end by item. Setting the offset to `content - view` (or scrolling to the end by offset) would reach it.
 - A wheel scroll over the pane (swift helper) was tried too: no change in the reported offset.
+
+## Retest 6 on `fix/ux-162-cards` (3c85f57): pass
+Shots in `factory/state/herdr/shots/ux162f/`, window 705x476, restored to 1728 wide.
+- `factory.scroll-building bottom`: `before: offset: 0 content: 1142 view: 256 | after: offset: 886 ...`; the shot (`a-bottom.png`) shows the MilkVend card, the entrance and the Meeting room card. `scroll-building top` returns to offset 0.
+- Real wheel (a swift helper with Herdr frontmost): the pane moved to offset 200 and 300, and middle floors (Beta, Alpha) show readable (`f-mid2.png`). When the pane reaches its end the wheel carries on to the page.
+- A wheel sent while Herdr was not frontmost did nothing: the helper needs `osascript -e 'tell application "Herdr" to activate'` first.
+- Earlier passes still hold: header wraps, floor cards readable, inbox scrolls (`scroll-inbox bottom` offset 1536 of 1878), gazette reads at 705.
