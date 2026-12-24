@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.107.0 (2026-12-24)
+
+### Features
+- the building manager's office has no labels, floor-sized desks and the manager's up and right (UX-035)
+
+### Fixes
+- the treasurer no longer sits under the front desk (UX-035)
+
+### Other
+- Merge pull request #374 from SSmale/feat/ux-035-office-art
+- Merge branch 'main' into feat/ux-035-office-art
+
 ## 0.106.0 (2026-12-24)
 
 ### Features
