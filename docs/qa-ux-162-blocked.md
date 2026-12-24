@@ -38,3 +38,10 @@ Shots in `factory/state/herdr/shots/ux162d/`, window 705x476, then restored to 1
 - Pass, gazette at 705: it is a full-width pane under the building (`gz-2.png`), title and columns readable, nothing clipped.
 - Pass, page: `scroll-page bottom` offset 8 to 824 of 1212, view 365.
 - FAIL, building: `factory.scroll-building bottom` gives `before: offset: 0 content: 256 view: 256 | after: offset: 0 content: 256 view: 256`, so the pane never scrolls, yet it shows only the Building and Herdr cards over the large roof art (`scroll-building-top.png`, `scroll-building-bottom.png`). Gamma, Beta, Alpha and the floors below them cannot be reached or seen at 705x476. Either the pane must scroll (the content height is measured as the view height), or the cards need to fit.
+
+## Retest 5 on `fix/ux-162-cards` (3b69e8a)
+Shots in `factory/state/herdr/shots/ux162e/`, 705x476, window restored to 1728 wide.
+- Better: `factory.scroll-building top` now reports `content: 1141 view: 256`, so the drawing keeps its full height and the pane has room to scroll.
+- FAIL: `factory.scroll-building bottom`, read after 4 s, still reports `after: offset: 0`, and the shot (`scroll-building-bottom.png`, `b2-bottom.png`) shows the roof with only the Building and Herdr cards. The lower floors are still not reached.
+- Likely cause (`factory/mods/factory/main.js` line 505 to 508): the building scroll has `kids: 1`, and `bottom` calls `scroll_to_item(kids - 1)`, which is item 0, the same as `top`. A single tall child cannot be scrolled to its end by item. Setting the offset to `content - view` (or scrolling to the end by offset) would reach it.
+- A wheel scroll over the pane (swift helper) was tried too: no change in the reported offset.
