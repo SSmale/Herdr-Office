@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.117.4 (2026-12-24)
+
+### Other
+- Merge pull request #411 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-163 a blocked agent shows it was flagged and who acts
+
 ## 0.117.3 (2026-12-24)
 
 ### Other
