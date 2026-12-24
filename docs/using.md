@@ -158,7 +158,7 @@ the room is empty. Each member sits as one of four characters, chosen by role (a
 
 ![Meetings tab](../screenshots/meetings.jpg)
 
-At the times in `my/digest.json` (default 18:00) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
+At the times in `my/digest.json` (default 09:00 and 17:30, the start and end of the work day; `"off"` stops it) the timer has the building manager send one push notification with what was reported since the last one (every floor is named; long entries are cut to fit)
 (`{"at": ["06:00", "16:00"]}`; `"off"` stops it; only sent when there is news).
 `{"push": false}` keeps the gazette edition but sends nothing to the building manager (no phone push).
 
