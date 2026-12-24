@@ -83,11 +83,19 @@ const SAMPLE = [
   { 1: ["working", "triaging issue"], 6: ["working", ""] },
   { 1: ["needs", "Build, or trial first?"] },
   { 0: ["working", "collecting questions"] },
+  { 0: ["working", "remote: building"], 2: ["working", ""] },
+  { 1: ["blocked", "node unreachable"] },
 ];
 const SAMPLE_FLOORS = [ // demo mode never reads factory/my/floors.json, so screenshots hold no real projects
   { id: "dairy", name: "Dairy Shop" }, { id: "notes", name: "Notes App", warning: "Backend and frontend merge and deploy to production without you. Turn off before there are users." },
   { id: "garden", name: "Garden Sensors" }, { id: "budget", name: "Budget Tool" }, { id: "recipes", name: "Recipe Box" },
 ];
+// the design sandbox (props.sandbox, UX-135) adds a remote floor that is fine and one that is broken
+const SANDBOX_FLOORS = [{ id: "edge", name: "Edge Node", node_agents: true }, { id: "lab", name: "Lab Node" }];
+const SANDBOX_APPS = {
+  "remote:edge": { machine: "vps", terminals: [{ state: "live" }, { state: "live" }, { state: "live" }], branch: "main", commit: "a1b2c3d" },
+  "remote:lab": { machine: "lab", terminals: [{ state: "lost" }, { state: "lost" }] },
+};
 const SAMPLE_RED = 1; // the floor position shown with a red pipeline
 const SAMPLE_TOKENS = [[1840000, 6200000], [910000, 2900000], [320000, 800000], [540000, 1100000], [90000, 150000]];
 
@@ -235,6 +243,7 @@ export default class Factory extends View {
     this.largeStorey = false; // the larger storey pictures are on disk (UX-107)
     this.floors = [];
     this.demo = !!p.demo;
+    this.sandbox = !!p.demo && !!p.sandbox; // the design sandbox: sample floors only, plus a remote one fine and one broken
     this.ask = p.ask; // sample question, to look at the dialog
     this.live = {};
     this.state = {};
@@ -319,12 +328,13 @@ export default class Factory extends View {
       this.runUpdate("start", cx); // once at panel start, and only when my/auto-update is not off; a failed fetch is silent
       try { ROLE_NAMES = JSON.parse(await readTextFile(`${this.root}/factory/role_names.json`)); } catch { /* codes show raw */ }
       await this.loadPins(cx); // so a star already given shows as starred before the break room is opened (a press toggles)
-      const text = this.demo ? JSON.stringify({ floors: SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
+      const text = this.demo ? JSON.stringify({ floors: this.sandbox ? [...SAMPLE_FLOORS, ...SANDBOX_FLOORS] : SAMPLE_FLOORS }) : await readTextFile(`${this.root}/factory/my/floors.json`);
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
         this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
+        if (this.sandbox) this.apps = { ...SANDBOX_APPS };
         if (this.demo) this.offer();
         this.target = startTarget(this.target, this.floors.map((f) => f.id));
         if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
