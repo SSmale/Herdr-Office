@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.92.3 (2026-12-24)
+
+### Other
+- Merge pull request #331 from SSmale/ba/roadmap-drift-fixes
+- FA-087 and UX-146 on the roadmap
+
+## 0.92.2 (2026-12-24)
+
+### Fixes
+- paint the red storey picture ahead of need so a red floor never shows bare foundation (UX-146)
+
+### Other
+- Merge pull request #330 from SSmale/fix/ux-146-red
+- Merge branch 'main' into fix/ux-146-red
+
 ## 0.92.1 (2026-12-24)
 
 ### Fixes
