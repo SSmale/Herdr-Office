@@ -69,7 +69,7 @@ class Remote(unittest.TestCase):
         floor, run = self._node(guard="0" * 64)
         self.assertIn("guard.py", remote.ready(floor, run))
         floor, _ = self._node()
-        self.assertIn("guard.py", remote.ready(floor, lambda argv: None))
+        self.assertIn("guard.py", remote.ready(floor, lambda argv: ""))
 
     def test_prompt_follows_what_the_floor_may_do(self):
         self.assertEqual(remote.prompt_files({"push": "branches", "merge": True}, "dev"), ["_floor-rules.md", "dev.md", "_push-branches.md"])
@@ -92,7 +92,64 @@ class Remote(unittest.TestCase):
 
     def test_missing_cli_refuses(self):
         floor, run = self._node()
+        floor["push"] = "branches"  # a GitHub floor: gh is one it needs
         self.assertIn("gh", remote.ready(floor, lambda argv: run(argv) + "missing:gh\n"))
+
+    def test_each_forge_asks_only_for_its_own_cli(self):
+        base = ["hc", "git", "python3", "claude"]
+        self.assertEqual(remote.needed_clis({"gitea": True}), base)
+        self.assertEqual(remote.needed_clis({}), base)
+        self.assertEqual(remote.needed_clis({"gitlab": True}), base + ["glab"])
+        self.assertEqual(remote.needed_clis({"push": "branches"}), base + ["gh"])
+        self.assertEqual(remote.needed_clis({"push": True, "local": True}), base)
+        self.assertEqual(remote.needed_clis({"gitea": True, "agent": "codex"}), ["hc", "git", "python3", "codex"])
+
+    def test_a_gitea_node_ready_without_gh_or_glab_but_a_gitlab_one_is_not_without_glab(self):
+        floor, run = self._node()
+        floor["gitea"] = True
+        asked = []
+        def fake(argv):
+            asked.append(argv[-1])
+            return run(argv)
+        self.assertEqual(remote.ready(floor, fake), "")
+        self.assertNotIn(" gh", asked[0])
+        self.assertNotIn("glab", asked[0])
+        floor.pop("gitea")
+        floor["gitlab"] = True
+        why = remote.ready(floor, lambda argv: run(argv) + "missing:glab\n")
+        self.assertIn("glab", why)
+
+    def test_unreachable_node_says_so(self):
+        floor, _ = self._node()
+        self.assertIn("unreachable", remote.ready(floor, lambda argv: None))
+
+    def test_reason_for_the_card(self):
+        floor, run = self._node()
+        floor["gitlab"] = True
+        self.assertIn("glab", remote.card_reason(floor, lambda argv: run(argv) + "missing:glab\n", LISTING))
+        self.assertIn("unreachable", remote.card_reason(floor, lambda argv: None, LISTING))
+        self.assertIn("no agents", remote.card_reason(floor, run, {"terminals": []}))
+        self.assertEqual(remote.card_reason(floor.copy(), run, LISTING), "")  # ready and staffed: nothing to say
+
+    def test_state_pass_writes_and_clears_the_reason_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            remote.write_reason(root, "alpha", "alpha: glab not installed")
+            self.assertEqual((root / "state" / "alpha" / "not-ready.txt").read_text().strip(), "alpha: glab not installed")
+            remote.write_reason(root, "alpha", "")
+            self.assertFalse((root / "state" / "alpha" / "not-ready.txt").exists())
+
+    def test_noticing_a_floor_gives_it_what_a_local_floor_gets(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            (root / "my" / "budget.json").write_text(json.dumps({"floors": {}}))
+            floor = {"id": "alpha", "machine": "node1"}
+            self.assertTrue(remote.init_floor(root, floor))
+            self.assertTrue((root / "inbox" / "alpha").is_dir())
+            self.assertTrue((root / "state" / "alpha").is_dir())
+            self.assertEqual(json.loads((root / "my" / "budget.json").read_text())["floors"]["alpha"], {"pace": "manual", "weight": 1})
+            self.assertFalse(remote.init_floor(root, floor))  # second time: nothing new
 
     def test_hooks_file_must_call_the_guard(self):
         floor, run = self._node(hooks=0)
@@ -165,14 +222,16 @@ class ThreeDevs(unittest.TestCase):
             self.skipTest("no node")
         js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
         body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]
-        script = ("const ROLES=[], BUILDING={id:'building'};\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
+        text = (Path(__file__).resolve().parent / "mods" / "factory" / "text.js").read_text()
+        seat_roles = text[text.index("export function seatRoles"):text.index("// How to show a terminal")].replace("export ", "")
+        script = ("const ROLES=[], BUILDING={id:'building'};\n" + seat_roles + "\nconst o = {" + body.replace("??", "||").replace("?.[", "[").replace("?.", ".") +
                   "};\nconst run = (roles, live) => o.seats.call({demo:false, live:{alpha:live}, state:{alpha:{}}}, {id:'alpha', roles}).map((s) => s.role + ':' + (s.name||''));\n"
                   "console.log(JSON.stringify([run(['DEV','DEV2','DEV3'],[{name:'alpha-dev2',role:'DEV'},{name:'alpha-dev3',role:'DEV'},{name:'alpha-dev',role:'DEV'}]),"
                   "run(['DEV'],[{name:'alpha-dev2',role:'DEV'}]), run(['DEV'],[{name:'alpha-dev',role:'DEV'}])]));")
         out = subprocess.run(["node", "-e", script], capture_output=True, text=True)
         got = json.loads(out.stdout)
         self.assertEqual(got[0], ["MGR:", "DEV:alpha-dev", "DEV:alpha-dev2", "DEV:alpha-dev3"])
-        self.assertEqual(got[1], ["MGR:", "DEV:"])  # a lone DEV desk does not take dev2
+        self.assertEqual(got[1], ["MGR:", "DEV:", "DEV:alpha-dev2"])  # a lone DEV desk does not take dev2, which gets a desk of its own
         self.assertEqual(got[2], ["MGR:", "DEV:alpha-dev"])
 
 
@@ -258,6 +317,28 @@ class Pull(unittest.TestCase):
             self.assertFalse((base / "mirror" / "docs" / "x.txt").exists())
             self.assertFalse((Path(d) / "etc").exists())
             self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
+
+    def test_a_gitea_floor_copies_its_issues_as_tickets(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory", "gitea": True}
+        issues = json.dumps([{"index": 7, "title": "T-1: Login", "body": "---\nid: T-1\ntitle: Login\nstatus: todo\n---\nWhy\n",
+                              "labels": ["status/doing", "priority/2"], "assignees": ["dev"], "state": "open"}])
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return issues if "tea" in argv else ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, run, d)
+            got = (Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets" / "T-1.md").read_text()
+            self.assertIn("status: doing", got)
+        self.assertTrue(any("tea" in c for c in calls))
+
+    def test_a_floor_without_gitea_never_calls_tea(self):
+        floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(floor, lambda a: calls.append(a) or "", d)
+        self.assertFalse(any("tea" in c for c in calls))
 
     def test_a_ticket_the_node_deleted_leaves_the_copy(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}

@@ -85,6 +85,7 @@ export function parseCommand(text) {
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
+  if (text === "no-human-gate") return { noGate: true }; // the floors with the human's approval switched off, one per line, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
@@ -102,6 +103,7 @@ export function parseCommand(text) {
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   const tw = text.match(/^tower-(\d+)(-red)?(?:-seats-(\d+))?$/); // UX-119: draw a demo tower of n floors, CI red or not, m seats each
   if (tw) return { tower: { floors: Math.min(12, Number(tw[1])), red: !!tw[2], seats: Math.min(14, (tw[3] ? Number(tw[3]) : 9)) } };
+  if (text === "roof-shot") return { tower: { floors: 3, red: false, seats: 9 } }; // UX-131: the roof on a 3 floor tower (tower-1, tower-9 and -red show the others)
   if (text === "tower-off") return { tower: null };
   if (text === "building") return { building: true }; // the building view: close what is open and clear any demo tower
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
@@ -124,6 +126,7 @@ export function parseCommand(text) {
   if (text === "follow-state") return { followState: true }; // clipboard: how much is in the open message's reply box
   const ft = text.match(/^follow-type ([\s\S]+)$/); // fill the open message's reply box without sending
   if (ft) return { followType: ft[1] };
+  if (text === "answer-copy" || text === "answer-link") return { answerCopy: text === "answer-copy" ? "text" : "link" }; // press Copy or Copy link in the open answer dialog (UX-124)
   if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
@@ -141,6 +144,11 @@ export function parseCommand(text) {
   if (text === "settings") return { settings: "open" }; // the Settings screen (UX-041)
   const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
   if (set) return { settings: "set", key: set[1], value: set[2] };
+  if (text === "add-floor") return { addFloor: "open" }; // open the Add floor form (UX-126)
+  const af = text.match(/^add-(name|path|note) ([\s\S]+)$/); // type into one of its boxes, nothing is pressed
+  if (af) return { addField: af[1], text: af[2] };
+  if (text === "add-tick") return { addFloor: "tick" }; // press its Start now tick
+  if (text === "add-press") return { addFloor: "add" }; // press its Add
   const later = text.match(/^later-(floor|answer)$/); // press the Send later toggle of that box (UX-064)
   if (later) return { later: later[1] };
   const inbox = text.match(/^inbox-send(?: ([\s\S]+))?$/); // type the text (if any) in the inbox box and press SEND
@@ -153,6 +161,7 @@ export function parseCommand(text) {
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
+  if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
@@ -231,14 +240,57 @@ export function nth(rows, n, isHeld) {
   return row && !isHeld(row) ? row : undefined;
 }
 
+// The terminals of one floor, each read with `get`. A floor on another machine has its agents behind its `via` (a command
+// that runs hc there, as desk.py does), which the host hc knows nothing of. ask(via, args) runs hc with args, through via
+// when it is not empty, and returns the parsed JSON.
+export async function floorTerminals(floor, ask) {
+  const via = floor.machine && floor.via ? floor.via : [];
+  const listing = await ask(via, ["ls"]);
+  const mine = listing.terminals.filter((t) => {
+    if (via.length && !String(t.address || "").startsWith(`${floor.machine}/`)) return false;
+    return (t.name || "").startsWith(`${floor.id}-`) || (floor.also || []).includes(t.name);
+  });
+  return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
+}
+
+// The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
+// another machine may carry no labels, and a seat without a role has no name tag and no chat title.
+export function agentRole(terminal, floorId) {
+  const labelled = terminal.labels && terminal.labels.role;
+  if (labelled) return labelled;
+  const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
+  const role = rest.replace(/\d+$/, "").toUpperCase();
+  return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
+}
+
+// The desks of a floor: the roles it lists, then one more for each live agent no listed desk takes (an agent on another
+// machine whose floor lists fewer roles than it runs), so every agent has a seat. seats() in main.js matches the same way.
+export function seatRoles(listed, agents, floorId) {
+  const taken = new Set();
+  const out = [...listed];
+  for (const a of agents) {
+    const mine = listed.findIndex((l, i) => !taken.has(i) && (a.name === `${floorId}-${l.toLowerCase()}` || (a.role === l.replace(/\d+$/, "") && !/-[a-z]+\d+$/.test(a.name || ""))));
+    if (mine >= 0) { taken.add(mine); continue; }
+    out.push(`${a.role}${(String(a.name || "").match(/(\d+)$/) || ["", ""])[1]}`);
+  }
+  return out;
+}
+
+// How to show a terminal: the panel peeks a local one; one on a machine (address machine/tN) is not known to the host, so it
+// opens in a tab running the floor's hc through its `via`.
+export function peekAction(address, floors) {
+  const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
+  return floor ? ["terminal.open", { argv: [...floor.via, "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+}
+
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : staffed ? "idle" : "empty";
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view
@@ -247,6 +299,14 @@ export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staff
 export function chatFollow({ first, atBottom, grew, newBelow }) {
   if (first || atBottom) return { jump: true, newBelow: false };
   return { jump: false, newBelow: newBelow || grew };
+}
+
+// Where the chat's list sits after a refresh (UX-113): at the end it stays at the end; scrolled up it keeps the same top
+// row (moved on by `added` rows put in front of it) and the pixels scrolled into it; an empty list has no place.
+export function chatPlace({ atEnd, top, offset, rows, added = 0 }) {
+  if (rows <= 0) return { at: "none" };
+  if (atEnd) return { at: "end" };
+  return { at: "hold", row: Math.min(Math.max(top + added, 0), rows - 1), offset };
 }
 
 // A chat message as markdown for a TextView, which is the only text that can be selected and copied. Markdown marks in
@@ -375,6 +435,9 @@ export const preselected = (choices, any) => {
   return any ? marked : marked.slice(0, 1);
 };
 
+// Who the inbox sends to once the floors are read: the floor already picked, else the Building (never the lowest floor).
+export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? picked : "building");
+
 // The newspaper: the edition to lay open on its own (the newest unread one not offered before), else null.
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
@@ -466,6 +529,7 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 
 // Drafts waiting for Send (UX-112): the Drafts button reads "Drafts (n)", and the clipboard lists "<floor>: <n>" per floor
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
+export const noGateFloors = (floors) => (floors || []).filter((f) => f.human_gate === false).map((f) => f.id).join("\n") || "none";
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
 
 // UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a
@@ -521,23 +585,23 @@ export function paneOf(i, status) {
   return colour ? `pane-${colour}-${i < 5 ? "l" : "r"}` : null;
 }
 // The roof's rim tips (art, left tip 272) meet the storey slab's tips (art 298) so no storey top shows at the corners; the roof is
-// drawn at one scale (body 277.5 over its rim width 1083). The foundation's front corner (art 563) is under the storey's (583), and the
+// drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
-const STOREY_TIP = 298, ROOF_TIP = 272, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
-export function towerPlan(n, X, top) {
+const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
+export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
-  const RF = BODY / 1083; // the roof: its rim is 1083 wide (art), its front rim corner at art (546, 548), picture 1092x616
+  const RF = BODY / 1181; // the roof (UX-131): its rim is 1181 wide (art), its centre at art x 655, picture 1345x736
   const y0 = top + ROOF_TIP * RF - STOREY_TIP * TK; // the top storey's y: its slab tips under the roof's rim tips
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + STEP * j }));
   const base = y0 + STEP * (Math.max(n, 1) - 1) + STOREY_BASE * TK; // the lowest base front corner
   const pieces = {
-    roof: { x: X + BODY / 2 - 546 * RF, y: top, w: 1092 * RF, h: 616 * RF },
+    roof: { x: X + BODY / 2 - 655 * RF, y: top, w: 1345 * RF, h: 736 * RF },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
   // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): stretched to the storey's height, tip to base
   const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
-  const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
-  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
+  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
 }
 
 // the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null

@@ -1,0 +1,5 @@
+#!/bin/sh
+# agent-switch <change|main>: switch branch (no other arguments). ND-017.
+[ $# -eq 1 ] && { [ "$1" = change ] || [ "$1" = main ]; } || { echo "usage: agent-switch change|main" >&2; exit 2; }
+. /usr/local/lib/agent-env.sh
+exec git switch -q -- "$1"

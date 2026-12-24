@@ -1,5 +1,314 @@
 # Changelog
 
+## 0.87.10 (2026-12-24)
+
+### Other
+- Merge pull request #305 from SSmale/qa/ux-126
+- Merge branch 'main' into qa/ux-126
+- UX-126 status human
+- UX-126 checked live, Add press left to the human
+
+## 0.87.9 (2026-12-24)
+
+### Fixes
+- the Start now tick goes off when Add floor is cancelled or Add succeeds (UX-126)
+- do commands to fill the Add floor form (UX-126)
+- Add Floor has one Add with a Start now tick (UX-126)
+
+### Other
+- Merge pull request #304 from SSmale/feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+
+## 0.87.8 (2026-12-24)
+
+### Other
+- Merge pull request #303 from SSmale/mgr/ux-120-done
+- Merge remote-tracking branch 'origin/mgr/ux-120-done' into mgr/ux-120-done
+- merge main into mgr/ux-120-done
+- Merge branch 'main' into mgr/ux-120-done
+- UX-120 done, the Building storey criterion superseded by UX-131
+- UX-136 status done
+- UX-136 done, UX-120 shots checked (Building storey open)
+
+## 0.87.7 (2026-12-24)
+
+### Other
+- Merge pull request #302 from SSmale/fix/ux-120-shots
+- Merge branch 'main' into fix/ux-120-shots
+- UX-120 to check, what landed and the shots still owed
+
+## 0.87.6 (2026-12-24)
+
+### Other
+- Merge pull request #301 from SSmale/qa/ux-125-checked
+- Merge branch 'main' into qa/ux-125-checked
+- UX-125 checked, rail and tower, labels shot
+
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
+## 0.87.4 (2026-12-24)
+
+### Fixes
+- one word for one thing: To-Do, Newer/Older Editions, Close, and the same state badges on rail and tower (UX-125)
+
+### Other
+- Merge pull request #299 from SSmale/feat/ux-125-one-word
+- merge origin/main into feat/ux-125-one-word
+
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
+## 0.87.2 (2026-12-24)
+
+### Fixes
+- chat-add adds an entry the chat view can draw (UX-113)
+- the chat-up/chat-new readout waits for the scroll to be laid out (UX-113)
+- chat-up, chat-new and chat-add report the list's place using only real ScrollHandle methods (UX-113)
+- the chat pane no longer stops drawing on a missing scroll method (UX-113)
+- a new chat message does not make the list jump (UX-113)
+
+### Other
+- Merge pull request #297 from SSmale/fix/ux-113-chat-no-jump
+- Merge branch 'main' into fix/ux-113-chat-no-jump
+
+## 0.87.1 (2026-12-24)
+
+### Fixes
+- the chat screen has one Terminal button (UX-123)
+
+### Other
+- Merge pull request #296 from SSmale/fix/ux-123-one-terminal
+
+## 0.87.0 (2026-12-24)
+
+### Features
+- safety: no agent can use the human's gh or glab login (FA-058)
+- safety: no agent can use the human's gh or glab login (FA-058)
+
+### Fixes
+- the guard refuses glab's macOS login folder, ~/Library/Application Support/glab-cli (FA-058)
+- safety: the guard refuses env -u/-i, cd/globs/editors on the gh login, git credential and Read of it (FA-058)
+
+### Other
+- Merge pull request #252 from SSmale/feat/fa-058-no-human-login
+- Merge branch 'main' into feat/fa-058-no-human-login
+- safety.md names glab's macOS login folder (FA-058)
+- FA-058 checked, not met
+- merge the old pre-rebase branch head (FA-058)
+- Merge remote-tracking branch 'origin/main' into feat/fa-058-no-human-login
+
+## 0.86.0 (2026-12-24)
+
+### Features
+- a new feature must work on a remote floor; a test fails on a direct read of a floor's files (FA-074)
+
+### Other
+- Merge pull request #295 from SSmale/fix/fa-074-remote-rule
+- Merge branch 'main' into fix/fa-074-remote-rule
+
+## 0.85.3 (2026-12-24)
+
+### Other
+- Merge pull request #294 from SSmale/qa/checked-066-074
+- FA-066..071, 073, 082, 083 checked, done; FA-074 gaps noted
+
+## 0.85.2 (2026-12-24)
+
+### Fixes
+- UX-131 roof is roof.png exactly and sits on the top storey; navy Building storey behind a flag
+
+### Other
+- Merge pull request #293 from SSmale/feat/ux-131-roof
+- Merge branch 'main' into feat/ux-131-roof
+- UX-131 roof on the top storey
+
+## 0.85.1 (2026-12-24)
+
+### Other
+- Merge pull request #292 from SSmale/qa/bundle-checked
+- Merge branch 'main' into qa/bundle-checked
+- FA-081 checked, done
+
+## 0.85.0 (2026-12-24)
+
+### Features
+- art: new roof for the tower, cut15 art folder (UX-131)
+
+### Other
+- Merge pull request #264 from SSmale/feat/ux-131-roof
+- Merge remote-tracking branch 'origin/feat/ux-131-roof' into feat/ux-131-roof
+- merge origin/main into feat/ux-131-roof
+- Merge origin/main into feat/ux-131-roof
+- UX-131 checked, done (QA)
+
+## 0.84.8 (2026-12-24)
+
+### Other
+- Merge pull request #291 from SSmale/ba/fa-083-roadmap
+- FA-083 on the roadmap beside FA-081
+
+## 0.84.7 (2026-12-24)
+
+### Fixes
+- the seat test knows an agent with no listed desk gets its own (UX-140)
+- an agent its floor lists no desk for still gets a seat, so every live agent shows (UX-140)
+- a machine floor's agents get a role from their name, so desks and chats render (UX-140)
+
+### Other
+- Merge pull request #290 from SSmale/fix/ux-140-machine-seat-role
+- merge origin/main into fix/ux-140-machine-seat-role
+
+## 0.84.6 (2026-12-23)
+
+### Fixes
+- Check for updates no longer shows the stale cx error (UX-139)
+
+### Other
+- Merge pull request #289 from SSmale/fix/ux-139-update-cx
+- Merge branch 'main' into fix/ux-139-update-cx
+
+## 0.84.5 (2026-12-23)
+
+### Fixes
+- the Terminal button opens a machine floor's agent through its via (FA-083)
+
+### Other
+- Merge pull request #288 from SSmale/fix/fa-082-machine-floor-agents
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into fix/fa-082-machine-floor-agents
+
+## 0.84.4 (2026-12-23)
+
+### Other
+- Merge pull request #287 from SSmale/ba/fa-082-roadmap
+- FA-082 on the roadmap beside FA-081
+
+## 0.84.3 (2026-12-23)
+
+### Fixes
+- the panel reads a machine floor's agents through its via, not the host hc (FA-082)
+
+### Other
+- Merge pull request #285 from SSmale/fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+
+## 0.84.2 (2026-12-23)
+
+### Other
+- Merge pull request #286 from SSmale/docs/no-attribution
+- no session links or co-author lines in commits or PR bodies
+
+## 0.84.1 (2026-12-23)
+
+### Other
+- Merge pull request #284 from SSmale/qa/fa-075-077-checked
+- Merge branch 'main' into qa/fa-075-077-checked
+- FA-075, FA-076, FA-077 checked, done
+
+## 0.84.0 (2026-12-23)
+
+### Features
+- merge rules: human approval, green CI and role approvals, with a per-floor option to drop the human (FA-077)
+
+### Other
+- Merge pull request #283 from SSmale/feat/fa-077-merge-rules
+- Merge branch 'main' into feat/fa-077-merge-rules
+
+## 0.83.0 (2026-12-23)
+
+### Features
+- Gitea PR review: line comments plus summary, human comments reach the dev, tag routing, no self-approval (FA-076)
+
+### Fixes
+- the timer polls every Gitea floor for human PR comments (FA-076)
+
+### Other
+- Merge pull request #282 from SSmale/feat/fa-076-gitea-review
+- Merge branch 'main' into feat/fa-076-gitea-review
+- files.md names poll-all (FA-076)
+
+## 0.82.1 (2026-12-23)
+
+### Fixes
+- machine floors check only their forge's CLIs, get the local set-up, and say why they are not ready (FA-081)
+
+### Other
+- Merge pull request #281 from SSmale/feat/fa-081-machine-floor-ready
+- merge main into feat/fa-081-machine-floor-ready
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
+## 0.82.0 (2026-12-23)
+
+### Features
+- Gitea floors keep tickets as issues the Board reads (FA-075)
+
+### Other
+- Merge pull request #280 from SSmale/feat/fa-075-gitea
+- Merge branch 'main' into feat/fa-075-gitea
+
+## 0.81.0 (2026-12-23)
+
+### Features
+- the three-node Docker demo under demo/nodes-demo/ (FA-073)
+
+### Fixes
+- demo node floor entry has a path and gitea:true; demo.sh downloads missing tarballs; tea download documented (FA-073)
+- demo provisioning works without a gateway and makes its own Gitea token (FA-073)
+- fetch-binaries downloads the Linux tarballs and checks sha256; QA evidence (FA-073)
+- token check before any copy, README points to the demo, go test output shown (FA-073)
+- demo provisioning refuses an admin token, README covers it, Go tests in the gate (FA-073)
+
+### Other
+- Merge pull request #279 from SSmale/qa/fa-073-nogateway-checked
+- Merge branch 'main' into qa/fa-073-nogateway-checked
+- FA-073 no-gateway provisioning checked, round trip proven (QA)
+- README points to the demo (FA-073)
+
+## 0.80.4 (2026-12-23)
+
+### Other
+- Merge pull request #278 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-080 in options V
+- UX-136 fix: reload selects the lowest floor instead of the Building inbox
+
+## 0.80.3 (2026-12-23)
+
+### Fixes
+- after a reload the inbox sends to the Building, not the lowest floor (UX-136)
+
+### Other
+- Merge pull request #277 from SSmale/fix/ux-136
+
+## 0.80.2 (2026-12-23)
+
+### Other
+- Merge pull request #276 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- merge main; renumber the node-floor ticket idea to FA-080 (FA-075 is Gitea tickets)
+- FA-075 to FA-079 from the human's epic acceptance criteria; folded into FA-064, FA-073, FA-074
+
+## 0.80.1 (2026-12-23)
+
+### Other
+- Merge pull request #275 from SSmale/feat/fa-072
+- Merge branch 'main' into feat/fa-072
+- ADR 0004, its screenshots, UPSTREAM-PROMPTS.md (FA-072)
+
 ## 0.80.0 (2026-12-23)
 
 ### Features

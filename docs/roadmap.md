@@ -37,6 +37,8 @@ Not in it: anything that replaces what exists.
 - [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
 - [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
 - Sprites overnight, priority 1 (the human, 2026-12-24): [UX-131](tickets/UX-131.md) the new roof (build on PR #264), [UX-108](tickets/UX-108.md) break room and store room doors, [UX-138](tickets/UX-138.md) three more meeting-room characters, with UX-132 above. [UX-142](tickets/UX-142.md) (BA, MGR, DEV characters) is under Next until the manager names its sheet
+- [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
+- [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
 ## Then: fixes after the larger floor

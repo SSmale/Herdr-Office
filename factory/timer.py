@@ -349,6 +349,7 @@ def main():
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
                 (minute % remote_every() == 0, "remote.py", ("state",), 120),  # floors on another machine: terminals, git, questions, history
+                (minute % 3 == 1, "gitea_review.py", ("poll-all",), 120),  # a human's comment on a Gitea pull request, to the dev who answers it
                 (minute % 10 == 6, "update.py", (), 1500),  # an update from `upstream`: checked and told, applied only as the mode in my/auto-update says
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
                 (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)

@@ -1,0 +1,12 @@
+#!/bin/sh
+# publish-facts <floor> (ND-019): every INTERVAL s (default 10) put the floor's facts on its <floor>-manager terminal as labels, so the
+# people's web view reads them with one `hc get` instead of running repo-info / reply-info / last-comment over ssh per refresh.
+#   repo = repo-info line, reply = reply-info line, lastcomment = last-comment text. Never a token (reply-info prints none).
+floor=${1:?floor}; t=$floor-manager
+while :; do
+  set -- "reply=$(reply-info "$floor" 2>/dev/null)"
+  r=$(repo-info "$floor" 2>/dev/null) && [ -n "$r" ] && set -- "$@" "repo=$r"
+  c=$(last-comment 2>/dev/null | tr '\n' ' ' | sed 's/ *$//'); [ -n "$c" ] && set -- "$@" "lastcomment=$c"
+  hc label "$t" "$@" >/dev/null 2>&1 || true
+  sleep "${INTERVAL:-10}"
+done

@@ -1,0 +1,5 @@
+#!/bin/sh
+# gitea-comment <pr number> <text>: the floor agent's only way to write a comment to Gitea. The work is done by agent-git (root,
+# via sudo), which holds the write token: the comment is posted as the person this node acts for, starting [agent] so the poller
+# never feeds it back. With replies off (no write token) it says so and posts nothing.
+exec sudo /usr/local/sbin/agent-git comment "$@"

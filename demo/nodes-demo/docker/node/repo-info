@@ -1,0 +1,4 @@
+#!/bin/sh
+# repo-info <floor>: one tab separated line about the floor's checkout: name, branch, short hash, subject, relative date.
+d=/home/herdr/work/${1:?floor}
+git -C "$d" log -1 --format="$1%x09$(git -C "$d" rev-parse --abbrev-ref HEAD)%x09%h%x09%s%x09%cr"

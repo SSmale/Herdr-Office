@@ -23,6 +23,23 @@ and pull requests you ask for.
 
 **Chat history:** the panel's chat is kept on this machine under `factory/state/<floor>/chat/` (gitignored; `factory/check.sh` fails if anything under `factory/state/` is committed), so it survives `/clear`. It holds what was said to and by the agent, which may be private: tool lines and results go through the token redaction, message text does not. Entries not written to for `CHAT_KEEP_DAYS` days (default 30) are removed. Do not copy `factory/state/` into a public repository.
 
+**Your gh and glab login (FA-058):** no agent can use it. Every agent starts with empty `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`
+folders and no inherited token (`factory/gh-env.sh`); a floor's own `gh_token` / `glab_token` is all it has, or nothing. The
+guard refuses reading `~/.config/gh` and `~/.config/glab-cli` and, on macOS, `~/Library/Application Support/glab-cli` (also as `$HOME` or `$XDG_CONFIG_HOME`, with a reader such as
+`cat`, `cp`, `tar`, `ls` or `python3 -c`), `glab auth status -t`, `glab config get token`, keychain reads of the `gh:` and
+`glab` entries, and setting or unsetting `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`. `health.py` warns about an agent not started
+through the wrapper (read from its launch command, never its environment, which could print a token) and a floor with no token.
+**Honest limit:** agents still run as your macOS user, so this is an empty environment plus a refusing guard, not an
+operating-system wall: a file read the guard does not recognise would still reach `~/.config`. Closing that fully needs a
+separate OS user or a sandbox, a later ticket if you want it. A GitLab token's scope does not limit it to one project.
+
+What the guard also refuses: `env -u`/`-i` on the config folders, `cd`, globs and editors (`vim`, `pbcopy`, `source`, `open`) on the
+login folders, `git credential fill|approve|reject` and `git credential-*` helpers, and the Read tool on the login files
+(`guard.read_refusal`; it runs only once `Read` is in the matcher of the guard hook in `factory/examples/claude-hooks.json`, which
+needs your OK). Not done: Claude's `--disallowedTools Read(~/.config/gh/**)` and `Read(~/.config/glab-cli/**)` in `start-floor.sh`
+(a permission change, needs your OK), so until then Read of those files is held back only by the guard hook; and any program
+that reads the files by a path the guard cannot spell out (a script, an interpreter) still reaches them.
+
 **GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own

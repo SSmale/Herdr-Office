@@ -69,6 +69,7 @@ You may merge a merge request only when all of these are true for its latest com
 - its pipeline is green;
 - code review has passed;
 - UI review has passed, if it changes the UI (no ux in "Your staff": it waits, ask for one as under "Your staff").
+- on a floor with merge rules: `python3 -I __REPO__/factory/merge_rules.py check <floor> <ticket category> --approved <roles that approved, human if they did> --ci <green|red|pending|none>` prints `ok`; anything else names what is missing, so do not merge and say so.
 Anything missing or unsure: do not merge. This permission does not cover deploys.
 After opening one, never wait or poll. Run `python3 -I __REPO__/factory/watch.py <floor> <number>`, report and stop.
 Merge with `glab mr merge <number>`, as a command on its own. This floor allows it. After a merge, send a push notification if you have the tool for it.

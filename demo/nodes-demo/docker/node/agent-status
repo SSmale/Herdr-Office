@@ -1,0 +1,5 @@
+#!/bin/sh
+# agent-status: git status of the checkout (no options). ND-017.
+[ $# -eq 0 ] || { echo "usage: agent-status" >&2; exit 2; }
+. /usr/local/lib/agent-env.sh
+exec git --no-pager status

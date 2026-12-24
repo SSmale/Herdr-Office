@@ -37,6 +37,15 @@ def js(value):
     return json.dumps(value)
 
 
+class OneFloorPicker(unittest.TestCase):
+    def test_tickets_history_and_notes_share_the_one_floor_picker(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertEqual(js.count("const floorPicker = "), 1)
+        for prefix in ("tickets-floor-", "history-", "notes-floor-"):
+            self.assertIn(f'floorPicker("{prefix}"', js)
+            self.assertNotIn(f"button(`{prefix}${{", js)
+
+
 class StoreyPlan(unittest.TestCase):
     def plan(self, large):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
@@ -56,21 +65,29 @@ class StoreyPlan(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(towerPlan({n}, 190, 8)));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_without_the_building_storey_the_roof_sits_on_the_top_floor(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(towerPlan(3, 190, 8, false)));"
+        t = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(t["storeys"]), 3)
+        rf = t["pieces"]["roof"]["w"] / 1345
+        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+        self.assertIn("const BOSS_STOREY = false;", SOURCE.with_name("main.js").read_text())
+
     def test_the_tower_pieces_share_one_width_and_meet(self):
         for n in (0, 1, 3, 7):
             t = self.tower(n)
             p = t["pieces"]
-            rim = p["roof"]["w"] * 1083 / 1092
+            rim = p["roof"]["w"] * 1181 / 1345
             self.assertAlmostEqual(rim, t["bodyW"], places=1)
             # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
             xs = {s["x"] for s in t["storeys"]}
             self.assertLessEqual(len(xs), 1)
             for a, b in zip(t["storeys"], t["storeys"][1:]):
                 self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
-            # the roof's left rim tip (art 272, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
-            rf = p["roof"]["w"] / 1092
+            # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
+            rf = p["roof"]["w"] / 1345
             if n:
-                self.assertAlmostEqual(p["roof"]["y"] + 272 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
             # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
             if n:
                 lowest = t["storeys"][n - 1]
@@ -79,12 +96,13 @@ class StoreyPlan(unittest.TestCase):
             self.assertAlmostEqual((918 - 196) * 0.375, (939 - 216) * 0.375, delta=0.5)  # the walls are 722 and 723 art wide
 
     def test_the_demo_tower_commands(self):
-        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building')]));"
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building'), parseCommand('roof-shot')]));"
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got[0]["tower"], {"floors": 3, "red": True, "seats": 9})
         self.assertEqual(got[1]["tower"], {"floors": 7, "red": False, "seats": 10})
         self.assertIsNone(got[2]["tower"])
         self.assertTrue(got[3]["building"])
+        self.assertEqual(got[4]["tower"]["floors"], 3)
 
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -98,8 +116,8 @@ class StoreyPlan(unittest.TestCase):
 
     def test_the_building_has_its_own_storey_so_cards_and_storeys_line_up(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("towerPlan(n + 1, X, TOP)", panel)  # one storey more than the floors: the Building's
-        self.assertIn("tower.storeys[j + 1]", panel)  # floor j sits on storey j+1; storey 0 is the Building's
+        self.assertIn("towerPlan(n + (BOSS_STOREY ? 1 : 0), X, TOP, BOSS_STOREY)", panel)  # flag on: one storey more than the floors, the Building's
+        self.assertIn("tower.storeys[si(j)]", panel)  # floor j sits on storey j+1 with the flag on (storey 0 is the Building's), else on j
         self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
 
     def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
@@ -209,6 +227,13 @@ class Buttons(unittest.TestCase):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 
+    def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
+        self.assertIn("this.startNow = false", add)
+        cancel = panel[panel.index('button("add-cancel"'):panel.index('button("add-start-now"')]
+        self.assertIn("this.startNow = false", cancel)
+
     def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("const NO_REPLY_AFTER = 30000", panel)
@@ -281,10 +306,11 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("now-terminal"', 'button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 5)
+        self.assertNotIn('"now-terminal"', panel)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -359,6 +385,7 @@ class Commands(unittest.TestCase):
 
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+        self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
@@ -378,6 +405,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
+        self.assertEqual(self.parse("answer-copy"), {"answerCopy": "text"})
+        self.assertEqual(self.parse("answer-link"), {"answerCopy": "link"})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
@@ -399,6 +428,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
+        self.assertEqual(self.parse("add-floor"), {"addFloor": "open"})
+        self.assertEqual(self.parse("add-name My floor"), {"addField": "name", "text": "My floor"})
+        self.assertEqual(self.parse("add-path /x/y"), {"addField": "path", "text": "/x/y"})
+        self.assertEqual(self.parse("add-tick"), {"addFloor": "tick"})
+        self.assertEqual(self.parse("add-press"), {"addFloor": "add"})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
         self.assertEqual(self.parse("later-answer"), {"later": "answer"})
         self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
@@ -446,6 +480,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
         self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
+        self.assertEqual(self.parse("chat-add"), {"chatAdd": True})
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
@@ -622,6 +657,45 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
         self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
+
+
+class ChatPlace(unittest.TestCase):
+    def test_the_panel_uses_only_what_its_runtime_has(self):
+        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a ScrollHandle has only scroll_to_item, offset,
+        # content_size, viewport_size and release (no top_item, no set_offset: a call is a silent no-op or a throw)
+        main = (SOURCE.parent / "main.js").read_text()
+        for name in ("setTimeout", "top_item", "set_offset"):
+            self.assertNotIn(name, main)
+
+    def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
+        # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
+        import re
+        main = (SOURCE.parent / "main.js").read_text()
+        looks = set(re.findall(r"(\w+): \[(?:\"You\"|roleName\(c\.role\)|\"\"), C\.", main))
+        self.assertTrue({"said", "wrote", "tool"} <= looks, looks)
+        added = re.search(r"entries: \[\.\.\.c0\.entries, \{ kind: \"(\w+)\"", main).group(1)
+        self.assertIn(added, looks)
+
+    def place(self, **kw):
+        a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatPlace({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_at_the_end_stays_at_the_end(self):
+        self.assertEqual(self.place(atEnd=True, top=3, rows=8), {"at": "end"})
+
+    def test_scrolled_up_keeps_top_row_and_offset(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=9), {"at": "hold", "row": 2, "offset": 14})
+
+    def test_rows_put_in_front_move_the_top_row_with_them(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=205, added=200), {"at": "hold", "row": 202, "offset": 14})
+
+    def test_an_empty_list_has_nowhere_to_be(self):
+        self.assertEqual(self.place(rows=0, atEnd=True), {"at": "none"})
+        self.assertEqual(self.place(rows=0), {"at": "none"})
+
+    def test_a_top_row_past_the_list_is_clamped(self):
+        self.assertEqual(self.place(top=9, offset=3, rows=4), {"at": "hold", "row": 3, "offset": 3})
 
 
 class ChatFollow(unittest.TestCase):
@@ -803,6 +877,10 @@ class Sign(unittest.TestCase):
     def test_only_blocked(self):
         self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
 
+    def test_a_machine_floor_that_is_not_ready_says_why_instead_of_empty(self):
+        self.assertEqual(self.sign({"why": "alpha: glab not installed on node1"}), "alpha: glab not installed on node1")
+        self.assertEqual(self.sign({"why": "x", "working": 1}), "1 working")
+
     def test_order_and_zero_counts_hidden(self):
         self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
         self.assertEqual(self.sign({"working": 2}), "2 working")
@@ -932,6 +1010,23 @@ class Preselected(unittest.TestCase):
         self.assertIn("this.drafts.get(", body)
 
 
+START_TARGET = """
+console.log(JSON.stringify([startTarget(null, ["a", "b"]), startTarget("b", ["a", "b"]), startTarget("gone", ["a"])]));
+"""
+
+
+class StartTarget(unittest.TestCase):
+    def test_the_inbox_goes_to_the_building_unless_a_floor_was_picked(self):
+        script = (SOURCE.read_text().replace("export ", "")) + START_TARGET
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["building", "b", "building"])
+
+    def test_a_reload_uses_it_and_does_not_copy_the_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.target = startTarget(this.target, this.floors.map((f) => f.id));", panel)
+        self.assertNotIn("this.target = this.view;", panel)
+
+
 class ChatFitsPane(unittest.TestCase):
     def test_only_the_entries_list_gives_way(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -1058,10 +1153,9 @@ class Commands(unittest.TestCase):
 
 
 class UpdateCx(unittest.TestCase):
-    def test_runupdate_never_uses_the_clicks_cx_after_an_await(self):
-        # UX-139: a click's cx is valid only during the click
+    def test_run_update_uses_the_spawned_cx_after_its_await(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        body = panel.split("async runUpdate(word, cx) {", 1)[1].split("\n  }\n", 1)[0]
-        after = body.split("return tracked(cx, async (task) => {", 1)
-        self.assertEqual(len(after), 2, "the work after the await runs on the spawned task")
-        self.assertNotRegex(after[1], r"\bcx\b")
+        body = panel.split("async runUpdate(word, cx) {")[1].split("\n  }\n")[0]
+        before, after = body.split("return tracked(cx, async (cx) => {")
+        self.assertNotIn("await", before)  # the click's cx is used only before any await
+        self.assertIn("await exec(", after)  # the work after it runs on the spawned task's own cx

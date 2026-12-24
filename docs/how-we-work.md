@@ -35,6 +35,14 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 5. **Merge.** The floor merges its own branch once review, UX/QA and the gate pass. Nobody pushes or deploys without the human.
    Changes to guard, permit, hooks, permissions or budget ceilings still need the human's OK first.
 
+## A new feature works on a remote floor
+A floor may live on another machine. A new feature that shows or changes a floor's tickets, docs, board, meetings,
+messages, reports, history or spend must work on a remote floor too, or its ticket says why not (under `## Assumed`,
+and the gap is listed in [remote-nodes.md](remote-nodes.md)). It reads and writes through the floor's `via`
+(`run(via, ...)` in `factory/mods/factory/status.js`) or the state mirror, never a floor's files directly.
+`factory/test_remote_access.py` fails on a new direct `readTextFile` in the panel; list it there with the reason only if
+the file is the factory's own or mirrored.
+
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
 - [ ] `factory/check.sh` passes

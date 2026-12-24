@@ -34,13 +34,14 @@ Still different:
 `"node_agents": true` on the floor in `factory/my/floors.json` lets `factory/start-floor.sh <floor>` start the floor's
 `roles` on the node, with `hc run --bg --on <machine> --cwd <checkout>`. Off (the default) or missing: nothing starts.
 
-`"gitea": true` marks a floor whose repository is on the building's own Gitea: its agents get `roles/_gitea.md` (push branches, open pull requests with `tea`, the manager merges after QA's sign-off) instead of the public-repository branches-only rule.
+`"gitea": true` marks a floor whose repository is on the building's own Gitea: its agents get `roles/_gitea.md` (push branches, open pull requests with `tea`, the manager merges after QA's sign-off) instead of the public-repository branches-only rule. Its tickets are Gitea issues too (one per ticket, labels `status/<x>` and `priority/<n>`, the ticket text in the body, a closed issue is done); `remote.py pull` reads them with `tea issues list` into the copy the Board shows, an issue winning over a file of the same id, and the dev agent picks up only the issue assigned to it. A floor without `"gitea"` keeps ticket files. The `tea` JSON field names are not yet checked against a live Gitea.
 
 Start refuses unless the node runs **the same guard as this building**. `remote.py ready <floor>` checks, with
 `hc exec --on <machine>`, that under `node_factory` (default `<checkout>/factory`):
 
 - `guard.py` and `permit.py` have the same SHA-256 as this building's;
-- every CLI this machine has, of that list, is on the node's PATH;
+- the CLIs the floor's forge needs are on the node's PATH: always `hc`, `git`, `python3` and `claude` (`codex` on a floor with `"agent": "codex"`), plus `glab` for `"gitlab": true` or `gh` for a floor that pushes or merges on GitHub; a Gitea floor (`"gitea": true`) or a local-merge floor (`"local": true`) needs no `gh` or `glab` (`needed_clis` in `factory/remote.py`);
+- the node answers (otherwise it says `unreachable`);
 - `claude-hooks.json` exists and calls that folder's `guard.py`.
 
 Agents there run `claude --permission-mode auto --settings <node_factory>/claude-hooks.json`. No bypass flag, no MCP.
@@ -51,8 +52,22 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 
 1. Put this repository (same commit) on the node at the floor's `checkout`, or set `node_factory` to where its `factory/` is.
 2. Generate the hooks there: run `factory/setup.sh` on the node, so `claude-hooks.json` carries the node's own paths.
-3. Install the same CLIs as on this machine (of `claude`, `git`, `python3`, `hc`, `gh`, `glab`, those this machine has; `CLIS` in `factory/remote.py`), sign Claude Code in; set its gateway settings like the local ones (`factory/gateway-env.sh`).
+3. Install the CLIs the floor needs (see above: only its own forge's), sign Claude Code in; set its gateway settings like the local ones (`factory/gateway-env.sh`).
 4. Make `hc` answer at `~/.local/bin/hc` (a symlink is enough): the report scripts call it there.
 5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
 Re-run step 1 after any update of this building: a changed `guard.py` makes the node refuse until it is updated too.
+
+## Try it with the demo
+`demo/nodes-demo/` runs three node floors (`alpha`, `beta`, `gamma`) in Docker with a Gitea server, bound to 127.0.0.1. Start it with `demo/nodes-demo/scripts/demo.sh` and copy `demo/nodes-demo/floors.example.json` into `factory/my/floors.json`. `scripts/provision-agents.sh` is run by hand; it widens what a node manager may `hc send` and hands out a demo Gitea token, so read it first. The demo has been built, not yet run end to end: the QA run is the open step.
+
+## Adding a machine floor, and why a card says it is not ready
+
+A machine floor gets the set-up a local floor gets, through one path (`add_floor.init_floor`): manual pace and weight 1 in
+`my/budget.json`, its inbox folder and its state folder. Adding it with the panel's Add floor, `add_floor.py`,
+`remote.py add` or a `floors.json` entry all end there: the entry is noticed by the next `remote.py state` pass, and a
+floor with `"node_agents": true` and a ready node then has its `roles` started once.
+
+`remote.py state` writes the reason a floor is not ready to `state/<floor>/not-ready.txt` (the missing tool, the
+unreachable node, a guard that differs, or "ready, no agents running yet") and removes it when there is none. The
+floor's card in the panel shows that line in place of "empty" while nothing is working or waiting.

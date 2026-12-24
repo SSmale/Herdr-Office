@@ -6,3 +6,20 @@ agents have the `tea` CLI logged in and may push. Never main or master directly,
   its own, and report it done. A new commit needs a new sign-off. Do not --ask the human to merge; do not ask for
   a Gitea token, tea has one.
 - Anything touching secrets or the Gitea setup itself: --ask the human instead.
+
+## Tickets are Gitea issues on this floor
+There are no ticket files: each ticket is one issue, and the Board reads them. Never create `docs/tickets/*.md` here.
+- Title `<id>: <title>`; the body is the ticket text in the same front-matter shape (`id`, `title`, `status`, `priority`, ...)
+  then the description. Labels carry the state: `status/<todo|ready|doing|review|done|blocked>` and `priority/<n>` (1 first);
+  a label wins over the body. Closing the issue means done.
+- BA: refine by editing the issue (`tea issues edit`) and comment the open question on it (`tea comment`).
+- Manager: assign work by assigning the issue to the dev agent (`tea issues edit <n> --add-assignees <dev>`).
+- Dev: take only open issues assigned to you. Move it with labels (`doing`, `review`) and close it when it is done.
+
+## Reviews happen in Gitea on this floor
+- Put `Author: <your role, e.g. DEV2>` on its own line in the pull request description, so the review finds you.
+- Reviewer (QA, security, another dev): post one review with the line issues as line comments and one summary comment,
+  as a comment review (`tea api -X POST repos/<owner>/<repo>/pulls/<n>/reviews`, body from `factory/gitea_review.py`
+  `review_payload`), every text starting `[agent]`. Never approve a pull request whose `Author:` line is you.
+- Dev: on `REVIEW <url>`, read the comments, fix, push, and reply on each comment, starting `[agent]`. A comment of the
+  human's reaches you within a poll interval; if it tags another dev (`@dev2`) that dev takes it, not you.
