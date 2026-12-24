@@ -70,6 +70,8 @@ export function parseCommand(text) {
   if (/^backlog(-.+)?$/.test(text)) return { tickets: "backlog" }; // the ticket list with its Backlog section open
   const tk = text.match(/^tickets-(fold|more|open|up|down|park|comment|floor|view|doc)-(.+)$/); // a section's fold, the ticket with that number, its Up/Down or Park as later, the floor, the Workflow/Backlog/Docs view, a document's tab
   if (tk) return { tickets: tk[1] === "open" ? "number" : tk[1], id: tk[2] };
+  if (text === "press-gazette") return { gazette: "open" }; // press the newspaper item on the building view (UX-083)
+  if (text === "gazette-unread") return { gazetteUnread: true }; // 1 or 0 on the clipboard: is the newspaper item showing
   if (text === "gazette") return { gazette: "open" }; // open the newest unread edition of the newspaper (the newest if all are read)
   const gz = text.match(/^gazette-(minimise|read|earlier|later|open)$/); // press Minimise, Mark as read or Earlier editions, or open it from its fold
   if (gz) return { gazette: gz[1] };

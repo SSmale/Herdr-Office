@@ -171,6 +171,8 @@ Each edition built by `gazette.build` also carries a `page` (FA-046), the one fi
 
 A floor can put its own item in the next edition (UX-082): a markdown file `state/<floor>/gazette/<name>.md`, first line `# Title`, the rest the body. `gazette.build` adds it as a story under the floor's name, as plain text cut to 600 characters (links and markup are not opened or run), then moves the file to `gazette/used/` so it shows once. An item alone makes an edition (so a monthly item reaches the next digest); a file with no title or no body is skipped.
 
+An unread edition also shows as a small newspaper by the front door on the building view (UX-083); pressing it opens the gazette like the side card, and it goes once the edition is read. `herdr-app do factory.press-gazette` presses it and `factory.gazette-unread` puts 1 or 0 on the clipboard.
+
 Commands: `herdr-app do factory.gazette`, `gazette-minimise`, `gazette-read`, `gazette-earlier`, `gazette-later`.
 
 Agents keep chat output to a minimum and end each task with `factory/report.py`
