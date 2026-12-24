@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.114.1 (2026-12-24)
+
+### Fixes
+- the store room door fits the gap on the wall and stays clickable beside a corner desk (UX-152)
+- ux: the store room door is on the floor wall, not the rail (UX-152)
+
+### Other
+- Merge pull request #390 from SSmale/ux/ux-152-audit
+- Merge branch 'main' into ux/ux-152-audit
+
 ## 0.114.0 (2026-12-24)
 
 ### Features
