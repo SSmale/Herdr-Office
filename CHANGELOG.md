@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.113.0 (2026-12-24)
+
+### Features
+- prune_branches is a dry run by default and counts squash and rebase merges, --remote for merged pull requests (FA-032)
+
+### Other
+- Merge pull request #387 from SSmale/feat/fa-032-prune-branches
+- Merge branch 'main' into feat/fa-032-prune-branches
+
 ## 0.112.0 (2026-12-24)
 
 ### Features
