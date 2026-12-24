@@ -130,7 +130,7 @@ Make GitLab the forge the factory talks to by default, instead of GitHub. Only a
 
 Related idea 2026-12-23: use merge requests as the place agents and humans review and talk, and the forge's issues as the ticket tracker ([FA-065](tickets/FA-065.md), later: not ready, do not work on it). It needs the forge and the ticket home decided first.
 
-## N. Rethink the gazette's layout and content (idea; the human wants to think it over)
+## N. Rethink the gazette's layout and content (decided 2026-12-24: layout A with a small paper, see UX-161)
 Not refined and nothing asked. Related and already ticketed: [UX-033](tickets/UX-033.md) (digests like a newspaper), [UX-082](tickets/UX-082.md) (floors feed a section), [UX-083](tickets/UX-083.md) (the newspaper on the building view). Fold into them or start a new ticket when the human has decided what it should look like and say.
 
 ## O. Remote herdr instances that provide floors (idea only, not refined)
