@@ -290,10 +290,11 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("now-terminal"', 'button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 5)
+        self.assertNotIn('"now-terminal"', panel)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
