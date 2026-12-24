@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.104.1 (2026-12-24)
+
+### Other
+- Merge pull request #368 from SSmale/ba/ux-151
+- Merge branch 'main' into ba/ux-151
+- UX-151 store room archive.py failure never freezes the panel
+
 ## 0.104.0 (2026-12-24)
 
 ### Features
