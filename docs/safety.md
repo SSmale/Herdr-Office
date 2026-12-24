@@ -25,7 +25,7 @@ and pull requests you ask for.
 
 **Your gh and glab login (FA-058):** no agent can use it. Every agent starts with empty `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`
 folders and no inherited token (`factory/gh-env.sh`); a floor's own `gh_token` / `glab_token` is all it has, or nothing. The
-guard refuses reading `~/.config/gh` and `~/.config/glab-cli` (also as `$HOME` or `$XDG_CONFIG_HOME`, with a reader such as
+guard refuses reading `~/.config/gh` and `~/.config/glab-cli` and, on macOS, `~/Library/Application Support/glab-cli` (also as `$HOME` or `$XDG_CONFIG_HOME`, with a reader such as
 `cat`, `cp`, `tar`, `ls` or `python3 -c`), `glab auth status -t`, `glab config get token`, keychain reads of the `gh:` and
 `glab` entries, and setting or unsetting `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`. `health.py` warns about an agent not started
 through the wrapper (read from its launch command, never its environment, which could print a token) and a floor with no token.
