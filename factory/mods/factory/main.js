@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatPlace, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -286,6 +286,7 @@ export default class Factory extends View {
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatTries = 0; // frames spent on the jump
+    this.chatHold = null; // where a scrolled-up reader was before a refresh: the next frame puts the list back there (UX-113)
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
@@ -491,6 +492,17 @@ export default class Factory extends View {
       return;
     }
     if (cmd.chatBelow) { if (this.chat) { this.chat.newBelow = true; cx.notify(); } return; } // `chat-below`: shows New messages ↓ as if one had come in
+    if (cmd.chatAdd) { // `chat-add`: an entry arrives as a refresh would bring it; the view before and after is put on the clipboard
+      if (!this.chat) return;
+      const before = this.chatSpot(), n = this.chat.entries.length, c0 = this.chat;
+      const f = chatFollow({ first: false, atBottom: this.chatAtBottom(), grew: true, newBelow: c0.newBelow });
+      this.chatJump = f.jump;
+      this.holdChat(n + 1);
+      this.chat = { ...c0, entries: [...c0.entries, { kind: "agent", text: `Added by chat-add (${n + 1})` }], newBelow: f.newBelow };
+      cx.notify();
+      setTimeout(() => this.copy(`before: ${before} | after: ${this.chatSpot()}`, cx), 600);
+      return;
+    }
     if (cmd.send !== undefined) { // `chat-send <text>`: types into the open chat's box and presses Send
       if (!this.chat) return;
       this.chatDrafts.set(this.chat.name, cmd.send);
@@ -771,9 +783,23 @@ export default class Factory extends View {
     if (changed) {
       const f = chatFollow({ first: this.chat.found === null, atBottom: this.chatAtBottom(), grew: start + all.length > this.chat.start + this.chat.entries.length, newBelow: this.chat.newBelow });
       this.chatJump = f.jump;
+      this.holdChat(all.length, (this.chat.base ?? 0) > start ? 0 : (this.chat.start - start > 0 ? this.chat.start - start : 0));
       this.chat = { ...this.chat, found: !!data.found, entries: all, start, more, earlier, base, running: data.running ?? null, newBelow: f.newBelow };
       cx.notify();
     }
+  }
+
+  // UX-113: a reader scrolled up keeps the same top row and offset through a refresh, Load earlier and a fold change
+  holdChat(rows, added = 0) {
+    const h = this.chatScroll, top = typeof h.top_item === "function" ? h.top_item() : 0;
+    const p = chatPlace({ atEnd: this.chatAtBottom(), top, offset: h.offset().y, rows, added });
+    this.chatHold = p.at === "hold" && !this.chatJump ? p : null;
+  }
+
+  // the view of the chat's list as `at-end: yes|no top-row: <n> offset: <px>`
+  chatSpot() {
+    const h = this.chatScroll;
+    return `at-end: ${this.chatAtBottom() ? "yes" : "no"} top-row: ${typeof h.top_item === "function" ? h.top_item() : "?"} offset: ${Math.round(h.offset().y)}`;
   }
 
   // "Load earlier": the 200 entries before the oldest shown (chat.py json <agent> --before <n>), put in front of them
@@ -787,6 +813,7 @@ export default class Factory extends View {
     this.chat = { ...this.chat, earlier: [...data.entries, ...this.chat.earlier], base: data.start };
     await this.loadChat(cx);
     this.chatJump = false;
+    this.holdChat(this.chat.entries.length, open.more ? this.chat.earlier.length : 0);
     if (this.chat) this.chat.newBelow = false;
   }
 
@@ -937,6 +964,10 @@ export default class Factory extends View {
     } else {
       this.chatTries = 0;
       if (c.newBelow && this.chatAtBottom()) c.newBelow = false; // scrolled down by hand
+    }
+    if (this.chatHold && !this.chatJump) { // a refresh moved a reader who was scrolled up: put the list back
+      const hd = this.chatHold; this.chatHold = null;
+      if (typeof this.chatScroll.set_offset === "function") this.chatScroll.set_offset({ x: 0, y: hd.offset });
     }
     return v_flex().id("chat").flex_1().min_h(0).min_w(0).p(8).overflow_hidden()
       .on_size_change((size, cx) => { this.chatBox = size; cx.notify(); })
