@@ -1468,3 +1468,20 @@ class OfficeLayout(unittest.TestCase):
         self.assertLess(body.index("this.view = BUILDING.id"), body.index("this.layoutMode = true"))
         for needle in ("cmd.officeLayout", "layoutText(", "OFFICE_SPRITES", "office-layout-copy"):
             self.assertIn(needle, main)
+
+
+    def test_fixed_layout_is_the_humans_and_the_boxes_follow_it(self):  # UX-157 step 2
+        out = self.js('OFFICE_LAYOUT')
+        self.assertEqual(out["boss"], {"x": 253, "y": 282, "scale": 1.05, "flip": True})
+        self.assertEqual(out["room"], {"x": 0, "y": 24, "scale": 1, "flip": False})
+        self.assertEqual(list(out), ["room", "boss", "care", "desk", "bank"])
+        box = self.js('layoutBox({left: 0, top: 0, w: 200, h: 100}, {x: 10, y: 20, scale: 1.5, flip: false})')
+        self.assertEqual(box, {"left": 10, "top": 20, "w": 300, "h": 150})
+
+    def test_flipped_art_is_a_real_mirror_file(self):
+        cut = SOURCE.parent / "assets" / "cut17"
+        for st in ("idle", "working", "needs", "blocked"):
+            a, b = (cut / f"BOSS-{st}.png").read_bytes(), (cut / f"BOSS-{st}-flip.png").read_bytes()
+            self.assertEqual(a[16:24], b[16:24])
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("OFFICE_LAYOUT", main)
