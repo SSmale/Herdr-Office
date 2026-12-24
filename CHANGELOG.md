@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.87.6 (2026-12-24)
+
+### Other
+- Merge pull request #301 from SSmale/qa/ux-125-checked
+- Merge branch 'main' into qa/ux-125-checked
+- UX-125 checked, rail and tower, labels shot
+
 ## 0.87.5 (2026-12-24)
 
 ### Other
