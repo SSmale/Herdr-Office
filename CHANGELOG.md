@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.102.1 (2026-12-24)
+
+### Other
+- Merge pull request #356 from SSmale/ba/roadmap-drift-3
+- roadmap drift, UX-142 done, Next empty, stale statuses
+
+## 0.102.0 (2026-12-24)
+
+### Features
+- Check for updates, Undo update and Changelog move into Settings (UX-137)
+
+### Other
+- Merge pull request #354 from SSmale/feat/ux-137
+- Merge branch 'main' into feat/ux-137
+- Merge branch 'main' into feat/ux-137
+
+## 0.101.4 (2026-12-24)
+
+### Fixes
+- the demo bar above the floor is selectable text, one NOTE a line, and copies with Cmd+C (UX-144)
+
+### Other
+- Merge pull request #355 from SSmale/feat/ux-144
+- Merge branch 'main' into feat/ux-144
+
+## 0.101.3 (2026-12-24)
+
+### Other
+- Merge pull request #353 from SSmale/ba/roadmap-drift-2
+- Merge branch 'main' into ba/roadmap-drift-2
+- UX-144 rewritten for the panel bar, UX-147 roof, UX-148 remote windows and desk
+
+## 0.101.2 (2026-12-24)
+
+### Fixes
+- a node agent's first start is pre-trusted: checkout trust and autocompact set at provisioning (FA-085)
+
+### Other
+- Merge pull request #352 from SSmale/feat/fa-085
+
+## 0.101.1 (2026-12-24)
+
+### Other
+- Merge pull request #351 from SSmale/ba/roadmap-drift-2
+- roadmap drift, UX-142 done and FA-097 listed
+
 ## 0.101.0 (2026-12-24)
 
 ### Features

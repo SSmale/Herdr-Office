@@ -76,6 +76,8 @@ export function parseCommand(text) {
   if (tp) return { pressTerminal: tp[1] || true };
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
+  const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable
+  if (db) return { demoBar: db[2], select: !!db[1] };
   const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
   if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
@@ -644,6 +646,7 @@ export function paneOf(i, status) {
 // drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
 const ROOF_UP = 8; // UX-143: the roof sits this much higher than its rim tips on the storey tips, so no cornice shows under the rim
+const ROOF_NUDGE = 12, ROOF_SCALE = 1.03; // UX-147: the human's fit in the live Building (roof tuner): 12 more up, scaled 1.03 about the roof's centre
 const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690, BOSS_EDGE = 445, FLOOR_EDGE = 300; // UX-146: art rows of the ornate storey's lower edge and a floor's slab tip, at the body edge
 export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
@@ -659,7 +662,7 @@ export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no o
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + (j === 0 ? 0 : drop + STEP * (j - 1)) }));
   const base = (n ? storeys[n - 1].y : y0) + STOREY_BASE * TK; // the lowest base front corner (n 0: the top storey's spot)
   const pieces = {
-    roof: { x: X + BODY / 2 - 655 * RF, y: top - ROOF_UP, w: 1345 * RF, h: 736 * RF },
+    roof: { x: X + BODY / 2 - 655 * RF - 1345 * RF * (ROOF_SCALE - 1) / 2, y: top - ROOF_UP - ROOF_NUDGE, w: 1345 * RF * ROOF_SCALE, h: 736 * RF * ROOF_SCALE },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
   return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
@@ -685,4 +688,18 @@ export function updateOffer(state) {
   const older = (x, y) => { for (let i = 0; i < 3; i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p < q; } return true; };
   if (state.skipped && older(key(a.version), key(state.skipped))) return null;
   return a;
+}
+
+// UX-144: the lines of the bar above a floor while its demo runs: what it says, then each NOTE on a line of its own (one
+// password can be selected alone). The panel draws them as selectable text and copies exactly `lines.join("\n")`.
+export function demoBarLines(floorId, app) {
+  if (!app || app.status === "stopped") return null;
+  const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floorId}.log`;
+  return [said, ...String(app.note || "").split("\n").filter(Boolean)];
+}
+
+// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph a line.
+export function barHtml(lines) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return lines.map((l) => `<p>${esc(l)}</p>`).join("");
 }
