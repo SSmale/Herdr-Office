@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.87.10 (2026-12-24)
+
+### Other
+- Merge pull request #305 from SSmale/qa/ux-126
+- Merge branch 'main' into qa/ux-126
+- UX-126 status human
+- UX-126 checked live, Add press left to the human
+
 ## 0.87.9 (2026-12-24)
 
 ### Fixes
