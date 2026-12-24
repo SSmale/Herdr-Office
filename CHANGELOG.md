@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.100.1 (2026-12-24)
+
+### Fixes
+- the break room door command opens the room, and the rail doors are shorter so none is clipped (UX-108)
+
+### Other
+- Merge pull request #346 from SSmale/fix/ux-108-door-command
+- Merge branch 'main' into fix/ux-108-door-command
+- name the press-break-room-door command (UX-108)
+
 ## 0.100.0 (2026-12-24)
 
 ### Features
