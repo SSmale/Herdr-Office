@@ -337,7 +337,12 @@ class Buttons(unittest.TestCase):
         self.assertIn('door("rail-breakroom", "door-break", "Break room"', rail)
         self.assertIn("this.pressRailDoor(cx)", rail)
         self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
-        self.assertIn('door("rail-storeroom", "door-store", "Store room", "old reports and messages", (cx) => this.openStoreroom(cx))', rail)
+        self.assertNotIn("rail-storeroom", rail)  # UX-152: the iron door moved to the floor wall
+        self.assertNotIn("door-store", rail)
+        floor = panel[panel.index("\n  floorView(f, w, h) {"):panel.index("// ---- right: inbox and alerts")]
+        self.assertIn('img("door-store", STORE_DOOR.x, STORE_DOOR.y, STORE_DOOR.w, STORE_DOOR.h)', floor)
+        self.assertIn('.id("floor-storeroom-door")', floor)
+        self.assertIn("this.openStoreroom(cx)", floor)
         self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
