@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.114.2 (2026-12-24)
+
+### Other
+- Merge pull request #391 from SSmale/ba/breakroom-door
+- Merge branch 'main' into ba/breakroom-door
+- UX-154 break room door on the floor wall, room from furniture sprites
+
 ## 0.114.1 (2026-12-24)
 
 ### Fixes
