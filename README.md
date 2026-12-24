@@ -9,8 +9,15 @@ Version: see `VERSION` and [CHANGELOG.md](CHANGELOG.md).
 | The building manager's office | Answering a question |
 |---|---|
 | ![](screenshots/building-manager.jpg) | ![](screenshots/question.jpg) |
+| The building manager sits on its own floor and speaks for the whole building. | A floor's question, answered from the panel. |
+| ![](screenshots/history.jpg) | ![](screenshots/meetings.jpg) |
+| The managers' history, one entry per report. | The meetings held, and the ones on now. |
+| ![](screenshots/add-floor.jpg) | ![](screenshots/remote-floor.jpg) |
+| Adding a floor for a new project. | A floor that runs on another machine, drawn on its own slab. |
+| ![](screenshots/settings.jpg) | |
+| Settings: budget, updates and each floor's pace. | |
 
-Sample data, shown by `"demo": true` in the layout's props. `python3 factory/shots.py` retakes them (and the ones in
+Sample data, shown by `"demo": true` in the layout's props. `python3 factory/shots.py --sandbox` retakes them in the design sandbox (`--list` names them; without `--sandbox` it uses the live panel) (and the ones in
 [docs/using.md](docs/using.md)).
 
 ## Install

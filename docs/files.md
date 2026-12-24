@@ -51,7 +51,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/roles/` | Instructions for each role |
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |
 | `factory/sandbox.py` | The design sandbox: a second Herdr window (own `HERDR_APP_HOME` in `/tmp`) with the panel of a branch on sample floors; `open`, `do`, `shot`, `status`, `close` |
-| `factory/shots.py` | Retakes the screenshots from sample data |
+| `factory/shots.py` | Retakes the screenshots from sample data (`--list` names them, `--sandbox` takes them in the design sandbox) |
 | `factory/demo_video.py`, `demo_video.swift` | FA-017 demo: a timelapse mp4 of the office from building history ([note](demo-fa-017.md)) |
 | `factory/report.py`, `factory/paths.py` | How agents report to the panel; `paths.py` refuses once a relative path that is no file |
 | `factory/demo.py`, `my/demo/<floor>.sh` | The panel's Demo button: starts and stops a floor's app with made-up data; state and log in `state/demo/` |

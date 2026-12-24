@@ -313,6 +313,8 @@ export default class Factory extends View {
     this.chatJump = false; // the next frame scrolls the chat to its newest message
     [this.chatInput, this.putChat] = textarea("Message to this agent", (text, cx) => { if (this.chat) this.chatDrafts.set(this.chat.name, text); cx.notify(); }, (cx) => this.sendChat(cx));
     this.history = p.history ? { floor: p.history, tab: p.tab ?? "reports", days: p.demo ? (p.tab === "meetings" ? SAMPLE_MEETINGS : SAMPLE_DAYS) : [] } : null; // the full-screen history: { floor id, days }
+    this.settings = p.demo && p.settings ? { data: SAMPLE_SETTINGS, note: "" } : null; // the Settings page open on sample data (shots.py)
+    if (p.demo && p.remote) this.towerDemo = { floors: 2, red: false, seats: 4, remote: p.remote }; // a sample remote floor, "fine" or "broken" (shots.py)
     this.search = "";
     this.searchInput = InputState.new({ placeholder: "Search the history" });
     this.searchInput.on("change", (_e, cx) => { this.search = this.searchInput.value(); cx.spawn((cx) => this.loadHistory(cx)); });
