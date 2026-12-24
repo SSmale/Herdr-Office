@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.116.3 (2026-12-24)
+
+### Fixes
+- the desk-draw test accepts the artOf draw with one or two closing parens
+
+### Other
+- Merge pull request #405 from SSmale/fix/sprites-desk-regex
+
+## 0.116.2 (2026-12-24)
+
+### Fixes
+- sprites desk test follows the office desks drawn via artOf
+
+### Other
+- Merge pull request #404 from SSmale/fix/sprites-desk-test
+- Merge branch 'main' into fix/sprites-desk-test
+
+## 0.116.1 (2026-12-24)
+
+### Other
+- Merge pull request #403 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-161 the picked gazette layout, mockup kept in docs, block notes
+- FA-121 direct messages to a remote manager show in the messages pane
+- FA-120 dev that cannot push reports done; FA-119 and FA-120 in Now
+- UX-160 drop or paste images into the chat bar and inbox
+- FA-119 no finished pop-up for the attach shell
+- audit of terminal, store room and break room asks; fix tickets FA-118, UX-158, UX-159; hold UX-153 and UX-154
+- FA-117 order 5, top of Now with FA-114 to FA-116
+- Merge remote-tracking branch 'origin/main' into ba/remote-gitea-workflow
+- Merge branch 'ba/fa-node-first-run' into ba/remote-gitea-workflow
+- FA-117 fewer made-up features
+- FA-115 and FA-116 remote demo floors watch Gitea and survive a rebuild
+- FA-114 wording, the fix by hand was the building manager's
+
 ## 0.116.0 (2026-12-24)
 
 ### Features
