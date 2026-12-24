@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.111.1 (2026-12-24)
+
+### Other
+- Merge pull request #385 from SSmale/qa/ux-135-083-checked
+- UX-083 criteria ticked
+- UX-135 and UX-083 checked in the design sandbox, UX-135 done
+
 ## 0.111.0 (2026-12-24)
 
 ### Features
