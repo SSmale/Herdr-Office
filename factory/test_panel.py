@@ -644,6 +644,15 @@ class ChatPlace(unittest.TestCase):
         for name in ("setTimeout", "top_item", "set_offset"):
             self.assertNotIn(name, main)
 
+    def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
+        # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
+        import re
+        main = (SOURCE.parent / "main.js").read_text()
+        looks = set(re.findall(r"(\w+): \[(?:\"You\"|roleName\(c\.role\)|\"\"), C\.", main))
+        self.assertTrue({"said", "wrote", "tool"} <= looks, looks)
+        added = re.search(r"entries: \[\.\.\.c0\.entries, \{ kind: \"(\w+)\"", main).group(1)
+        self.assertIn(added, looks)
+
     def place(self, **kw):
         a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatPlace({json.dumps(a)})));"

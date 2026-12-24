@@ -498,7 +498,7 @@ export default class Factory extends View {
       const before = this.chatSpot(), n = this.chat.entries.length, c0 = this.chat;
       const f = chatFollow({ first: false, atBottom: this.chatAtBottom(), grew: true, newBelow: c0.newBelow });
       this.chatJump = f.jump;
-      this.chat = { ...c0, entries: [...c0.entries, { kind: "agent", text: `Added by chat-add (${n + 1})` }], newBelow: f.newBelow };
+      this.chat = { ...c0, entries: [...c0.entries, { kind: "wrote", text: `Added by chat-add (${n + 1})` }], newBelow: f.newBelow };
       cx.notify();
       this.spotBefore = before; this.spotTicks = 0; // the 1 s timer puts before and after on the clipboard once the frame has been drawn
       return;
