@@ -864,8 +864,7 @@ export default class Factory extends View {
       .when(!!tool, (e) => e.child(label(`› ${tool} · ${elapsed(c.running.since)}`, 11, C.muted).w_full().min_w(0).whitespace_normal()))
       .when(waiting, (e) => e.child(h_flex().gap(6).items_center()
         .child(label(asked ? asked.text.split(" | ")[0] : status === "needs" ? "Waiting for your approval in the terminal" : (s?.say ?? "Blocked"), 12, C.ink).flex_1().min_w(0).whitespace_normal())
-        .child(asked ? button("now-answer", "Answer", (_e, cx) => { this.chat = null; this.show(f, asked); cx.notify(); })
-          : button("now-terminal", "Terminal", () => this.peek(c)))));
+        .when(!!asked, (r) => r.child(button("now-answer", "Answer", (_e, cx) => { this.chat = null; this.show(f, asked); cx.notify(); })))));
   }
 
   // "Show tool calls" (all runs) or one run, by its first entry's number; both are only for as long as the chat is open
