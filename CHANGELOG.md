@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.107.2 (2026-12-24)
+
+### Fixes
+- shots show demo floors, a remote floor and no update toast (FA-110)
+
+### Other
+- Merge pull request #376 from SSmale/feat/fa-110-shots-v2
+- Merge branch 'main' into feat/fa-110-shots-v2
+- the README shows today's panel, with remote-floor and settings shots (FA-110)
+
 ## 0.107.1 (2026-12-24)
 
 ### Fixes
