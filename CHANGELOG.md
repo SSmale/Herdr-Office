@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.86.0 (2026-12-24)
+
+### Features
+- a new feature must work on a remote floor; a test fails on a direct read of a floor's files (FA-074)
+
+### Other
+- Merge pull request #295 from SSmale/fix/fa-074-remote-rule
+- Merge branch 'main' into fix/fa-074-remote-rule
+
 ## 0.85.3 (2026-12-24)
 
 ### Other
