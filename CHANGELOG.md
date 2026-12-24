@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.107.1 (2026-12-24)
+
+### Fixes
+- the desk sprite test counts the office desks drawn in an OFFICE box (UX-035)
+
+### Other
+- Merge pull request #375 from SSmale/fix/ux-035-sprite-test
+
 ## 0.107.0 (2026-12-24)
 
 ### Features
