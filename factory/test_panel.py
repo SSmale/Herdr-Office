@@ -564,6 +564,16 @@ class Commands(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_narrow_width_rule(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([NARROW_W, [0, 705, 899, 900, 1200, 1280].map(isNarrow)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [900, [False, True, True, False, False, False]])
+
+    def test_panel_width_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [{"panelWidth": "705"}, {"panelWidth": "off"}, {"usage": "panel-width"}])
+
     def test_update_commands_and_offer(self):
         self.assertEqual(self.parse("update-now"), {"update": "apply"})
         self.assertEqual(self.parse("update-later"), {"update": "later"})

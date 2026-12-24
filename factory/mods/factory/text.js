@@ -185,6 +185,9 @@ export function parseCommand(text) {
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
+  const pw = text.match(/^panel-width (off|\d+)$/); // UX-162: draw the panel that many px wide (a small window), off = the window
+  if (pw) return { panelWidth: pw[1] };
+  if (text === "panel-width") return { usage: text };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
@@ -819,3 +822,8 @@ export const OFFICE_LAYOUT = {
 };
 // a sprite's box (left, top, w, h) once a layout entry has placed and scaled it
 export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale, h: box.h * v.scale });
+
+// UX-162: below NARROW_W px the panel stacks its building, floor and inbox in one column that scrolls, and the header wraps.
+// A pure function of the window width (one place decides, so every part agrees).
+export const NARROW_W = 900;
+export const isNarrow = (width) => Number(width) > 0 && Number(width) < NARROW_W;
