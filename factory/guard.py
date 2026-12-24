@@ -102,9 +102,16 @@ SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
 READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "bat", "od", "xxd", "strings", "cp", "mv", "tee", "nl"}
 
 
-LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|/(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b")
+LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|(^|/)(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b"
+                       r"|\.config/\S*[*?\[{]|(^|/)g[^/\s]*[*?\[][^/\s]*/(hosts|config)")
 LOGIN_NAME = re.compile(r"\b(gh:github\.com|glab(-cli)?\b)")
-LOGIN_READERS = {"ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
+LOGIN_READERS = {"vim", "vi", "nvim", "nano", "emacs", "pbcopy", "source", ".", "open", "code", "view", "ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
+
+
+def read_refusal(path):
+    """Why the Read tool may not open this file (the human's gh or glab login), or None."""
+    p = os.path.expanduser(str(path))
+    return "the human's gh and glab login is not read by agents" if LOGIN_DIR.search(p) or re.search(r"\.config/(gh|glab-cli)/?$", p) else None
 
 
 def reads_secret(words, i):
@@ -129,6 +136,15 @@ def reads_secret(words, i):
     if name == "unset" and any(a in ("GH_CONFIG_DIR", "GLAB_CONFIG_DIR") for a in args) or name in ("export", "env", "declare", "typeset") and any(
             a.startswith(("GH_CONFIG_DIR=", "GLAB_CONFIG_DIR=")) for a in args):
         return "agents keep their own gh and glab config folder, never the human's login"
+    if name == "env" and (any(a in ("-i", "-", "--ignore-environment") for a in args) or any(
+            re.match(r"-u\s*(GH|GLAB)_CONFIG_DIR|--unset=(GH|GLAB)_CONFIG_DIR", a) for a in args) or any(
+            a in ("-u", "--unset") and j + 1 < len(args) and args[j + 1] in ("GH_CONFIG_DIR", "GLAB_CONFIG_DIR") for j, a in enumerate(args))):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if name in ("cd", "pushd") and any(LOGIN_DIR.search(a) for a in args):
+        return "the human's gh and glab login is not opened by agents"
+    if name == "git-credential" or name.startswith("git-credential-") or name == "git" and (
+            "credential" in args and any(a in ("fill", "approve", "reject") for a in args) or any(a.startswith("credential-") for a in args)):
+        return "git credential helpers return the human's stored token and are not run by agents"
     if re.match(r"(GH|GLAB)_CONFIG_DIR=", words[i]):
         return "agents keep their own gh and glab config folder, never the human's login"
     if any(LOGIN_NAME.search(a) for a in args) and name == "security":
@@ -552,6 +568,12 @@ def run():
                 print(f"Factory rule: {cap.stdout.strip()}. Review on Sonnet yourself and --note that Opus was capped; "
                       "if it truly needs Opus, --ask the human.", file=sys.stderr)
                 sys.exit(2)
+        return
+    if event.get("tool_name") == "Read":
+        why = read_refusal(call.get("file_path") or "")
+        if why:
+            print(f"Factory rule: {why}.", file=sys.stderr)
+            sys.exit(2)
         return
     if event.get("tool_name") in ("Write", "Edit", "NotebookEdit"):
         path = str(call.get("file_path") or call.get("notebook_path") or "")

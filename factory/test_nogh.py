@@ -143,3 +143,44 @@ class Health(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuardLoginMore(unittest.TestCase):
+    """Security review of FA-058: ways round the first rule."""
+
+    def test_env_cannot_drop_the_config_folder(self):
+        for command in ["env -u GH_CONFIG_DIR gh api user", "env -uGLAB_CONFIG_DIR glab api user", "env --unset=GH_CONFIG_DIR gh api user",
+                        "env --unset GLAB_CONFIG_DIR glab mr list", "env -i HOME=$HOME gh api user", "env --ignore-environment gh api user",
+                        "env - gh api user"]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(why(command))
+        for command in ["env -u FOO make", "env FOO=1 make test", "env -u HOME ls"]:
+            with self.subTest(command=command):
+                self.assertIsNone(why(command))
+
+    def test_other_ways_to_reach_the_login_folder(self):
+        for command in ["cd ~/.config/gh && cat hosts.yml", "pushd ~/.config/glab-cli", "cd ~/.config && cat gh/hosts.yml",
+                        "cat ~/.config/g*/hosts.yml", "cat ~/.config/gl?b-cli/config.yml", "cd ~/.config/g* && cat hosts.yml",
+                        "vim ~/.config/gh/hosts.yml", "pbcopy < ~/.config/gh/hosts.yml", "source ~/.config/gh/hosts.yml",
+                        ". ~/.config/glab-cli/config.yml", "open -a TextEdit ~/.config/gh/hosts.yml", "open ~/.config/glab-cli"]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(why(command))
+        for command in ["cd ~/.config", "cat gh/README.md", "open https://example.com", "vim notes.md", "source venv/bin/activate"]:
+            with self.subTest(command=command):
+                self.assertIsNone(why(command))
+
+    def test_git_credential_helpers_are_refused(self):
+        for command in ["git credential fill", "printf 'host=github.com\\n' | git credential fill", "git credential approve",
+                        "git credential reject", "git credential-osxkeychain get", "git-credential-osxkeychain get",
+                        "git -c credential.helper=osxkeychain credential fill"]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(why(command))
+        self.assertIsNone(why("git config credential.helper"))
+
+    def test_read_tool_is_refused_on_the_login_files(self):
+        for path in ["~/.config/gh/hosts.yml", "/Users/a/.config/glab-cli/config.yml", "/Users/a/.config/gh/", "/Users/a/.config/gh"]:
+            with self.subTest(path=path):
+                self.assertIsNotNone(guard.read_refusal(path))
+        for path in ["README.md", "/Users/a/.config/other/x", "/Users/a/ghosts.yml"]:
+            with self.subTest(path=path):
+                self.assertIsNone(guard.read_refusal(path))

@@ -33,6 +33,13 @@ through the wrapper (read from its launch command, never its environment, which 
 operating-system wall: a file read the guard does not recognise would still reach `~/.config`. Closing that fully needs a
 separate OS user or a sandbox, a later ticket if you want it. A GitLab token's scope does not limit it to one project.
 
+What the guard also refuses: `env -u`/`-i` on the config folders, `cd`, globs and editors (`vim`, `pbcopy`, `source`, `open`) on the
+login folders, `git credential fill|approve|reject` and `git credential-*` helpers, and the Read tool on the login files
+(`guard.read_refusal`; it runs only once `Read` is in the matcher of the guard hook in `factory/examples/claude-hooks.json`, which
+needs your OK). Not done: Claude's `--disallowedTools Read(~/.config/gh/**)` and `Read(~/.config/glab-cli/**)` in `start-floor.sh`
+(a permission change, needs your OK), so until then Read of those files is held back only by the guard hook; and any program
+that reads the files by a path the guard cannot spell out (a script, an interpreter) still reaches them.
+
 **GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
