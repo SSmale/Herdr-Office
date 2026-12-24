@@ -31,3 +31,10 @@ Shots in `factory/state/herdr/shots/ux162c/`, real window resized to 705x476 (wh
 - Fail (inbox, probably): at the bottom of the page the inbox pane shows the send box, NEEDS YOU and the top of NEEDS SUPPORT, then ends. Wheel events over the pane in either direction left the shot byte for byte the same (`l-inbox-scroll.png`, `m-inbox2.png`, `n-inbox-up.png`), so YOUR TO-DO and the rest of the list could not be reached. The wheel events are synthetic, so a human should confirm that the inbox pane scrolls inside.
 - Not tried: the building pane's own scroll to the lower floor cards, as no command scrolls it and the wheel moved the page instead.
 - Gazette at 705: `factory.gazette` leaves the top of the page on the building, as the gazette is a pane further down the stack; not shot. At 900 wide the wide layout is unchanged from before this ticket and the gazette is squeezed to one word per line, with the title clipped (`c-gazette-900.png`), which predates it.
+
+## Retest 4 on `fix/ux-162-cards` (11f6173)
+Shots in `factory/state/herdr/shots/ux162d/`, window 705x476, then restored to 1728 wide.
+- Pass, inbox: `factory.scroll-inbox bottom` puts `after: offset: 1536 content: 1878 view: 342` on the clipboard: the list scrolls to its end inside the pane. `page-bottom` / `gazette-705-bottom.png` shows YOUR MESSAGES to the end.
+- Pass, gazette at 705: it is a full-width pane under the building (`gz-2.png`), title and columns readable, nothing clipped.
+- Pass, page: `scroll-page bottom` offset 8 to 824 of 1212, view 365.
+- FAIL, building: `factory.scroll-building bottom` gives `before: offset: 0 content: 256 view: 256 | after: offset: 0 content: 256 view: 256`, so the pane never scrolls, yet it shows only the Building and Herdr cards over the large roof art (`scroll-building-top.png`, `scroll-building-bottom.png`). Gamma, Beta, Alpha and the floors below them cannot be reached or seen at 705x476. Either the pane must scroll (the content height is measured as the view height), or the cards need to fit.
