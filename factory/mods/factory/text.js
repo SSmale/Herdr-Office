@@ -145,6 +145,8 @@ export function parseCommand(text) {
   const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
   if (set) return { settings: "set", key: set[1], value: set[2] };
   if (text === "add-floor") return { addFloor: "open" }; // open the Add floor form (UX-126)
+  const af = text.match(/^add-(name|path|note) ([\s\S]+)$/); // type into one of its boxes, nothing is pressed
+  if (af) return { addField: af[1], text: af[2] };
   if (text === "add-tick") return { addFloor: "tick" }; // press its Start now tick
   if (text === "add-press") return { addFloor: "add" }; // press its Add
   const later = text.match(/^later-(floor|answer)$/); // press the Send later toggle of that box (UX-064)

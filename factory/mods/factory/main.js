@@ -374,6 +374,7 @@ export default class Factory extends View {
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
+    if (cmd.addField) { this.adding = true; this.answering = null; this.form[cmd.addField] = cmd.text; this.fields[cmd.addField].set_value(cmd.text); cx.notify(); return; } // `add-name|add-path|add-note <text>`
     if (cmd.addFloor) { // `add-floor` opens the form, `add-tick` presses Start now, `add-press` presses Add
       if (cmd.addFloor === "open") { this.adding = true; this.answering = null; this.clearNote(); cx.notify(); }
       else if (cmd.addFloor === "tick" && this.adding) { this.startNow = !this.startNow; cx.notify(); }

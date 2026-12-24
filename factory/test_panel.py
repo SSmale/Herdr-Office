@@ -413,6 +413,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
         self.assertEqual(self.parse("add-floor"), {"addFloor": "open"})
+        self.assertEqual(self.parse("add-name My floor"), {"addField": "name", "text": "My floor"})
+        self.assertEqual(self.parse("add-path /x/y"), {"addField": "path", "text": "/x/y"})
         self.assertEqual(self.parse("add-tick"), {"addFloor": "tick"})
         self.assertEqual(self.parse("add-press"), {"addFloor": "add"})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
