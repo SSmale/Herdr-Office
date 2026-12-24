@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.96.1 (2026-12-24)
+
+### Fixes
+- judge a pull request of 100 or more files on every path (guard)
+
+### Other
+- Merge pull request #341 from SSmale/fix/fa-guard-100-files
+
 ## 0.96.0 (2026-12-24)
 
 ### Features
