@@ -374,6 +374,7 @@ export default class Factory extends View {
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
+    if (cmd.refreshTime) { const t0 = Date.now(); this.busy = false; this.refresh(cx).then(() => this.copy(`${Date.now() - t0} ms`, cx)); return; } // FA-108: `refresh-time`: how long one refresh takes
     if (cmd.floorState) { this.copy(this.state?.[cmd.floorState]?.notReady ?? "", cx); return; } // `floor-state <floor>`: the reason line its card shows (FA-105)
     if (cmd.demoBar) { // UX-144: `demo-bar <floor>` puts the bar's text on the clipboard; `demo-bar-select <floor>` says whether its view is selectable
       const floor = this.floors.find((f) => f.id === cmd.demoBar);

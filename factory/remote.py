@@ -465,10 +465,18 @@ def edit_on_node(floor, run, local_file, kind, a="", b=""):
     return "" if out and out.strip().endswith("ok") else f"{floor['machine']} is unreachable or the file is missing there: nothing was changed"
 
 
+VIA_TIMEOUT = 5  # FA-108: a lost connection must not hang a refresh
+
+
+def _ssh_timeouts(via):
+    via = list(via)
+    return [via[0], "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", *via[1:]] if via[:1] == ["ssh"] else via
+
+
 def hc_runner(via=()):
     def run(argv):
         try:
-            done = subprocess.run([*via, HC if not via else "hc", *argv], capture_output=True, text=True, timeout=60)
+            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=VIA_TIMEOUT)
             return done.stdout if done.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None
