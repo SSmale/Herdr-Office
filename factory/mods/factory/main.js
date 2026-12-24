@@ -714,7 +714,7 @@ export default class Factory extends View {
     const line = (t, color = C.ink) => label(tidy(t, 120), 13, color).flex_none();
     const cols = pageColumns(pg, (f) => this.floorName(f));
     const column = (id, title, rows, first) => v_flex().id(`pg-col-${id}`).flex_1().min_w(0).gap(6).when(!first, (el) => el.border_l(1).border_color("#BBB6A4").pl(12))
-      .child(serif(label(title, 15, C.ink)).font_bold().flex_none())
+      .child(serif(label(title, 13, C.ink)).font_bold().flex_none().truncate()) // one line, so the four columns start level
       .children(rows.length ? rows.map((r, i) => v_flex().id(`pg-${id}-${i}`).flex_none().gap(1)
         .when(!!r.floor, (el) => el.child(label(r.floor, 12, C.ink).font_bold()))
         .child(label(tidy(r.text, 100), 13, r.text.startsWith("Blocked:") ? "#A23A2A" : C.ink))) : [label("Nothing", 13, C.muted)]);
@@ -1612,10 +1612,10 @@ export default class Factory extends View {
     const unread = this.gazette.find((e) => !e.read);
     if (unread) {
       const sum = paperSummary(unread, (f) => this.floorName(f));
-      scene.child(v_flex().id("building-gazette").absolute().left(q(X + 10)).top(q(total - 150)).w(q(170)).h(q(118)).px(q(6)).justify_center().gap(q(1))
+      scene.child(v_flex().id("building-gazette").absolute().left(q(X + 10)).top(q(total - 170)).w(q(200)).py(q(6)).px(q(6)).gap(q(2))
         .bg("#FBF8EE").rounded(4).border(1).border_b(4).border_color(C.ink).cursor_pointer()
         .on_click((_e, cx) => this.pressPaper("open", cx))
-        .child(label("The Factory Gazette", Math.max(8, q(19)), C.ink).font_family("Georgia").font_bold().truncate())
+        .child(label("The Factory Gazette", Math.max(8, q(17)), C.ink).font_family("Georgia").font_bold().truncate())
         .child(label(sum.waiting ? `${sum.waiting} for you` : "New edition", Math.max(8, q(18)), sum.waiting ? C.red : "#55544C").font_semibold().truncate())
         .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
         .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
