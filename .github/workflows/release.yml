@@ -38,6 +38,7 @@ jobs:
           tag=$(git describe --tags --abbrev=0 --match 'v*')
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag already has its release"; exit 0; fi
           awk -v v="${tag#v}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
+          python3 factory/release.py --images "${tag#v}" "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/raw/${tag}/" >> notes.md
           gh release create "$tag" --title "$tag" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
