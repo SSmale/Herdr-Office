@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
 ## 0.87.2 (2026-12-24)
 
 ### Fixes
