@@ -198,6 +198,11 @@ const pressed = (id, onClick, e, cx) => {
 // an agent on another machine is reached by its machine/tN address, which a hub resolves and a bare name it does not
 const chatTarget = (a) => (a.address?.includes("/") ? a.address : a.name);
 const sendLabel = (later, target, role) => { const who = target ? `${target.name.toUpperCase()}${role === "ba" ? " ANALYST" : ""}` : ""; return later ? (who ? `HOLD FOR LATER: ${who}` : "HOLD FOR LATER") : who ? `SEND TO ${who}` : "SEND"; };
+// one floor picker for Tickets, History and Notes (UX-127): wrapping buttons, the picked one marked
+const floorPicker = (prefix, items, picked, pick) =>
+  h_flex().flex_none().gap(4).flex_wrap().children(items.map(([id, name]) =>
+    button(`${prefix}${id}`, name, (e, cx) => pick(id, e, cx)).when(id === picked, (b) => b.bg(C.pale).border_color(C.gold).border(2))));
+
 const button = (id, text, onClick, dark = false) => {
   const job = expire(jobs.get(id));
   const working = lookOf(job) === "working";
@@ -2050,7 +2055,7 @@ export default class Factory extends View {
           .child(label(`Board · ${picks.find(([id]) => id === floor)?.[1] ?? floor}`, 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("tickets-close", "Close", (_e, cx) => { this.ticketList = null; this.tix = null; this.clearNote(); cx.notify(); })))
-        .child(h_flex().flex_none().gap(4).flex_wrap().children(picks.map(([id, name]) => on(button(`tickets-floor-${id}`, name, to({ floor: id })), id === floor))))
+        .child(floorPicker("tickets-floor-", picks, floor, (id, e, cx) => to({ floor: id })(e, cx)))
         .child(h_flex().flex_none().gap(4).children(["workflow", "backlog", "docs"].map((v) => on(button(`tickets-view-${v}`, v[0].toUpperCase() + v.slice(1), to({ sub: v })), v === sub))))
         .when(!!this.note, (e) => e.child(this.noteLine(11, C.red)))
         .child(sub === "docs" ? v_flex().id("tickets-docs").flex_1().min_h(0).min_w(0).gap(8).children(body)
@@ -2313,8 +2318,7 @@ export default class Factory extends View {
           .child(label("Manager Notes", 15, C.ink).font_semibold())
           .child(div().flex_1())
           .child(button("notes-back", "Close", (_e, cx) => this.closeNotes(cx))))
-        .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(floors.map((f) => button(`notes-floor-${f.id}`, f.id === p.floor ? `● ${f.name}` : f.name, (_e, cx) => this.loadNotes(f.id, cx)))))
+        .child(floorPicker("notes-floor-", floors.map((f) => [f.id, f.name]), p.floor, (id, _e, cx) => this.loadNotes(id, cx)))
         .when(!!p.note, (e) => e.child(label(p.note, 12, C.red).w_full().min_w(0).whitespace_normal()))
         .when(!p.notes.length && !p.note, (e) => e.child(label("No Notes Yet", 12, C.muted)))
         .child(v_flex().id("notes-body").flex_1().min_h(0).min_w(0).gap(4).overflow_y_scrollbar()
@@ -2523,9 +2527,7 @@ export default class Factory extends View {
           .child(button("tab-reports", "Reports", show("reports")).when(!meet, (b) => b.bg(C.pale).border(2)))
           .child(button("tab-meetings", "Meetings", show("meetings")).when(meet, (b) => b.bg(C.pale).border(2)))
           .child(button("history-close", "Close", (_e, cx) => { this.history = null; cx.notify(); })))
-        .child(h_flex().flex_none().gap(4).flex_wrap()
-          .children(all.map((x) => button(`history-${x.id}`, x.name, (_e, cx) => { this.history = { floor: x.id, tab: this.history.tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; })
-            .when(x.id === this.history.floor, (b) => b.bg(C.pale).border(2)))))
+        .child(floorPicker("history-", all.map((x) => [x.id, x.name]), this.history.floor, (id, _e, cx) => { this.history = { floor: id, tab: this.history.tab, days: [] }; const job = tracked(cx, (cx) => this.loadHistory(cx)); cx.notify(); return job; }))
         .child(boxed(Input.new(this.searchInput)).h(30).text_size(13))
         .child(v_flex().id("history-days").flex_1().min_h(0).min_w(0).gap(10).overflow_y_scrollbar()
           .when(!days.length, (e) => e.child(label(this.search ? "Nothing matches" : meet ? "No meetings yet: agents' meetings appear here once held" : "No history yet: managers' reports appear here from now on", 12, C.muted)))

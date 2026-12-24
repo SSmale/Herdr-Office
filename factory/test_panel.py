@@ -37,6 +37,15 @@ def js(value):
     return json.dumps(value)
 
 
+class OneFloorPicker(unittest.TestCase):
+    def test_tickets_history_and_notes_share_the_one_floor_picker(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertEqual(js.count("const floorPicker = "), 1)
+        for prefix in ("tickets-floor-", "history-", "notes-floor-"):
+            self.assertIn(f'floorPicker("{prefix}"', js)
+            self.assertNotIn(f"button(`{prefix}${{", js)
+
+
 class StoreyPlan(unittest.TestCase):
     def plan(self, large):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
