@@ -52,6 +52,21 @@ class ViaCallsHaveTimeouts(unittest.TestCase):
             end = src.index("\n", m.start())
             self.assertIn("timeout", src[m.start():end], src[m.start():end])
 
+    def test_start_keeps_the_long_timeout_and_reads_are_short(self):
+        import sys
+        from unittest import mock
+        sys.path.insert(0, str(HERE))
+        import remote
+        with mock.patch.object(remote.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout="")
+            remote.hc_runner(("ssh", "box"))(["ls"])
+            self.assertEqual(run.call_args.kwargs["timeout"], 60)  # start, ready and add launch agents
+            remote.hc_runner(("ssh", "box"), remote.VIA_TIMEOUT)(["ls"])
+            self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        src = (HERE / "remote.py").read_text()
+        start = src[src.index('argv[:1] == ["start"]'):src.index('argv[:1] == ["live"]')]
+        self.assertNotIn("VIA_TIMEOUT", start)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -465,7 +465,7 @@ def edit_on_node(floor, run, local_file, kind, a="", b=""):
     return "" if out and out.strip().endswith("ok") else f"{floor['machine']} is unreachable or the file is missing there: nothing was changed"
 
 
-VIA_TIMEOUT = 5  # FA-108: a lost connection must not hang a refresh
+VIA_TIMEOUT = 5  # FA-108: read-only calls (live, listing, state) give up after this; start/ready/add keep hc_runner's 60 s
 
 
 def _ssh_timeouts(via):
@@ -473,10 +473,10 @@ def _ssh_timeouts(via):
     return [via[0], "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", *via[1:]] if via[:1] == ["ssh"] else via
 
 
-def hc_runner(via=()):
+def hc_runner(via=(), timeout=60):
     def run(argv):
         try:
-            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=VIA_TIMEOUT)
+            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=timeout)
             return done.stdout if done.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None
@@ -494,7 +494,7 @@ def listing_of(run):
 def main(argv):
     floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
     if argv[:1] == ["discover"] and len(argv) == 2:
-        found = discover(listing_of(hc_runner()), argv[1], [f["id"] for f in floors])
+        found = discover(listing_of(hc_runner(timeout=VIA_TIMEOUT)), argv[1], [f["id"] for f in floors])
         print(json.dumps(found, indent=2))
     elif argv[:1] == ["add"] and len(argv) >= 3:
         add(FACTORY, argv[1], argv[2], argv[3] if len(argv) > 3 else "")  # the set-up a local floor gets, in add()
@@ -522,15 +522,16 @@ def main(argv):
             run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
     elif argv[:1] == ["live"] and len(argv) == 2:
         floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
-        print(json.dumps(live(floor, hc_runner(floor.get("via", ())))))
+        print(json.dumps(live(floor, hc_runner(floor.get("via", ()), VIA_TIMEOUT))))
     elif argv == ["state"]:
         out = FACTORY / "state" / "remote"
         out.mkdir(parents=True, exist_ok=True)
         for f in [f for f in floors if f.get("machine")]:
             run = hc_runner(f.get("via", ()))
+            quick = hc_runner(f.get("via", ()), VIA_TIMEOUT)  # FA-108: reads that feed the panel
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
-            (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
-            write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run), machines_of(hc_runner())))
+            (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(quick), quick)))
+            write_reason(FACTORY, f["id"], card_reason(f, quick, listing_of(quick), machines_of(hc_runner(timeout=VIA_TIMEOUT))))
             put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
