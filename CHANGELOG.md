@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.87.9 (2026-12-24)
+
+### Fixes
+- the Start now tick goes off when Add floor is cancelled or Add succeeds (UX-126)
+- do commands to fill the Add floor form (UX-126)
+- Add Floor has one Add with a Start now tick (UX-126)
+
+### Other
+- Merge pull request #304 from SSmale/feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+
 ## 0.87.8 (2026-12-24)
 
 ### Other
