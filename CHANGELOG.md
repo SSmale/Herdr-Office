@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.103.4 (2026-12-24)
+
+### Other
+- Merge pull request #363 from SSmale/qa/signoff
+- Merge branch 'main' into qa/signoff
+- QA signoff of epics 1 and 2 tickets
+
 ## 0.103.3 (2026-12-24)
 
 ### Fixes
