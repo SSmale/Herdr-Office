@@ -82,7 +82,7 @@ class StoreyPlan(unittest.TestCase):
             # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
             xs = {s["x"] for s in t["storeys"]}
             self.assertLessEqual(len(xs), 1)
-            for a, b in zip(t["storeys"], t["storeys"][1:]):
+            for a, b in zip(t["storeys"][1:], t["storeys"][2:]):  # the first floor is tucked under the ornate storey (UX-146)
                 self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
             # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
             rf = p["roof"]["w"] / 1345
@@ -150,6 +150,16 @@ class StoreyPlan(unittest.TestCase):
         sy = b["h"] / 700
         self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
         self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+
+    def test_the_first_floor_touches_the_ornate_storey_at_any_floor_count(self):  # UX-146
+        for n in (2, 4, 8, 14):  # storeys: the Building's own plus 1, 3, 7, 13 floors
+            t = self.tower(n)
+            b, f = t["boss"], t["storeys"][1]
+            sy = b["h"] / 700
+            edge = t["storeys"][0]["y"] + b["y"] + 445 * sy  # the ornate storey's lower edge at its body edge
+            self.assertAlmostEqual(f["y"] + 300 * 0.375, edge, places=2)  # the floor's slab tip is on it: no sky between
+            self.assertLess(f["y"] - t["storeys"][0]["y"], t["step"])
+            self.assertGreater(f["y"] - t["storeys"][0]["y"], t["step"] - 20)  # a nudge, not a different layout
 
     def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
         t = self.tower(3)
