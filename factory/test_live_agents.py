@@ -133,6 +133,10 @@ class MachineSeatRole(unittest.TestCase):
         self.assertEqual(self.role({"name": "alpha-manager", "address": "node1/t1"}), "MGR")
         self.assertEqual(self.role({"name": "alpha-dev2"}), "DEV")
 
+    def test_a_role_labelled_in_lower_case_or_as_manager_still_finds_its_desk(self):  # UX-148
+        self.assertEqual(self.role({"name": "alpha-manager", "labels": {"role": "manager"}}), "MGR")
+        self.assertEqual(self.role({"name": "alpha-dev", "labels": {"role": "dev"}}), "DEV")
+
     def test_a_labelled_role_wins_and_a_nameless_seat_still_has_a_role(self):
         self.assertEqual(self.role({"name": "alpha-x", "labels": {"role": "QA"}}), "QA")
         self.assertEqual(self.role({"address": "node1/t4"}), "AGENT")
@@ -153,6 +157,12 @@ class EveryAgentSeated(unittest.TestCase):
     def test_listed_desks_are_kept_and_not_doubled(self):
         agents = [{"name": "alpha-dev", "role": "DEV"}, {"name": "alpha-dev2", "role": "DEV"}]
         self.assertEqual(self.roles(["MGR", "DEV", "DEV2"], agents), ["MGR", "DEV", "DEV2"])
+
+    def test_every_agent_of_a_remote_floor_has_one_desk(self):  # UX-148: alpha, beta, gamma run manager, dev, qa
+        for label in ({"manager": "MGR", "dev": "DEV", "qa": "QA"}, {"manager": "manager", "dev": "dev", "qa": "qa"}):
+            agents = [{"name": f"alpha-{n}", "role": r} for n, r in label.items()]
+            agents = [{**a, "role": {"MANAGER": "MGR"}.get(a["role"].upper(), a["role"].upper())} for a in agents]
+            self.assertEqual(self.roles(["MGR", "DEV", "QA"], agents), ["MGR", "DEV", "QA"])
 
     def test_an_unlisted_numbered_agent_keeps_its_number(self):
         self.assertEqual(self.roles(["MGR"], [{"name": "alpha-qa2", "role": "QA"}]), ["MGR", "QA2"])
