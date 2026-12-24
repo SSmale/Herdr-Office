@@ -182,6 +182,14 @@ class StoreyPlan(unittest.TestCase):
                     self.assertTrue(r["top"] <= st["y"] + p["y"] + p["h"] / 2 <= r["bottom"], f"{n} floors: pane centre outside its own row")
             self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
+    def test_a_red_storey_is_the_same_size_as_the_healthy_one_and_is_loaded_before_it_is_needed(self):
+        cut = SOURCE.parent / "assets" / "cut16"
+        dims = [(cut / f"{n}.png").read_bytes()[16:24] for n in ("storey-large", "storey-large-red")]
+        self.assertEqual(dims[0], dims[1])  # same box, so it tucks up under the floor above exactly like the blue one
+        panel = (SOURCE.parent / "main.js").read_text()
+        # the first sight of the red picture used to paint one frame late: the floor showed as bare foundation (UX-146)
+        self.assertRegex(panel, r'img\("storey-large-red", [^)]*\b1, 1\)')
+
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("storey-large-red", panel)
