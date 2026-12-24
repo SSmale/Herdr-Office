@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.94.2 (2026-12-24)
+
+### Other
+- Merge pull request #338 from SSmale/feat/fa-100
+- Merge branch 'main' into feat/fa-100
+- a Python script reading a floor's path directly fails the gate (FA-100)
+
 ## 0.94.1 (2026-12-24)
 
 ### Other
