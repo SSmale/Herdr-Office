@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.114.6 (2026-12-24)
+
+### Other
+- Merge pull request #396 from SSmale/mgr/ux-156
+- the office layout controls ticket is UX-157
+- UX-156 office sprite layout controls, UX-155 to check
+
+## 0.114.5 (2026-12-24)
+
+### Other
+- Merge pull request #394 from SSmale/ba/fa-node-first-run
+- Merge branch 'main' into ba/fa-node-first-run
+- FA-114 node agents skip Claude first-run screens
+
+## 0.114.4 (2026-12-24)
+
+### Other
+- Merge pull request #393 from SSmale/mgr/ux-155
+- Merge branch 'main' into mgr/ux-155
+- UX-155 the manager's office fix
+
+## 0.114.3 (2026-12-24)
+
+### Other
+- Merge pull request #392 from SSmale/qa/ux-152-checked
+- UX-152 checked
+
 ## 0.114.2 (2026-12-24)
 
 ### Other
