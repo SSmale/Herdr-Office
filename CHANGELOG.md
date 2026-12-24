@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.97.0 (2026-12-24)
+
+### Features
+- remote floors draw as fine or broken slabs (UX-132)
+
+### Other
+- Merge pull request #337 from SSmale/feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs
+- Merge remote-tracking branch 'origin/main' into feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs-check
+
 ## 0.96.1 (2026-12-24)
 
 ### Fixes
