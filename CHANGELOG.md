@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.117.5 (2026-12-24)
+
+### Fixes
+- History on a node floor is read from the node when it opens
+
+### Other
+- Merge pull request #409 from SSmale/fix/fa-122-remote-history
+- Merge branch 'main' into fix/fa-122-remote-history
+- merge main into fix/fa-122-remote-history
+
 ## 0.117.4 (2026-12-24)
 
 ### Other
