@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.111.0 (2026-12-24)
+
+### Features
+- an unread gazette edition shows as a newspaper on the building view, factory.press-gazette and gazette-unread (UX-083)
+
+### Fixes
+- UX-083 belongs in factory/mods/factory, the panel the tests and the factory use
+
+### Other
+- Merge pull request #383 from SSmale/feat/ux-083-gazette-item
+
 ## 0.110.0 (2026-12-24)
 
 ### Features
