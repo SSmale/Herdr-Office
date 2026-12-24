@@ -573,7 +573,7 @@ export function paneOf(i, status) {
 // drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
 const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
-export function towerPlan(n, X, top) {
+export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
   const RF = BODY / 1181; // the roof (UX-131): its rim is 1181 wide (art), its centre at art x 655, picture 1345x736
   const y0 = top + ROOF_TIP * RF - STOREY_TIP * TK; // the top storey's y: its slab tips under the roof's rim tips
@@ -585,8 +585,8 @@ export function towerPlan(n, X, top) {
   };
   // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): stretched to the storey's height, tip to base
   const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
-  const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
-  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
+  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
 }
 
 // the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null

@@ -56,6 +56,14 @@ class StoreyPlan(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(towerPlan({n}, 190, 8)));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_without_the_building_storey_the_roof_sits_on_the_top_floor(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(towerPlan(3, 190, 8, false)));"
+        t = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(t["storeys"]), 3)
+        rf = t["pieces"]["roof"]["w"] / 1345
+        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+        self.assertIn("const BOSS_STOREY = false;", SOURCE.with_name("main.js").read_text())
+
     def test_the_tower_pieces_share_one_width_and_meet(self):
         for n in (0, 1, 3, 7):
             t = self.tower(n)
@@ -99,8 +107,8 @@ class StoreyPlan(unittest.TestCase):
 
     def test_the_building_has_its_own_storey_so_cards_and_storeys_line_up(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("towerPlan(n + 1, X, TOP)", panel)  # one storey more than the floors: the Building's
-        self.assertIn("tower.storeys[j + 1]", panel)  # floor j sits on storey j+1; storey 0 is the Building's
+        self.assertIn("towerPlan(n + (BOSS_STOREY ? 1 : 0), X, TOP, BOSS_STOREY)", panel)  # flag on: one storey more than the floors, the Building's
+        self.assertIn("tower.storeys[si(j)]", panel)  # floor j sits on storey j+1 with the flag on (storey 0 is the Building's), else on j
         self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
 
     def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
