@@ -91,7 +91,7 @@ const SAMPLE_FLOORS = [ // demo mode never reads factory/my/floors.json, so scre
   { id: "garden", name: "Garden Sensors" }, { id: "budget", name: "Budget Tool" }, { id: "recipes", name: "Recipe Box" },
 ];
 // the design sandbox (props.sandbox, UX-135) adds a remote floor that is fine and one that is broken
-const SANDBOX_FLOORS = [{ id: "edge", name: "Edge Node", node_agents: true }, { id: "lab", name: "Lab Node" }];
+const SANDBOX_FLOORS = [{ id: "edge", name: "Edge Node", node_agents: true, machine: "vps" }, { id: "lab", name: "Lab Node", machine: "lab" }];
 const SANDBOX_APPS = {
   "remote:edge": { machine: "vps", terminals: [{ state: "live" }, { state: "live" }, { state: "live" }], branch: "main", commit: "a1b2c3d" },
   "remote:lab": { machine: "lab", terminals: [{ state: "lost" }, { state: "lost" }] },
