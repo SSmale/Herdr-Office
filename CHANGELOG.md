@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.91.7 (2026-12-24)
+
+### Other
+- Merge pull request #323 from SSmale/qa/ux-113-checked
+- Merge branch 'main' into qa/ux-113-checked
+- Merge branch 'main' into qa/ux-113-checked
+- UX-113 scroll commands seen working by screenshot (building manager)
+- UX-113 rechecked on 842d2b9, chat-add works, scroll commands still do not move the list
+- UX-113 rechecked on 5c1519f, scroll commands still do not move the list
+- UX-113 checked, scroll commands not proven
+
 ## 0.91.6 (2026-12-24)
 
 ### Other
