@@ -8,7 +8,7 @@ Opening an agent's chat on such a floor works as on a local one: `factory/chat.p
 
 A node floor with `node_agents` also gets a mailbox terminal named `building-manager` on the node, which only appends the lines sent to it to `state/<floor>/to-building.txt` there; `remote.py state` forwards new lines to this machine's building manager, so a node manager's `hc send building-manager ...` arrives.
 
-A node's open questions, to-dos and notes, its managers' history days, its meetings, its tickets and docs (`docs/*.md`, the tickets folder and `docs/adr/`), and today's tokens for the floor are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
+A node's open questions, to-dos and notes, its managers' history days, its meetings, its tickets and docs (`docs/*.md`, the tickets folder and `docs/adr/`), and today's tokens for the floor (the node's `tokens.json` if it has one, else counted here from the node's Claude session logs read with `hc exec`, so the node needs no `tokens.py`) are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
 they are listed and answered like a local floor's. An answer or message is written here, then copied to the node's inbox and
 sent to the agent through the floor's hc (`desk.py` `tell`), with the node's own path.
 
@@ -31,7 +31,6 @@ Still different:
 
 - The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
   sections and the Docs tabs use that copy.
-- Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
 - Start floor, Product page, Pace and the build state work as for a local floor. Start floor runs `start-floor.sh`, which starts the
   roles on the node when `node_agents` is on; otherwise the card says why (the reason `remote.py ready` gives). The Product page and
   Pace live in this building (`factory/my/briefs/`, `factory/my/budget.json`). The build state of a Gitea floor is its open pull

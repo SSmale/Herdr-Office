@@ -543,3 +543,54 @@ class Live(unittest.TestCase):
         self.assertEqual(remote.live_line({"ok": False, "at": 200, "copy": 100}, 400),
                          "node unreachable, showing the copy from 300 s ago")
         self.assertEqual(remote.live_line(None, 5), "")
+
+
+class NodeSpendFromLogs(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+    @staticmethod
+    def line(i, out, model="claude-sonnet-5-5", when=None):
+        from datetime import datetime
+        when = when or datetime.now().astimezone().isoformat()
+        return json.dumps({"timestamp": when, "requestId": f"r{i}", "message": {"id": f"m{i}", "model": model,
+                           "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "output_tokens": out, "cache_read_input_tokens": 7}}})
+
+    def test_a_node_without_tokens_py_shows_spend_counted_from_its_logs(self):
+        logs = "\n".join([self.line(1, 10), self.line(1, 12), self.line(2, 5, "claude-opus-5-5")])
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.FLOOR, lambda a: logs if ".claude/projects" in a[-1] else "", d)
+            got = json.loads((Path(d) / "state" / "alpha" / "tokens.json").read_text())
+        self.assertEqual((got["used"], got["opus"], got["cached"]), (15 + 8, 8, 14))
+
+    def test_the_nodes_own_count_is_used_when_it_exists(self):
+        out = json.dumps({"date": "2026-12-23", "floors": {"alpha": {"used": 5, "cached": 2, "opus": 1}}})
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.FLOOR, lambda a: calls.append(a[-1]) or (out if "tokens.json" in a[-1] else ""), d)
+        self.assertFalse(any(".claude/projects" in c for c in calls))
+
+    def test_unreadable_logs_are_unknown_never_zero(self):
+        self.assertIsNone(remote.count_logs(self.FLOOR, lambda a: None))
+        for reply, why in (("=====NOLOGS\n", "no Claude session logs"),):
+            got = remote.count_logs(self.FLOOR, lambda a: reply)
+            self.assertIn(why, got["unknown"])
+            self.assertNotIn("used", got)
+
+    def test_tokens_py_flags_unknown_spend_and_counts_known_spend_as_local(self):
+        import tokens
+        from datetime import date
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d)
+            (f / "state" / "alpha").mkdir(parents=True)
+            (f / "state" / "alpha" / "tokens.json").write_text(json.dumps({"date": date.today().isoformat(), "unknown": "the node cannot be reached"}))
+            (f / "my").mkdir()
+            (f / "my" / "floors.json").write_text(json.dumps({"floors": [{"id": "alpha", "machine": "n"}]}))
+            was = (tokens.FACTORY, tokens.OUT)
+            tokens.FACTORY, tokens.OUT = f, f / "state" / "tokens.json"
+            try:
+                tokens.main()
+            finally:
+                tokens.FACTORY, tokens.OUT = was
+            got = json.loads((f / "state" / "tokens.json").read_text())["floors"]["alpha"]
+        self.assertEqual(got["used"], 0)
+        self.assertTrue(got["unknown"].startswith("spend unknown: "))
