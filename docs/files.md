@@ -5,6 +5,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | Path | What it is |
 |---|---|
 | `docs/install.md` | The install guide for a new machine, written for an agent to follow |
+| `docs/mockups/gazette/` | The picked gazette layout (UX-161): `layout-a.html` and its `style.css`, open in a browser |
 | `docs/exceptions.md` | Log of the human's exceptions to the remote-floor rule (date, feature, why, OK) |
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes; with a floor id it interviews you for that floor's product page |
