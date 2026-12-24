@@ -126,6 +126,7 @@ export function parseCommand(text) {
   if (text === "follow-state") return { followState: true }; // clipboard: how much is in the open message's reply box
   const ft = text.match(/^follow-type ([\s\S]+)$/); // fill the open message's reply box without sending
   if (ft) return { followType: ft[1] };
+  if (text === "answer-copy" || text === "answer-link") return { answerCopy: text === "answer-copy" ? "text" : "link" }; // press Copy or Copy link in the open answer dialog (UX-124)
   if (text === "answer-outdated") return { answerOutdated: true }; // press Out of date in the open answer dialog (UX-065)
   if (text === "answer-send") return { answerSend: true }; // press Send in the open answer dialog
   const ao = text.match(/^answer-open-(\d+)$/); // open the answer dialog on the nth card of NEEDS YOU (UX-064)
