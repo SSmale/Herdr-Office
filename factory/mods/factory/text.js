@@ -72,6 +72,8 @@ export function parseCommand(text) {
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
   if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
+  const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
+  if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
   const rd = text.match(/^messages-read-(\d+)$/); // click the nth line of the Messages list, counting from 1
   if (rd) return { messagesRead: Number(rd[1]) };
@@ -280,9 +282,18 @@ export function seatRoles(listed, agents, floorId) {
 
 // How to show a terminal: the panel peeks a local one; one on a machine (address machine/tN) is not known to the host, so it
 // opens in a tab running the floor's hc through its `via`.
+// A live attach needs a terminal, which the via (also used for non-interactive reads) does not ask for: add it here only.
+function withTerminal(via) {
+  const has = (a) => a.some((x) => /^-[a-zA-Z]*t/.test(x) && !x.startsWith("--"));
+  if (has(via)) return via;
+  if (via[0] === "docker" && via[1] === "exec") return [...via.slice(0, 2), "-it", ...via.slice(2)];
+  if (via[0] === "ssh") return [via[0], "-t", ...via.slice(1)];
+  return via;
+}
+
 export function peekAction(address, floors) {
   const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
-  return floor ? ["terminal.open", { argv: [...floor.via, "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+  return floor ? ["terminal.open", { argv: [...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.

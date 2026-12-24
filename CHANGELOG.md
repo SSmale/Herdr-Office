@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.89.4 (2026-12-24)
+
+### Fixes
+- Terminal on a machine floor's agent opens a live attach (FA-084)
+
+### Other
+- Merge pull request #314 from SSmale/fix/fa-084-terminal-attach
+- FA-051 and UX-115 are built, set done
+
 ## 0.89.3 (2026-12-24)
 
 ### Fixes
