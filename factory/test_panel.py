@@ -1384,3 +1384,28 @@ class DemoBar(unittest.TestCase):  # UX-144
         body = panel.split("  demoLine(floor) {", 1)[1].split("\n  }\n", 1)[0]
         self.assertEqual(body.count(".selectable()"), 2)  # the remote floor's bar and the demo's
         self.assertNotIn("label(", body)
+
+
+class TypingDev(unittest.TestCase):
+    """UX-097: which desks show the typing developer, and which frame."""
+
+    def call(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_only_a_working_developer_types(self):
+        seats = [
+            {"role": "DEV", "staffed": True, "status": "working"},
+            {"role": "DEV", "staffed": True, "status": "idle"},
+            {"role": "DEV", "staffed": True, "status": "blocked"},
+            {"role": "DEV", "staffed": True, "status": "needs"},
+            {"role": "DEV", "staffed": False, "status": "working"},
+            {"role": "BA", "staffed": True, "status": "working"},
+        ]
+        self.assertEqual(self.call(f"typingSeats({js(seats)})"), [True, False, False, False, False, False])
+
+    def test_the_frame_follows_the_clock_and_wraps(self):
+        self.assertEqual(self.call("[0, 99, 100, 1499, 1500, 1600].map((t) => typingFrame(t, 15, 100))"), [0, 0, 1, 14, 0, 1])
+
+    def test_desks_are_out_of_step_by_their_place(self):
+        self.assertNotEqual(self.call("typingFrame(0, 15, 100, 0)"), self.call("typingFrame(0, 15, 100, 1)"))
