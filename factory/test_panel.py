@@ -381,6 +381,8 @@ class Buttons(unittest.TestCase):
         self.assertIn("Nothing stored", view)
         self.assertIn("room-storage.png", view)
         self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
+        self.assertIn(".items_start()", view)  # the content sits at the top, not centred
+        self.assertIn(".flex_1().h_full()", view)
         self.assertIn("the archive was read and is empty", view)
         self.assertIn("Not read", view)
         self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.png").exists())

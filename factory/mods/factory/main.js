@@ -2602,8 +2602,8 @@ export default class Factory extends View {
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
     const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the art sits beside the list, never under its text (UX-149)
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
-        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8).children(kids))
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).items_start().rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // items_start: the content sits at the top, not centred
+        .child(v_flex().flex_1().h_full().min_h(0).min_w(0).gap(8).children(kids))
         .when(!a, (e) => e.child(image(`${CUT}/room-storage.png`).w(260).h(208).flex_none())));
     if (a) return room(
       h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
