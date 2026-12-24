@@ -7,6 +7,9 @@ FROM --platform=linux/amd64 debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssh-server ca-certificates git curl jq nodejs npm sudo util-linux && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /run/sshd && useradd -m -d /home/herdr -s /bin/bash herdr && passwd -d herdr \
  && sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+# FA-109: the herdr user's whole Claude config (login, .claude.json, settings) lives in /home/herdr/.claude, a named volume per node, so a recreated container keeps the login.
+RUN install -d -o herdr -g herdr -m 700 /home/herdr/.claude && echo 'CLAUDE_CONFIG_DIR=/home/herdr/.claude' >> /etc/environment
+ENV CLAUDE_CONFIG_DIR=/home/herdr/.claude
 COPY vendor/core/herdr-core /usr/local/bin/herdr-core
 RUN ln -s herdr-core /usr/local/bin/hc
 # No git credentials for the agent user (ND-017): tokens are root-only in /etc/herdr-tokens and used only by agent-git (root, via sudo).

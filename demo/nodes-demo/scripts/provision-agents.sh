@@ -8,7 +8,7 @@
 # gamma; a non-admin, demo password) and keeps it in .tokens/<floor> here (git-ignored, mode 600). It is also written in plain
 # text to ~/.git-credentials on the node, with the copied budget.json (and gateway.env if you have one).
 # Claude on the node: with no gateway the agents use a claude.ai subscription. The script copies NO credentials. Log in once in
-# each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3). The safer
+# each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3); the login is kept in the node's claude volume and survives `docker compose up --force-recreate` (FA-109). The safer
 # of the two ways, because mounting your host credentials would put your subscription in every container.
 # Optional: TOKEN_DIR=<folder> keeps the tokens there instead of .tokens.
 # Optional: GITEA_TOKEN_FILE=<file> uses your own person* token for all three floors instead of making one.
@@ -56,7 +56,7 @@ for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
   if [ -r "$BUILDING/factory/my/gateway.env" ]; then
     d sh -c 'umask 077 && cat > /home/herdr/factory-src/factory/my/gateway.env' < "$BUILDING/factory/my/gateway.env"
   else echo "node$n: no gateway.env here, none copied (the node's claude uses its own login)"; fi
-  d sh -c 'test -s ~/.claude/.credentials.json' ||
+  d sh -c 'test -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"' ||
     echo "node$n: claude is not logged in yet: docker compose exec -u herdr node$n claude   (then /login)"
   python3 -I -c '
 import json, sys
@@ -73,7 +73,8 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
   d sh -c "[ -d /home/herdr/work/$floor/.git ] || git clone -q http://gitea:3000/factory/$floor.git /home/herdr/work/$floor"
 
   # FA-085: pre-answer Claude's trust and autocompact prompts for the checkout and the building copy, so the first start has no prompt
-  d sh -c 'python3 -I - ~/.claude.json /home/herdr/work/'"$floor"' /home/herdr/factory-src' < "$(dirname "$0")/claude-trust.py"
+  # FA-109: that file lives in the node's claude volume (CLAUDE_CONFIG_DIR), next to the login
+  d sh -c 'python3 -I - "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.claude.json" /home/herdr/work/'"$floor"' /home/herdr/factory-src' < "$(dirname "$0")/claude-trust.py"
 
   # two extra permissions for node managers: message the building manager, use the agent-* helpers
   printf '%s' '{"permissions":{"allow":["Bash(hc send building-manager *)","Bash(agent-*)"]}}' | d sh -c 'mkdir -p ~/.claude && cat > ~/.claude/settings.json'
