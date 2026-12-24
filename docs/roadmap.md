@@ -87,6 +87,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
+- [FA-086](tickets/FA-086.md): the community manager posts its own replies and closes answered issues on floors that switch it on (flow, built and merged in v0.91.0, waiting for the tester; priority 3)
 - [FA-060](tickets/FA-060.md): prune_branches also deletes local branches already in main (fix, ready, priority 3)
 - [FA-061](tickets/FA-061.md): report.py refuses a to-do or question that nearly matches one open on any floor; worker asks go to their manager (flow, ready, priority 2)
 - [FA-062](tickets/FA-062.md): a GitLab floor's manager opens its own merge request through a narrow guard rule (flow, ready, priority 1; the human asked for it)
