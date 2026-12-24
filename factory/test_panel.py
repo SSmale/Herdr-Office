@@ -572,6 +572,11 @@ class NarrowPanel(unittest.TestCase):
         self.assertLess(wide, 0.25)  # fitted to the height: unreadable cards
         self.assertGreater(narrow, 0.95)  # fitted to the width: the pane scrolls
         self.assertEqual(tiny, 0.6)
+        self.assertGreater(narrow * 1500, 308)  # the drawing is taller than the pane, so the pane has something to scroll to
+        main = (SOURCE.parent / "main.js").read_text()
+        # the scrolling drawing must not shrink to the pane (QA: content measured as the view, offset stuck at 0)
+        self.assertIn('id("building-scroll")', main)
+        self.assertRegex(main, r'id\("building-scroll"\)[^\n]*child\(scene\.flex_none\(\)\)')
 
     def test_panel_width_command(self):
         script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'

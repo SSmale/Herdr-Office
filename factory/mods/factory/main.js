@@ -1635,7 +1635,7 @@ export default class Factory extends View {
         .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
         .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
     }
-    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().track_scroll(this.buildScroll).overflow_y_scroll().bg(C.navy).child(scene);
+    if (scroll) return v_flex().id("building-scroll").flex_1().min_h(0).items_center().track_scroll(this.buildScroll).overflow_y_scroll().bg(C.navy).child(scene.flex_none()); // flex_none: the drawing keeps its full height, else it shrinks to the pane and nothing scrolls
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
