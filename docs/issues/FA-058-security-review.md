@@ -32,3 +32,9 @@ Still allowed (limits to name in the "Honest limit" paragraph, none blocks the m
 - `while read l; do ..; done < ~/.config/gh/hosts.yml`, `mapfile`.
 - `git fetch|ls-remote https://github.com/...` uses git's own credential helper (osxkeychain, or `gh auth setup-git`) with the human's stored token; the wrapper does not set `GIT_CONFIG_GLOBAL` or an empty `credential.helper`.
 - `echo $GITLAB_TOKEN` (`SECRET_VAR` covers only `GH_TOKEN` / `GITHUB_TOKEN`): the floor's own token, not the human's.
+
+## Re-review of head 3a227a1 (PR 252)
+
+Checked by calling `guard.refusal` on 40 more forms; `factory/test_nogh.py` passes 15/15 (run from an export of the branch). Scans: none needed (no dependency or CI change). The only code change since 07c5bcb is the macOS glab folder (`~/Library/Application Support/glab-cli`) in `LOGIN_DIR` and `read_refusal`: closed for `ls`, `tar`, `cp -r`, `cat` with a glob (`App*`, `Application?Support`, `g*`), `cd` into it, `..` / `.` / `//` in the path, `$HOME` quoted, `%20`. `env -u/-i/--unset/-S` and `GH_CONFIG_DIR=` forms still refused; `HOME=` overrides are harmless (`GH_CONFIG_DIR` wins).
+
+No new finding. Still open, unchanged from the re-review of 07c5bcb: the limits listed there (parent-folder `cd` plus a relative glob, `grep -r` over `~/.config`, variables and substitutions, symlinks, git's own credential helper on `git fetch`/`ls-remote` over https, `echo $GITLAB_TOKEN`), and `Read` is still not in the guard matcher (human's OK), so `read_refusal` stays dead code. The "Honest limit" paragraph in `docs/safety.md` covers these in general terms; naming the git https credential helper and symlinks there would be more honest.
