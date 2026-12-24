@@ -349,10 +349,24 @@ class Buttons(unittest.TestCase):
         self.assertIn("this.cm = this.settings = this.notesPage = this.storeroom = null;\n    this.breakroom = { open: -1", panel)
         self.assertIn(".w(25).h(44).flex_none()", panel)
 
+    def test_a_panel_call_to_a_script_always_has_a_timeout_and_the_archive_read_has_a_limit(self):  # UX-151
+        import re
+        panel = (SOURCE.parent / "main.js").read_text()
+        for m in re.finditer(r'exec\([^;\n]*factory/(?:[a-z_]+\.py|\$\{name\})[^;\n]*', panel):
+            self.assertIn("timeout", m.group(0), m.group(0)[:80])
+        self.assertIn("timeout }", panel)  # py() passes its own
+        self.assertIn("const ARCHIVE_TIMEOUT = 5000", panel)
+        read = panel[panel.index("  async readArchive() {"):panel.index("  storeCommand(cmd, cx) {")]
+        self.assertNotIn("setTimeout", read)
+        self.assertIn('"timeout"', read)
+        self.assertIn('"archive.py", ["show"], ARCHIVE_TIMEOUT', read)
+        self.assertIn("The archive could not be read:", panel)
+        self.assertIn("`unreadable: ${this.archiveWhy}`", panel)
+
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
-        self.assertIn('this.py("archive.py", ["show"])', panel)
+        self.assertIn('this.py("archive.py", ["show"], ARCHIVE_TIMEOUT)', panel)
         for button in ("storeroom-back", "storeroom-close", "archive-show-"):
             self.assertIn(button, panel)
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
