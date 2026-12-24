@@ -5,7 +5,7 @@ Starting floors and the other agents, and the phone. [Back to the README](../REA
 ```sh
 factory/start-all.sh               # the whole building: every floor, front desk, caretaker, timer, building manager (after a reboot; --restart for a fresh start)
 factory/start-floor.sh <id>         # manager, analyst, dev, tester, UX, writer, support, infra, researcher, security, all idle
-                                    # (a floor that lists "PKG" in its roles also gets a package extractor, and one that lists "CM" a community manager: drafts replies for a public repository, never posts as you)
+                                    # (a floor that lists "PKG" in its roles also gets a package extractor, and one that lists "CM" a community manager, and any of "DEV2", "DEV3", ... one more dev each, named <floor>-dev2 and so on: the community manager drafts replies for a public repository, never posts as you)
 factory/start-floor.sh <id> --work  # any floor with a git path; ...and the manager picks a ticket straight away
 factory/start-building-manager.sh   # looks after the building, the README, docs/ and factory/ideas.md
 factory/restart-floor.sh <id>       # pick up new instructions; busy agents are left (--force)
@@ -24,14 +24,25 @@ manager asks for comes first, that they change only
 their own worktree, they never reload or restart the live building, and guard or permission changes need your OK.
 These are instructions to the agents: the guard does not enforce them.
 
-**A GitHub token per floor.** Without it every floor's agents use your own `gh` login. Give a floor
+**No agent uses your `gh` or `glab` login (FA-058).** Every agent, floor or factory (building manager, front desk, caretaker,
+interviewer), starts through `factory/gh-env.sh`, which runs in the agent's own terminal: `GH_CONFIG_DIR` and
+`GLAB_CONFIG_DIR` point at empty folders (`factory/state/<floor or agent>/no-gh`, `no-glab`) and any inherited `GH_TOKEN`,
+`GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN` or `GLAB_TOKEN` is removed. A floor with no token has no access to
+its forge until you give it one; `start-floor.sh` and `health.py` say so. Your own `gh auth status` in your terminal is unchanged.
+
+**A GitHub token per floor.** Give a floor
 `"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
 `"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
-restart) in `floors.json`. The file holds only the reference. `start-floor.sh` then starts that floor's agents through
-`factory/gh-env.sh`, which runs in the agent's own terminal, sets `GH_TOKEN` there and points `GH_CONFIG_DIR` at an
-empty folder so `gh` cannot use your login; the panel, the timer and other floors do not get it, and the token is
-never in a command line, file or log. If the reference does not resolve, the floor has no `GH_TOKEN` and a warning
-is printed. Applies when the agent is next started.
+restart) in `floors.json`. The file holds only the reference. `gh-env.sh` sets `GH_TOKEN` in the agent's terminal; the panel,
+the timer and other floors do not get it, and the token is never in a command line, file or log. If the reference does not
+resolve, the floor has no `GH_TOKEN` and a warning is printed. Applies when the agent is next started.
+
+**A GitLab token per floor.** Same idea with `"glab_token": "keychain:herdr-glab-<floor>"` (or `op://...`), which sets
+`GITLAB_TOKEN` for that floor's agents. Your one-time steps per GitLab floor: 1) in GitLab, signed in as admin, make a
+personal access token with scope `api` (a per-project or fine-grained token if your GitLab offers one: a narrower token is a
+second fence); 2) `security add-generic-password -a "$USER" -s herdr-glab-<floor> -w` and paste it; 3) add the `glab_token`
+line to that floor in `factory/my/floors.json`; 4) restart the floor. A GitLab token's scope does not limit it to one
+project, so the real fence is the empty config folder plus the guard (`docs/safety.md`).
 
 Limits, plainly: **the agent can read its own token** (it is in its environment), so use a fine-grained token for that
 one repository. The guard refuses commands that print or fetch a token or read `floors.json` (see
@@ -92,8 +103,16 @@ is not a vault.
    `"app_key": "keychain:herdr-appkey-<floor>"` (or `op://`) in place of `app_token`. Needs `openssl` (on macOS already);
    the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
-6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
-   reply), open **Drafts**, press **Send** twice. The comment shows the app's name. A token that has expired answers
+6. Labels (FA-059): the community manager sets labels itself, with the same app token, through three commands only:
+   `python3 -I factory/community.py list-labels <floor>`, `label <floor> <number> add|remove <label>` (the label must already exist)
+   and `create-label <floor> <label> [color]`. They act on the floor's own `gh_repo`, never on a repository named on the command
+   line, and every call, refusals too, is one line in `state/<floor>/community/audit.log`; the **Drafts** screen shows
+   `labels today: n` and `herdr-app do factory.label-count` puts `<floor>: <n>` on the clipboard. The guard lets only that
+   floor's `-cm` agent run them (`gh issue edit`, `gh label`, `gh api` writes and `community.py send` stay refused for it).
+   The App needs the permission **Issues: read and write** (GitHub, the App's settings, Permissions); without it the command says "GitHub refused (HTTP 403)".
+   Comments stay drafts: only Send posts one.
+7. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
+   reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
 
 ### Watching a repository for new issues and pull requests
@@ -103,9 +122,10 @@ The timer runs `factory/triage.py`, which once a day (the first time it can from
 reference to a fine-grained token with only *Metadata*, *Issues* and *Pull requests: Read-only* on that repository.
 Adding another floor is those three entries and nothing else. That token is also the one the floor's agents get.
 
-Each open issue or pull request gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
+Each open issue or pull request, and each one closed or merged in the last 14 days, gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
 maintainer replied to last comes back only on a new comment. When something is new there is one History entry listing
-the files, and the floor's analyst is woken (if it is not running, the entry is what remains). Nothing is posted.
+the files, and the floor's analyst is woken (a closed item never seen before is written but wakes nobody unless it was
+commented on after it closed) (if it is not running, the entry is what remains). Nothing is posted.
 
 It never prompts. With `op://`, a locked or missing Keychain entry, another `gh_access` or a failing `gh`, it skips
 the floor and puts one item on your to-do list.
@@ -177,6 +197,8 @@ The desk also sits in the building manager's office on the panel; ⚠ there mean
 Questions you skip stay on the panel only. If the box is dismissed, it asks again within five minutes. The managers
 don't ask this way: the messages they receive end with Enter, which could answer a box. To save tokens it runs on Haiku
 with only the shell and the question box: no plugins, connectors or your own settings.
+
+**What `report.py` checks (FA-054):** `--re <file>` accepts any file of the reporter's own floor under `inbox/<floor>/`, even one the panel never listed (a DONE or INBOX note): it is added as a message to that agent and marked replied; a path outside that folder or another floor's is refused. A `blocked` report with no `--ask`, `--todo`, `--drop` or a `--note` naming a colleague (`<floor>-<role>`) is refused once, saying what is missing; sent again unchanged, it goes through. After every report its output lists the agent's own still-unanswered messages (file, age, first words) and its open asks and to-dos, one per line; this never refuses.
 
 The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH instead: the Mac needs Remote Login on
 (System Settings, General, Sharing) and the phone's public key in `~/.ssh/authorized_keys`.

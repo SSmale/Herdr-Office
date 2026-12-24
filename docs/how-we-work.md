@@ -35,10 +35,19 @@ One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration 
 5. **Merge.** The floor merges its own branch once review, UX/QA and the gate pass. Nobody pushes or deploys without the human.
    Changes to guard, permit, hooks, permissions or budget ceilings still need the human's OK first.
 
+## A new feature works on a remote floor
+A floor may live on another machine. A new feature that shows or changes a floor's tickets, docs, board, meetings,
+messages, reports, history or spend must work on a remote floor too, or its ticket says why not (under `## Assumed`,
+and the gap is listed in [remote-nodes.md](remote-nodes.md)). It reads and writes through the floor's `via`
+(`run(via, ...)` in `factory/mods/factory/status.js`) or the state mirror, never a floor's files directly.
+`factory/test_remote_access.py` fails on a new direct `readTextFile` in the panel; list it there with the reason only if
+the file is the factory's own or mirrored.
+
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
 - [ ] `factory/check.sh` passes
 - [ ] `README.md` and the ticket match the new behaviour
+- [ ] A change to what the panel draws is not done until shots of it (for the tower: 1, 3 and 9 floors, healthy and CI-red, cropped at full size) were taken and looked at by the dev and by QA, and a test measures the fit from the pictures (see `docs/retro-building-view.md`)
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] The feature works on a remote (machine) floor as on a local one: it goes through the floor's via and never reads a floor's files directly (see `docs/remote-nodes.md`). An exception only when there is no alternative, only the human may grant it, and it is logged in [exceptions.md](exceptions.md). Review and QA reject a feature without this
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
@@ -71,6 +80,7 @@ Use the smallest model that can do the job.
 
 ## Documentation
 - Say the why, not only the what. Code must be maintainable without an LLM.
+- Code comments: write self-documenting code. Comment only unusually complex logic, or why a non-obvious workaround is needed; never what the code does. Leave existing comments alone unless your change touches them; a floor-wide clean-up is its own ticket, when the human asks.
 - Diagrams are Mermaid blocks beside what they explain.
 - ADRs use [MADR](https://adr.github.io/madr/); see [adr/README.md](adr/README.md).
 - Relative links only.

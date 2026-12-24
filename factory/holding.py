@@ -10,6 +10,8 @@ import re
 import time
 from pathlib import Path
 
+import budget
+
 OVER = 75  # percent of the 5-hour limit
 
 
@@ -33,8 +35,14 @@ def used(factory, now=None):
     return five.get("used_percentage", 0)
 
 
+def week_full(factory, now=None):
+    """BL-166: the week is at its ceiling: every message is held, whoever it is for or from."""
+    return budget.week_full(budget.read(factory / "my" / "budget.json"), budget.read(factory / "state" / "limits.json"),
+                            time.time() if now is None else now)
+
+
 def must_hold(factory, floor, running, now=None):
-    return floor not in running or used(factory, now) >= limit(factory)
+    return floor not in running or used(factory, now) >= limit(factory) or week_full(factory, now)
 
 
 def queue_panel(factory):
@@ -47,7 +55,7 @@ def queue_panel(factory):
 
 def must_queue(factory, floor, running, now=None):
     """A message from the human in the panel: queued by default (UX-076), else held only as `must_hold` says."""
-    return queue_panel(factory) or must_hold(factory, floor, running, now)
+    return queue_panel(factory) or week_full(factory, now) or must_hold(factory, floor, running, now)
 
 
 def hold(file, to, message):
@@ -109,17 +117,33 @@ def is_cancelled(file):
         return False
 
 
-def release(factory, item, tell):
-    """Delivers one held message (id `floor/name`). True when it arrived; it stays held when it did not."""
+def who(factory, item):
+    """The role a held message is for (`dev`), or `the agent` when the file is gone."""
+    floor, _, stem = item.partition("/")
+    try:
+        return head(factory / "inbox" / floor / f"{Path(stem).stem}.md").get("to", "").rpartition("-")[2] or "the agent"
+    except OSError:
+        return "the agent"
+
+
+def release_why(factory, item, tell, why=None):
+    """Delivers one held message (id `floor/name`) and says what happened (UX-141): `sent`, `gone` (not held any more:
+    the sweep or an agent already sent it), `not running` or `prompt open`. `why(to)` tells the last two apart when
+    `tell` could not deliver. The message stays held unless it is `sent`."""
     floor, _, stem = item.partition("/")
     file = factory / "inbox" / floor / f"{Path(stem).stem}.md"
     if not file.is_file() or not is_held(file):
-        return False
+        return "gone"
     meta = head(file)
     if not tell(meta["to"], json.loads(meta["send"])):
-        return False
+        return (why(meta["to"]) if why else None) or "not running"
     file.write_text(file.read_text().replace("\nstatus: held\n", "\nstatus: new\n", 1))
-    return True
+    return "sent"
+
+
+def release(factory, item, tell):
+    """True when a held message arrived; it stays held when it did not."""
+    return release_why(factory, item, tell) == "sent"
 
 
 def hold_agent(factory, sender, to, text, now):
@@ -161,6 +185,7 @@ def batch(factory, items, tell, now=None):
 def sweep(factory, running, tell, now=None):
     """The timer's turn: release what may go, one message per agent. Returns the ids sent."""
     groups = {}
+    running = set(running) | {"building"}  # the building's own agents (manager, caretaker) are held and released like any
     for held in listing(factory, sorted(running)):
         if not must_hold(factory, held["floor"], running, now):
             groups.setdefault(head(factory / "inbox" / held["id"].partition("/")[0] / f"{held['id'].partition('/')[2]}.md")["to"], []).append(held["id"])

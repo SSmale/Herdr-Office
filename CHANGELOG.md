@@ -1,5 +1,1203 @@
 # Changelog
 
+## 0.91.9 (2026-12-24)
+
+### Fixes
+- demo web view pauses its refresh while text is selected (UX-144)
+
+### Other
+- Merge pull request #325 from SSmale/fix/ux-144-selectable-details
+- Merge branch 'main' into fix/ux-144-selectable-details
+
+## 0.91.8 (2026-12-24)
+
+### Fixes
+- chat, typing and Terminal on a machine floor find docker and ssh without the shell PATH (FA-087)
+
+### Other
+- Merge pull request #324 from SSmale/fix/fa-087-machine-chat
+
+## 0.91.7 (2026-12-24)
+
+### Other
+- Merge pull request #323 from SSmale/qa/ux-113-checked
+- Merge branch 'main' into qa/ux-113-checked
+- Merge branch 'main' into qa/ux-113-checked
+- UX-113 scroll commands seen working by screenshot (building manager)
+- UX-113 rechecked on 842d2b9, chat-add works, scroll commands still do not move the list
+- UX-113 rechecked on 5c1519f, scroll commands still do not move the list
+- UX-113 checked, scroll commands not proven
+
+## 0.91.6 (2026-12-24)
+
+### Other
+- Merge pull request #322 from SSmale/ba/roadmap-ux144
+- UX-144 on the roadmap
+
+## 0.91.5 (2026-12-24)
+
+### Other
+- Merge pull request #321 from SSmale/ba/remote-order
+- Merge branch 'main' into ba/remote-order
+- Merge branch 'main' into ba/remote-order
+- remote-floor work in the human's order, art needs noted
+
+## 0.91.4 (2026-12-24)
+
+### Fixes
+- roof sits 8 units up, click rows documented (UX-143)
+- building click boxes sit on the windows, the roof and Building storey open the Building, the ornate storey keeps one scale (UX-143)
+
+### Other
+- Merge pull request #320 from SSmale/fix/ux-143-hitbox
+- Merge branch 'main' into fix/ux-143-hitbox
+- merge ux/hit-fit
+
+## 0.91.3 (2026-12-24)
+
+### Other
+- Merge pull request #319 from SSmale/ux/hit-fit
+- Merge branch 'main' into ux/hit-fit
+- UX-143 roof moves up, narrow part matches the floor width
+- ticket UX-143, building click boxes sit 39 units below the windows
+
+## 0.91.2 (2026-12-24)
+
+### Other
+- Merge pull request #318 from SSmale/ba/ux-demo-copy
+- renumber demo-copy ticket UX-143 to UX-144
+- UX-143 fix, demo web view details cannot be copied
+
+## 0.91.1 (2026-12-24)
+
+### Other
+- Merge pull request #317 from SSmale/ba/roadmap-fa086
+- FA-086 on the roadmap, status check after merge
+
+## 0.91.0 (2026-12-24)
+
+### Features
+- the community manager may post its own replies and close answered issues on floors that switch it on (FA-086)
+
+### Other
+- Merge pull request #316 from SSmale/feat/fa-086-cm-autopost
+
+## 0.90.0 (2026-12-24)
+
+### Features
+- the community manager sets labels through one audited command (FA-059)
+
+### Other
+- Merge pull request #315 from SSmale/feat/fa-059-cm-labels
+- Merge branch 'main' into feat/fa-059-cm-labels
+
+## 0.89.4 (2026-12-24)
+
+### Fixes
+- Terminal on a machine floor's agent opens a live attach (FA-084)
+
+### Other
+- Merge pull request #314 from SSmale/fix/fa-084-terminal-attach
+- FA-051 and UX-115 are built, set done
+
+## 0.89.3 (2026-12-24)
+
+### Fixes
+- draw the Building's ornate storey under the roof again (UX-120)
+
+### Other
+- Merge pull request #312 from SSmale/fix/ux-120-boss-storey
+- UX-120 audit table with the sha256 of each tower sprite
+
+## 0.89.2 (2026-12-24)
+
+### Fixes
+- the reload banner is an overlay drawn over every view (UX-115)
+
+### Other
+- Merge pull request #311 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+- Merge main into fix/fa-051
+
+## 0.89.1 (2026-12-24)
+
+### Fixes
+- drop the unused header Pace code and stale Board/Pace doc lines (UX-128)
+- one button per thing in the floor header; Tickets, Break room and Settings in the top bar (UX-128)
+
+### Other
+- Merge pull request #310 from SSmale/fix/ux-128-one-button
+- Merge branch 'main' into fix/ux-128-one-button
+
+## 0.89.0 (2026-12-24)
+
+### Features
+- triage also reads items closed or merged in the last 14 days (FA-051)
+
+### Other
+- Merge pull request #309 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+
+## 0.88.0 (2026-12-24)
+
+### Features
+- consolidate.py checks a node floor is safe to leave and prints the plan to move it (FA-079)
+
+### Fixes
+- Send now says why it did not send, and error notes wrap (UX-141)
+- Check for updates uses the task's own cx after the await (UX-139)
+
+### Other
+- Merge pull request #308 from SSmale/fix/ux-139-141
+- Merge branch 'main' into fix/ux-139-141
+- README lists consolidate.py and the shrink procedure (FA-079)
+- UX-139 and UX-140 are on main
+- merge main
+- FA-079 ready, check and plan script, procedure in remote-nodes
+- sprites overnight at priority 1: UX-131 roof (build on PR 264), UX-108 doors, UX-138 characters, UX-142 desk characters
+- UX-141 fix, Send now on a queued message errors unreadably
+- UX-140 fix, hover on a machine floor's sprite errors
+- UX-139 fix, Check for updates shows cx is no longer valid
+- UX-138 three more meeting-room characters, parked with the other art
+- UX-137 update buttons and change log move to Settings; UX-132 listed under Now
+- UX-132 remote-floor slabs moved into the FA-064 epic, ready, priority 1
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
+## 0.87.11 (2026-12-24)
+
+### Other
+- Merge pull request #306 from SSmale/feat/ux-127-floor-picker
+- one floor picker for Tickets, History and Notes (UX-127)
+
+## 0.87.10 (2026-12-24)
+
+### Other
+- Merge pull request #305 from SSmale/qa/ux-126
+- Merge branch 'main' into qa/ux-126
+- UX-126 status human
+- UX-126 checked live, Add press left to the human
+
+## 0.87.9 (2026-12-24)
+
+### Fixes
+- the Start now tick goes off when Add floor is cancelled or Add succeeds (UX-126)
+- do commands to fill the Add floor form (UX-126)
+- Add Floor has one Add with a Start now tick (UX-126)
+
+### Other
+- Merge pull request #304 from SSmale/feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+
+## 0.87.8 (2026-12-24)
+
+### Other
+- Merge pull request #303 from SSmale/mgr/ux-120-done
+- Merge remote-tracking branch 'origin/mgr/ux-120-done' into mgr/ux-120-done
+- merge main into mgr/ux-120-done
+- Merge branch 'main' into mgr/ux-120-done
+- UX-120 done, the Building storey criterion superseded by UX-131
+- UX-136 status done
+- UX-136 done, UX-120 shots checked (Building storey open)
+
+## 0.87.7 (2026-12-24)
+
+### Other
+- Merge pull request #302 from SSmale/fix/ux-120-shots
+- Merge branch 'main' into fix/ux-120-shots
+- UX-120 to check, what landed and the shots still owed
+
+## 0.87.6 (2026-12-24)
+
+### Other
+- Merge pull request #301 from SSmale/qa/ux-125-checked
+- Merge branch 'main' into qa/ux-125-checked
+- UX-125 checked, rail and tower, labels shot
+
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
+## 0.87.4 (2026-12-24)
+
+### Fixes
+- one word for one thing: To-Do, Newer/Older Editions, Close, and the same state badges on rail and tower (UX-125)
+
+### Other
+- Merge pull request #299 from SSmale/feat/ux-125-one-word
+- merge origin/main into feat/ux-125-one-word
+
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
+## 0.87.2 (2026-12-24)
+
+### Fixes
+- chat-add adds an entry the chat view can draw (UX-113)
+- the chat-up/chat-new readout waits for the scroll to be laid out (UX-113)
+- chat-up, chat-new and chat-add report the list's place using only real ScrollHandle methods (UX-113)
+- the chat pane no longer stops drawing on a missing scroll method (UX-113)
+- a new chat message does not make the list jump (UX-113)
+
+### Other
+- Merge pull request #297 from SSmale/fix/ux-113-chat-no-jump
+- Merge branch 'main' into fix/ux-113-chat-no-jump
+
+## 0.87.1 (2026-12-24)
+
+### Fixes
+- the chat screen has one Terminal button (UX-123)
+
+### Other
+- Merge pull request #296 from SSmale/fix/ux-123-one-terminal
+
+## 0.87.0 (2026-12-24)
+
+### Features
+- safety: no agent can use the human's gh or glab login (FA-058)
+- safety: no agent can use the human's gh or glab login (FA-058)
+
+### Fixes
+- the guard refuses glab's macOS login folder, ~/Library/Application Support/glab-cli (FA-058)
+- safety: the guard refuses env -u/-i, cd/globs/editors on the gh login, git credential and Read of it (FA-058)
+
+### Other
+- Merge pull request #252 from SSmale/feat/fa-058-no-human-login
+- Merge branch 'main' into feat/fa-058-no-human-login
+- safety.md names glab's macOS login folder (FA-058)
+- FA-058 checked, not met
+- merge the old pre-rebase branch head (FA-058)
+- Merge remote-tracking branch 'origin/main' into feat/fa-058-no-human-login
+
+## 0.86.0 (2026-12-24)
+
+### Features
+- a new feature must work on a remote floor; a test fails on a direct read of a floor's files (FA-074)
+
+### Other
+- Merge pull request #295 from SSmale/fix/fa-074-remote-rule
+- Merge branch 'main' into fix/fa-074-remote-rule
+
+## 0.85.3 (2026-12-24)
+
+### Other
+- Merge pull request #294 from SSmale/qa/checked-066-074
+- FA-066..071, 073, 082, 083 checked, done; FA-074 gaps noted
+
+## 0.85.2 (2026-12-24)
+
+### Fixes
+- UX-131 roof is roof.png exactly and sits on the top storey; navy Building storey behind a flag
+
+### Other
+- Merge pull request #293 from SSmale/feat/ux-131-roof
+- Merge branch 'main' into feat/ux-131-roof
+- UX-131 roof on the top storey
+
+## 0.85.1 (2026-12-24)
+
+### Other
+- Merge pull request #292 from SSmale/qa/bundle-checked
+- Merge branch 'main' into qa/bundle-checked
+- FA-081 checked, done
+
+## 0.85.0 (2026-12-24)
+
+### Features
+- art: new roof for the tower, cut15 art folder (UX-131)
+
+### Other
+- Merge pull request #264 from SSmale/feat/ux-131-roof
+- Merge remote-tracking branch 'origin/feat/ux-131-roof' into feat/ux-131-roof
+- merge origin/main into feat/ux-131-roof
+- Merge origin/main into feat/ux-131-roof
+- UX-131 checked, done (QA)
+
+## 0.84.8 (2026-12-24)
+
+### Other
+- Merge pull request #291 from SSmale/ba/fa-083-roadmap
+- FA-083 on the roadmap beside FA-081
+
+## 0.84.7 (2026-12-24)
+
+### Fixes
+- the seat test knows an agent with no listed desk gets its own (UX-140)
+- an agent its floor lists no desk for still gets a seat, so every live agent shows (UX-140)
+- a machine floor's agents get a role from their name, so desks and chats render (UX-140)
+
+### Other
+- Merge pull request #290 from SSmale/fix/ux-140-machine-seat-role
+- merge origin/main into fix/ux-140-machine-seat-role
+
+## 0.84.6 (2026-12-23)
+
+### Fixes
+- Check for updates no longer shows the stale cx error (UX-139)
+
+### Other
+- Merge pull request #289 from SSmale/fix/ux-139-update-cx
+- Merge branch 'main' into fix/ux-139-update-cx
+
+## 0.84.5 (2026-12-23)
+
+### Fixes
+- the Terminal button opens a machine floor's agent through its via (FA-083)
+
+### Other
+- Merge pull request #288 from SSmale/fix/fa-082-machine-floor-agents
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into fix/fa-082-machine-floor-agents
+
+## 0.84.4 (2026-12-23)
+
+### Other
+- Merge pull request #287 from SSmale/ba/fa-082-roadmap
+- FA-082 on the roadmap beside FA-081
+
+## 0.84.3 (2026-12-23)
+
+### Fixes
+- the panel reads a machine floor's agents through its via, not the host hc (FA-082)
+
+### Other
+- Merge pull request #285 from SSmale/fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+
+## 0.84.2 (2026-12-23)
+
+### Other
+- Merge pull request #286 from SSmale/docs/no-attribution
+- no session links or co-author lines in commits or PR bodies
+
+## 0.84.1 (2026-12-23)
+
+### Other
+- Merge pull request #284 from SSmale/qa/fa-075-077-checked
+- Merge branch 'main' into qa/fa-075-077-checked
+- FA-075, FA-076, FA-077 checked, done
+
+## 0.84.0 (2026-12-23)
+
+### Features
+- merge rules: human approval, green CI and role approvals, with a per-floor option to drop the human (FA-077)
+
+### Other
+- Merge pull request #283 from SSmale/feat/fa-077-merge-rules
+- Merge branch 'main' into feat/fa-077-merge-rules
+
+## 0.83.0 (2026-12-23)
+
+### Features
+- Gitea PR review: line comments plus summary, human comments reach the dev, tag routing, no self-approval (FA-076)
+
+### Fixes
+- the timer polls every Gitea floor for human PR comments (FA-076)
+
+### Other
+- Merge pull request #282 from SSmale/feat/fa-076-gitea-review
+- Merge branch 'main' into feat/fa-076-gitea-review
+- files.md names poll-all (FA-076)
+
+## 0.82.1 (2026-12-23)
+
+### Fixes
+- machine floors check only their forge's CLIs, get the local set-up, and say why they are not ready (FA-081)
+
+### Other
+- Merge pull request #281 from SSmale/feat/fa-081-machine-floor-ready
+- merge main into feat/fa-081-machine-floor-ready
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
+## 0.82.0 (2026-12-23)
+
+### Features
+- Gitea floors keep tickets as issues the Board reads (FA-075)
+
+### Other
+- Merge pull request #280 from SSmale/feat/fa-075-gitea
+- Merge branch 'main' into feat/fa-075-gitea
+
+## 0.81.0 (2026-12-23)
+
+### Features
+- the three-node Docker demo under demo/nodes-demo/ (FA-073)
+
+### Fixes
+- demo node floor entry has a path and gitea:true; demo.sh downloads missing tarballs; tea download documented (FA-073)
+- demo provisioning works without a gateway and makes its own Gitea token (FA-073)
+- fetch-binaries downloads the Linux tarballs and checks sha256; QA evidence (FA-073)
+- token check before any copy, README points to the demo, go test output shown (FA-073)
+- demo provisioning refuses an admin token, README covers it, Go tests in the gate (FA-073)
+
+### Other
+- Merge pull request #279 from SSmale/qa/fa-073-nogateway-checked
+- Merge branch 'main' into qa/fa-073-nogateway-checked
+- FA-073 no-gateway provisioning checked, round trip proven (QA)
+- README points to the demo (FA-073)
+
+## 0.80.4 (2026-12-23)
+
+### Other
+- Merge pull request #278 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-080 in options V
+- UX-136 fix: reload selects the lowest floor instead of the Building inbox
+
+## 0.80.3 (2026-12-23)
+
+### Fixes
+- after a reload the inbox sends to the Building, not the lowest floor (UX-136)
+
+### Other
+- Merge pull request #277 from SSmale/fix/ux-136
+
+## 0.80.2 (2026-12-23)
+
+### Other
+- Merge pull request #276 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- merge main; renumber the node-floor ticket idea to FA-080 (FA-075 is Gitea tickets)
+- FA-075 to FA-079 from the human's epic acceptance criteria; folded into FA-064, FA-073, FA-074
+
+## 0.80.1 (2026-12-23)
+
+### Other
+- Merge pull request #275 from SSmale/feat/fa-072
+- Merge branch 'main' into feat/fa-072
+- ADR 0004, its screenshots, UPSTREAM-PROMPTS.md (FA-072)
+
+## 0.80.0 (2026-12-23)
+
+### Features
+- a node floor shows tickets, roadmap, docs, meetings and spend like a local one (FA-074)
+
+### Other
+- Merge pull request #274 from SSmale/feat/fa-074
+- Merge branch 'main' into feat/fa-074
+
+## 0.79.0 (2026-12-23)
+
+### Features
+- auto-update from upstream, opt in, check/tell/apply (FA-071)
+
+### Fixes
+- update safety: no fetch when off, pinned commit, worktree merge, guarded list, undo checks (FA-071)
+
+### Other
+- Merge pull request #273 from SSmale/feat/fa-071
+- Merge branch 'main' into feat/fa-071
+- Merge branch 'main' into feat/fa-071
+
+## 0.78.0 (2026-12-23)
+
+### Features
+- Codex agents as an option: CXR, CXS, CXT with their own sandbox (FA-070)
+
+### Other
+- Merge pull request #272 from SSmale/feat/fa-070
+- Merge branch 'main' into feat/fa-070
+
+## 0.77.0 (2026-12-23)
+
+### Features
+- small fixes: dropped-connection retry, notification, digest push false (FA-069)
+
+### Other
+- Merge pull request #271 from SSmale/feat/fa-069
+
+## 0.76.0 (2026-12-23)
+
+### Features
+- Gitea and GitLab floors and local merge, opt in (FA-068)
+
+### Other
+- Merge pull request #270 from SSmale/feat/fa-068
+- Merge branch 'main' into feat/fa-068
+
+## 0.75.1 (2026-12-23)
+
+### Other
+- Merge pull request #269 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Next no longer names done tickets
+- roadmap Now heading, UX-134 in options
+- four backlog ideas in Future and options T
+
+## 0.75.0 (2026-12-23)
+
+### Features
+- remote floors through hc and any number of devs (DEV, DEV2, DEV3, ...) (FA-067)
+
+### Fixes
+- quote node values, model lookup for DEV<n>, own desk per dev, wording (FA-067)
+
+### Other
+- Merge pull request #268 from SSmale/feat/fa-067-remote-floors
+- Merge branch 'main' into feat/fa-067-remote-floors
+
+## 0.74.1 (2026-12-23)
+
+### Other
+- Merge pull request #267 from SSmale/ba/comment-rule
+- Merge branch 'main' into ba/comment-rule
+- comment rule matches the building's wording and place
+- comment rule for every floor: only essential comments
+- park the new sprite tickets UX-129 to UX-133 until the sprite audit
+
+## 0.74.0 (2026-12-23)
+
+### Features
+- model gateway option (gateway-env.sh, gateway_usage.py, no-remote-control) (FA-066)
+
+### Other
+- Merge pull request #266 from SSmale/feat/fa-066-gateway
+
+## 0.73.2 (2026-12-23)
+
+### Other
+- Merge pull request #265 from SSmale/ba/triage-closed
+- Merge main into ba/triage-closed
+- FA-064 epic is P0: priority 1 on FA-064 to FA-074, first in Now
+- roadmap drops UX-026 and UX-106 (done)
+
+## 0.73.1 (2026-12-23)
+
+### Other
+- Merge pull request #263 from SSmale/mgr/land-ba-2
+- Merge main into the art tickets
+- UX-135 design sandbox window with dummy floors
+- UX-131 roof used as is
+- UX-134 dropped; art tickets read from the inbox, lanterns replace the sign lamp, roof as is
+- tickets UX-133 art demo state and UX-134 sprite ids and names
+- renumber the art tickets to UX-129 to UX-132 (UX-123 to UX-126 were taken)
+- tickets UX-123 to UX-126 for the four new building art sheets
+
+## 0.73.0 (2026-12-23)
+
+### Features
+- the Floor dropdown goes; the usage pane opens a Usage screen with tokens today (UX-122)
+
+### Other
+- Merge pull request #262 from SSmale/feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+- Merge branch 'main' into feat/ux-122-drop-floor-dropdown
+
+## 0.72.7 (2026-12-23)
+
+### Other
+- Merge pull request #261 from SSmale/mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- Merge branch 'main' into mgr/art-fit
+- what does not fit in the new building art sheets
+
+## 0.72.6 (2026-12-23)
+
+### Other
+- Merge pull request #260 from SSmale/mgr/land-art-tickets
+- Merge branch 'main' into mgr/land-art-tickets
+- art tickets UX-129 to UX-132
+
+## 0.72.5 (2026-12-23)
+
+### Other
+- Merge pull request #259 from SSmale/mgr/ux121-done
+- rerun CI (timing test flaked)
+- Merge branch 'qa/ux-121-done' into mgr/ux121-done
+- UX-121 status done
+- UX-121 checked, done
+
+## 0.72.4 (2026-12-23)
+
+### Other
+- Merge pull request #258 from SSmale/mgr/land-ui-audit
+- UI audit tickets on the roadmap
+- UI audit and cleanup tickets UX-123 to UX-128
+- audit of duplicated panel buttons, with six cleanup tickets (UX-122 to UX-127)
+
+## 0.72.3 (2026-12-23)
+
+### Other
+- Merge pull request #257 from SSmale/mgr/land-fa064-ready
+- Merge branch 'ba/triage-closed' into mgr/land-fa064-ready
+- FA-071 refined: check, tell, apply on a click, undo
+- Merge branch 'ba/triage-closed' into mgr/land-fa064-ready
+- bundle tickets ready after the human's OK on the safety files
+
+## 0.72.2 (2026-12-23)
+
+### Other
+- Merge pull request #256 from SSmale/mgr/land-fa064
+- Merge branch 'ba/triage-closed' into mgr/land-fa064
+- FA-067 covers any number of devs, not only DEV2
+- Merge main into the bundle tickets
+- draft of the three safety files to show before the bundle is built; FA-066 ready
+- tickets FA-066 to FA-074 land the remote floor bundle
+- remote floors plan updated after reading the bundle
+- plan for remote floors FA-064
+- roadmap, UX-107 and FA-046 accepted and moved to Done
+- draft ticket UX-122 drop the floor dropdown, tokens open the metrics
+- draft ticket UX-121 the board is over 1 MB
+- UX-120 covers the roof still off, with zoomed corner crops
+
+## 0.72.1 (2026-12-23)
+
+### Other
+- Merge pull request #255 from SSmale/mgr/drift-ux121
+- list UX-121 on the roadmap
+
+## 0.72.0 (2026-12-23)
+
+### Features
+- reorder.py --demo moves and parks scratch tickets for QA (UX-121)
+
+### Other
+- Merge pull request #254 from SSmale/fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+
+## 0.71.2 (2026-12-23)
+
+### Fixes
+- the Board opens again, one small tickets file per floor (UX-121)
+
+### Other
+- Merge pull request #253 from SSmale/fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+- Merge branch 'main' into fix/ux-121-board-size
+
+## 0.71.1 (2026-12-23)
+
+### Other
+- Merge pull request #249 from SSmale/ba/ux-120-ticket
+- merge main into ba/ux-120-ticket
+- UX-120 remove the CI red-pane override, panes keep agent status
+- draft ticket UX-120 and the building view retro
+- roadmap lists UX-119 next to UX-107
+- UX-119 cut art is committed in the package
+- UX-119 rewrite: state shown by the human's window panes, not tags
+- UX-119 second round: roof band, marker offsets, squashed labels
+- UX-119 name the fit faults from the screenshot
+- UX-119 roof and base art are right, fix only the fit
+- draft ticket UX-119 building view misaligned
+
+## 0.71.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #248 from SSmale/fix/fa-054-report-replies
+- Merge branch 'main' into fix/fa-054-report-replies
+
+## 0.70.3 (2026-12-23)
+
+### Fixes
+- panel: fit tower roof, panes, foundation and Building storey to the art (UX-119 round 2)
+
+### Other
+- Merge pull request #251 from SSmale/mgr/ux-119-merge
+- Merge branch 'main' into mgr/ux-119-merge
+- UX-119 round 2 checked, done
+- one retro for the building view
+- Merge remote-tracking branch 'origin/main' into mgr/ux-119-merge
+
+## 0.70.2 (2026-12-23)
+
+### Other
+- Merge pull request #250 from SSmale/mgr/ux-119-round2
+- retro on why the building view shipped wrong, and the drawn-work definition of done
+- reopen UX-119 for round 2
+
+## 0.70.1 (2026-12-23)
+
+### Fixes
+- panel: the building manager gets its own storey with window panes, roof above it, so cards and storeys line up (UX-119 round 5)
+
+### Other
+- Merge pull request #247 from SSmale/mgr/ux-119
+- Merge branch 'main' into mgr/ux-119
+- UX-119 round 5 checked
+
+## 0.70.0 (2026-12-23)
+
+### Features
+- panel: window panes show a seat's state on its painted window; cut building art and panes ship in the package
+
+### Fixes
+- panel: a CI-red floor's wall is the red storey picture, with red panes
+- panel: count badges sit on the sign's second line so the floor name keeps its full width
+- panel: the building manager's lamp sits beside the Building name, not over the text
+- panel: tower roof is the top, windows use the painted centres, red only on windows, labels clear
+- panel: building tower pieces share one width and corner line
+
+### Other
+- Merge pull request #246 from SSmale/mgr/ux-119
+- merge main into UX-119
+
+## 0.69.2 (2026-12-23)
+
+### Other
+- Merge pull request #243 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- roadmap Next no longer lists done UX-026 and UX-106
+
+## 0.69.1 (2026-12-23)
+
+### Fixes
+- panel: a reply typed in a message's reading box is kept through a reload
+
+### Other
+- Merge pull request #244 from SSmale/fix/ux-114
+- Merge branch 'main' into fix/ux-114
+
+## 0.69.0 (2026-12-23)
+
+### Features
+- report: --re takes any own-floor inbox file, blocked needs a way out, report lists what is unanswered
+
+### Other
+- Merge pull request #245 from SSmale/mgr/fa-054
+
+## 0.68.0 (2026-12-23)
+
+### Features
+- panel: place the larger storey flush and use measured window centres
+- panel: draw the larger storey when its pictures are on disk, else the original
+
+### Other
+- Merge pull request #242 from SSmale/mgr/ux-107-done
+- Merge branch 'main' into mgr/ux-107-done
+- UX-107 done (ux audit passed; art checked on the running checkout)
+- list the larger storey pictures in files.md
+- UX-107 built notes
+
+## 0.67.0 (2026-12-23)
+
+### Features
+- gazette: each edition carries a fixed one-page summary; the phone digest reuses it
+
+### Fixes
+- gazette: shipped comes from tickets whose status became done in git, not from report text
+
+### Other
+- Merge pull request #241 from SSmale/mgr/fa-046-done
+- FA-046 done (qa passed)
+- FA-046 QA evidence
+
+## 0.66.1 (2026-12-23)
+
+### Other
+- Merge pull request #240 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is UX-107 and FA-046
+
+## 0.66.0 (2026-12-23)
+
+### Features
+- UX-026 manager notes page with a floor switch, a per-floor cap and starred notes
+
+### Fixes
+- manager notes page labels in Title Case
+
+### Other
+- Merge pull request #239 from SSmale/ux/UX-026-audit
+- clean using.md (stray conflict markers on main, all features kept)
+- resolve using.md merge
+- Merge origin/main into ux/UX-026-audit
+- UX-026 done (qa and ux passed)
+
+## 0.65.0 (2026-12-23)
+
+### Features
+- UX-106 copy button for a command in a question or to-do
+
+### Fixes
+- a long command wraps in its row so Copy stays on screen
+
+### Other
+- Merge pull request #238 from SSmale/ux/UX-106-audit
+- Merge branch 'main' into ux/UX-106-audit
+- UX-106 done (qa and ux passed)
+
+## 0.64.1 (2026-12-23)
+
+### Other
+- Merge pull request #237 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap BL-166 done, Now is UX-106 and UX-026
+
+## 0.64.0 (2026-12-23)
+
+### Features
+- guard: a manager may update its own pull request branches; prune_branches removes merged ones
+
+### Other
+- Merge pull request #236 from SSmale/mgr/update-branch
+- Merge branch 'main' into mgr/update-branch
+
+## 0.63.4 (2026-12-23)
+
+### Other
+- Merge pull request #235 from SSmale/ba/triage-closed-2
+- Merge branch 'main' into ba/triage-closed-2
+- FA-065 is not ready, status later
+
+## 0.63.3 (2026-12-23)
+
+### Other
+- Merge pull request #234 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft ticket FA-065 merge requests and issues as communication
+
+## 0.63.2 (2026-12-23)
+
+### Other
+- Merge pull request #233 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft tickets UX-116 to UX-118 from the powertools idea
+- FA-064 not to be refined again
+
+## 0.63.1 (2026-12-23)
+
+### Other
+- Merge pull request #232 from SSmale/qa/BL-166-checked
+- Merge origin/main into qa/BL-166-checked
+- BL-166 checked, done
+
+## 0.63.0 (2026-12-23)
+
+### Features
+- BL-166 week-full banner demo command, desk answer/release tests
+- BL-166 a full week holds every message and stops the timer
+
+### Fixes
+- week-full banner wraps in the narrow column, Title Case
+
+### Other
+- Merge pull request #231 from SSmale/feat/bl-166-week-full
+- Merge branch 'main' into feat/bl-166-week-full
+
+## 0.62.4 (2026-12-23)
+
+### Other
+- Merge pull request #230 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- roadmap Now is BL-166
+- FA-064 is being built elsewhere
+- FA-064 remote trust question parked
+
+## 0.62.3 (2026-12-23)
+
+### Other
+- Merge pull request #229 from SSmale/ba/triage-closed
+- roadmap Now labels match the tickets
+- Merge remote-tracking branch 'origin/main' into ba/triage-closed
+- FA-064 on the roadmap under Future
+- FA-064 floors on a remote machine (later)
+
+## 0.62.2 (2026-12-22)
+
+### Other
+- Merge pull request #228 from SSmale/qa/UX-110-111-109
+- UX-109, UX-110, UX-111 checked; fix conflict markers in UX-110
+
+## 0.62.1 (2026-12-22)
+
+### Other
+- Merge pull request #227 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- FA-059 also creates labels (BL-173 merged in)
+
+## 0.62.0 (2026-12-22)
+
+### Features
+- FA-062 a GitLab floor's manager opens its own merge requests (open_mr), one guarded form
+
+### Other
+- Merge pull request #225 from SSmale/dev/FA-062
+- merge main into dev/FA-062
+
+## 0.61.0 (2026-12-22)
+
+### Features
+- UX-110 starring an answer keeps its reply; the break room item shows message and reply; breakroom-fit prints reply: yes|no
+
+### Other
+- Merge pull request #226 from SSmale/dev/UX-110
+- Merge branch 'main' into dev/UX-110
+- UX-110 criteria ticked with evidence
+- merge main into dev/UX-110
+
+## 0.60.13 (2026-12-22)
+
+### Other
+- Merge pull request #224 from SSmale/ba/triage-closed
+- resolve roadmap merge
+- merge main into ba/triage-closed
+- FA-063 one shared token-making script
+- FA-063 floor credentials also in 1Password
+- FA-062 GitLab managers open their own merge request
+- FA-061 refuse a duplicate to-do or question across floors
+- FA-060 prune_branches removes ancestors of main
+- FA-058 one GitLab token per floor
+- FA-058 one bot GitLab user for all floors
+- FA-059 ready, human OK'd the guard rule
+- FA-059 community manager labels command
+- FA-058 widened to every agent, priority 1, guard rules
+- FA-058 glab token isolation for GitLab floors
+- FA-057 public.py one-file publish guard
+- UX-114 reply box saves, UX-115 reload banner on top
+
+## 0.60.12 (2026-12-22)
+
+### Other
+- Merge pull request #223 from SSmale/ba/FA-062-glab-mr
+- FA-062 GitLab managers open their own merge request
+
+## 0.60.11 (2026-12-22)
+
+### Other
+- Merge pull request #222 from SSmale/mgr/tickets-fa060
+- Merge branch 'main' into mgr/tickets-fa060
+- FA-060 prune_branches removes ancestors of main
+
+## 0.60.10 (2026-12-22)
+
+### Other
+- Merge pull request #221 from SSmale/qa/UX-112
+- Merge branch 'main' into qa/UX-112
+- UX-112 checked
+
+## 0.60.9 (2026-12-22)
+
+### Other
+- Merge pull request #220 from SSmale/mgr/tickets-fa058b
+- FA-058 one GitLab token per floor
+
+## 0.60.8 (2026-12-22)
+
+### Other
+- Merge pull request #219 from SSmale/mgr/tickets-fa059
+- FA-058 one bot GitLab user for all floors
+- FA-059 ready, human OK'd the guard rule
+- FA-059 community manager labels command
+
+## 0.60.7 (2026-12-22)
+
+### Other
+- Merge pull request #218 from SSmale/mgr/tickets-fa058
+- Merge branch 'main' into mgr/tickets-fa058
+- FA-058 widened to every agent, priority 1, guard rules
+- Merge branch 'main' into mgr/tickets-fa058
+- FA-058 glab token isolation for GitLab floors
+
+## 0.60.6 (2026-12-22)
+
+### Fixes
+- roles: local-only floors merge reviewed branches themselves
+
+### Other
+- Merge pull request #217 from SSmale/docs/local-only-merge
+
+## 0.60.5 (2026-12-22)
+
+### Other
+- Merge pull request #216 from SSmale/mgr/tickets-ux114
+- Merge branch 'main' into mgr/tickets-ux114
+- FA-057 public.py one-file publish guard
+- UX-114 reply box saves, UX-115 reload banner on top
+
+## 0.60.4 (2026-12-22)
+
+### Other
+- Merge pull request #215 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-113 chat jump fix; FA-056 Stop hook ready with the human's OK
+- FA-054, FA-055 and idea FA-056 for unanswered messages and unflagged blockers
+
+## 0.60.3 (2026-12-22)
+
+### Other
+- Merge pull request #214 from SSmale/mgr/wording-leaks
+- remove wording that names a personal tool
+
+## 0.60.2 (2026-12-22)
+
+### Other
+- Merge pull request #213 from SSmale/res/unanswered-research
+- Merge branch 'main' into res/unanswered-research
+- research on preventing unanswered messages and unflagged blockers
+- research on alerting for community drafts
+
+## 0.60.1 (2026-12-22)
+
+### Other
+- Merge pull request #212 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- UX-095 Close removes the waiting message from the list
+- refine FA-053 idle floor nudge
+- UX-095 covers Escalate and Close on a waiting message
+
+## 0.60.0 (2026-12-22)
+
+### Features
+- UX-112 waiting drafts alert on their own: a badge on the floor, a count on Drafts, a line in the digest
+
+### Other
+- Merge pull request #211 from SSmale/dev/UX-112
+- merge main into dev/UX-112
+
+## 0.59.3 (2026-12-22)
+
+### Other
+- Merge pull request #210 from SSmale/ba/triage-closed
+- Merge remote-tracking branch 'origin/ba/triage-closed' into mgr/m210
+- UX-096 to-do as a title line, no Read button
+- Merge branch 'main' into ba/triage-closed
+- refine FA-052, one permit answer is the whole merge approval
+
+## 0.59.2 (2026-12-22)
+
+### Other
+- Merge pull request #208 from SSmale/ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- Merge branch 'main' into ba/triage-closed
+- draft FA-052 one click to allow a merge
+- refine FA-051 triage of closed items
+
+## 0.59.1 (2026-12-22)
+
+### Other
+- Merge pull request #209 from SSmale/ba/roadmap-roll
+- Merge branch 'main' into ba/roadmap-roll
+- roadmap rolls on, quieter inbox accepted
+
+## 0.59.0 (2026-12-22)
+
+### Features
+- UX-111 the Drafts screen shows the issue or pull request as a link you can open
+
+### Other
+- Merge pull request #207 from SSmale/dev/UX-111
+- merge main into dev/UX-111
+
+## 0.58.2 (2026-12-22)
+
+### Other
+- Merge pull request #206 from SSmale/ba/backlog-audit
+- backlog audit, ticket statuses and roadmap match main
+
+## 0.58.1 (2026-12-22)
+
+### Other
+- Merge pull request #205 from SSmale/ba/refine-tickets
+- merge main into ba/refine-tickets
+- refine UX-112 draft alerting
+- refine UX-111 drafts show the issue as a link
+- refine UX-110 star keeps the reply
+- FA-050 plan review ready, folding in the manager's suggestions
+- draft FA-050 plan review, our own version
+- refine UX-109 break room item opens whole
+- UX-107 note the support webp is static
+- refine UX-107 larger floor and UX-108 break room door
+- refine UX-106 copy command from panel
+- refine BL-166 week-full stops everything
+
+## 0.58.0 (2026-12-22)
+
+### Features
+- UX-105 failure notes stay until closed (red, with a x button); success notes clear after 5 seconds
+
+### Fixes
+- UX-105 restarted note template had a stray bracket
+
+### Other
+- Merge pull request #204 from SSmale/dev/UX-105
+
+## 0.57.0 (2026-12-22)
+
+### Features
+- UX-109 a break room item opens whole, with Back; breakroom-back and breakroom-fit commands
+
+### Fixes
+- break room reference links get full paths and linkTo guards a null path
+
+### Other
+- Merge pull request #203 from SSmale/dev/UX-109
+- Merge branch 'main' into dev/UX-109
+
+## 0.56.1 (2026-12-22)
+
+### Other
+- Merge pull request #202 from SSmale/qa/check-ux-098-fa-042
+- Merge branch 'main' into qa/check-ux-098-fa-042
+- UX-098, UX-099, UX-100 status done
+- UX-098, UX-099, UX-100 tried by hand and done
+- QA checks for UX-092, UX-098, UX-099, UX-100, FA-042
+
+## 0.56.0 (2026-12-22)
+
+### Features
+- ages-sample command and tests for the age and first-seen time
+- questions and to-dos show how long they have waited
+
+### Fixes
+- darker amber age for contrast, ageOf comment placed with its helper
+
+### Other
+- Merge pull request #201 from SSmale/ux/UX-104-audit
+- Merge branch 'main' into ux/UX-104-audit
+
+## 0.55.1 (2026-12-22)
+
+### Other
+- Merge pull request #199 from SSmale/ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- Merge branch 'main' into ba/public-layout-refresh
+- refresh the public herdr-layout mod (break room, COMM sprites) and add the break room props
+
+## 0.55.0 (2026-12-22)
+
+### Features
+- add the gazette shot to shots.py
+- draw a gazette edition as one fixed page
+
+### Fixes
+- gazette page labels in Title Case, larger section heads
+
+### Other
+- Merge pull request #200 from SSmale/ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+- Merge branch 'main' into ux/one-page-gazette
+
+## 0.54.2 (2026-12-22)
+
+### Other
+- Merge pull request #198 from SSmale/ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- Merge branch 'main' into ba/stuck-escalation
+- a stuck agent asks its floor manager, a stuck floor manager the building manager
+
+## 0.54.1 (2026-12-22)
+
+### Other
+- Merge pull request #197 from SSmale/ba/FA-043-gazette-page
+- ticket FA-046, the gazette edition as one fixed page
+
 ## 0.54.0 (2026-12-22)
 
 ### Features

@@ -76,8 +76,42 @@ def opens_pr(name, args, repo):
     return value("-R") == repo and value("--base") == "main" and value("--head") not in (None, "main", "master") and not any(a.startswith(("--repo", "--web")) for a in args)
 
 
+MR_FLAGS = {"-s": "source", "--source-branch": "source", "-b": "target", "--target-branch": "target", "-R": "repo",
+            "-t": None, "--title": None, "-d": None, "--description": None, "-l": None, "--label": None}
+MR_SWITCHES = {"-f", "--fill", "-y", "--yes", "--draft", "--remove-source-branch"}
+
+
+def opens_mr(name, args, repo):
+    """glab mr create on the one project, from a named branch into main: those flags only, none that reaches elsewhere."""
+    if name != "glab" or args[:2] != ["mr", "create"] or not repo:
+        return False
+    got, rest = {}, args[2:]
+    while rest:
+        a, rest = rest[0], rest[1:]
+        if a in MR_SWITCHES:
+            continue
+        if a not in MR_FLAGS or not rest:
+            return False
+        if MR_FLAGS[a]:
+            got[MR_FLAGS[a]] = rest[0]
+        rest = rest[1:]
+    return got.get("repo") == repo and got.get("target") == "main" and got.get("source") not in (None, "", "main", "master")
+
+
 SECRET_VAR = re.compile(r"\$\{?(GH_TOKEN|GITHUB_TOKEN)\b")
 READERS = {"cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "sed", "awk", "jq", "bat", "od", "xxd", "strings", "cp", "mv", "tee", "nl"}
+
+
+LOGIN_DIR = re.compile(r"\.config/(gh|glab-cli)\b|Application(\\? |%20)Support/glab-cli\b|(^|/)(gh|glab-cli)/(hosts|config)\.ya?ml|\bXDG_CONFIG_HOME\b.*\b(gh|glab-cli)\b"
+                       r"|\.config/\S*[*?\[{]|(^|/)g[^/\s]*[*?\[][^/\s]*/(hosts|config)")
+LOGIN_NAME = re.compile(r"\b(gh:github\.com|glab(-cli)?\b)")
+LOGIN_READERS = {"vim", "vi", "nvim", "nano", "emacs", "pbcopy", "source", ".", "open", "code", "view", "ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
+
+
+def read_refusal(path):
+    """Why the Read tool may not open this file (the human's gh or glab login), or None."""
+    p = os.path.expanduser(str(path))
+    return "the human's gh and glab login is not read by agents" if LOGIN_DIR.search(p) or re.search(r"\.config/(gh|glab-cli)/?$|Application Support/glab-cli/?$", p) else None
 
 
 def reads_secret(words, i):
@@ -96,6 +130,28 @@ def reads_secret(words, i):
     if name == "gh" and without_repo(args)[:2] == ["auth", "token"] or name == "gh" and without_repo(args)[:2] == ["auth", "status"] and any(
             a in ("-t", "--show-token") for a in args):
         return "a GitHub token is not printed"
+    if name == "glab" and (without_repo(args)[:2] == ["auth", "status"] and any(a in ("-t", "--show-token") for a in args)
+                           or [a for a in args if not a.startswith("-")][:3] == ["config", "get", "token"]):
+        return "a GitLab token is not printed"
+    if name == "unset" and any(a in ("GH_CONFIG_DIR", "GLAB_CONFIG_DIR") for a in args) or name in ("export", "env", "declare", "typeset") and any(
+            a.startswith(("GH_CONFIG_DIR=", "GLAB_CONFIG_DIR=")) for a in args):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if name == "env" and (any(a in ("-i", "-", "--ignore-environment") for a in args) or any(
+            re.match(r"-u\s*(GH|GLAB)_CONFIG_DIR|--unset=(GH|GLAB)_CONFIG_DIR", a) for a in args) or any(
+            a in ("-u", "--unset") and j + 1 < len(args) and args[j + 1] in ("GH_CONFIG_DIR", "GLAB_CONFIG_DIR") for j, a in enumerate(args))):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if name in ("cd", "pushd") and any(LOGIN_DIR.search(a) for a in args):
+        return "the human's gh and glab login is not opened by agents"
+    if name == "git-credential" or name.startswith("git-credential-") or name == "git" and (
+            "credential" in args and any(a in ("fill", "approve", "reject") for a in args) or any(a.startswith("credential-") for a in args)):
+        return "git credential helpers return the human's stored token and are not run by agents"
+    if re.match(r"(GH|GLAB)_CONFIG_DIR=", words[i]):
+        return "agents keep their own gh and glab config folder, never the human's login"
+    if any(LOGIN_NAME.search(a) for a in args) and name == "security":
+        return "the Keychain is not read by agents"
+    if (name in READERS or name in LOGIN_READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any(
+            LOGIN_DIR.search(a) for a in args):
+        return "the human's gh and glab login is not read by agents"
     if name == "security" and any(a in ("find-generic-password", "find-internet-password", "dump-keychain") for a in args):
         return "the Keychain is not read by agents"
     if name == "op" and (args[:1] == ["read"] or args[:2] in (["item", "get"], ["document", "get"])):
@@ -290,7 +346,7 @@ def own_pr(number, cwd, repo):
         return False
 
 
-def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr=""):
+def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), merge_tested=(), signed=signed_off, retryable=job_retryable, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr=""):
     """glab and gh."""
     repo = None
     for i, a in enumerate(args):
@@ -319,9 +375,15 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
     # with a write token the manager reads and merges; it opens, edits, reviews, closes and comments on nothing
     if open_pr and manager and opens_pr(tool, args[:2] + ["-R", repo or ""] + args[2:], open_pr):
         return None
+    if open_mr and manager and not odd and opens_mr(tool, args[:2] + ["-R", repo or ""] + args[2:], open_mr):
+        return None
     if gh_merge and tool == "gh" and area == "pr" and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"):
+        if manager and verb == "update-branch":  # merges main into the owner's own PR branch, nothing else
+            if odd or repo != gh_merge or len(args) != 3 or not args[2].isdigit():
+                return f"update one pull request at a time, as exactly this command alone (no pipe, no ; or &&, no flags): gh pr update-branch <number> -R {gh_merge}"
+            return None if mergeable(args[2], cwd, repo) else f"#{args[2]} is not yours to update: it must be the owner's open, green request, changing nothing in .github/"
         if not (manager and verb == "merge"):
-            return "on this floor the manager only merges pull requests; opening and commenting are not yours"
+            return "on this floor the manager only merges and updates pull requests; opening and commenting are not yours"
         if odd or repo != gh_merge or len(args) != 4 or not args[2].isdigit() or args[3] != "--merge":
             return f"merge one pull request at a time, as exactly this command alone (no pipe, no ; or &&, no other flags): gh pr merge <number> -R {gh_merge} --merge"
         if not mergeable(args[2], cwd, repo):
@@ -371,8 +433,29 @@ def writes_rules(words, cwd):
     return False
 
 
+LABEL_CMDS = ("label", "create-label", "list-labels", "autopost", "close")  # autopost and close refuse themselves on a floor without community_autopost (FA-086)
+
+
+def community_script(agent, args):
+    """Why an agent may not run community.py with these arguments, or None. Only the floor's own community manager
+    sets labels, on its own floor; the human's Send is the only thing that posts a comment (FA-059)."""
+    sub = args[0] if args else ""
+    if sub == "send":
+        return "only the human's Send posts a comment: write a draft instead"
+    if sub in LABEL_CMDS and not (agent.endswith("-cm") and len(args) > 1 and agent == args[1] + "-cm"):
+        return "only the floor's own community manager sets labels, and only on its own floor"
+    return None
+
+
+def cm_edits_issue(agent, name, args):
+    """The community manager edits no issue or pull request directly; labels go through community.py."""
+    area, verb = (without_repo(args) + ["", ""])[:2]
+    return (agent.endswith("-cm") and name in ("gh", "glab") and area in ("issue", "pr", "mr", "label")
+            and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"))
+
+
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr=""):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr="", agent=""):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -388,7 +471,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr, open_mr=open_mr, agent=agent)
         if why:
             return why
     try:
@@ -405,6 +488,10 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             why = None
             if name == "signoff.py" and not tester:
                 why = "only the tester signs a merge request off"
+            elif name == "community.py" and community_script(agent, words[i + 1:]):
+                why = community_script(agent, words[i + 1:])
+            elif cm_edits_issue(agent, name, words[i + 1:]):
+                why = "the community manager edits nothing directly: labels go through community.py label, comments are drafts"
             elif deploys(name, words[i + 1:]):
                 why = "nobody deploys: production needs the human's approval"
             elif reads_secret(words, i):
@@ -412,20 +499,21 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             elif destroys(words, i):
                 why = "only the human deletes this: --ask, with what it frees and what is lost"
             elif may_push is not True and publishes(name, words[i + 1:]) and not (may_push == "branches" and name == "git") \
-                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] == ["pr", "merge"]) \
-                    and not (open_pr and manager and opens_pr(name, words[i + 1:], open_pr)):  # forge() holds it to one form
+                    and not (gh_merge and name == "gh" and without_repo(words[i + 1:])[:2] in (["pr", "merge"], ["pr", "update-branch"])) \
+                    and not (open_pr and manager and opens_pr(name, words[i + 1:], open_pr)) \
+                    and not (open_mr and manager and opens_mr(name, words[i + 1:], open_mr)):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
             elif name == "git":
                 why = git(words[i + 1:], manager, may_force)
             elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
                 why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
             elif name in ("glab", "gh"):
-                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs, gh_merge, mergeable, open_pr)
+                why = forge(name, words[i + 1:], manager, cwd, green, support, may_merge, merge_repos, merge_tested, signed, retryable, retry_jobs, gh_merge, mergeable, open_pr, open_mr)
             elif name in ("sh", "bash", "zsh", "eval"):
                 for inner in words[i + 1:]:
                     if " " in inner:
                         why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable)
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, agent=agent)
             if why:
                 return why
     return None
@@ -462,12 +550,18 @@ def held_send(command, name, factory, now):
     if not name or len(words) != 4 or words[:2] != ["hc", "send"] or re.search(r"[$`]", command):
         return None
     to, text = words[2], words[3]
-    if to in ("building-manager", "building-care") or NEVER_HELD.match(text) or "-" not in to:
+    if "-" not in to:
+        return None
+    full = holding.week_full(factory, now)  # BL-166: at week-full nothing is exempt
+    if not full and (to in ("building-manager", "building-care") or NEVER_HELD.match(text)):
         return None
     floor = to.rpartition("-")[0]
     if not holding.must_hold(factory, floor, {floor}, now):
         return None
     holding.hold_agent(factory, name, to, text, now)
+    if full:
+        return (f"Not an error: the week is full, so your message to {to} is held and will be delivered after the weekly "
+                "reset. Do not send it again.")
     return (f"Not an error: usage is at or over {holding.limit(factory)}%, so your message to {to} is held and will be "
             "delivered when usage is under that. Do not send it again.")
 
@@ -500,6 +594,12 @@ def run():
                       "if it truly needs Opus, --ask the human.", file=sys.stderr)
                 sys.exit(2)
         return
+    if event.get("tool_name") == "Read":
+        why = read_refusal(call.get("file_path") or "")
+        if why:
+            print(f"Factory rule: {why}.", file=sys.stderr)
+            sys.exit(2)
+        return
     if event.get("tool_name") in ("Write", "Edit", "NotebookEdit"):
         path = str(call.get("file_path") or call.get("notebook_path") or "")
         if Path(path).name.startswith("permits.") or not may_write(os.path.join(event.get("cwd", "."), path)):
@@ -513,7 +613,7 @@ def run():
                   merge_repos=tuple(floor.get("merge_repos", ())),
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
-                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""))
+                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""), open_mr=floor.get("open_mr", ""), agent=name)
     kept = None if why else held_send(command, name, permit.FACTORY, time.time())
     if kept:
         print(kept, file=sys.stderr)

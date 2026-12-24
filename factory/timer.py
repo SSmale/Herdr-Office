@@ -21,11 +21,13 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
+import community
 import desk
 import gazette
 import history
 import holding
 import hourly
+import notify_human
 import replies  # noqa: E402
 import say
 
@@ -35,6 +37,15 @@ HC = os.path.expanduser("~/.local/bin/hc")
 
 # an agent cut off by the usage limit or its connection stays on "error" until someone writes to it
 QUIET = ("idle", "done", "error")
+
+
+def remote_every(path=None):
+    """Minutes between copies from the floors on other machines (my/timer.json: {"remote_every": 1}); 5 when not set."""
+    try:
+        n = int(json.loads((path or FACTORY / "my" / "timer.json").read_text())["remote_every"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 5
+    return n if n >= 1 else 5
 
 
 def due(states, go, history, now, minutes, lead="idle", gap=False):
@@ -52,6 +63,23 @@ def due(states, go, history, now, minutes, lead="idle", gap=False):
     if "at" in history and (gap or history.get("misses")) and now - history["at"] < wait:
         return False
     history.update(at=now, misses=history.get("misses", 0) + 1)
+    return True
+
+
+RETRIES = 3
+RETRY_AFTER = 60  # seconds
+
+
+def retry(state, history, now):
+    """Whether to tell one agent to carry on after its connection dropped (state "error"): at most RETRIES times in a row,
+    RETRY_AFTER seconds apart, so a flaky connection costs a minute, not the next pace nudge. A good state resets it."""
+    if state != "error":
+        history.pop("retries", None)
+        return False
+    got = history.get("retries", {"n": 0, "at": 0})
+    if got["n"] >= RETRIES or now - got["at"] < RETRY_AFTER:
+        return False
+    history["retries"] = {"n": got["n"] + 1, "at": now}
     return True
 
 
@@ -130,6 +158,19 @@ def states(floor):
     return team(found, lead), lead or "idle"
 
 
+def revive(floor, history, now):
+    """Tells each agent of the floor whose connection dropped to carry on."""
+    for terminal in hc("ls").get("terminals", []):
+        name = terminal.get("name") or ""
+        if not name.startswith(f"{floor}-"):
+            continue
+        got = hc("get", name)
+        state = (got.get("status") or {}).get("state") or got.get("labels", {}).get("status") or "idle"
+        if retry(state, history.setdefault("_agents", {}).setdefault(name, {}), now):
+            send(name, "Your connection dropped. Carry on from where you stopped; do not start over.")
+            print(time.strftime("%H:%M"), name, "told to carry on", flush=True)
+
+
 def send(name, message):
     subprocess.run([sys.executable, "-I", str(FACTORY / "fresh.py"), name], timeout=90)  # leaves a prompt alone
     say.send(name, message)
@@ -188,7 +229,8 @@ def send_digest(now=None, send=say.send, mark=None):
     now = now or datetime.datetime.now()
     mark = mark or FACTORY / "state" / "digest.json"
     file = FACTORY / "my" / "digest.json"
-    setting = json.loads(file.read_text()).get("at", "18:00") if file.exists() else "18:00"
+    mine = json.loads(file.read_text()) if file.exists() else {}
+    setting = mine.get("at", "18:00")
     if setting == "off":
         return False
     times = sorted([setting] if isinstance(setting, str) else setting)
@@ -202,17 +244,31 @@ def send_digest(now=None, send=say.send, mark=None):
         before = datetime.datetime.fromisoformat(f"{now:%Y-%m-%d}T{due[-2]}")
     else:
         before = datetime.datetime.fromisoformat(f"{now - datetime.timedelta(days=1):%Y-%m-%d}T{times[-1]}")
-    text = history.digest(now, since=before)
-    if text and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
+    nxt = next((t for t in times if t > f"{now:%H:%M}"), times[0])
+    edition = gazette.build(now, before, FACTORY / "state", nxt)
+    text = gazette.digest_text(edition["page"]) if edition else history.digest(now, since=before)  # the same NEEDS YOU and floor lines
+    waiting = history.drafts_line(community.waiting(FACTORY / "state"))
+    text = f"{text}; {waiting}" if text and waiting else text or waiting  # drafts are counted from the files, not reported
+    if text and mine.get("push", True) and not send("building-manager", f"DIGEST: send this as ONE push notification (PushNotification tool), then nothing else: {text}"):
         return False
-    edition = gazette.build(now, before, FACTORY / "state")
     if edition:
         gazette.publish(edition, FACTORY / "state" / "gazette.json")  # the panel shows it as a newspaper until marked read
     mark.write_text(slot)
     return True
 
 
+def week_full(now=None):
+    """BL-166: at the weekly ceiling nothing wakes or starts an agent."""
+    return holding.week_full(FACTORY, now)
+
+
 def tick(histories):
+    try:
+        notify_human.check()
+    except OSError:
+        pass  # a notification is a convenience
+    if week_full():
+        return
     config = json.loads((FACTORY / "my" / "budget.json").read_text())
     if resume(config["floors"], time.time()):
         (FACTORY / "my" / "budget.json").write_text(json.dumps(config, indent=2) + "\n")
@@ -227,6 +283,8 @@ def tick(histories):
         budget = subprocess.run([sys.executable, "-I", str(FACTORY / "budget.py"), floor], capture_output=True, text=True)
         team, lead = states(floor)
         history = histories.setdefault(floor, {})
+        if budget.returncode == 0:
+            revive(floor, history, time.time())
         if fixing and floor not in red:
             continue  # failing builds are started first; the others follow on the next tick
         if floor not in red and not has_work(read("board.json").get(floor)):
@@ -283,10 +341,18 @@ def main():
     except (OSError, ValueError):  # none yet, or cut off while being written
         histories = {}
     while True:
+        if week_full():  # only this check runs: it notices the reset in limits.json and carries on
+            minute += 1
+            time.sleep(60)
+            continue
         for due_now, script, args, timeout in (
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
+                (minute % remote_every() == 0, "remote.py", ("state",), 120),  # floors on another machine: terminals, git, questions, history
+                (minute % 3 == 1, "gitea_review.py", ("poll-all",), 120),  # a human's comment on a Gitea pull request, to the dev who answers it
+                (minute % 10 == 6, "update.py", (), 1500),  # an update from `upstream`: checked and told, applied only as the mode in my/auto-update says
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
+                (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date

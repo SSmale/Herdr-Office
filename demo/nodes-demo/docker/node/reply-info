@@ -1,0 +1,3 @@
+#!/bin/sh
+# reply-info <floor>: whether agent replies are on for this node (ND-016): on<TAB>person | off | unknown<TAB>reason. Never prints a token.
+exec sudo /usr/local/sbin/agent-git reply-info

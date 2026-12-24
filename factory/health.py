@@ -61,6 +61,30 @@ def findings(floors, running, questions, since, red, paces, now, refused=()):
     return found
 
 
+def unwrapped(terminals):
+    """Agents (terminals running claude) whose launch command does not go through gh-env.sh. Their launch command is all
+    that is read: a process environment (ps -E) could print a token, so it is not looked at."""
+    return [f"{t['name']}: not started through gh-env.sh, so it may use the human's gh or glab login" for t in terminals
+            if "claude" in (t.get("argv") or []) and not any(str(a).endswith("gh-env.sh") for a in t.get("argv") or [])]
+
+
+def _forge_of(floor):
+    done = subprocess.run(["git", "-C", floor["path"], "remote", "get-url", "origin"], capture_output=True, text=True, timeout=15)
+    return ci.forge(done.stdout)
+
+
+def no_token(floors, forge_of=_forge_of):
+    """A line per GitHub or GitLab floor with no token: its agents work with no access to the forge (never the human's login)."""
+    found = []
+    for floor in floors:
+        if not floor.get("path") or floor.get("local"):
+            continue
+        key = "gh_token" if forge_of(floor) == "github" else "glab_token"
+        if not floor.get(key):
+            found.append(f"{floor['id']}: no {key}, so its agents have no access to the forge (see docs/running-agents.md)")
+    return found
+
+
 def request_state(floor, repo_word, number):
     """merged, closed, or None when it is open or cannot be told apart."""
     repos = floor.get("repos", [])
@@ -111,7 +135,9 @@ def main():
     paces = {k: v["pace"] for k, v in load(FACTORY / "my" / "budget.json", {})["floors"].items()}
     out = subprocess.run([say.HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     running = {t.get("name") for t in json.loads(out.stdout).get("terminals", [])}
+    terminals = json.loads(out.stdout).get("terminals", [])
     found = findings(list(floors.values()), running, questions, since, red, paces, now, permit.refusals(FACTORY))
+    found += unwrapped(terminals) + no_token(list(floors.values()))
     new = [line for line in found if line not in saved.get("found", [])]
     state.mkdir(exist_ok=True)
     report = state / "health.md"

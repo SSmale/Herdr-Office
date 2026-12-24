@@ -7,6 +7,11 @@ A piece of work or an idea is a ticket, one file each; its `priority:` (a number
 backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
 ticket's `status` in the same change. A link you write must open: check the file exists.
 
+## Comments in code
+Write self-documenting code. Add a comment only when the logic is unusually complex or to explain the why of a
+non-obvious workaround; never explain what the code does. Leave existing comments alone unless your change touches
+them; a floor-wide clean-up is its own ticket, when the human asks.
+
 ## Output: nobody reads your chat
 Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - No preamble, narration, recaps or tables. Say nothing between tool calls unless something went wrong.
@@ -19,6 +24,7 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
   write it on several lines, one `- ` point each, files as factory/... or docs/... (a long single line is refused).
   A report that leaves one of theirs to you unnamed is refused once: add `--re`, or run it again if it replies to none.
   Repeat --ask and --note as needed. A note is one short line; put detail in a file and name it.
+  Start a key note with `* ` (`--note "* finding"`) to show it bold on the notes page; use it sparingly.
   Each --ask is one question the human can decide on their phone without opening anything else: one line on why it
   matters, then each choice with what follows from it, all short:
   `--ask "Which login? | why: operators wait on it | Email link (recommended): nothing to remember | Password: works offline"`.
@@ -28,7 +34,9 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Something only the human can do (log in, open or approve something, change a setting, buy, download): not a
   question but a to-do, `--todo "<what you need done> | <why, and what waits on it> | <steps: 1) … 2) …> | <how the human knows it is done>"`.
   Write it for someone on their phone who has not seen your work and cannot ask you: full links, the page and button to
-  press, text to paste in a file named by its full path. Send it again with the same first part to improve it.
+  press, text to paste in a file named by its full path. A command to run goes in a code span (`like this`), with "copy and
+  run it yourself in a terminal": the panel gives it a Copy button. Never a choice named "Run in Terminal": nothing runs
+  from the panel. Send it again with the same first part to improve it.
   Changed your mind? `--drop` the old to-do in the same report: two open ones must never disagree.
   Did what an open to-do of theirs asks for, or found it done? `--drop` it, so they never do it again.
 - Before --ask or --todo read `__REPO__/factory/state/<floor>/todos.md`. Anything open there the
@@ -55,4 +63,8 @@ Save tokens for the work itself: code, tests, tickets, docs, commit messages.
 - Leave nothing behind. Before you report done: `git status` is clean (everything committed on your work branch, no stray
   files) and, for the manager, every work branch is pushed where this floor allows pushing. Anything that cannot be
   (a refused command, a conflict, a failing check) is the one thing you report as blocked or needs-you, with the branch name.
+- Stuck on something a colleague could settle (an unclear ticket, a failing check you cannot explain, a choice that is not yours)?
+  Ask up the chain before the human: an agent sends its floor manager `hc send <floor>-manager "STUCK <ticket>: <what, tried>"`;
+  a floor manager sends the building manager `hc send building-manager "STUCK <floor> <ticket>: <what, tried>"`. Only what
+  only the human can do or decide (a login, a scope, money, direction) goes on as --ask or --todo, as before.
 - When your task is reported, stop. Do not look for more work.

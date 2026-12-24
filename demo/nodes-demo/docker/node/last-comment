@@ -1,0 +1,3 @@
+#!/bin/sh
+# last-comment: the last comment the poller delivered to the floor manager (empty if none).
+cat /home/herdr/.poller/last-comment 2>/dev/null || true

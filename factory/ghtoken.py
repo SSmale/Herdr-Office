@@ -3,9 +3,11 @@
 
   ghtoken.py --has <floor id>  prints yes when the floor has a reference
   ghtoken.py --merge <floor id>  the same for `merge_token`, which opens and merges the floor's pull requests
+  ghtoken.py --has-glab <floor id>  prints yes when the floor has a `glab_token` reference (GitLab)
+  ghtoken.py --glab <floor id>  prints that GitLab token
   ghtoken.py <floor id>   prints the token on stdout (for start-floor.sh to capture, never to show)
                           prints a plain warning on stderr and nothing on stdout when it cannot resolve.
-A floor with no `gh_token` key prints nothing and no warning: it keeps the human's login.
+A floor with no key prints nothing and no warning: gh-env.sh then gives it no login at all, never the human's.
 The token is never written to a file or log, and never put in a warning.
 """
 import base64
@@ -132,7 +134,8 @@ def reference(floor, path=None, key="gh_token"):
 def main(floor, path=None, run=_run, key="gh_token"):
     token, warning = resolve(reference(floor, path, key), run)
     if warning:
-        print(f"{floor}: no GitHub token ({warning}); the floor starts with no GitHub login", file=sys.stderr)
+        what = "GitLab" if key == "glab_token" else "GitHub"
+        print(f"{floor}: no {what} token ({warning}); the floor starts with no {what} login", file=sys.stderr)
     if token:
         sys.stdout.write(token)
     return 0
@@ -142,6 +145,11 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--has":  # prints yes when the floor has a reference
         print("yes" if reference(sys.argv[2]) else "")
         sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "--has-glab":
+        print("yes" if reference(sys.argv[2], key="glab_token") else "")
+        sys.exit(0)
+    if len(sys.argv) == 3 and sys.argv[1] == "--glab":
+        sys.exit(main(sys.argv[2], key="glab_token"))
     if len(sys.argv) == 3 and sys.argv[1] == "--merge":  # the write token, for the manager and public.py
         sys.exit(main(sys.argv[2], key="merge_token"))
     sys.exit(main(sys.argv[1]) if len(sys.argv) == 2 else 2)

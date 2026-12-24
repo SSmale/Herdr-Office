@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -36,12 +37,178 @@ def js(value):
     return json.dumps(value)
 
 
+class OneFloorPicker(unittest.TestCase):
+    def test_tickets_history_and_notes_share_the_one_floor_picker(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertEqual(js.count("const floorPicker = "), 1)
+        for prefix in ("tickets-floor-", "history-", "notes-floor-"):
+            self.assertIn(f'floorPicker("{prefix}"', js)
+            self.assertNotIn(f"button(`{prefix}${{", js)
+
+
+class StoreyPlan(unittest.TestCase):
+    def plan(self, large):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_without_the_large_pictures_the_original_floor_is_drawn(self):
+        p = self.plan("false")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey", "storey-red"], 428, 342, 8))
+
+    def test_with_them_the_large_floor_has_nine_windows_inside_its_picture(self):
+        p = self.plan("true")
+        self.assertEqual((p["names"], p["w"], p["h"], len(p["windows"])), (["storey-large", "storey-large-red"], 432, 324, 9))
+        self.assertTrue(all(0 < x < 432 and 0 < y < 324 + p["dy"] for x, y in p["windows"]))
+        self.assertEqual((p["dy"], p["step"]), (83, 71))
+
+    def tower(self, n):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(towerPlan({n}, 190, 8)));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_without_the_building_storey_the_roof_sits_on_the_top_floor(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(towerPlan(3, 190, 8, false)));"
+        t = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(len(t["storeys"]), 3)
+        rf = t["pieces"]["roof"]["w"] / 1345
+        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+        self.assertIn("const BOSS_STOREY = true;", SOURCE.with_name("main.js").read_text())
+
+    def test_the_tower_pieces_share_one_width_and_meet(self):
+        for n in (0, 1, 3, 7):
+            t = self.tower(n)
+            p = t["pieces"]
+            rim = p["roof"]["w"] * 1181 / 1345
+            self.assertAlmostEqual(rim, t["bodyW"], places=1)
+            # each storey's body (art 208..948) sits on the one below: same x, and one wall's height lower
+            xs = {s["x"] for s in t["storeys"]}
+            self.assertLessEqual(len(xs), 1)
+            for a, b in zip(t["storeys"], t["storeys"][1:]):
+                self.assertAlmostEqual(b["y"] - a["y"], t["step"], places=2)
+            # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
+            rf = p["roof"]["w"] / 1345
+            if n:
+                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+            # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
+            if n:
+                lowest = t["storeys"][n - 1]
+                self.assertAlmostEqual(p["foundation"]["x"] + 563 * 0.375, lowest["x"] + 583 * 0.375, places=2)
+                self.assertAlmostEqual(p["foundation"]["y"] + 393 * 0.375, lowest["y"] + 690 * 0.375, places=2)
+            self.assertAlmostEqual((918 - 196) * 0.375, (939 - 216) * 0.375, delta=0.5)  # the walls are 722 and 723 art wide
+
+    def test_the_demo_tower_commands(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('tower-3-red'), parseCommand('tower-7-seats-10'), parseCommand('tower-off'), parseCommand('building'), parseCommand('roof-shot')]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[0]["tower"], {"floors": 3, "red": True, "seats": 9})
+        self.assertEqual(got[1]["tower"], {"floors": 7, "red": False, "seats": 10})
+        self.assertIsNone(got[2]["tower"])
+        self.assertTrue(got[3]["building"])
+        self.assertEqual(got[4]["tower"]["floors"], 3)
+
+    def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("rooftop", panel)
+        self.assertIn("(no second picture over it)", panel)
+        self.assertIn("paneOf(i, s.staffed ? s.status : null)", panel)  # a CI-red floor never changes its panes
+        self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: the red wall only
+        self.assertIn('img("storey-boss"', panel)  # the Building's own storey is the ornate one
+        self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
+        self.assertIn('img("foundation"', panel)
+
+    def test_the_building_has_its_own_storey_so_cards_and_storeys_line_up(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("towerPlan(n + (BOSS_STOREY ? 1 : 0), X, TOP, BOSS_STOREY)", panel)  # flag on: one storey more than the floors, the Building's
+        self.assertIn("tower.storeys[si(j)]", panel)  # floor j sits on storey j+1 with the flag on (storey 0 is the Building's), else on j
+        self.assertIn("y = j < 0 && !large ? FLOORS - 95 : oy(j)", panel)  # every sign sits on its own storey
+
+    def test_a_window_shows_the_pane_of_its_state_on_its_wall_face(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([paneOf(0,'working'), paneOf(4,'idle'), paneOf(5,'needs'), paneOf(8,'blocked'), paneOf(2,null), paneOf(2,'working',true)]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-r", "pane-red-r", None, "pane-green-l"])  # CI red never recolours a pane
+
+    def test_every_pane_is_on_its_painted_hole_within_one_pixel(self):
+        sys.path.insert(0, str(Path(__file__).parent))
+        import windows_measure
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(Array.from({length: 9}, (_, i) => paneBox(i))));"
+        boxes = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        for name in ("storey-large", "storey-large-red"):
+            holes = windows_measure.holes(windows_measure.CUT / f"{name}.png")
+            self.assertEqual(len(holes), 9, name)
+            for i, ((cx, cy, w, h), b) in enumerate(zip(holes, boxes)):
+                k = 0.375
+                got = (b["x"] + b["w"] / 2, b["y"] + b["h"] / 2, b["w"], b["h"])
+                for g, want in zip(got, (cx * k, cy * k, w * k, h * k)):
+                    self.assertLessEqual(abs(g - want), 1, f"{name} window {i}: pane {got} hole {(cx * k, cy * k, w * k, h * k)}")
+                self.assertGreater(b["w"], 0)
+
+    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
+        t = self.tower(3)
+        b, st = t["boss"], t["storeys"][0]
+        self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
+        self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
+        self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
+        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
+        sy = b["h"] / 700
+        self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
+        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+
+    def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
+        t = self.tower(3)
+        self.assertAlmostEqual(t["boss"]["w"], 740 * 0.375, places=6)
+        self.assertLessEqual(1181 * t["pieces"]["roof"]["w"] / 1345, t["boss"]["w"] + 1e-6)  # the rim is as wide as the band, no overhang
+        self.assertEqual(t["pieces"]["roof"]["y"], 0)  # top 8 minus the 8 it was moved up
+
+    def test_click_rows_cover_each_floors_panes_without_overlap_or_gap(self):  # UX-143
+        for n in (1, 3, 9):
+            script = SOURCE.read_text().replace("export ", "") + f"\nconst t = towerPlan({n} + 1, 190, 8); console.log(JSON.stringify({{t, rows: hitRows(t), panes: Array.from({{length: 9}}, (_, i) => paneBox(i))}}));"
+            got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+            rows, t = got["rows"], got["t"]
+            self.assertEqual(len(rows), n + 1)
+            self.assertAlmostEqual(rows[0]["top"], t["pieces"]["roof"]["y"], places=6)  # the roof is the Building's
+            for a, b in zip(rows, rows[1:]):
+                self.assertAlmostEqual(a["bottom"], b["top"], places=6)  # no gap, no overlap
+            for st, r in zip(t["storeys"], rows):
+                self.assertLess(r["top"], r["bottom"])
+                for p in got["panes"]:
+                    self.assertTrue(r["top"] <= st["y"] + p["y"] + p["h"] / 2 <= r["bottom"], f"{n} floors: pane centre outside its own row")
+            self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
+
+    def test_the_panel_picks_by_the_files_on_disk(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("storey-large-red", panel)
+        self.assertIn("storeyPlan(large)", panel)
+
+
 class Files(unittest.TestCase):
     def test_a_file_is_opened_by_a_link_never_a_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertNotIn("Open file", panel)
         # the link helper and the markdown reader are the only ways in
         self.assertEqual(panel.count("this.openFile("), 2)
+
+
+class DraftLink(unittest.TestCase):
+    def parse(self, url):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(draftLink({json.dumps(url)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_issue_or_pull_url_is_a_link_built_from_its_parts(self):
+        got = self.parse("https://github.com/acme/widgets/issues/7")
+        self.assertEqual((got["repo"], got["number"], got["kind"], got["label"]), ("acme/widgets", 7, "issue", "acme/widgets #7 (issue)"))
+        self.assertEqual(self.parse("https://github.com/acme/widgets/pull/12/")["kind"], "pull request")
+
+    def test_anything_else_is_not_a_link(self):
+        for url in ("javascript:alert(1)", "https://evil.example/acme/widgets/issues/1", "https://github.com/acme/widgets/issues/7 x",
+                    "https://github.com/acme/widgets/issues/7?a=b", "https://github.com/../widgets/issues/7", "", None):
+            self.assertIsNone(self.parse(url), url)
+
+    def test_the_drafts_screen_uses_it_and_a_command_presses_it(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("draftLink(d.link)", panel)
+        self.assertEqual(self.parse_cmd("draft-link-2"), {"draftsLink": 2})
+
+    def parse_cmd(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
 
 class DocsView(unittest.TestCase):
@@ -77,9 +244,24 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
+
+    def test_the_floor_header_has_one_button_for_each_thing(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        for gone in ('button("board"', 'button("pace"', 'meeting ? "Meetings" : "History"'):
+            self.assertNotIn(gone, panel)
+        top = panel[panel.index('button("update-check"'):panel.index('button("reload-now"')]
+        for top_id in ("tickets-open", "breakroom-open", "settings-open"):
+            self.assertIn(f'button("{top_id}"', top)
+
+    def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
+        self.assertIn("this.startNow = false", add)
+        cancel = panel[panel.index('button("add-cancel"'):panel.index('button("add-start-now"')]
+        self.assertIn("this.startNow = false", cancel)
 
     def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -153,10 +335,11 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("now-terminal"', 'button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 5)
+        self.assertNotIn('"now-terminal"', panel)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")
@@ -191,13 +374,48 @@ class Enter(unittest.TestCase):
         self.assertEqual(run('type("ab"); enter(2, "", true); enter(3, null);'), ["ab\n"])
 
 
+class WeekBanner(unittest.TestCase):
+    def banner(self, *args):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(weekBanner({', '.join(js(a) for a in args)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_banner_only_when_full_and_says_held_count_and_stop(self):
+        self.assertIsNone(self.banner(False, None, 3))
+        said = self.banner(True, 2_000_000_000, 3)
+        self.assertTrue(said.startswith("Week Full: messages wait until "))
+        self.assertIn("3 held", said)
+        self.assertIn("stop after this step", said)
+        self.assertIn("the reset", self.banner(True, None, 0))
+
+    def test_main_uses_the_banner_and_the_demo_flag(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("weekBanner(true", main)
+        self.assertIn("cmd.weekFullDemo", main)
+
+
 class Commands(unittest.TestCase):
     def parse(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_update_commands_and_offer(self):
+        self.assertEqual(self.parse("update-now"), {"update": "apply"})
+        self.assertEqual(self.parse("update-later"), {"update": "later"})
+        self.assertEqual(self.parse("update-check"), {"update": "check"})
+        self.assertEqual(self.parse("update-undo"), {"update": "undo"})
+        expr = ('[updateOffer({}), updateOffer({available: {version: "0.2.0"}}).version, updateOffer({available: {version: "0.2.0"}, skipped: "0.2.0"}), '
+                'updateOffer({available: {version: "0.3.0"}, skipped: "0.2.0"}).version]')
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        out = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out, [None, "0.2.0", None, "0.3.0"])
+
     def test_changelog_command(self):
         self.assertEqual(self.parse("changelog"), {"changelog": True})
+
+    def test_draft_count_command(self):
+        self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+        self.assertEqual(self.parse("label-count"), {"labelCount": True})
+        self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
         self.assertEqual(self.parse("drafts"), {"drafts": "open"})
@@ -217,6 +435,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
+        self.assertEqual(self.parse("answer-copy"), {"answerCopy": "text"})
+        self.assertEqual(self.parse("answer-link"), {"answerCopy": "link"})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
@@ -233,10 +453,16 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("inbox-send"), {"inboxSend": ""})
         self.assertEqual(self.parse("inbox-send hi  there"), {"inboxSend": "hi  there"})
         self.assertEqual(self.parse("send-now-1"), {"release": 1})
+        self.assertEqual(self.parse("week-full-demo"), {"weekFullDemo": True})
         self.assertEqual(self.parse("cancel-held-1"), {"cancelHeld": 1})
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
+        self.assertEqual(self.parse("add-floor"), {"addFloor": "open"})
+        self.assertEqual(self.parse("add-name My floor"), {"addField": "name", "text": "My floor"})
+        self.assertEqual(self.parse("add-path /x/y"), {"addField": "path", "text": "/x/y"})
+        self.assertEqual(self.parse("add-tick"), {"addFloor": "tick"})
+        self.assertEqual(self.parse("add-press"), {"addFloor": "add"})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
         self.assertEqual(self.parse("later-answer"), {"later": "answer"})
         self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
@@ -275,21 +501,32 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
     def test_a_bubble(self):
         self.assertEqual(self.parse("bubble-lamp-dev"), {"screen": "bubble", "id": "lamp-dev"})
 
+    def test_follow_commands(self):
+        self.assertEqual(self.parse("follow-type hi there"), {"followType": "hi there"})
+        self.assertEqual(self.parse("follow-type"), {"usage": "follow-type"})
+        self.assertEqual(self.parse("follow-state"), {"followState": True})
+
     def test_chat_scroll_commands(self):
         self.assertEqual(self.parse("chat-fit"), {"chatFit": True})
         self.assertEqual(self.parse("chat-type a\nlong  line"), {"chatType": "a\nlong  line"})
         self.assertEqual(self.parse("chat-below"), {"chatBelow": True})
+        self.assertEqual(self.parse("chat-add"), {"chatAdd": True})
         # the literal lines in docs/using.md: the command and its value are ONE quoted word
         self.assertEqual(self.parse("chat-type hello world"), {"chatType": "hello world"})
         self.assertEqual(self.parse("chat-type"), {"usage": "chat-type"})
+        self.assertEqual(self.parse("note-fail Send failed"), {"note": "fail", "text": "Send failed"})
+        self.assertEqual(self.parse("note-close"), {"note": "close"})
         self.assertEqual(self.parse("chat-height"), {"usage": "chat-height"})
         self.assertEqual(self.parse("chat-height min"), {"chatHeight": "min"})
         self.assertEqual(self.parse("chat-height 420"), {"chatHeight": "420"})
         self.assertEqual(self.parse("chat-height off"), {"chatHeight": "off"})
         self.assertEqual(self.parse("chat-up"), {"chatScroll": "up"})
         self.assertEqual(self.parse("messages-fold"), {"messagesFold": True})
+        self.assertEqual(self.parse("ages-sample"), {"agesSample": True})
         self.assertEqual(self.parse("messages-read-2"), {"messagesRead": 2})
-        self.assertEqual(self.parse("floor-fold"), {"floorFold": True})
+        self.assertEqual(self.parse("usage"), {"usage": "open"})
+        self.assertEqual(self.parse("usage-back"), {"usage": "back"})
+        self.assertIsNone(self.parse("floor-fold"))
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
@@ -304,6 +541,10 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-runs-more"), {"chatRunsMore": True})
         self.assertEqual(self.parse("chat-link-2"), {"chatLink": 2})
         self.assertEqual(self.parse("chat-copy-3"), {"chatCopy": 3})
+        self.assertEqual(self.parse("notes"), {"notes": "open"})
+        self.assertEqual(self.parse("notes-floor-lamp"), {"notes": "floor", "floor": "lamp"})
+        self.assertEqual(self.parse("notes-back"), {"notes": "back"})
+        self.assertEqual(self.parse("copy-command-2"), {"copyCommand": 2})
         self.assertEqual(self.parse("tickets-more-Backlog"), {"tickets": "more", "id": "Backlog"})
         self.assertEqual(self.parse("backlog"), {"tickets": "backlog"})
         self.assertEqual(self.parse("backlog-herdr"), {"tickets": "backlog"})
@@ -395,6 +636,9 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
+        self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
+        self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
         self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})
         self.assertEqual(self.js('parseCommand("settings-set floor.lamp.pace fast")'), {"settings": "set", "key": "floor.lamp.pace", "value": "fast"})
@@ -404,6 +648,28 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette-earlier")'), {"gazette": "earlier"})
         self.assertEqual(self.js('parseCommand("gazette-later")'), {"gazette": "later"})
         self.assertIsNone(self.js('parseCommand("gazette-x")'))
+
+    def test_a_long_pin_opened_is_shown_whole(self):
+        long = "x" * 3000
+        out = self.js(f'breakFit(1, {json.dumps(long)}, shownOf({json.dumps(long)}))')
+        self.assertEqual(out, "open: 1 length: 3000 shown: 3000 whole: yes reply: no")
+        self.assertIn("whole: no", self.js('breakFit(1, "abcd", 2)'))
+
+    def test_a_starred_answer_keeps_and_shows_its_reply(self):
+        pin = json.dumps({"text": "Ship it?", "reply": "manager: Yes, Friday."})
+        self.assertIn("reply: yes", self.js(f'breakFit(1, "Ship it?", "Ship it?", pinReply({pin}))'))
+        body = self.js(f'pinBody({pin})')
+        self.assertIn("Ship it?", body)
+        self.assertIn("**Reply**\n\nYes, Friday.", body)
+        self.assertEqual(self.js('pinBody({"text": "old pin"})'), "old pin")
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("m.text, m.reply)", main)
+
+    def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("return path ? fileLink(", main)
+        self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
 
     def test_the_newest_unread_edition_opens_once(self):
         eds = 'const e = [{ id: "b", read: false }, { id: "a", read: false }];'
@@ -421,6 +687,45 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
         self.assertEqual(self.js('dayName("2026-12-10")'), "Thursday 10 December")
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-11")'), "Edition 2 of Thursday 10 December · covers 06:00 to 16:00")
+
+
+class ChatPlace(unittest.TestCase):
+    def test_the_panel_uses_only_what_its_runtime_has(self):
+        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a ScrollHandle has only scroll_to_item, offset,
+        # content_size, viewport_size and release (no top_item, no set_offset: a call is a silent no-op or a throw)
+        main = (SOURCE.parent / "main.js").read_text()
+        for name in ("setTimeout", "top_item", "set_offset"):
+            self.assertNotIn(name, main)
+
+    def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
+        # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
+        import re
+        main = (SOURCE.parent / "main.js").read_text()
+        looks = set(re.findall(r"(\w+): \[(?:\"You\"|roleName\(c\.role\)|\"\"), C\.", main))
+        self.assertTrue({"said", "wrote", "tool"} <= looks, looks)
+        added = re.search(r"entries: \[\.\.\.c0\.entries, \{ kind: \"(\w+)\"", main).group(1)
+        self.assertIn(added, looks)
+
+    def place(self, **kw):
+        a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(chatPlace({json.dumps(a)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_at_the_end_stays_at_the_end(self):
+        self.assertEqual(self.place(atEnd=True, top=3, rows=8), {"at": "end"})
+
+    def test_scrolled_up_keeps_top_row_and_offset(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=9), {"at": "hold", "row": 2, "offset": 14})
+
+    def test_rows_put_in_front_move_the_top_row_with_them(self):
+        self.assertEqual(self.place(top=2, offset=14, rows=205, added=200), {"at": "hold", "row": 202, "offset": 14})
+
+    def test_an_empty_list_has_nowhere_to_be(self):
+        self.assertEqual(self.place(rows=0, atEnd=True), {"at": "none"})
+        self.assertEqual(self.place(rows=0), {"at": "none"})
+
+    def test_a_top_row_past_the_list_is_clamped(self):
+        self.assertEqual(self.place(top=9, offset=3, rows=4), {"at": "hold", "row": 3, "offset": 3})
 
 
 class ChatFollow(unittest.TestCase):
@@ -602,6 +907,10 @@ class Sign(unittest.TestCase):
     def test_only_blocked(self):
         self.assertEqual(self.sign({"blocked": 1}), "1 blocked")
 
+    def test_a_machine_floor_that_is_not_ready_says_why_instead_of_empty(self):
+        self.assertEqual(self.sign({"why": "alpha: glab not installed on node1"}), "alpha: glab not installed on node1")
+        self.assertEqual(self.sign({"why": "x", "working": 1}), "1 working")
+
     def test_order_and_zero_counts_hidden(self):
         self.assertEqual(self.sign({"asks": 1, "blocked": 2, "ci": True, "working": 3}), "1 for you · 2 blocked · CI failing · 3 working")
         self.assertEqual(self.sign({"working": 2}), "2 working")
@@ -609,6 +918,22 @@ class Sign(unittest.TestCase):
     def test_idle_and_empty(self):
         self.assertEqual(self.sign({"staffed": True}), "idle")
         self.assertEqual(self.sign({}), "empty")
+
+
+class DraftBadge(unittest.TestCase):
+    def run_js(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_button_reads_the_count_only_when_drafts_wait(self):
+        self.assertEqual(self.run_js("[draftsButton(0), draftsButton(3)]"), ["Drafts", "Drafts (3)"])
+
+    def test_labels_line_and_clipboard(self):
+        self.assertEqual(self.run_js("[labelsLine(0), labelsLine(3), labelsLine(undefined), draftCounts({lamp: 2})]"), ["labels today: 0", "labels today: 3", "labels today: 0", "lamp: 2"])
+
+    def test_clipboard_lists_each_floor(self):
+        self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
+        self.assertEqual(self.run_js("draftCounts({})"), "none")
 
 
 class ResolveFile(unittest.TestCase):
@@ -637,6 +962,10 @@ class ReloadPopup(unittest.TestCase):
         script = SOURCE.read_text().replace("export ", "") + f"\nconst out = [];\n{body}\nconsole.log(JSON.stringify(out));"
         return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
 
+    def test_age_labels_and_amber_after_a_day(self):
+        body = 'for (const s of [300, 3 * 3600, 2 * 86400, 86400, 86401]) out.push([ageOf(1000000 - s, 1000000), stale(1000000 - s, 1000000)]); out.push(ageOf(0), stale(0));'
+        self.assertEqual(self.run_js(body), [["5m", False], ["3h", False], ["2d", True], ["1d", False], ["1d", True], "", False])
+
     def test_empty_boxes_reload_at_once(self):
         self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
 
@@ -657,11 +986,24 @@ class ReloadPopup(unittest.TestCase):
     def test_only_text_not_yet_sent_counts_as_typed(self):
         body = '''const d = draftsOf({ message: "  ", answers: [["a", { reply: "", picked: [] }], ["b", { reply: "yes", picked: [] }]], chats: [["x", ""], ["y", "hi"]] });
         out.push(d, hasDrafts(d), hasDrafts(draftsOf({})));'''
-        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]]}, True, False])
+        self.assertEqual(self.run_js(body), [{"message": "", "answers": [["b", {"reply": "yes", "picked": []}]], "chats": [["y", "hi"]], "replies": []}, True, False])
+
+    def test_a_typed_reply_is_kept_and_blank_ones_and_old_files_are_fine(self):
+        body = '''const d = draftsOf({ replies: [["m1", "  "], ["m2", "Blue"]] });
+        out.push(d.replies, hasDrafts(d));
+        const back = restoredDrafts(draftsText(d));
+        out.push([...back.replies]);
+        out.push([...restoredDrafts('{"message":"x","answers":[],"chats":[]}').replies]);
+        out.push(restoredDrafts(draftsText(d), { replies: new Map([["m2", "newer"]]) }).replies.get("m2"));'''
+        self.assertEqual(self.run_js(body), [[["m2", "Blue"]], True, [["m2", "Blue"]], [], "newer"])
 
     def test_commands(self):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
         self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
+
+    def test_reload_state_says_the_banner_is_never_covered(self):
+        body = 'out.push(parseCommand("reload-state"), reloadState(null), reloadState(123));'
+        self.assertEqual(self.run_js(body), [{"reloadState": True}, "banner: hidden, covered: no", "banner: visible, covered: no"])
 
     def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
         body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
@@ -705,6 +1047,23 @@ class Preselected(unittest.TestCase):
         self.assertIn("this.drafts.get(", body)
 
 
+START_TARGET = """
+console.log(JSON.stringify([startTarget(null, ["a", "b"]), startTarget("b", ["a", "b"]), startTarget("gone", ["a"])]));
+"""
+
+
+class StartTarget(unittest.TestCase):
+    def test_the_inbox_goes_to_the_building_unless_a_floor_was_picked(self):
+        script = (SOURCE.read_text().replace("export ", "")) + START_TARGET
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), ["building", "b", "building"])
+
+    def test_a_reload_uses_it_and_does_not_copy_the_view(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.target = startTarget(this.target, this.floors.map((f) => f.id));", panel)
+        self.assertNotIn("this.target = this.view;", panel)
+
+
 class ChatFitsPane(unittest.TestCase):
     def test_only_the_entries_list_gives_way(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -732,6 +1091,14 @@ class ChatCommands(unittest.TestCase):
 
 
 class SideColumn(unittest.TestCase):
+    def test_questions_and_todos_show_their_age_amber_after_a_day(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("stale(t.at)", panel)
+        self.assertIn("this.agesSample(cx)", panel)
+        self.assertIn("ageOf(this.askedAt(q))", panel)
+        self.assertIn("ageOf(t.at)", panel)
+        self.assertIn("stale(t.at)", panel)
+
     def test_messages_fold_and_a_message_is_one_line(self):
         panel = (SOURCE.parent / "main.js").read_text()
         body = panel[panel.index("  messages() {"):panel.index("  cancelRow(")]
@@ -744,16 +1111,19 @@ class SideColumn(unittest.TestCase):
         side = panel[panel.index('const rest = v_flex().id("side")'):][:600]
         self.assertLess(side.index("NEEDS SUPPORT"), side.index("this.todo()"))
         self.assertLess(side.index("this.todo()"), side.index("this.messages()"))
-        self.assertLess(side.index("this.messages()"), side.index("this.floorSection()"))
+        self.assertNotIn("floorSection", side)  # UX-122: no Floor dropdown
         self.assertIn("this.hasSupport()", side)
 
-    def test_floor_section_is_folded_and_holds_the_three_boxes(self):
+    def test_the_floor_dropdown_is_gone_and_the_usage_pane_opens_tokens_today(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        body = panel[panel.index("  floorSection() {"):panel.index("  // what is in hand")]
-        self.assertNotIn("this.floorOpen = true", panel)
-        for box in ("this.tickets()", "this.notes()", "this.spend()"):
-            self.assertIn(box, body)
-        self.assertIn('id("floor-head")', body)
+        for gone in ("floorSection", "floorOpen", 'id("floor-head")', "  tickets() {", "  notes() {"):
+            self.assertNotIn(gone, panel)
+        body = panel[panel.index("  meters(link = true) {"):panel.index("  // the building collapsed")]
+        self.assertIn('id("usage-pane")', body)
+        self.assertIn("this.openUsage(cx)", body)
+        view = panel[panel.index("  usageView() {"):]
+        self.assertIn("this.spend()", view[:1500])  # tokens today per floor on that screen
+        self.assertIn('button("usage-back"', view[:1500])
 
 
 class SelfReloadTest(unittest.TestCase):
@@ -772,3 +1142,65 @@ class SelfReloadTest(unittest.TestCase):
     def test_immediate_reload_does_not(self):
         self.assertNotIn("selfReload", self.body("askReload"))
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NoteLine(unittest.TestCase):
+    def run_js(self, body):
+        script = SOURCE.read_text().replace("export ", "") + body
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_failure_persists_and_success_clears(self):
+        out = self.run_js("""
+const shown = (n, t) => { const s = noteShown(n, t); return s && s.text; };
+const f = noteFail("boom"), d = noteDone("Saved", 1000);
+console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown(d, 1000 + NOTE_LIFE), noteFail(""), noteDone("", 0)]));""")
+        self.assertEqual(out, ["boom", "Saved", None, None, None])
+
+    def test_no_call_site_sets_the_note_directly(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertEqual(re.findall(r"this\.note\s*=[^=]", panel), [])
+        for helper in ("fail(", "done(", "clearNote("):
+            self.assertIn(f"\n  {helper}", panel)
+
+    def test_the_tick_expires_notes_and_failures_have_a_close_button(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.noteTick(cx)", panel)
+        self.assertIn('"note-close"', panel)
+
+
+class Commands(unittest.TestCase):
+    def of(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(commandsOf({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_a_code_span_command_is_found(self):
+        self.assertEqual(self.of("Run `git push origin main` then wait."), ["git push origin main"])
+
+    def test_a_command_line_and_a_fenced_block_are_found_in_order(self):
+        text = "command: `make check`\n\n```sh\nbrew install node\n```\nand `python3 -I x.py`"
+        self.assertEqual(self.of(text), ["make check", "brew install node", "python3 -I x.py"])
+
+    def test_plain_prose_and_other_code_give_nothing(self):
+        for text in ("Run it in a terminal please", "Press `Send` now", "the `make` target", "use `foo bar`", "```\nhello world\n```", "", None):
+            self.assertEqual(self.of(text), [], text)
+
+    def test_a_repeat_is_listed_once(self):
+        self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])
+
+
+class UpdateCx(unittest.TestCase):
+    def test_run_update_uses_the_spawned_cx_after_its_await(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("async runUpdate(word, cx) {")[1].split("\n  }\n")[0]
+        before, after = body.split("return tracked(cx, async (cx) => {")
+        self.assertNotIn("await", before)  # the click's cx is used only before any await
+        self.assertIn("await exec(", after)  # the work after it runs on the spawned task's own cx
+
+
+class NoteWraps(unittest.TestCase):
+    def test_a_long_note_wraps_in_full(self):  # UX-141
+        panel = (SOURCE.parent / "main.js").read_text()
+        line = panel.split("  noteLine(size, color) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".whitespace_normal()", line)
+        self.assertIn('"note-close"', line)

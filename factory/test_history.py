@@ -51,6 +51,10 @@ class History(unittest.TestCase):
         self.assertNotIn("old", text)
 
 
+    def test_drafts_line_counts_waiting_drafts(self):
+        self.assertEqual(history.drafts_line({}), "")
+        self.assertEqual(history.drafts_line({"shop": 1, "lamp": 2}), "2 drafts waiting on lamp; 1 draft waiting on shop")
+
     def test_a_long_digest_cuts_each_entry_not_the_last_floors(self):
         floors = ["notes-app", "building", "lamp", "bakery", "herdr", "shop"]
         for floor in floors:
@@ -62,6 +66,20 @@ class History(unittest.TestCase):
 
 
 class Digest(unittest.TestCase):
+    def test_gazette_only_sends_nothing_to_the_manager(self):
+        import timer
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "my").mkdir()
+            (Path(d) / "my" / "digest.json").write_text('{"at": "08:00", "push": false}')
+            sent = []
+            real, timer.history.digest = timer.history.digest, lambda now, since=None: "lamp 1: merged"
+            real_f, timer.FACTORY = timer.FACTORY, Path(d)
+            try:
+                timer.send_digest(datetime.datetime(2026, 12, 9, 8, 1), lambda to, m: sent.append(m) or True, Path(d) / "mark")
+                self.assertEqual(sent, [])
+            finally:
+                timer.history.digest, timer.FACTORY = real, real_f
+
     def test_sends_once_a_day_after_the_time_and_only_with_news(self):
         import timer
         with tempfile.TemporaryDirectory() as d:
@@ -76,6 +94,10 @@ class Digest(unittest.TestCase):
                 self.assertEqual(len(sent), 1)
                 self.assertTrue(timer.send_digest(datetime.datetime(2026, 12, 10, 18, 0), send, mark))  # next day
                 self.assertIn("lamp 1: merged", sent[0])
+                (Path(d) / "state" / "shop" / "community").mkdir(parents=True)  # a draft waiting is named with no agent report
+                (Path(d) / "state" / "shop" / "community" / "a.md").write_text("https://github.com/a/b/issues/1\nhi")
+                self.assertTrue(timer.send_digest(datetime.datetime(2026, 12, 11, 18, 0), send, mark))
+                self.assertIn("1 draft waiting on shop", sent[-1])
             finally:
                 timer.history.digest, timer.FACTORY = real, real_f
 

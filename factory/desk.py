@@ -25,16 +25,20 @@
 Only floors with a running manager are asked about. Floors that are switched on come first, then the most critical
 questions (security, production, failing builds; then merges and blocks; planning last).
 """
+import base64
 import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import community  # noqa: E402
+import viapath  # noqa: E402
 import fresh  # noqa: E402
 import holding  # noqa: E402
 import permit  # noqa: E402
@@ -44,6 +48,7 @@ import replies  # noqa: E402
 import todo  # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
+viapath.fix()  # a via (docker, ssh) is found even when the panel started this without the shell PATH
 HC = os.path.expanduser("~/.local/bin/hc")
 
 
@@ -93,6 +98,33 @@ def order(found, active):
     """Every question, ranked as the desk asks them, for the panel (which also shows skipped ones)."""
     return [{"floor": q["floor"], "from": q["from"], "text": q["line"].split(": ", 1)[1], "id": q.get("id", "")}
             for q in pick(found, set(), active, count=len(found))]
+
+
+def drafts_waiting(factory, ids):
+    """{floor: n} of community drafts waiting for Send, on floors with `CM` in their roles (UX-112)."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    cm = {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])}
+    return community.waiting(factory / "state", cm)
+
+
+def labels_today(factory, ids):
+    """{floor: n} of label calls the community manager made today (FA-059), on floors with `CM` in their roles."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    return community.labels_waiting(factory / "state", {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])})
+
+
+def raised(factory, ids, now):
+    """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
+    path = factory / "state" / "raised.json"
+    try:
+        seen = json.loads(path.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    kept = {i: seen.get(i, int(now)) for i in ids}
+    if kept != seen:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(kept))
+    return kept
 
 
 def active_floors(factory=FACTORY):
@@ -277,7 +309,51 @@ def stale(factory, found):
     return bool(set(ids) - {q["id"] for q in found})
 
 
+def remote_floor(name, floors=None):
+    """The floor of a machine that an agent named <floor>-<role> belongs to, or None."""
+    if floors is None:
+        try:
+            floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+        except (OSError, ValueError):
+            return None
+    return next((f for f in floors if f.get("machine") and name.startswith(f["id"] + "-")), None)
+
+
+def remote_tell(floor, name, message, run, root=None):
+    """Tells an agent on a node. A file the message names (INBOX/ANSWER <file>) is copied to the node's inbox first and the path
+    made the node's own, since the node cannot read this machine's. run(argv) is the floor's hc; returns its stdout or None."""
+    root = Path(root or FACTORY)
+    try:
+        listing = json.loads(run(["ls", "--json"]) or "{}")
+        found = next(t for t in listing.get("terminals", []) if t.get("name") == name and t["address"].startswith(floor["machine"] + "/"))
+        if (found.get("status") or "") == "blocked":
+            return False
+    except (StopIteration, ValueError, KeyError):
+        return False
+    base = floor.get("node_factory") or (floor.get("checkout") or "").rstrip("/") + "/factory"
+    for word in message.split():
+        path = Path(word)
+        if path.is_absolute() and path.is_file() and root / "inbox" in path.parents:
+            there = f"{base}/inbox/{floor['id']}/{path.name}"
+            body = base64.b64encode(path.read_bytes()).decode()  # in the command, as a hub's exec passes no stdin
+            if run(["exec", "--on", floor["machine"], "sh", "-c", f"mkdir -p {shlex.quote(base + '/inbox/' + floor['id'])} && echo {body} | base64 -d > {shlex.quote(there)}"]) is None:
+                return False
+            message = message.replace(word, there)
+    return run(["send", found["address"], message]) is not None
+
+
 def tell(name, message):
+    floor = remote_floor(name)
+    if floor:
+        via = floor.get("via") or []
+
+        def run(argv):
+            try:
+                done = subprocess.run([*via, "hc" if via else HC, *argv], capture_output=True, text=True, timeout=30)
+                return done.stdout if done.returncode == 0 else None
+            except (OSError, subprocess.SubprocessError):
+                return None
+        return remote_tell(floor, name, message, run)
     got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
     # a message ends with Enter, which would answer a prompt the agent is showing
     if got.returncode or (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
@@ -286,18 +362,49 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+RELEASE_SAYS = {
+    "sent": "sent",
+    "gone": "Already sent: the agent has it. The list was out of date.",
+    "not running": "{who} is not running: start it, or leave the message queued; it goes out when the agent is up.",
+    "prompt open": "{who} is showing a prompt: answer it first, then press Send now again.",
+}
+
+
+def tell_why(name):
+    """Why `tell` could not deliver: a prompt is open, or the agent is not running."""
+    try:
+        got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+        if not got.returncode and (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+            return "prompt open"
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return "not running"
+
+
+def hc_for(target, floors=None):
+    """The hc to run for a terminal: this machine's, or for `machine/tN` that floor's own (its `via`, a hub that reaches the node)."""
+    if "/" not in target:
+        return [HC]
+    if floors is None:
+        floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+    via = next((f.get("via") for f in floors if f.get("machine") and target.startswith(f["machine"] + "/")), None)
+    return [*via, "hc"] if via else [HC]
+
+
 def type_to(name, text):
     """Types text to one agent's terminal. Returns (sent, why not). Never at a prompt: the Enter would answer it."""
+    hc = hc_for(name)
     text = " ".join(text.split())  # a line break would send early
     if not text:
         return False, "nothing to send"
-    got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+    got = subprocess.run([*hc, "get", name, "--json"], capture_output=True, text=True, timeout=30)
     if got.returncode:
         return False, f"not sent: {name} is not running"
     if (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
         return False, f"not sent: {name} is showing a prompt, and Enter would answer it. Use its terminal"
-    fresh.clear(name, idle=3600)
-    if subprocess.run([HC, "send", name, text], capture_output=True, timeout=30).returncode:
+    if "/" not in name:
+        fresh.clear(name, idle=3600)
+    if subprocess.run([*hc, "send", name, text], capture_output=True, timeout=30).returncode:
         return False, f"not sent: hc could not reach {name}"
     return True, "sent"
 
@@ -305,7 +412,12 @@ def type_to(name, text):
 def running_floors():
     out = subprocess.run([HC, "ls", "--json"], capture_output=True, text=True, timeout=30)
     names = [t.get("name") or "" for t in json.loads(out.stdout).get("terminals", [])]
-    return [n.removesuffix("-manager") for n in names if n.endswith("-manager")]  # building-manager gives "building"
+    found = [n.removesuffix("-manager") for n in names if n.endswith("-manager")]  # building-manager gives "building"
+    try:  # a floor on a node is always counted: its manager is reached through that floor's hc
+        found += [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"] if f.get("machine") and f.get("node_agents")]
+    except (OSError, ValueError):
+        pass
+    return found
 
 
 def skipped(factory=FACTORY):
@@ -318,18 +430,22 @@ def main(args):
     args = [a for a in args if a != "--hold"]
     ids = [f["id"] for f in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]] + ["building"]
     if args[:1] == ["order"]:  # every floor, running or not; the building's own staff are always on
-        ranked = order(questions(FACTORY, ids), active_floors() | {"building"})
-        print(json.dumps({"questions": ranked, "todos": [{k: t[k] for k in ("floor", "from", "text", "id")} for t in todos(FACTORY, ids)],
-                          "sent": replies.listing(FACTORY, ids)}))
+        ranked, items = order(questions(FACTORY, ids), active_floors() | {"building"}), todos(FACTORY, ids)
+        at = raised(FACTORY, [x["id"] for x in ranked + items], time.time())
+        print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
+                          "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
+                          "sent": replies.listing(FACTORY, ids),
+                          "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
         print(why)
         return 0 if ok else 1
     if args[:1] == ["release"]:  # Send now: a held message goes at once
-        ok = holding.release(FACTORY, (args[1:2] or [""])[0], tell)
-        print("sent" if ok else "not sent: nothing held under that id, or the agent is not running or is showing a prompt")
-        return 0 if ok else 1
+        item = (args[1:2] or [""])[0]
+        why = holding.release_why(FACTORY, item, tell, tell_why)
+        print(RELEASE_SAYS.get(why, why).format(who=holding.who(FACTORY, item)))
+        return 1 if why in ("not running", "prompt open") else 0
     if args[:1] in (["cancel"], ["uncancel"]):
         ok = (holding.cancel if args[0] == "cancel" else holding.restore)(FACTORY, (args[1:2] or [""])[0])
         print(args[0] + "led" if ok and args[0] == "cancel" else "held again" if ok else "nothing to do: not held under that id (already sent, or cancelled)")

@@ -1,0 +1,6 @@
+#!/bin/sh
+# repo-log [rev]: short history of the checkout (read-only; no options accepted, so no --output=<file> and the like). ND-017.
+rev=${1:-HEAD}; [ $# -le 1 ] || { echo "usage: repo-log [rev]" >&2; exit 2; }
+case "$rev" in -*|*[!A-Za-z0-9._/~^@-]*) echo "refused: bad revision" >&2; exit 2 ;; esac
+. /usr/local/lib/agent-env.sh
+exec git --no-pager log --oneline -n 20 "$rev" --

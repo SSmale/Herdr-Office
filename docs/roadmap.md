@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-21
+Updated 2026-12-24
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -12,57 +12,107 @@ Accepted by you on 2026-12-21: the question stack (UX-069), snailmail on any mes
 
 High priority, asked for by you on 2026-12-20: [FA-037](tickets/FA-037.md), `docs/install.md`, a guide an agent can follow to set the factory up on a new machine, tried by a fresh agent.
 
-Also built, in review (QA has not checked it yet): [FA-031](tickets/FA-031.md), the proxy product owner.
+Also done: [FA-031](tickets/FA-031.md) the proxy product owner; fixes [UX-098](tickets/UX-098.md) the Reload button reloads the panel, [UX-099](tickets/UX-099.md) the chat opens at the newest message, [UX-100](tickets/UX-100.md) the chat fits the pane, [UX-092](tickets/UX-092.md) Send now opens its dialog, [FA-042](tickets/FA-042.md) the community manager's app token is minted on demand, [UX-091](tickets/UX-091.md) the `Send to <floor>` button is no longer squashed.
 
-Fix, priority 1, ready: [UX-098](tickets/UX-098.md), the header Reload button reloads the panel (it does nothing today, so the panel falls behind).
+## Done: a quieter inbox, and not lose or miss things
+Accepted by you on 2026-12-22: one line per message and answers out of the list ([UX-049](tickets/UX-049.md), [UX-051](tickets/UX-051.md)), the Floor section ([UX-052](tickets/UX-052.md)), message ages on questions and to-dos ([UX-104](tickets/UX-104.md)), errors that stay until closed ([UX-105](tickets/UX-105.md)). Left out: dropping old messages (UX-050), sounds or phone push, attaching a long file to a question.
 
-Fixes, priority 1, ready: [UX-099](tickets/UX-099.md) the chat opens at the newest message; [UX-100](tickets/UX-100.md) the chat fits the pane.
+## Done: the break room and drafts work
+Built: [UX-109](tickets/UX-109.md) a break room item opens whole, [UX-110](tickets/UX-110.md) a star keeps the reply, [UX-111](tickets/UX-111.md) the Drafts screen links the issue or PR, [UX-112](tickets/UX-112.md) draft alerting.
 
-Fix, priority 1, ready: [UX-092](tickets/UX-092.md), Send now on a held message does not open the dialog.
+## Done: a full week stops everything
+Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limit reached nothing wakes or nudges an agent, your messages wait, and the panel says so.
 
-Fix, priority 1, in review: [FA-042](tickets/FA-042.md), the community manager's GitHub App token is minted on demand.
+## Done: the larger floor and the gazette page
+Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
-Fix, priority 1, in review: [UX-091](tickets/UX-091.md), the `Send to <floor>` button is no longer squashed.
+## Now: remote floors, gateway, Gitea and updater (the human's bundle)
+Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is refined: tell first, apply on a click.
+Try it: a remote floor shows in the panel with its machine and works like a local one; a gateway, Codex, Gitea or GitLab floor is switched on in `floors.json`.
+Not in it: anything that replaces what exists.
+- [FA-064](tickets/FA-064.md): the epic. All its tickets are priority 1 (P0, the human's word), in this order:
+- [FA-066](tickets/FA-066.md) model gateway, [FA-067](tickets/FA-067.md) remote floors and any number of devs, [FA-068](tickets/FA-068.md) Gitea and GitLab floors with local merge, [FA-069](tickets/FA-069.md) small fixes
+- [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004 and upstream prompts, [FA-073](tickets/FA-073.md) three-node demo
+- [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
+- [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
+- [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
+- The human's order (2026-12-24), `order:` on each ticket: (1) hitboxes and roof, done ([UX-143](tickets/UX-143.md), [UX-131](tickets/UX-131.md)); (2) terminals and chat logs for remote floors: [FA-082](tickets/FA-082.md) and [FA-083](tickets/FA-083.md) are done, [UX-140](tickets/UX-140.md) done, [FA-084](tickets/FA-084.md) live attach is the last one (order 1, in review); chat read and type already go through the via, no new ticket; (3) new sprites for remote floors:
+  - [UX-142](tickets/UX-142.md) BA, floor manager and dev characters (order 2). Art needed from the human: no sheet for them exists yet.
+  - [UX-108](tickets/UX-108.md) break room and store room doors (order 3), sheet `doors-storeroom-breakroom.jpg` already given.
+  - [UX-132](tickets/UX-132.md) remote floor slabs, fine and broken (order 4), sheet `remote-floors.jpg` already given.
+  - [UX-138](tickets/UX-138.md) three more meeting-room characters (order 5), sheets already given.
+- [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
+- [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
+- [FA-084](tickets/FA-084.md): fix, Terminal on a machine floor's agent opens a live attach (in review, priority 1)
+- [FA-085](tickets/FA-085.md): fix, a node agent's first start skips the trust and autocompact prompts (priority 2)
+- The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
-## Now: a quieter inbox
-About 3 days (big). Chosen and all answered 2026-12-21 (option D). Order: UX-049 (in review), UX-051, UX-052.
-Try it: reload the panel. Each message is one line (floor, first words, age) and folds like to-do; click a line to open it. Answer a question: it leaves the Messages list but stays in History. Open the Floor section: tickets, notes and tokens are in it, closed by default. Needs support shows only when it has something.
+## Then: fixes after the larger floor
+Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), the Board opens (UX-121), the floor dropdown is gone (UX-122).
+Not in it: the Copy button and manager notes (Next).
 
-Not in it: dropping or flagging old messages (UX-050), message ages on questions and to-dos, manager notes you can read back (UX-026, ready, waits to be picked).
+- [UX-123](tickets/UX-123.md), [UX-124](tickets/UX-124.md), [UX-125](tickets/UX-125.md), [UX-126](tickets/UX-126.md), [UX-127](tickets/UX-127.md), [UX-128](tickets/UX-128.md): UI cleanup from [the audit](research/ui-audit.md), one button per thing (fix, ready, priority 2; parallel, see the audit)
+- [UX-136](tickets/UX-136.md): fix, after a reload the inbox is on the lowest floor, not the Building (priority 1)
+- [UX-139](tickets/UX-139.md): fix, Check for updates shows "cx is no longer valid" (priority 1)
+- [UX-140](tickets/UX-140.md): fix, hovering a machine floor's sprite shows "child(value) expects an element" (priority 1)
+- [UX-141](tickets/UX-141.md): fix, Send now on a queued message: say why it failed, wrap the error in full (priority 1)
+- [UX-144](tickets/UX-144.md): fix, the demo web view's details can be selected and copied (it pauses its redraw while text is selected) (priority 1)
+- [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
+- [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
+- [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
+- [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
+- [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
-- [UX-049](tickets/UX-049.md): one line per message, collapsible
-- [UX-051](tickets/UX-051.md): your answers out of the message list
-- [UX-052](tickets/UX-052.md): tickets, notes and tokens in a Floor section
 
-## Next: not lose or miss things
-About 1 to 2 days (small). Chosen 2026-12-21 (option E, cut to fit): both answered, ready.
-- [UX-104](tickets/UX-104.md): questions and to-dos show how old they are
-- [UX-105](tickets/UX-105.md): errors stay until closed, success notes clear by themselves
-- [UX-026](tickets/UX-026.md): manager notes you can read back (ready)
+**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129, UX-130 and UX-133 are not started):**
+- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 and UX-130 below are polish after UX-133.
+- [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
+- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
-Left out of it: sounds or phone push, attaching a long file to a question (both need your decision on what they cost or send out). Drafts across a panel restart are already built (saved every 3 seconds to `factory/state/drafts.json`, restored at start).
+## Next: easier to use
+- [UX-142](tickets/UX-142.md): new art for the BA, floor manager and dev characters (priority 1; waits for the sheet to be named)
+Only UX-142 so far. The next increment is picked after the Now work above.
 
 ## Future
-Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, break room UX-066, notes UX-026 or files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
+Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
-- [UX-096](tickets/UX-096.md): a to-do opens in the dialog when clicked (ui, ready, priority 14; after UX-092)
-- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md), [UX-095](tickets/UX-095.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos; an Escalate button (ui, refine, priority 8, 12, 13; not refined, nothing asked)
+- [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
+- [UX-095](tickets/UX-095.md): an Escalate button on questions, to-dos and messages; a WAITING message gets Escalate and Close (ui, ready, priority 6)
+- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos (ui, refine, priority 8, 12; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
-- [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, in review, priority 6)
-- [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, in review, priority 4)
-- [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, in review, priority 7)
+- [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, merged, in check, priority 6)
+- [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, merged, in check, priority 4)
+- [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
-- Review plans and designs before the dev builds (a third-party mod does it; needs Node, d2): idea only. See [options P](options.md).
+- [UX-116](tickets/UX-116.md), [UX-117](tickets/UX-117.md), [UX-118](tickets/UX-118.md): hide names, go to the longest-waiting question, review a branch read-only (ui, refine, priority 8 to 10; see [options S](options.md))
+- Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
+- [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
+- [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
+- [FA-086](tickets/FA-086.md): the community manager posts its own replies and closes answered issues on floors that switch it on (flow, built and merged in v0.91.0, waiting for the tester; priority 3)
+- [FA-060](tickets/FA-060.md): prune_branches also deletes local branches already in main (fix, ready, priority 3)
+- [FA-061](tickets/FA-061.md): report.py refuses a to-do or question that nearly matches one open on any floor; worker asks go to their manager (flow, ready, priority 2)
+- [FA-062](tickets/FA-062.md): a GitLab floor's manager opens its own merge request through a narrow guard rule (flow, ready, priority 1; the human asked for it)
+- [FA-063](tickets/FA-063.md): one shared script makes every floor credential into keychain and 1Password, health check, agents denied `op` (safety, ready, priority 2)
+- [FA-054](tickets/FA-054.md): `--re` accepts any inbox file, a blocked report must say what unblocks it, a report lists what is still unanswered (fix, ready, priority 1); [FA-055](tickets/FA-055.md): the timer chases a blocked agent with nothing open, and an unanswered message twice (flow, ready, priority 2; after FA-054)
+- [FA-056](tickets/FA-056.md): a Stop hook makes an agent continue once when a message is unanswered or it is blocked with nothing asked (safety, ready, priority 2; after FA-054; the human OK'd the hook change). See [options R](options.md).
+- [FA-057](tickets/FA-057.md): `public.py publish` stops over 20 changed files and takes `--only <path>` (safety, ready, priority 2)
+- [UX-113](tickets/UX-113.md): a new message while the chat is open does not make the list jump (fix, ready, priority 2)
+- [UX-114](tickets/UX-114.md): a reply typed in a message's reading box is kept through a reload (fix, ready, priority 1); [UX-115](tickets/UX-115.md): the reload banner shows above whatever is open (fix, ready, priority 2)
+- Triage sees comments on closed issues and merged or closed PRs (14 days): ready, [FA-051](tickets/FA-051.md).
+- Allowing a merge takes one click, not two (flow, ready, priority 2): [FA-052](tickets/FA-052.md), role text only.
+- The timer tells an idle floor what to start, or has the BA find work (flow, ready, priority 2): [FA-053](tickets/FA-053.md).
 - Rethink the gazette's layout and content: idea only, the human is thinking. See [options N](options.md).
 - [UX-101](tickets/UX-101.md), [UX-102](tickets/UX-102.md): the new-instance tool check; gazette timer defaults to the work day (flow, ready, priority 15 and 16)
+- [FA-065](tickets/FA-065.md): merge requests and forge issues as the way to talk and track work (flow, later, priority 8; not ready, the human said not to work on it)
 - GitLab as the default forge: idea only, not refined. See [options M](options.md).
 - A port to other coding tools: not refined; the work is mostly the safety hooks. See [options L](options.md).
-- [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (fix, ready, priority 2)
-- [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, ready, priority 2)
-- [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (fix, ready, priority 4)
+- [FA-034](tickets/FA-034.md): Saving the app token no longer cuts it at 128 characters (done)
+- [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, merged, in check)
+- [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (done)
 - [UX-090](tickets/UX-090.md): New floor manager, BA and developer desk sprites (ui, ready, priority 5)
 - [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, ready, priority 3)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
@@ -76,8 +126,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-025](tickets/UX-025.md): Merge queue count per floor
 - [UX-055](tickets/UX-055.md): Caretaker desk shows the metrics graphs
 - [FA-016](tickets/FA-016.md): Reference copy of the app
-- [FA-017](tickets/FA-017.md): Video of the office
-- [UX-026](tickets/UX-026.md): Manager notes you can read back
+- [FA-017](tickets/FA-017.md): Video of the office (merged, in check)
 - [UX-027](tickets/UX-027.md): Office life and themes
 - [UX-029](tickets/UX-029.md): Counts on History and Meetings
 - [UX-030](tickets/UX-030.md): Floor order shown

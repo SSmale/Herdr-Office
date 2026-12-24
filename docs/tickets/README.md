@@ -30,7 +30,7 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [UX-023](UX-023.md) | Keep an agent's chat after /clear | done |
 | [UX-024](UX-024.md) | Long text is never cut off | ready |
 | [UX-025](UX-025.md) | Merge queue count per floor | idea |
-| [UX-026](UX-026.md) | Manager notes you can read back | idea |
+| [UX-026](UX-026.md) | Manager notes you can read back | done |
 | [UX-027](UX-027.md) | Office life and themes | idea |
 | [UX-028](UX-028.md) | Ticket list in the panel | ready |
 | [UX-029](UX-029.md) | Counts on History and Meetings | idea |
@@ -118,3 +118,4 @@ One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only.
 | [FA-039](FA-039.md) | Docs that do not assume one provider, and a page on what is Claude-specific | review |
 | [FA-040](FA-040.md) | A guide to which tool and model suits each agent role | review |
 | [FA-041](FA-041.md) | A clean seam for swapping the usage tracker, and a page on where things can be changed | review |
+| [FA-046](FA-046.md) | The gazette edition is one fixed page, filled by gazette.build | ready |

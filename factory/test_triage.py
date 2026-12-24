@@ -30,13 +30,13 @@ class Base(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.state = Path(tmp.name)
-        self.items, self.comments, self.sent, self.calls = [], {}, [], []
+        self.items, self.closed, self.comments, self.sent, self.calls = [], [], {}, [], []
         self.code = 0
 
     def run_gh(self, argv, env):
         self.calls.append((argv, env))
         path = argv[-1]
-        found = self.comments.get(int(path.split("/")[-2]), []) if "/comments" in path else self.items
+        found = self.comments.get(int(path.split("/")[-2]), []) if "/comments" in path else self.closed if "state=closed" in path else self.items
         return subprocess.CompletedProcess(argv, self.code, stdout=json.dumps([found]), stderr=TOKEN)
 
     def triage(self, floor=FLOOR, now=MORNING, token=(TOKEN, "")):
@@ -52,6 +52,54 @@ class Base(unittest.TestCase):
 
     def history(self):
         return "".join(p.read_text() for p in (self.state / "a" / "history").glob("*.md"))
+
+
+def shut(number, comments=0, after=False, **kw):
+    return {**item(number, comments, **kw), "state": "closed", "closed_at": "2026-01-01T10:00:00Z",
+            "updated_at": "2026-01-01T12:00:00Z" if after else "2026-01-01T10:00:00Z"}
+
+
+class Closed(Base):
+    def test_new_comment_on_a_seen_closed_item_wakes_once(self):
+        self.closed = [shut(5, 1, after=True)]
+        self.triage()
+        self.assertIn("State: closed", self.read("triage/5.md"))
+        self.assertEqual(len(self.sent), 1)
+        self.tomorrow()
+        self.assertEqual(len(self.sent), 1)
+        self.closed = [shut(5, 2, after=True)]
+        self.tomorrow(2)
+        self.assertEqual(len(self.sent), 2)
+
+    def test_unseen_closed_item_commented_after_closing_is_new(self):
+        self.closed = [shut(6, 2, after=True)]
+        self.triage()
+        self.assertEqual(len(self.sent), 1)
+
+    def test_unseen_closed_item_without_later_comment_is_written_not_woken(self):
+        self.closed = [shut(7, 3), shut(8, 0, after=True)]
+        self.triage()
+        self.assertIn("title 7", self.read("triage/7.md"))
+        self.assertIn("title 8", self.read("triage/8.md"))
+        self.assertEqual(self.sent, [])
+
+    def test_closed_call_carries_since_14_days_back(self):
+        self.triage()
+        urls = [argv[-1] for argv, _ in self.calls]
+        self.assertTrue(any("state=closed&since=2025-12-19T06:30:00Z" in u for u in urls), urls)
+
+    def test_closed_pr_bots_and_maintainer_answers(self):
+        self.closed = [shut(9, 1, after=True, pr=True), shut(10, 1, after=True, kind="Bot"), shut(11, 1, after=True)]
+        self.comments = {11: [comment("OWNER")]}
+        self.triage()
+        self.assertIn("pull request", self.read("triage/9.md"))
+        self.assertEqual(self.read("triage/10.md"), "")
+        self.assertIn("triage/9.md", self.sent[0][1])
+        self.assertNotIn("triage/11.md", self.sent[0][1])
+        self.closed = [shut(11, 2, after=True)]
+        self.comments = {11: [comment("OWNER"), comment("NONE")]}
+        self.tomorrow()
+        self.assertIn("triage/11.md", self.sent[1][1])
 
 
 class NewItems(Base):
@@ -109,7 +157,7 @@ class Timing(Base):
         self.assertEqual(self.calls, [])
         self.triage()
         self.triage(now=MORNING.replace(hour=9))
-        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(len(self.calls), 2)
 
 
 class Safety(Base):
@@ -117,7 +165,7 @@ class Safety(Base):
         self.items = [item(1, comments=1, body=f"here {TOKEN}")]
         with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "the humans own"}):
             self.triage()
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
         for argv, env in self.calls:
             self.assertEqual(argv[:4], ["gh", "api", "--method", "GET"])
             self.assertNotIn(TOKEN, " ".join(argv))

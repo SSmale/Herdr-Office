@@ -1,0 +1,3 @@
+#!/bin/sh
+# agent-sync: refresh origin/* in your checkout from Gitea (then e.g. git merge --ff-only origin/change).
+exec sudo /usr/local/sbin/agent-git sync

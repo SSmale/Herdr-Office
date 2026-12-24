@@ -23,6 +23,8 @@ install, logins, `factory/setup.sh`, the panel, the first floor and how to check
 
 **Documents that drift:** every 30 minutes `factory/doccheck.py` (no tokens) reads the roadmap of each floor with increments: no "Updated" date, a Now that is finished or has no ticket, a Next ticket already done, a link to a missing ticket, or an open ticket on neither the roadmap nor `options.md`. The floor's manager is told once, and again only when it changes. It cannot tell whether an idea you sent made it onto a page.
 
+**More than one dev:** a floor's `roles` may list `DEV`, `DEV2`, `DEV3`, ...: each starts its own agent (`<floor>-dev2`), desk, chat and budget line, with the dev role text; the manager gives each its own ticket.
+
 **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
 
 **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token; see
@@ -42,12 +44,14 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | [docs/install.md](docs/install.md) | Setting up on a new machine, for an agent to follow; work-machine notes |
 | [docs/using.md](docs/using.md) | The panel, your profile, a floor's product page, tickets and the board, the managers' history, how agents report |
 | [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next, later ideas |
-| [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token), the caretaker, meetings, the phone |
+| [docs/running-agents.md](docs/running-agents.md) | Starting floors, a [GitHub token per floor](docs/running-agents.md#setting-up-a-token-for-a-floor) (the agent can read its own token; no agent can use your own `gh`/`glab` login), the caretaker, meetings, the phone |
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
 | [docs/files.md](docs/files.md) | What every file is |
 | [docs/theming.md](docs/theming.md) | Changing the panel's colours and pictures (not pluggable yet) |
 | [docs/versioning.md](docs/versioning.md) | Version numbers, the changelog, releases |
+| [demo/nodes-demo/](demo/nodes-demo/README.md) | A Docker demo of three remote floors, two people and a Gitea server (ports on 127.0.0.1; `scripts/provision-agents.sh` is demo only) |
+| [docs/remote-nodes.md](docs/remote-nodes.md) | Floors on another machine, and "Shrink three nodes to one": `factory/consolidate.py check <floor>` and `plan <floor> <to-node>` (read-only) |
 
 Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
 
@@ -59,3 +63,5 @@ Still to build: [docs/tickets/](docs/tickets/), one ticket per item.
 
 ## Licence
 Code: Apache-2.0 (`LICENSE`). Images: CC0 1.0, generated with Google Gemini and ChatGPT (`LICENSE-ART`).
+
+At the weekly ceiling the factory stops completely: every message is held until the reset and the timer starts nothing (`docs/budget.md`).

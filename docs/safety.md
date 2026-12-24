@@ -23,6 +23,23 @@ and pull requests you ask for.
 
 **Chat history:** the panel's chat is kept on this machine under `factory/state/<floor>/chat/` (gitignored; `factory/check.sh` fails if anything under `factory/state/` is committed), so it survives `/clear`. It holds what was said to and by the agent, which may be private: tool lines and results go through the token redaction, message text does not. Entries not written to for `CHAT_KEEP_DAYS` days (default 30) are removed. Do not copy `factory/state/` into a public repository.
 
+**Your gh and glab login (FA-058):** no agent can use it. Every agent starts with empty `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`
+folders and no inherited token (`factory/gh-env.sh`); a floor's own `gh_token` / `glab_token` is all it has, or nothing. The
+guard refuses reading `~/.config/gh` and `~/.config/glab-cli` and, on macOS, `~/Library/Application Support/glab-cli` (also as `$HOME` or `$XDG_CONFIG_HOME`, with a reader such as
+`cat`, `cp`, `tar`, `ls` or `python3 -c`), `glab auth status -t`, `glab config get token`, keychain reads of the `gh:` and
+`glab` entries, and setting or unsetting `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`. `health.py` warns about an agent not started
+through the wrapper (read from its launch command, never its environment, which could print a token) and a floor with no token.
+**Honest limit:** agents still run as your macOS user, so this is an empty environment plus a refusing guard, not an
+operating-system wall: a file read the guard does not recognise would still reach `~/.config`. Closing that fully needs a
+separate OS user or a sandbox, a later ticket if you want it. A GitLab token's scope does not limit it to one project.
+
+What the guard also refuses: `env -u`/`-i` on the config folders, `cd`, globs and editors (`vim`, `pbcopy`, `source`, `open`) on the
+login folders, `git credential fill|approve|reject` and `git credential-*` helpers, and the Read tool on the login files
+(`guard.read_refusal`; it runs only once `Read` is in the matcher of the guard hook in `factory/examples/claude-hooks.json`, which
+needs your OK). Not done: Claude's `--disallowedTools Read(~/.config/gh/**)` and `Read(~/.config/glab-cli/**)` in `start-floor.sh`
+(a permission change, needs your OK), so until then Read of those files is held back only by the guard hook; and any program
+that reads the files by a path the guard cannot spell out (a script, an interpreter) still reaches them.
+
 **GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
@@ -49,8 +66,15 @@ commit messages: never `main`, never plain `--force`.
 pushed or posted. With `"push": "branches"` the manager may push branches, pull request branches included, to fix CI:
 never main or master, forced or deleting. Pull requests, comments and merges stay yours.
 
-**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them. A `brief` is a private
-file the floor reads but must not copy into its repository.
+**Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them, unless the floor also has
+`"merge": true`: then its manager merges reviewed, tested branches into main itself (`roles/_local-merge.md`). A `brief` is
+a private file the floor reads but must not copy into its repository.
+
+**Gitea and GitLab floors** (`"gitea": true` or `"gitlab": true`, with `"push": "branches"`; off by default): agents
+push work branches and open pull requests (`tea`) or merge requests (`glab`), read the comments, and the manager merges
+after review, QA's sign-off and (GitLab) approval. `roles/_gitea.md` and `roles/_gitlab.md` replace the branches-only
+text. The guard is unchanged: `glab mr merge` still needs `"merge": true` and a green pipeline; `tea` is not checked by it, so
+protect `main` on the Gitea server.
 
 **Saved drafts:** text you have typed and not sent is kept in `factory/state/drafts.json` so a panel reload loses nothing. It is plain text on this machine, gitignored, never sent anywhere, and sent or dismissed text is removed from it.
 
@@ -71,11 +95,25 @@ signed off the commit they tested (`factory/signoff.py <group/project> <number> 
 moved on). The manager may also retry a failed job on such a merge request, once, never on a tag, and on `main` only when GitLab says the runner failed (`runner_system_failure`) and `main` is still on that commit; `retry_jobs` (a list of repositories) allows only that retry elsewhere. Set the floor's
 `"warning"` text so the panel shows it, and remove both before the project has users.
 
+**A GitLab floor that opens its own merge requests** (`"open_mr": "<group/project>"` in `floors.json`, with `push` set;
+off until you add it). The guard lets the manager run `glab mr create -R <group/project> --source-branch <branch>
+--target-branch main` with a title and description (also `--fill`, `--yes`, `--draft`, `--label`,
+`--remove-source-branch`), only for that project and a branch other than main or master. Every other flag, such as
+`--web`, `--fork`, `--target-project`, `--push` or an assignee, and any other project is refused. Merging is untouched: the
+`merge` flag rules above still apply. The request is opened with the floor's own token. The GitHub equivalent is `open_pr`.
+
+**Community manager autopost** (`"community_autopost": true` on the floor in `factory/my/floors.json`; default off, FA-086).
+Off, every reply stays a draft the human sends and `community.py close` refuses. On, the floor's own community manager may
+run `community.py autopost <floor>` (posts waiting drafts under the floor's GitHub App, then moves them to `sent/`) and
+`community.py close <floor> <n> --reason "..."` (a comment, then closes one open **issue** of the floor's `gh_repo`, never a
+pull request; refusals and successes both go to `community/audit.log`). The guard lets only that floor's `-cm` agent run them.
+The app needs the *Issues* write permission; without it GitHub refuses and nothing is closed. Nobody merges, reopens or edits.
+
 **A floor that merges its own pull requests** (`"merge_token": "keychain:<service>"` with `gh_repo`; GitHub only, off
 until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
 repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
-editing, reviewing, closing or commenting. The token: fine-grained, that one repository, *Contents* and *Pull requests*
+editing, reviewing, closing or commenting. It may also run `gh pr update-branch <number> -R <owner/name>` (alone, no flags) on a request that passes the same tests. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
 Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
 which auto mode refuses the merge. A token that can write contents is more than the guard allows, and the guard reads command
@@ -88,3 +126,13 @@ adds a note and a Mac notification when it merges.
 A floor's product page (`factory/my/briefs/<floor>.md`) and decisions log let the manager and BA settle a question the
 human already answered. They never settle one that touches money, security, privacy or anything hard to undo: `proxy.py gate`
 sends those to the human, and an agent that is unsure treats it as one. Both files are personal and never committed.
+
+## A full week stops everything
+
+At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignored) `budget.week_full` is true
+(`python3 factory/budget.py week-full` exits 0). Then nothing is exempt:
+- Every message is held, to any agent (building-manager and building-care too; `FIX`, `HUMAN DIRECTION` and `TASK CI`
+  too: they stay exempt only from the 5-hour hold). Panel messages are held even with `queue_panel` on. They are
+  delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
+- The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
+- Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.

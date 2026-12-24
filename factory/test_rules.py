@@ -130,9 +130,15 @@ class Guard(unittest.TestCase):
                         run(merge + " --admin"), run(merge + " --auto"), run(merge + " -R o/other"),
                         run("gh pr review 7 -R o/app --approve")):
             self.assertIsNotNone(refused)
+        update = "gh pr update-branch 7 -R o/app"
+        self.assertIsNone(run(update))
+        for refused in (run(update, manager=False), run(update, ok=False), run("gh pr update-branch 7 -R o/other"),
+                        run("gh pr update-branch 7"), run(update + " --rebase"), run(update + " && git push origin main")):
+            self.assertIsNotNone(refused, refused)
         # a public floor (no push) still lets that one merge through, and nothing else
         public = lambda command, manager=True: guard.refusal(command, manager, may_push=False, gh_merge="o/app", mergeable=lambda *a: True)
         self.assertIsNone(public(merge))
+        self.assertIsNone(public(update))
         for command in ("gh pr create -R o/app", "gh pr comment 7 -R o/app -b x", "git push origin main"):
             self.assertIsNotNone(public(command), command)
         self.assertIsNotNone(public(merge, manager=False))
@@ -215,6 +221,21 @@ class Guard(unittest.TestCase):
             self.assertIsNotNone(check(command), command)
         self.assertIsNotNone(check('gh pr create -R o/app --base main --head a --title t --body b', manager=False))
 
+    def test_a_gitlab_floor_manager_opens_merge_requests_on_its_project_only(self):
+        def check(command, manager=True, open_mr="g/app"):
+            return guard.refusal(command, manager, may_merge=False, may_push="branches", open_mr=open_mr)
+        self.assertIsNone(check('glab mr create -R g/app --source-branch docs/x --target-branch main --title "docs: x" --description "y"'))
+        self.assertIsNone(check("glab mr create -R g/app -s dev/x -b main -t t -d d --yes"))
+        for command in ("glab mr create -R g/other -s a -b main -t t", "glab mr create -s a -b main -t t",
+                        "glab mr create -R g/app -s a -b release -t t", "glab mr create -R g/app -s a -t t",
+                        "glab mr create -R g/app -s main -b main -t t", "glab mr create -R g/app -b main -t t",
+                        "glab mr create -R g/app -s a -b main --web", "glab mr create -R g/app -s a -b main --fork",
+                        "glab mr create -R g/app -s a -b main --target-project g/other", "glab mr create -R g/app -s a -b main --push",
+                        "glab mr create -R g/app -s a -b main --repo=g/other", "glab mr create -R g/app --repo g/other -s a -b main",
+                        "glab mr create -R g/app -s a -b main --assignee someone", "glab mr merge 5 -R g/app"):
+            self.assertIsNotNone(check(command), command)
+        self.assertIsNotNone(check("glab mr create -R g/app -s a -b main -t t", manager=False))
+        self.assertIsNotNone(check("glab mr create -R g/app -s a -b main -t t", open_mr=""))
 
     def test_a_new_check_starts_with_a_fresh_context(self):
         self.assertEqual(guard.new_check('hc send bakery-qa "TEST backend !9 br BE-1"'), "bakery-qa")
@@ -532,6 +553,13 @@ class Desk(unittest.TestCase):
         self.assertEqual(ranked[0]["floor"], "b")
         self.assertEqual(len(ranked), len(self.found))
         self.assertIn("merge? | yes | no", [r["text"] for r in ranked])
+
+    def test_a_question_or_to_do_keeps_the_time_it_was_first_seen(self):
+        ids = ["x1", "x2"]
+        self.assertEqual(desk.raised(self.factory, ids, 100), {"x1": 100, "x2": 100})
+        self.assertEqual(desk.raised(self.factory, ids + ["x3"], 200), {"x1": 100, "x2": 100, "x3": 200})
+        self.assertEqual(desk.raised(self.factory, ["x3"], 300), {"x3": 200})  # answered ones are forgotten
+        self.assertEqual(json.loads((self.factory / "state" / "raised.json").read_text()), {"x3": 200})  # and kept on disk
 
     def test_active_floors_and_critical_questions_come_first(self):
         def q(key, floor, text, asker="ba"):

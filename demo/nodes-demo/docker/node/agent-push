@@ -1,0 +1,3 @@
+#!/bin/sh
+# agent-push: push your commits on branch change to Gitea (as the person; main is protected). Fails with replies off.
+exec sudo /usr/local/sbin/agent-git push
