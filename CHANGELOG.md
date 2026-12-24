@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.101.2 (2026-12-24)
+
+### Fixes
+- a node agent's first start is pre-trusted: checkout trust and autocompact set at provisioning (FA-085)
+
+### Other
+- Merge pull request #352 from SSmale/feat/fa-085
+
+## 0.101.1 (2026-12-24)
+
+### Other
+- Merge pull request #351 from SSmale/ba/roadmap-drift-2
+- roadmap drift, UX-142 done and FA-097 listed
+
 ## 0.101.0 (2026-12-24)
 
 ### Features
