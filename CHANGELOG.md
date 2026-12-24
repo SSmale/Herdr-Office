@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.4 (2026-12-24)
+
+### Fixes
+- a Terminal press that cannot open anything says why, and a command presses it (FA-097)
+
+### Other
+- Merge pull request #333 from SSmale/fix/fa-097
+- Merge branch 'main' into fix/fa-097
+
 ## 0.92.3 (2026-12-24)
 
 ### Other
