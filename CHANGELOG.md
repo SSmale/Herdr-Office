@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
+## 0.87.4 (2026-12-24)
+
+### Fixes
+- one word for one thing: To-Do, Newer/Older Editions, Close, and the same state badges on rail and tower (UX-125)
+
+### Other
+- Merge pull request #299 from SSmale/feat/ux-125-one-word
+- merge origin/main into feat/ux-125-one-word
+
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
 ## 0.87.2 (2026-12-24)
 
 ### Fixes
