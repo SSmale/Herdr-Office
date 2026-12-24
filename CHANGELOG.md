@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.114.4 (2026-12-24)
+
+### Other
+- Merge pull request #393 from SSmale/mgr/ux-155
+- Merge branch 'main' into mgr/ux-155
+- UX-155 the manager's office fix
+
 ## 0.114.3 (2026-12-24)
 
 ### Other
