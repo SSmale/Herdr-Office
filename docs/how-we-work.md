@@ -50,6 +50,7 @@ its reason. A new feature uses the access layer, or its ticket says why not.
 - [ ] `factory/check.sh` passes
 - [ ] `README.md` and the ticket match the new behaviour
 - [ ] A change to what the panel draws is not done until shots of it (for the tower: 1, 3 and 9 floors, healthy and CI-red, cropped at full size) were taken and looked at by the dev and by QA, and a test measures the fit from the pictures (see `docs/retro-building-view.md`)
+- [ ] A clip of a finished feature is recorded with `factory/clip.sh <name> <seconds>` (macOS `screencapture`, run around a `herdr-app do` script). It lands in `factory/my/clips/`, which is private and ignored: a clip is attached to the GitHub release or pull request by hand, and is never committed.
 - [ ] A choice someone will later ask "why?" about has an ADR
 - [ ] The feature works on a remote (machine) floor as on a local one: it goes through the floor's via and never reads a floor's files directly (see `docs/remote-nodes.md`). An exception only when there is no alternative, only the human may grant it, and it is logged in [exceptions.md](exceptions.md). Review and QA reject a feature without this
 - [ ] Nothing personal is committed: `private/` stays out and `factory/my/` stays out of the public copy, and so do names, e-mail addresses and home paths
