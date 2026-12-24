@@ -23,6 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import redact  # noqa: E402
+import viapath  # noqa: E402
+
+viapath.fix()  # a via (docker, ssh) is found even when the panel started this without the shell PATH
 
 LIMIT = 200
 CUT = 20000  # a message or a tool result is cut only past this

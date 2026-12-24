@@ -293,7 +293,9 @@ function withTerminal(via) {
 
 export function peekAction(address, floors) {
   const floor = String(address).indexOf("/") > 0 ? floors.find((f) => f.machine && f.via && f.via.length && String(address).startsWith(`${f.machine}/`)) : null;
-  return floor ? ["terminal.open", { argv: [...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
+  // the panel is an app without the shell's PATH, so docker and ssh are looked for in their usual places too (FA-087)
+  const found = 'PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"; exec "$@"';
+  return floor ? ["terminal.open", { argv: ["sh", "-c", found, "sh", ...withTerminal(floor.via), "hc", "attach", address], place: "tab" }] : ["terminal.peek", { terminal: address }];
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.

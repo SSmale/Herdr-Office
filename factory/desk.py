@@ -38,6 +38,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
 import community  # noqa: E402
+import viapath  # noqa: E402
 import fresh  # noqa: E402
 import holding  # noqa: E402
 import permit  # noqa: E402
@@ -47,6 +48,7 @@ import replies  # noqa: E402
 import todo  # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
+viapath.fix()  # a via (docker, ssh) is found even when the panel started this without the shell PATH
 HC = os.path.expanduser("~/.local/bin/hc")
 
 
