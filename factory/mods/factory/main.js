@@ -673,8 +673,8 @@ export default class Factory extends View {
     const at = this.gazette.indexOf(e);
     const older = at < this.gazette.length - 1;
     const controls = h_flex().gap(4)
-      .when(at > 0, (el) => el.child(button("gazette-later", "Later edition", (_e, cx) => this.pressPaper("later", cx))))
-      .when(older, (el) => el.child(button("gazette-earlier", "Earlier editions", (_e, cx) => this.pressPaper("earlier", cx))))
+      .when(at > 0, (el) => el.child(button("gazette-later", "Newer Edition", (_e, cx) => this.pressPaper("later", cx))))
+      .when(older, (el) => el.child(button("gazette-earlier", "Older Editions", (_e, cx) => this.pressPaper("earlier", cx))))
       .child(button("gazette-minimise", "Minimise", (_e, cx) => this.pressPaper("minimise", cx)))
       .when(!e.read, (el) => el.child(button("gazette-read", "Mark as read", (_e, cx) => this.markRead(e, cx)?.catch(() => {}), true).px(10)));
     if (e.page) return this.pageView(e, controls);
@@ -1484,7 +1484,7 @@ export default class Factory extends View {
           .when(!!this.unanswered(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).border(1).border_color(C.ink).bg(C.gold)
             .child(label(`◌ ${this.unanswered(f.id)}`, Math.max(8, q(17)), C.ink).font_semibold())))
           .when(!!this.unread(f.id), (row) => row.child(div().px(q(7)).rounded(q(12)).bg(C.red)
-            .child(label(`${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))))));
+            .child(label(`● ${this.unread(f.id)}`, Math.max(8, q(17)), C.white).font_semibold())))))));
       scene.child(div().id(`wall-${f.id}`).absolute().left(q(X)).top(q(y + (large ? 190 : 170))).w(q(large ? 278 : 428)).h(q(STEP))
         .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx)));
     });
@@ -1529,9 +1529,9 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
           .child(label(sum.text, 11, sum.color).truncate())
-          .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)} replied`, 11, C.red).font_semibold()))
-          .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)} waiting`, 11, "#8A5A00").font_semibold()))
-          .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)} drafts`, 11, C.link).font_semibold()))
+          .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)}`, 11, C.red).font_semibold()))
+          .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)}`, 11, "#8A5A00").font_semibold()))
+          .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)}`, 11, C.link).font_semibold()))
           .when(f.human_gate === false, (e) => e.child(label("⚠ no human gate", 11, C.red).font_semibold()));
       }).concat([(() => {
         const mt = this.meetingSummary(), selected = this.view === MEETING.id && !this.closed;
@@ -1721,7 +1721,7 @@ export default class Factory extends View {
         .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.openChat(s, cx, f); }))
         .when(!!q && !!this.file(q.text), (e) => e.child(this.linkTo(`file-${i}`, q.text)))
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
-          .child(button(`park-${i}`, "Later", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
+          .child(button(`park-${i}`, "To-Do", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s)))))))))
       .when(!all.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
@@ -2269,7 +2269,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label("Usage", 15, C.ink).font_semibold())
           .child(div().flex_1())
-          .child(button("usage-back", "Back", (_e, cx) => this.closeNotes(cx))))
+          .child(button("usage-back", "Close", (_e, cx) => this.closeNotes(cx))))
         .child(v_flex().id("usage-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
           .child(this.meters(false))
           .child(this.spend())));
@@ -2304,7 +2304,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).items_center().flex_wrap()
           .child(label("Manager Notes", 15, C.ink).font_semibold())
           .child(div().flex_1())
-          .child(button("notes-back", "Back", (_e, cx) => this.closeNotes(cx))))
+          .child(button("notes-back", "Close", (_e, cx) => this.closeNotes(cx))))
         .child(h_flex().flex_none().gap(4).flex_wrap()
           .children(floors.map((f) => button(`notes-floor-${f.id}`, f.id === p.floor ? `● ${f.name}` : f.name, (_e, cx) => this.loadNotes(f.id, cx)))))
         .when(!!p.note, (e) => e.child(label(p.note, 12, C.red).w_full().min_w(0).whitespace_normal()))
@@ -2455,7 +2455,7 @@ export default class Factory extends View {
       .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name}  ·  ${p.when}`, 13, C.muted).font_semibold().flex_1().min_w(0))
-          .child(button("pin-back", "Back", (_e, cx) => this.breakCommand({ breakroom: "back" }, cx)))
+          .child(button("pin-back", "Close", (_e, cx) => this.breakCommand({ breakroom: "back" }, cx)))
           .child(button("pin-unstar", "★ Unstar", (_e, cx) => { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); }).bg(C.pale)))
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`pin-${i}`, body).raw_html(false).selectable().scrollable()
