@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.116.2 (2026-12-24)
+
+### Fixes
+- sprites desk test follows the office desks drawn via artOf
+
+### Other
+- Merge pull request #404 from SSmale/fix/sprites-desk-test
+- Merge branch 'main' into fix/sprites-desk-test
+
 ## 0.116.1 (2026-12-24)
 
 ### Other
