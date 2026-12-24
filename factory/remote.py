@@ -326,13 +326,22 @@ def ci(floor, run):
     return out
 
 
-def machine_reason(floor, listing):
-    """Why the floor's machine cannot be reached at all (FA-105): not added to hc here, or added but not connected; "" when it is up
-    or when the floor goes through a via (that machine belongs to another hc). `listing` is `hc ls --json`, whose `machines` are `hc machine ls`."""
-    if floor.get("via") or not floor.get("machine"):
+def machines_of(run):
+    """The machines added to hc here: `hc machine ls --json` is {"machines": [{"name", "state", ...}]} (`hc ls --json` has none). None when it cannot be read."""
+    out = run(["machine", "ls", "--json"])
+    try:
+        return json.loads(out)["machines"] if out else None
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def machine_reason(floor, machines):
+    """Why the floor's machine cannot be reached at all (FA-105): not added to hc here, or added but not connected; "" when it is up,
+    when the list could not be read (None) or when the floor goes through a via (that machine belongs to another hc)."""
+    if floor.get("via") or not floor.get("machine") or machines is None:
         return ""
     name = floor["machine"]
-    known = {m.get("name"): m for m in listing.get("machines", [])}
+    known = {m.get("name"): m for m in machines}
     if name not in known:
         return f"machine {name} is not added: run hc machine add {name} <ssh-target>"
     if known[name].get("state") != "connected":
@@ -340,9 +349,10 @@ def machine_reason(floor, listing):
     return ""
 
 
-def card_reason(floor, run, listing):
-    """One line for the floor's card when its machine or node is not ready, or ready with nobody running yet; "" when all is well."""
-    why = machine_reason(floor, listing) or ready(floor, run)
+def card_reason(floor, run, listing, machines=None):
+    """One line for the floor's card when its machine or node is not ready, or ready with nobody running yet; "" when all is well.
+    machines is machines_of(...); None skips the machine check."""
+    why = machine_reason(floor, machines) or ready(floor, run)
     if why:
         return why
     mine = [t for t in listing.get("terminals", []) if on(floor["machine"], t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
@@ -512,7 +522,7 @@ def main(argv):
             run = hc_runner(f.get("via", ()))
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
-            write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run)))
+            write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run), machines_of(hc_runner())))
             put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
