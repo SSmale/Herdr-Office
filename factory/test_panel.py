@@ -171,6 +171,13 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
         self.assertIn("slabPaneBox(i)", panel)
         self.assertIn('slab === "remote-broken" ? null', panel)  # a broken floor shows no live panes
 
+    def test_the_remote_demo_commands_show_the_building_with_its_slab(self):  # UX-148
+        panel = (SOURCE.parent / "main.js").read_text()
+        line = [l for l in panel.splitlines() if "if (cmd.remoteDemo)" in l][0]
+        for want in ("remote: cmd.remoteDemo", "this.leaveScreens()", "this.slim = false", "this.closed = false"):
+            self.assertIn(want, line)  # no open screen or rail hides the building
+        self.assertIn("demo.remote && f.tower === 0", panel)  # floor 1 of the demo is the remote slab, with panes
+
     def test_a_remote_floor_of_three_roles_gets_three_panes_with_their_states(self):  # UX-148
         script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(['working','idle','needs'].map((s, i) => paneOf(i, s))));"
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)

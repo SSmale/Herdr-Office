@@ -362,12 +362,14 @@ export default class Factory extends View {
 
   // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
   // `herdr-app shot` (nothing here sends, answers or changes anything)
+  leaveScreens() { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; } // back to the Building view (UX-148: the remote demo shows there too)
+
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
-    if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
+    if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; this.leaveScreens(); this.slim = false; this.closed = false; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
-    if (cmd.building) { this.towerDemo = null; this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; cx.notify(); return; }
+    if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
