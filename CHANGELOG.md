@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.91.9 (2026-12-24)
+
+### Fixes
+- demo web view pauses its refresh while text is selected (UX-144)
+
+### Other
+- Merge pull request #325 from SSmale/fix/ux-144-selectable-details
+- Merge branch 'main' into fix/ux-144-selectable-details
+
 ## 0.91.8 (2026-12-24)
 
 ### Fixes
