@@ -5,6 +5,7 @@
   remote.py add <machine> <floor> [dir]   adds one to floors.json with `machine` and `checkout` instead of `path`; starts nothing
   remote.py ready <floor>                 exit 0 only if the node has this factory's guard installed (see docs/remote-nodes.md)
   remote.py start <floor> <ROLE>...       starts those roles on the node; only for a floor with "node_agents": true and a ready node
+  remote.py live <floor>                  reads the floor's questions, to-dos, notes and the node's inbox now (5 s cache), state/<floor>/live.json
   remote.py state                         writes state/remote/<floor>.json for every machine floor: terminals, branch, last commit
 
 A floor's `via` (a list, e.g. ["docker", "exec", "box"]) is put in front of hc, for a machine only another hc can reach.
@@ -18,11 +19,13 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import add_floor  # noqa: E402
 import gitea_tickets  # noqa: E402
+import tokens  # noqa: E402
 import viapath  # noqa: E402
 
 viapath.fix()
@@ -67,6 +70,53 @@ def init_floor(root, floor):
 MIRRORED = ("questions.md", "todos.md", "notes.md")  # what a node's agents leave for the human, shown here like a local floor's
 
 
+LIVE_TTL = 5  # seconds a live read of a node floor is reused, so the panel does not hammer the node
+
+
+def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
+    """Reads what you act on (questions, to-dos, notes, and the node's own inbox/) from the node now, into state/<floor>/,
+    unless it was read less than ttl seconds ago. state/<floor>/live.json says when, and whether the node answered:
+    {"at": last try, "ok": did it answer, "copy": when the copy shown was last good}."""
+    now = time.time() if now is None else now
+    folder = Path(local) / "state" / floor["id"]
+    mark = folder / "live.json"
+    try:
+        seen = json.loads(mark.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    if seen.get("ok") and now - seen.get("at", 0) < ttl:
+        return seen
+    ok = True
+    for name in MIRRORED:
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
+        if out is None:
+            ok = False
+        else:
+            put(folder / name, out)
+    inbox = Path(local) / "inbox" / floor["id"]
+    base = f"{node_factory(floor)}/inbox/{floor['id']}"
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cd {shlex.quote(base)} 2>/dev/null; for f in *.md; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
+    if out is None:
+        ok = False
+    for part in (out or "").split("=====FILE ")[1:]:
+        name, _, text = part.partition("\n")
+        name = name.strip()
+        if re.fullmatch(r"[\w.-]+\.md", name) and ".." not in name and not (inbox / name).exists():
+            put(inbox / name, text)  # a message the node's agent wrote; one already here is never replaced
+    seen = {"at": now, "ok": ok, "copy": now if ok else seen.get("copy", seen.get("at", 0))}
+    put(mark, json.dumps(seen))
+    return seen
+
+
+def live_line(seen, now):
+    """The card's line about how fresh the floor's state is; empty when it has never been read live."""
+    if not seen:
+        return ""
+    if seen.get("ok"):
+        return f"live {int(now - seen['at'])} s ago"
+    return f"node unreachable, showing the copy from {int(now - seen.get('copy', 0))} s ago"
+
+
 def pull(floor, run, local=FACTORY):
     """Copies the floor's open questions, to-dos and notes from the node into state/<floor>/, so the panel lists them as a local floor's.
     One way: the node's file wins. A file that cannot be read is left as it was."""
@@ -86,10 +136,12 @@ def pull(floor, run, local=FACTORY):
     # the tickets, roadmap and other docs: board.py reads this copy as a local floor's checkout (Board, Tickets, Docs views)
     tickets = floor.get("tickets", "docs/tickets").strip("/")
     docs = tickets.rpartition("/")[0] or "."
-    found = fetch(floor, run, floor.get("checkout") or "/", f"{docs}/*.md {tickets}/*.md {docs}/adr/*.md", r"[\w./-]+\.md")
+    where = "" if docs == "." else docs + "/"
+    sha, found = fetch_main(floor, run, floor.get("checkout") or "/", [where, tickets + "/", where + "adr/"], r"[\w./-]+\.md")
     issues = gitea_issues(floor, run, tickets) if floor.get("gitea") is True else []
     if found or issues:
         shutil.rmtree(folder / "mirror", ignore_errors=True)  # a ticket the node deleted goes too
+        put(folder / "mirror-from.txt", f"main at {sha}\n" if sha else "")  # the card says which commit the copy is from
         for name, text in found:
             put(folder / "mirror" / name, text)
         for name, text in issues:  # on a Gitea floor the issue is the ticket: it wins over a file of the same id
@@ -100,8 +152,33 @@ def pull(floor, run, local=FACTORY):
         mine = json.loads(out)["floors"][floor["id"]] if out else None
         if mine:
             put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
+            return
     except (ValueError, KeyError, TypeError):
         pass
+    counted = count_logs(floor, run)
+    if counted is not None:  # a node that cannot be reached leaves the copy as it was; tokens.py shows a stale copy as unknown
+        put(folder / "tokens.json", json.dumps(counted))
+
+
+def count_logs(floor, run, today=None):
+    """Today's spend of the floor, counted here from the node's Claude session logs (read with hc exec), for a node
+    without tokens.py. {"date", "used", "cached", "opus"}, {"date", "unknown": reason} when the logs cannot be read,
+    None when the node cannot be reached at all."""
+    from datetime import date
+    today = today or date.today()
+    base = {"date": today.isoformat()}
+    if not floor.get("checkout"):
+        return None  # no checkout to find the logs by: tokens.py shows it as unknown
+    pre = re.sub(r"[^A-Za-z0-9]", "-", floor["checkout"].rstrip("/") + "/.claude/worktrees/factory-")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c",
+               f"cd \"$HOME/.claude/projects\" 2>/dev/null || {{ echo =====NOLOGS; exit 0; }}; "
+               f"for d in {shlex.quote(pre)}*; do [ -d \"$d\" ] && find \"$d\" -name '*.jsonl' -newermt {today.isoformat()} "
+               "-exec grep -h '\"usage\"' {} +; done; true"])
+    if out is None:
+        return None
+    if out.startswith("=====NOLOGS"):
+        return {**base, "unknown": "the node has no Claude session logs"}
+    return {**base, **tokens.totals(tokens.usages(out.splitlines(), today).values())}
 
 
 def gitea_issues(floor, run, tickets):
@@ -114,6 +191,38 @@ def gitea_issues(floor, run, tickets):
 def put(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
+
+
+def from_line(sha):
+    """The card's words for the commit of main the copied tickets come from; empty when unknown."""
+    return f"from main at {sha}" if sha else ""
+
+
+def fetch_main(floor, run, base, dirs, name_ok):
+    """(short sha, [(relative name, text)]) of the .md files directly in the dirs on the node repository's main, one hc call,
+    read with git so a work branch or an uncommitted edit never shows. main is the branch named main, else the repository's
+    default branch (origin/HEAD). Nothing when there is neither, or the node cannot be read."""
+    paths = " ".join(shlex.quote(d) for d in dirs if d)
+    root = "git ls-tree --name-only $r" if "" in dirs else ""
+    lists = f"git ls-tree --name-only $r -- {paths}" if paths else ""
+    script = (f"cd {shlex.quote(base)} 2>/dev/null && "
+              "r=$(git rev-parse -q --verify 'main^{commit}' || git rev-parse -q --verify 'origin/HEAD^{commit}') && [ -n \"$r\" ] && "
+              "{ echo \"=====REF $(git rev-parse --short $r)\"; "
+              + ("{ " + (root + "; " if root else "") + lists + "; }" if lists or root else "true")
+              + " | while IFS= read -r f; do case \"$f\" in *.md) echo \"=====FILE $f\"; git show \"$r:$f\";; esac; done; }; true")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", script])
+    sha = ""
+    found = []
+    pieces = re.split(r"(?m)^=====(REF|FILE) ", out or "")[1:]
+    for kind, part in zip(pieces[::2], pieces[1::2]):
+        head, _, text = part.partition("\n")
+        if kind == "REF":
+            sha = head.strip()
+        else:
+            name = head.strip()
+            if re.fullmatch(name_ok, name) and ".." not in name and not name.startswith("/"):
+                found.append((name, text))
+    return sha, found
 
 
 def fetch(floor, run, base, globs, name_ok):
@@ -189,6 +298,34 @@ def ready(floor, run, local=FACTORY, clis=None):
     return ""
 
 
+def ci(floor, run):
+    """The build state of a node floor's pull requests, asked through the node: {red, problems, unknown, note}.
+    Only a Gitea floor has checks to ask; any other says "no CI". A node that cannot be asked is unknown, never red."""
+    out = {"red": False, "problems": [], "unknown": [], "note": ""}
+    if floor.get("gitea") is not True or not floor.get("repo"):
+        out["note"] = "no CI"
+        return out
+    def ask(path):
+        got = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "api", path])
+        return json.loads(got) if got else None
+    try:
+        pulls = ask(f"repos/{floor['repo']}/pulls?state=open")
+        if pulls is None:
+            out["unknown"].append(f"{floor['machine']} could not be asked")
+            return out
+        seen = 0
+        for pr in pulls:
+            status = ask(f"repos/{floor['repo']}/commits/{pr['head']['sha']}/status") or {}
+            seen += status.get("total_count", 0)
+            if status.get("state") in ("failure", "error"):
+                out["problems"].append(f"{floor['id']}: PR #{pr['number']} is failing")
+        out["red"] = bool(out["problems"])
+        out["note"] = "" if seen or out["red"] else "no CI"
+    except (ValueError, KeyError, TypeError) as error:
+        out["unknown"].append(f"{floor['id']}: {error}"[:120])
+    return out
+
+
 def card_reason(floor, run, listing):
     """One line for the floor's card when its node is not ready, or ready with nobody running yet; "" when all is well."""
     why = ready(floor, run)
@@ -257,6 +394,53 @@ def relay(floor, run, send, local=FACTORY):
     mark.write_text(str(len(lines)))
 
 
+def edit_text(text, kind, a="", b=""):
+    """A ticket's text with one front matter `field: value` set (kind "field", a=field, b=value) or a comment line added
+    under `## Comments` (kind "comment", a=text). Self-contained: its source is what the node runs (edit_on_node)."""
+    import re
+    if kind == "field":
+        head = re.match(r"---\n(.*?)\n---", text, re.S)
+        if not head:
+            raise ValueError("no front matter")
+        block = head.group(1)
+        if re.search(rf"^{a}:.*$", block, re.M):
+            block = re.sub(rf"^{a}:.*$", f"{a}: {b}", block, flags=re.M)
+        else:
+            block += f"\n{a}: {b}"
+        return f"---\n{block}\n---" + text[head.end():]
+    line = "- " + " ".join(a.split())
+    found = re.search(r"^## Comments[ \t]*$", text, re.M)
+    if not found:
+        return text.rstrip("\n") + f"\n\n## Comments\n{line}\n"
+    nxt = re.search(r"^## ", text[found.end():], re.M)
+    end = found.end() + nxt.start() if nxt else len(text)
+    return text[:end].rstrip("\n") + f"\n{line}\n" + ("\n" + text[end:] if nxt else "")
+
+
+def node_ticket_path(floor, local_file):
+    """The node checkout's path of a ticket whose copy is local_file (under state/<floor>/mirror/), or None."""
+    mirror = FACTORY / "state" / floor["id"] / "mirror"
+    try:
+        rel = Path(local_file).relative_to(mirror)
+    except ValueError:
+        return None
+    return f"{(floor.get('checkout') or '').rstrip('/')}/{rel}"
+
+
+def edit_on_node(floor, run, local_file, kind, a="", b=""):
+    """Edits the ticket's file in the node checkout (no commit): "" when done, else why not. The copy is not touched here."""
+    import inspect
+    if floor.get("gitea") is True:
+        return f"{floor['id']}'s tickets are Gitea issues: change them there"
+    path = node_ticket_path(floor, local_file)
+    if not path:
+        return f"{local_file} is not a copy of a file on {floor['machine']}"
+    script = (inspect.getsource(edit_text) + "import sys\np = sys.argv[1]\n"
+              "t = open(p).read()\nopen(p, 'w').write(edit_text(t, *sys.argv[2:]))\nprint('ok')\n")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"python3 -c {shlex.quote(script)} {shlex.quote(path)} {kind} {shlex.quote(a)} {shlex.quote(b)}"])
+    return "" if out and out.strip().endswith("ok") else f"{floor['machine']} is unreachable or the file is missing there: nothing was changed"
+
+
 def hc_runner(via=()):
     def run(argv):
         try:
@@ -304,6 +488,9 @@ def main(argv):
             if '"state":"live"' in (run(["get", f"{floor['id']}-{key}", "--json"]) or ""):
                 continue  # left as it is, as on a local floor
             run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
+    elif argv[:1] == ["live"] and len(argv) == 2:
+        floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
+        print(json.dumps(live(floor, hc_runner(floor.get("via", ())))))
     elif argv == ["state"]:
         out = FACTORY / "state" / "remote"
         out.mkdir(parents=True, exist_ok=True)
@@ -312,6 +499,7 @@ def main(argv):
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(run), run)))
             write_reason(FACTORY, f["id"], card_reason(f, run, listing_of(run)))
+            put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
             pull(f, run)

@@ -20,6 +20,7 @@ ALLOWED = {
     "`${this.root}/factory/state/docs-${at}.json`": "mirror of a floor's docs",
     "`${this.root}/factory/state/tickets-${id}.json`": "mirror of a floor's tickets",
     "`${root}/factory/state/tokens.json`": "mirror/state",
+    "`${root}/factory/state/${f.id}/live.json`": "mirror/state (remote.py live)",
     "`${root}/factory/state/board.json`": "mirror/state",
     "`${root}/factory/state/ci.json`": "mirror/state",
     "`${root}/factory/state/demo/${f.id}.json`": "mirror/state",

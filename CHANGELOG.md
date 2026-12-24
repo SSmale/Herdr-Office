@@ -1,5 +1,174 @@
 # Changelog
 
+## 0.100.2 (2026-12-24)
+
+### Other
+- Merge pull request #347 from SSmale/qa-check
+- QA FA-084 done
+- QA recheck UX-108 door command, done
+- Merge remote-tracking branch 'origin/main' into qa-check
+- QA evidence for FA-079, FA-054, FA-062, UX-132, UX-138, UX-139, UX-141, UX-142, UX-146
+- QA evidence for FA-080, FA-100..104
+
+## 0.100.1 (2026-12-24)
+
+### Fixes
+- the break room door command opens the room, and the rail doors are shorter so none is clipped (UX-108)
+
+### Other
+- Merge pull request #346 from SSmale/fix/ux-108-door-command
+- Merge branch 'main' into fix/ux-108-door-command
+- name the press-break-room-door command (UX-108)
+
+## 0.100.0 (2026-12-24)
+
+### Features
+- three more meeting-room characters, picked by role (UX-138)
+
+### Other
+- Merge pull request #345 from SSmale/feat/ux-138-meeting-chars
+
+## 0.99.0 (2026-12-24)
+
+### Features
+- a node floor's tickets and docs are copied from its main branch, and the card says which commit (FA-104)
+
+### Fixes
+- resolve the remote-nodes.md merge (FA-104)
+
+### Other
+- Merge pull request #344 from SSmale/feat/fa-104
+- merge main into feat/fa-104 (FA-104)
+
+## 0.98.0 (2026-12-24)
+
+### Features
+- a node floor's spend is counted from its session logs without tokens.py on the node (FA-103)
+
+### Other
+- Merge pull request #343 from SSmale/feat/fa-102
+- Merge branch 'main' into feat/fa-102
+
+## 0.97.1 (2026-12-24)
+
+### Fixes
+- allow the live.json read in the remote-access test (FA-102)
+
+### Other
+- Merge pull request #342 from SSmale/feat/fa-102
+- Merge branch 'main' into feat/fa-102
+- live read of a node floor's state (FA-102)
+
+## 0.97.0 (2026-12-24)
+
+### Features
+- remote floors draw as fine or broken slabs (UX-132)
+
+### Other
+- Merge pull request #337 from SSmale/feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs
+- Merge remote-tracking branch 'origin/main' into feat/ux-132-remote-slabs
+- Merge branch 'main' into feat/ux-132-remote-slabs-check
+
+## 0.96.1 (2026-12-24)
+
+### Fixes
+- judge a pull request of 100 or more files on every path (guard)
+
+### Other
+- Merge pull request #341 from SSmale/fix/fa-guard-100-files
+
+## 0.96.0 (2026-12-24)
+
+### Features
+- Start floor, Product page, Pace and CI buttons work on a remote floor (FA-101)
+
+### Other
+- Merge pull request #340 from SSmale/feat/fa-101
+- merge main into feat/fa-101 (FA-101)
+
+## 0.95.0 (2026-12-24)
+
+### Features
+- Up, Down, Park and Comment on a node floor's ticket edit the node's file (FA-080)
+
+### Other
+- Merge pull request #339 from SSmale/feat/fa-080
+- Merge remote-tracking branch 'origin/feat/fa-080' into feat/fa-080
+- remote.py may name the node checkout for a ticket edit (FA-080)
+- Merge branch 'main' into feat/fa-080
+- Merge branch 'main' into feat/fa-080
+
+## 0.94.2 (2026-12-24)
+
+### Other
+- Merge pull request #338 from SSmale/feat/fa-100
+- Merge branch 'main' into feat/fa-100
+- a Python script reading a floor's path directly fails the gate (FA-100)
+
+## 0.94.1 (2026-12-24)
+
+### Other
+- Merge pull request #336 from SSmale/ba/roadmap-drift-fixes
+- Merge branch 'main' into ba/roadmap-drift-fixes
+- parity tickets FA-080 and FA-100..104 for remote floors
+
+## 0.94.0 (2026-12-24)
+
+### Features
+- design sandbox, a second Herdr window with sample floors (UX-135)
+
+### Fixes
+- the sandbox node floors name a machine (UX-135)
+
+### Other
+- Merge pull request #328 from SSmale/feat/ux-135-sandbox
+- Merge branch 'main' into feat/ux-135-sandbox
+- Merge branch 'main' into feat/ux-135-sandbox
+
+## 0.93.2 (2026-12-24)
+
+### Other
+- Merge pull request #332 from SSmale/qa/fa-087
+- Merge branch 'main' into qa/fa-087
+- FA-087 checked, done
+
+## 0.93.1 (2026-12-24)
+
+### Fixes
+- a command toggles the slim FLOORS rail (UX-108)
+
+### Other
+- Merge pull request #335 from SSmale/fix/ux-108-rail-toggle
+
+## 0.93.0 (2026-12-24)
+
+### Features
+- a command presses the rail's Break room door (UX-108)
+- break room and store room doors on the floors rail (UX-108)
+
+### Fixes
+- the inert store room door card is dimmed (UX-108)
+
+### Other
+- Merge pull request #334 from SSmale/feat/ux-108-break-room-door
+- Merge branch 'main' into feat/ux-108-break-room-door
+
+## 0.92.4 (2026-12-24)
+
+### Fixes
+- a Terminal press that cannot open anything says why, and a command presses it (FA-097)
+
+### Other
+- Merge pull request #333 from SSmale/fix/fa-097
+- Merge branch 'main' into fix/fa-097
+
+## 0.92.3 (2026-12-24)
+
+### Other
+- Merge pull request #331 from SSmale/ba/roadmap-drift-fixes
+- FA-087 and UX-146 on the roadmap
+
 ## 0.92.2 (2026-12-24)
 
 ### Fixes

@@ -17,24 +17,42 @@ OUT = FACTORY / "state" / "tokens.json"
 LOGS = Path.home() / ".claude" / "projects"
 
 
+def usages(lines, today, seen=None):
+    """Usage of each reply made today in these log lines. A reply is logged several times, so key it and keep the last."""
+    seen = {} if seen is None else seen
+    for line in lines:
+        try:
+            entry = json.loads(line)
+            message = entry["message"]
+            usage = {**message["usage"], "model": message.get("model", "")}
+            when = datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00"))
+        except (ValueError, KeyError, TypeError):
+            continue
+        if when.astimezone().date() == today:
+            seen[(message.get("id"), entry.get("requestId"))] = usage
+    return seen
+
+
+def totals(found):
+    """{"used", "cached", "opus"} of usage dicts."""
+    used = cached = opus = 0
+    for u in found:
+        spent = sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
+        used += spent
+        opus += spent if "opus" in u.get("model", "") else 0
+        cached += u.get("cache_read_input_tokens") or 0
+    return {"used": used, "cached": cached, "opus": opus}
+
+
 def replies(folder, today):
-    """Usage of each reply made today. A reply is logged several times, so key it and keep the last."""
+    """Usage of each reply made today in a folder of session logs."""
     midnight = datetime.combine(today, datetime.min.time()).timestamp()
     seen = {}
     for log in folder.rglob("*.jsonl"):  # includes subagent logs
         if log.stat().st_mtime < midnight:
             continue
         with log.open(errors="replace") as lines:
-            for line in lines:
-                try:
-                    entry = json.loads(line)
-                    message = entry["message"]
-                    usage = {**message["usage"], "model": message.get("model", "")}
-                    when = datetime.fromisoformat(entry["timestamp"].replace("Z", "+00:00"))
-                except (ValueError, KeyError, TypeError):
-                    continue
-                if when.astimezone().date() == today:
-                    seen[(message.get("id"), entry.get("requestId"))] = usage
+            usages(lines, today, seen)
     return seen.values()
 
 
@@ -47,22 +65,26 @@ def main():
     floors = {}
     for floor in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]:
         used = cached = opus = 0
+        unknown = ""
         if floor.get("path"):
             prefix = re.sub(r"[^A-Za-z0-9]", "-", floor["path"] + "/.claude/worktrees/factory-")
             for folder in LOGS.glob(prefix + "*"):
                 for u in replies(folder, today):
-                    spent = sum(u.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "output_tokens"))
-                    used += spent
-                    opus += spent if "opus" in u.get("model", "") else 0
-                    cached += u.get("cache_read_input_tokens") or 0
+                    t = totals([u])
+                    used, cached, opus = used + t["used"], cached + t["cached"], opus + t["opus"]
         if floor.get("machine"):  # a floor on another machine: the node's own count, copied by remote.py
             try:
                 mine = json.loads((FACTORY / "state" / floor["id"] / "tokens.json").read_text())
                 if mine.get("date") == today.isoformat():
                     used, cached, opus = mine.get("used", 0), mine.get("cached", 0), mine.get("opus", 0)
+                    unknown = mine.get("unknown", "")
+                else:
+                    unknown = "no count of today from the node yet"
             except (OSError, ValueError):
-                pass
+                unknown = "no copy of the node's spend yet"
         floors[floor["id"]] = {"used": used, "cached": cached, "opus": opus}
+        if unknown:
+            floors[floor["id"]]["unknown"] = f"spend unknown: {unknown}"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     part = OUT.with_suffix(f".{os.getpid()}.part")
     part.write_text(json.dumps({"date": today.isoformat(), "floors": floors}) + "\n")

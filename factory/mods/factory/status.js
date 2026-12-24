@@ -57,6 +57,7 @@ export async function floorState(root, floors) {
     const lines = async (file) => ((await readTextFile(`${dir}/${file}`)) ?? "").split("\n");
     state[floor.id] = {
       questions: (await lines("questions.md")).map((l) => l.match(/^- \[ \] ([\w-]+): (.+)$/)).filter(Boolean).map((m) => ({ from: m[1], text: m[2] })),
+      mirrorFrom: ((await lines("mirror-from.txt"))[0] ?? "").trim(), // a node floor's tickets come from this commit of its main
       notReady: ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why
       notes: (await lines("notes.md")).filter((l) => l.startsWith("- ")).slice(-4).map((l) => l.slice(2)),
     };
@@ -113,6 +114,8 @@ export async function demoStatus(root, floors) {
   await Promise.all(floors.filter((f) => f.machine).map(async (f) => { // a floor on another machine (factory/remote.py): read-only state
     const text = await readTextFile(`${root}/factory/state/remote/${f.id}.json`);
     if (text) found[`remote:${f.id}`] = JSON.parse(text);
+    const live = await readTextFile(`${root}/factory/state/${f.id}/live.json`); // remote.py live: when the node was last read, and whether it answered
+    if (text && live) found[`remote:${f.id}`].live = JSON.parse(live);
   }));
   return found;
 }

@@ -318,6 +318,35 @@ class Pull(unittest.TestCase):
             self.assertFalse((Path(d) / "etc").exists())
             self.assertIn("Decision", (base / "meetings" / "2026-12-23-topic.md").read_text())
 
+    def test_a_dirty_node_checkout_shows_mains_version_and_its_sha(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            node = Path(d) / "node"
+            (node / "docs" / "tickets").mkdir(parents=True)
+            git = lambda *a: subprocess.run(["git", "-C", str(node), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "-b", "main")
+            (node / "docs" / "tickets" / "A-1.md").write_text("---\nid: A-1\nstatus: ready\n---\nmain version\n")
+            git("add", "."); git("commit", "-qm", "x")
+            sha = git("rev-parse", "--short", "HEAD")
+            git("checkout", "-q", "-b", "work")
+            (node / "docs" / "tickets" / "A-1.md").write_text("half edited")  # dirty, on a work branch
+            (node / "docs" / "tickets" / "A-2.md").write_text("untracked")
+            floor = {"id": "alpha", "machine": "node1", "checkout": str(node), "node_factory": "/f/factory"}
+
+            def run(argv):
+                if argv[:3] == ["exec", "--on", "node1"] and "git" in argv[-1]:
+                    return subprocess.run(["sh", "-c", argv[-1]], capture_output=True, text=True).stdout
+                return ""
+            remote.pull(floor, run, d)
+            mirror = Path(d) / "state" / "alpha" / "mirror" / "docs" / "tickets"
+            self.assertIn("main version", (mirror / "A-1.md").read_text())
+            self.assertFalse((mirror / "A-2.md").exists())
+            self.assertEqual((Path(d) / "state" / "alpha" / "mirror-from.txt").read_text().strip(), f"main at {sha}")
+
+    def test_the_card_line_says_which_commit_the_tickets_are_from(self):
+        self.assertEqual(remote.from_line("abc1234"), "from main at abc1234")
+        self.assertEqual(remote.from_line(""), "")
+
     def test_a_gitea_floor_copies_its_issues_as_tickets(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory", "gitea": True}
         issues = json.dumps([{"index": 7, "title": "T-1: Login", "body": "---\nid: T-1\ntitle: Login\nstatus: todo\n---\nWhy\n",
@@ -412,5 +441,185 @@ class NodeFloorBoard(unittest.TestCase):
         self.assertIn('"tokens.json"', src)
 
 
+class RemoteCi(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "gitea": True, "repo": "me/alpha"}
+
+    def fake(self, pulls, statuses):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            joined = " ".join(argv)
+            if "/pulls?" in joined:
+                return None if pulls is None else json.dumps(pulls)
+            return json.dumps(statuses.get(argv[-1].split("/commits/")[1].split("/")[0], {}))
+        run.calls = calls
+        return run
+
+    def test_a_failing_check_on_a_pull_request_is_red_and_asked_through_the_node(self):
+        run = self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "failure", "total_count": 1}})
+        got = remote.ci(self.FLOOR, run)
+        self.assertTrue(got["red"])
+        self.assertEqual(got["problems"], ["alpha: PR #7 is failing"])
+        self.assertTrue(all(c[:3] == ["exec", "--on", "node1"] for c in run.calls))
+
+    def test_a_passing_check_is_not_red(self):
+        got = remote.ci(self.FLOOR, self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "success", "total_count": 2}}))
+        self.assertFalse(got["red"])
+        self.assertEqual(got["note"], "")
+
+    def test_no_check_anywhere_says_no_ci(self):
+        got = remote.ci(self.FLOOR, self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "", "total_count": 0}}))
+        self.assertFalse(got["red"])
+        self.assertEqual(got["note"], "no CI")
+
+    def test_a_node_that_cannot_be_asked_is_unknown_not_red(self):
+        got = remote.ci(self.FLOOR, self.fake(None, {}))
+        self.assertFalse(got["red"])
+        self.assertTrue(got["unknown"])
+
+    def test_ci_py_reads_what_the_node_state_pass_wrote(self):
+        import ci
+        with tempfile.TemporaryDirectory() as t:
+            old = ci.FACTORY
+            ci.FACTORY = Path(t)
+            try:
+                self.assertEqual(ci.from_node({"id": "alpha"})["unknown"], ["not asked yet"])
+                remote.put(Path(t) / "state" / "ci-remote" / "alpha.json", json.dumps({"red": True, "problems": ["x"], "unknown": [], "note": ""}))
+                self.assertTrue(ci.from_node({"id": "alpha"})["red"])
+            finally:
+                ci.FACTORY = old
+
+    def test_pace_of_a_node_floor_is_held_by_this_building(self):
+        import settings
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            budget = root / "my" / "budget.json"
+            budget.write_text(json.dumps({"paces": {"manual": {}, "fast": {}}, "floors": {}}))
+            remote.init_floor(root, {"id": "alpha", "machine": "node1"})
+            self.assertTrue(settings.change(budget, "floor.alpha.pace", "fast", 0, None, state=root / "h.json"))
+            self.assertEqual(json.loads(budget.read_text())["floors"]["alpha"]["pace"], "fast")
+
+    def test_start_and_product_page_buttons_are_shown_for_a_node_floor(self):
+        panel = (Path(remote.__file__).parent / "mods" / "factory" / "main.js").read_text()
+        for name in ("power", "product-page"):
+            self.assertRegex(panel, rf'floor\?\.path \|\| floor\?\.machine\)[^\n]*button\("{name}"')
+        start = (Path(remote.__file__).parent / "start-floor.sh").read_text()
+        self.assertIn('remote.py" start "$floor"', start)  # a node floor starts through its readiness check, whose reason the card shows
+        interview = (Path(remote.__file__).parent / "start-interview.sh").read_text()
+        self.assertNotIn("floors.json", interview)  # the page lives under this building's my/briefs: the same file for any floor
+
+    def test_a_floor_that_is_not_on_gitea_says_no_ci(self):
+        got = remote.ci({**self.FLOOR, "gitea": False}, self.fake([], {}))
+        self.assertEqual((got["red"], got["note"]), (False, "no CI"))
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+class Live(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+    def run_fn(self, calls, fail=False):
+        def run(argv):
+            calls.append(argv)
+            if fail:
+                return None
+            if "inbox" in argv[-1] and "FILE" in argv[-1]:
+                return "=====FILE 2026-01-01T00-00-00.md\nhello from the node\n"
+            return "- [ ] manager: May I? | why: x | Yes: y | No: z\n" if "questions.md" in argv[-1] else ""
+        return run
+
+    def test_reads_live_then_serves_the_cache_for_five_seconds(self):
+        import tempfile
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1000)
+            first = len(calls)
+            self.assertGreater(first, 0)
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1003)
+            self.assertEqual(len(calls), first)  # cache respected
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1006)
+            self.assertGreater(len(calls), first)
+            self.assertIn("May I?", (Path(d) / "state" / "alpha" / "questions.md").read_text())
+            seen = json.loads((Path(d) / "state" / "alpha" / "live.json").read_text())
+            self.assertEqual((seen["ok"], seen["at"]), (True, 1006))
+
+    def test_the_nodes_inbox_is_copied_back_without_overwriting(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            mine = Path(d) / "inbox" / "alpha"
+            mine.mkdir(parents=True)
+            (mine / "2026-02-02T00-00-00.md").write_text("local")
+            remote.live(self.FLOOR, self.run_fn([]), d, now=1)
+            self.assertEqual((mine / "2026-01-01T00-00-00.md").read_text(), "hello from the node\n")
+            self.assertEqual((mine / "2026-02-02T00-00-00.md").read_text(), "local")
+
+    def test_an_unreachable_node_keeps_the_copy_and_says_how_old_it_is(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            remote.live(self.FLOOR, self.run_fn([]), d, now=1000)
+            remote.live(self.FLOOR, self.run_fn([], fail=True), d, now=2000)
+            self.assertIn("May I?", (Path(d) / "state" / "alpha" / "questions.md").read_text())
+            seen = json.loads((Path(d) / "state" / "alpha" / "live.json").read_text())
+            self.assertEqual((seen["ok"], seen["copy"]), (False, 1000))
+            self.assertIn("unreachable", remote.live_line(seen, 2000))
+
+    def test_the_card_line_shows_age_when_live(self):
+        self.assertEqual(remote.live_line({"ok": True, "at": 100, "copy": 100}, 130), "live 30 s ago")
+        self.assertEqual(remote.live_line({"ok": False, "at": 200, "copy": 100}, 400),
+                         "node unreachable, showing the copy from 300 s ago")
+        self.assertEqual(remote.live_line(None, 5), "")
+
+
+class NodeSpendFromLogs(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+    @staticmethod
+    def line(i, out, model="claude-sonnet-5-5", when=None):
+        from datetime import datetime
+        when = when or datetime.now().astimezone().isoformat()
+        return json.dumps({"timestamp": when, "requestId": f"r{i}", "message": {"id": f"m{i}", "model": model,
+                           "usage": {"input_tokens": 1, "cache_creation_input_tokens": 2, "output_tokens": out, "cache_read_input_tokens": 7}}})
+
+    def test_a_node_without_tokens_py_shows_spend_counted_from_its_logs(self):
+        logs = "\n".join([self.line(1, 10), self.line(1, 12), self.line(2, 5, "claude-opus-5-5")])
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.FLOOR, lambda a: logs if ".claude/projects" in a[-1] else "", d)
+            got = json.loads((Path(d) / "state" / "alpha" / "tokens.json").read_text())
+        self.assertEqual((got["used"], got["opus"], got["cached"]), (15 + 8, 8, 14))
+
+    def test_the_nodes_own_count_is_used_when_it_exists(self):
+        out = json.dumps({"date": "2026-12-23", "floors": {"alpha": {"used": 5, "cached": 2, "opus": 1}}})
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.FLOOR, lambda a: calls.append(a[-1]) or (out if "tokens.json" in a[-1] else ""), d)
+        self.assertFalse(any(".claude/projects" in c for c in calls))
+
+    def test_unreadable_logs_are_unknown_never_zero(self):
+        self.assertIsNone(remote.count_logs(self.FLOOR, lambda a: None))
+        for reply, why in (("=====NOLOGS\n", "no Claude session logs"),):
+            got = remote.count_logs(self.FLOOR, lambda a: reply)
+            self.assertIn(why, got["unknown"])
+            self.assertNotIn("used", got)
+
+    def test_tokens_py_flags_unknown_spend_and_counts_known_spend_as_local(self):
+        import tokens
+        from datetime import date
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d)
+            (f / "state" / "alpha").mkdir(parents=True)
+            (f / "state" / "alpha" / "tokens.json").write_text(json.dumps({"date": date.today().isoformat(), "unknown": "the node cannot be reached"}))
+            (f / "my").mkdir()
+            (f / "my" / "floors.json").write_text(json.dumps({"floors": [{"id": "alpha", "machine": "n"}]}))
+            was = (tokens.FACTORY, tokens.OUT)
+            tokens.FACTORY, tokens.OUT = f, f / "state" / "tokens.json"
+            try:
+                tokens.main()
+            finally:
+                tokens.FACTORY, tokens.OUT = was
+            got = json.loads((f / "state" / "tokens.json").read_text())["floors"]["alpha"]
+        self.assertEqual(got["used"], 0)
+        self.assertTrue(got["unknown"].startswith("spend unknown: "))
