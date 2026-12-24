@@ -163,10 +163,10 @@ const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+
 // UX-157: the sprites the office layout mode moves (temporary): the room, the four desks. x, y, w, h as drawn today
 const OFFICE_SPRITES = [
   { key: "room", name: "Room", art: "room-boss", box: { left: 0, top: 34, w: 802, h: 575 } },
-  { key: "boss", name: "Manager desk", art: "BOSS-idle", box: OFFICE[0] },
-  { key: "care", name: "Caretaker desk", art: "CARE-idle", box: OFFICE[1] },
-  { key: "desk", name: "Front desk", art: "DESK-idle", box: OFFICE[2] },
-  { key: "bank", name: "Treasurer desk", art: "BANK-idle", box: OFFICE[3] },
+  { key: "boss", name: "Manager Desk", art: "BOSS-idle", box: OFFICE[0] },
+  { key: "care", name: "Caretaker Desk", art: "CARE-idle", box: OFFICE[1] },
+  { key: "desk", name: "Front Desk", art: "DESK-idle", box: OFFICE[2] },
+  { key: "bank", name: "Treasurer Desk", art: "BANK-idle", box: OFFICE[3] },
 ];
 const picture = (q) => (name, x, y, w, h) => image(`${CUT}/${name}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h));
 const card = (title, extra) => v_flex().h_full().overflow_hidden().bg(C.cream).rounded(10).border(2).border_color(C.navy)
@@ -1697,7 +1697,7 @@ export default class Factory extends View {
       .cursor_pointer().on_click((_e, cx) => this.openHistory(now ? { id: now.floor } : BUILDING, cx, "meetings")).child(scene);
   }
 
-  // UX-157: the temporary layout mode. No values are saved: "Copy layout" puts them on the clipboard.
+  // UX-157: the temporary layout mode. No values are saved: "Copy Layout" puts them on the clipboard.
   officeLayoutCmd(a, cx) {
     if (!this.layout) this.layout = Object.fromEntries(OFFICE_SPRITES.map((p) => [p.key, { x: Math.round(p.box.left), y: Math.round(p.box.top), scale: 1, flip: false }]));
     if (a.copy) { this.copy(layoutText(this.layout), cx); return; }
@@ -1711,9 +1711,9 @@ export default class Factory extends View {
   officeLayoutPanel() {
     const act = (a) => (_e, cx) => this.officeLayoutCmd(a, cx);
     const step = (key, field, d, text) => button(`office-layout-${key}-${field}${d}`, text, act({ key, field, value: d > 0 ? `+${d}` : `${d}` }));
-    return v_flex().id("office-layout").w(300).flex_none().gap(4).p(6).overflow_hidden().bg(C.cream).border(1).border_color(C.navy)
-      .child(h_flex().gap(4).child(label("Office layout", 13, C.ink).font_semibold())
-        .child(button("office-layout-copy", "Copy layout", act({ copy: true })))
+    return v_flex().id("office-layout").w(300).flex_none().h_full().gap(4).p(6).overflow_y_scroll().bg(C.cream).border(1).border_color(C.navy)
+      .child(h_flex().gap(4).child(label("Office Layout", 13, C.ink).font_semibold())
+        .child(button("office-layout-copy", "Copy Layout", act({ copy: true })))
         .child(button("office-layout-close", "Close", (_e, cx) => { this.layoutMode = false; cx.notify(); })))
       .children(OFFICE_SPRITES.map((p) => {
         const v = this.layout[p.key];
@@ -1722,7 +1722,7 @@ export default class Factory extends View {
             .child(step(p.key, "x", -10, "x-10")).child(step(p.key, "x", -1, "x-1")).child(step(p.key, "x", 1, "x+1")).child(step(p.key, "x", 10, "x+10"))
             .child(step(p.key, "y", -10, "y-10")).child(step(p.key, "y", -1, "y-1")).child(step(p.key, "y", 1, "y+1")).child(step(p.key, "y", 10, "y+10"))
             .child(step(p.key, "scale", -0.05, "s-.05")).child(step(p.key, "scale", 0.05, "s+.05"))
-            .child(button(`office-layout-${p.key}-flip`, "flip", act({ key: p.key, field: "flip", value: "toggle" }))));
+            .child(button(`office-layout-${p.key}-flip`, "Flip", act({ key: p.key, field: "flip", value: "toggle" }))));
       }))
       .child(label("Flip is recorded and marked; the toolkit cannot mirror a picture.", 10, C.muted));
   }
