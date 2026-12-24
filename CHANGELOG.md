@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.101.3 (2026-12-24)
+
+### Other
+- Merge pull request #353 from SSmale/ba/roadmap-drift-2
+- Merge branch 'main' into ba/roadmap-drift-2
+- UX-144 rewritten for the panel bar, UX-147 roof, UX-148 remote windows and desk
+
 ## 0.101.2 (2026-12-24)
 
 ### Fixes
