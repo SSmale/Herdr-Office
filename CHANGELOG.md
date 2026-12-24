@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.113.1 (2026-12-24)
+
+### Other
+- Merge pull request #386 from SSmale/qa/ux-149-checked
+- Merge branch 'main' into qa/ux-149-checked
+- Merge branch 'main' into qa/ux-149-checked
+- UX-149 checked live and in the sandbox, done
+
 ## 0.113.0 (2026-12-24)
 
 ### Features
