@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.103.0 (2026-12-24)
+
+### Features
+- setup-all.sh makes the three demo nodes remote floors of this building in one repeatable command (FA-106)
+
+### Other
+- Merge pull request #359 from SSmale/feat/fa-106
+- Merge branch 'main' into feat/fa-106
+- FA-106 status check
+- merge main into feat/fa-106
+
 ## 0.102.3 (2026-12-24)
 
 ### Other
