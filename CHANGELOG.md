@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.94.1 (2026-12-24)
+
+### Other
+- Merge pull request #336 from SSmale/ba/roadmap-drift-fixes
+- Merge branch 'main' into ba/roadmap-drift-fixes
+- parity tickets FA-080 and FA-100..104 for remote floors
+
 ## 0.94.0 (2026-12-24)
 
 ### Features
