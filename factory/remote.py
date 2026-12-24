@@ -257,6 +257,53 @@ def relay(floor, run, send, local=FACTORY):
     mark.write_text(str(len(lines)))
 
 
+def edit_text(text, kind, a="", b=""):
+    """A ticket's text with one front matter `field: value` set (kind "field", a=field, b=value) or a comment line added
+    under `## Comments` (kind "comment", a=text). Self-contained: its source is what the node runs (edit_on_node)."""
+    import re
+    if kind == "field":
+        head = re.match(r"---\n(.*?)\n---", text, re.S)
+        if not head:
+            raise ValueError("no front matter")
+        block = head.group(1)
+        if re.search(rf"^{a}:.*$", block, re.M):
+            block = re.sub(rf"^{a}:.*$", f"{a}: {b}", block, flags=re.M)
+        else:
+            block += f"\n{a}: {b}"
+        return f"---\n{block}\n---" + text[head.end():]
+    line = "- " + " ".join(a.split())
+    found = re.search(r"^## Comments[ \t]*$", text, re.M)
+    if not found:
+        return text.rstrip("\n") + f"\n\n## Comments\n{line}\n"
+    nxt = re.search(r"^## ", text[found.end():], re.M)
+    end = found.end() + nxt.start() if nxt else len(text)
+    return text[:end].rstrip("\n") + f"\n{line}\n" + ("\n" + text[end:] if nxt else "")
+
+
+def node_ticket_path(floor, local_file):
+    """The node checkout's path of a ticket whose copy is local_file (under state/<floor>/mirror/), or None."""
+    mirror = FACTORY / "state" / floor["id"] / "mirror"
+    try:
+        rel = Path(local_file).relative_to(mirror)
+    except ValueError:
+        return None
+    return f"{(floor.get('checkout') or '').rstrip('/')}/{rel}"
+
+
+def edit_on_node(floor, run, local_file, kind, a="", b=""):
+    """Edits the ticket's file in the node checkout (no commit): "" when done, else why not. The copy is not touched here."""
+    import inspect
+    if floor.get("gitea") is True:
+        return f"{floor['id']}'s tickets are Gitea issues: change them there"
+    path = node_ticket_path(floor, local_file)
+    if not path:
+        return f"{local_file} is not a copy of a file on {floor['machine']}"
+    script = (inspect.getsource(edit_text) + "import sys\np = sys.argv[1]\n"
+              "t = open(p).read()\nopen(p, 'w').write(edit_text(t, *sys.argv[2:]))\nprint('ok')\n")
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"python3 -c {shlex.quote(script)} {shlex.quote(path)} {kind} {shlex.quote(a)} {shlex.quote(b)}"])
+    return "" if out and out.strip().endswith("ok") else f"{floor['machine']} is unreachable or the file is missing there: nothing was changed"
+
+
 def hc_runner(via=()):
     def run(argv):
         try:
