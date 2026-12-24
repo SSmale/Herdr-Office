@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.97.1 (2026-12-24)
+
+### Fixes
+- allow the live.json read in the remote-access test (FA-102)
+
+### Other
+- Merge pull request #342 from SSmale/feat/fa-102
+- Merge branch 'main' into feat/fa-102
+- live read of a node floor's state (FA-102)
+
 ## 0.97.0 (2026-12-24)
 
 ### Features
