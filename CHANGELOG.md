@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.91.1 (2026-12-24)
+
+### Other
+- Merge pull request #317 from SSmale/ba/roadmap-fa086
+- FA-086 on the roadmap, status check after merge
+
 ## 0.91.0 (2026-12-24)
 
 ### Features
