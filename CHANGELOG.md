@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.114.5 (2026-12-24)
+
+### Other
+- Merge pull request #394 from SSmale/ba/fa-node-first-run
+- Merge branch 'main' into ba/fa-node-first-run
+- FA-114 node agents skip Claude first-run screens
+
 ## 0.114.4 (2026-12-24)
 
 ### Other
