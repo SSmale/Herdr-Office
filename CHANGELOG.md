@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.100.2 (2026-12-24)
+
+### Other
+- Merge pull request #347 from SSmale/qa-check
+- QA FA-084 done
+- QA recheck UX-108 door command, done
+- Merge remote-tracking branch 'origin/main' into qa-check
+- QA evidence for FA-079, FA-054, FA-062, UX-132, UX-138, UX-139, UX-141, UX-142, UX-146
+- QA evidence for FA-080, FA-100..104
+
 ## 0.100.1 (2026-12-24)
 
 ### Fixes
