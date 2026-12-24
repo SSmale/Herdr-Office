@@ -374,6 +374,7 @@ export default class Factory extends View {
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
     if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
+    if (cmd.answerCopy) { const a = this.answering; if (a && !a.todo) { const t = cmd.answerCopy === "link" ? link(a.q.text) : a.q.text.split(" | ").join("\n"); if (t) this.copy(t, cx); } return; }
     if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
@@ -1722,10 +1723,7 @@ export default class Factory extends View {
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "To-Do", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
-          .child(button(`outdated-${i}`, "Out of date", (_e, cx) => this.outdated(f, q, cx)))
-          .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s))))
-          .child(button(`copy-${i}`, "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx)))
-          .when(!!link(q.text), (row) => row.child(button(`link-${i}`, "Copy link", (_e, cx) => this.copy(link(q.text), cx)))))))))
+          .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s)))))))))
       .when(!all.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
 
@@ -1751,7 +1749,7 @@ export default class Factory extends View {
           .child(button(`todo-read-${i}`, "Read", (_e, cx) => this.readTodo(t, cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
-          .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
+          .when(!!link(t.text) && this.reading === t.id, (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
       .when(!all.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
   }
 
@@ -2822,6 +2820,8 @@ export default class Factory extends View {
           .when(!!held, (row) => row.child(button("dialog-undo", "Undo", (_e, cx) => { this.undo(held[0], cx); this.stackReopen(f, q); })))
           .when(!todo && !done, (row) => row.child(button("dialog-dismiss", "Dismiss question", (_e, cx) => this.dismiss(f, q, cx))))
           .when(!todo && !done, (row) => row.child(button("dialog-outdated", "Out of date", (_e, cx) => this.outdated(f, q, cx))))
+          .when(!todo, (row) => row.child(button("dialog-copy", "Copy", (_e, cx) => this.copy(q.text.split(" | ").join("\n"), cx))))
+          .when(!todo && !!link(q.text), (row) => row.child(button("dialog-link", "Copy link", (_e, cx) => this.copy(link(q.text), cx))))
           .when(!done && !todo, (row) => row.child(this.laterToggle("answer")))
           .when(!done, (row) => row.child(button("dialog-send", todo ? "Send message" : this.later.answer ? "Hold for later" : "Send answer", (_e, cx) => this.sendAnswer(cx))))));
   }
