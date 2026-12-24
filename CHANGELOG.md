@@ -1,5 +1,106 @@
 # Changelog
 
+## 0.117.1 (2026-12-24)
+
+### Other
+- Merge pull request #407 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-122 history works on a remote floor
+- UX-162 the panel works in a small window
+
+## 0.117.0 (2026-12-24)
+
+### Features
+- ux: gazette page as three columns plus Waiting For You, small paper summary (UX-161)
+
+### Fixes
+- ux: gazette column headings on one line, small paper card sized to its text (UX-161)
+
+### Other
+- Merge pull request #406 from SSmale/feat/ux-161-gazette-columns
+- Merge branch 'main' into feat/ux-161-gazette-columns
+- sprites test fix
+- UX-161 gazette columns
+
+## 0.116.3 (2026-12-24)
+
+### Fixes
+- the desk-draw test accepts the artOf draw with one or two closing parens
+
+### Other
+- Merge pull request #405 from SSmale/fix/sprites-desk-regex
+
+## 0.116.2 (2026-12-24)
+
+### Fixes
+- sprites desk test follows the office desks drawn via artOf
+
+### Other
+- Merge pull request #404 from SSmale/fix/sprites-desk-test
+- Merge branch 'main' into fix/sprites-desk-test
+
+## 0.116.1 (2026-12-24)
+
+### Other
+- Merge pull request #403 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-161 the picked gazette layout, mockup kept in docs, block notes
+- FA-121 direct messages to a remote manager show in the messages pane
+- FA-120 dev that cannot push reports done; FA-119 and FA-120 in Now
+- UX-160 drop or paste images into the chat bar and inbox
+- FA-119 no finished pop-up for the attach shell
+- audit of terminal, store room and break room asks; fix tickets FA-118, UX-158, UX-159; hold UX-153 and UX-154
+- FA-117 order 5, top of Now with FA-114 to FA-116
+- Merge remote-tracking branch 'origin/main' into ba/remote-gitea-workflow
+- Merge branch 'ba/fa-node-first-run' into ba/remote-gitea-workflow
+- FA-117 fewer made-up features
+- FA-115 and FA-116 remote demo floors watch Gitea and survive a rebuild
+- FA-114 wording, the fix by hand was the building manager's
+
+## 0.116.0 (2026-12-24)
+
+### Features
+- ux: the office at the human's fixed layout, boss desk mirrored, layout mode kept (UX-157)
+
+### Fixes
+- ux: office layout mode no longer crashes (no structuredClone in the shell); the Layout button and treasurer label read (UX-157)
+
+### Other
+- Merge pull request #402 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+
+## 0.115.0 (2026-12-24)
+
+### Features
+- ux: layout mode for the manager's office sprites, entry button and docs (UX-157)
+- ux: layout mode for the manager's office sprites (UX-157, wip)
+
+### Fixes
+- ux: office-layout opens the building manager's office itself (UX-157)
+- ux: Title Case on the layout mode's labels, its panel scrolls (UX-157)
+
+### Other
+- Merge pull request #401 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+- Merge branch 'ux/157-audit' into feat/ux-157-office-layout
+
+## 0.114.9 (2026-12-24)
+
+### Fixes
+- the desk-draw test counts the office branch as 3 draws, with no floor minimum
+
+### Other
+- Merge pull request #400 from SSmale/fix/ci-desk-draw-test
+
+## 0.114.8 (2026-12-24)
+
+### Fixes
+- the desk-size test follows the office's deskBox definition (UX-155)
+
+### Other
+- Merge pull request #399 from SSmale/fix/ux-155-test-hit
+- Merge branch 'main' into fix/ux-155-test-hit
+
 ## 0.114.7 (2026-12-24)
 
 ### Fixes
