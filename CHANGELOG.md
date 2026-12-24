@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.117.2 (2026-12-24)
+
+### Other
+- Merge pull request #408 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-123 work never waits on the owner unseen
+
 ## 0.117.1 (2026-12-24)
 
 ### Other
