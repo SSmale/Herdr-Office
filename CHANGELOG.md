@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.94.0 (2026-12-24)
+
+### Features
+- design sandbox, a second Herdr window with sample floors (UX-135)
+
+### Fixes
+- the sandbox node floors name a machine (UX-135)
+
+### Other
+- Merge pull request #328 from SSmale/feat/ux-135-sandbox
+- Merge branch 'main' into feat/ux-135-sandbox
+- Merge branch 'main' into feat/ux-135-sandbox
+
+## 0.93.2 (2026-12-24)
+
+### Other
+- Merge pull request #332 from SSmale/qa/fa-087
+- Merge branch 'main' into qa/fa-087
+- FA-087 checked, done
+
+## 0.93.1 (2026-12-24)
+
+### Fixes
+- a command toggles the slim FLOORS rail (UX-108)
+
+### Other
+- Merge pull request #335 from SSmale/fix/ux-108-rail-toggle
+
 ## 0.93.0 (2026-12-24)
 
 ### Features

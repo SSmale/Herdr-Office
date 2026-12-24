@@ -680,6 +680,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
         self.assertEqual(self.js('parseCommand("rail-breakroom")'), {"railBreakroom": True})
+        self.assertEqual(self.js('parseCommand("rail")'), {"rail": True})
+        self.assertIn("if (cmd.rail) { this.slim = !this.slim;", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
