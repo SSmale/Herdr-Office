@@ -155,6 +155,7 @@ export function parseCommand(text) {
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
+  if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
   if (text.startsWith("chat-send")) {
     const send = text.match(/^chat-send ([\s\S]+)$/);
@@ -292,6 +293,14 @@ export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staff
 export function chatFollow({ first, atBottom, grew, newBelow }) {
   if (first || atBottom) return { jump: true, newBelow: false };
   return { jump: false, newBelow: newBelow || grew };
+}
+
+// Where the chat's list sits after a refresh (UX-113): at the end it stays at the end; scrolled up it keeps the same top
+// row (moved on by `added` rows put in front of it) and the pixels scrolled into it; an empty list has no place.
+export function chatPlace({ atEnd, top, offset, rows, added = 0 }) {
+  if (rows <= 0) return { at: "none" };
+  if (atEnd) return { at: "end" };
+  return { at: "hold", row: Math.min(Math.max(top + added, 0), rows - 1), offset };
 }
 
 // A chat message as markdown for a TextView, which is the only text that can be selected and copied. Markdown marks in
