@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
 ## 0.87.4 (2026-12-24)
 
 ### Fixes
