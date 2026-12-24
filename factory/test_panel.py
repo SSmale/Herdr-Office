@@ -300,6 +300,13 @@ class Buttons(unittest.TestCase):
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
 
+    def test_the_break_room_door_command_opens_it_and_the_doors_fit_the_rail(self):  # UX-108 fix
+        text = (SOURCE.parent / "text.js").read_text()
+        self.assertIn('text === "press-break-room-door"', text)
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.cm = this.settings = this.notesPage = null;\n    this.breakroom = { open: -1", panel)
+        self.assertIn(".w(25).h(44).flex_none()", panel)
+
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn('MEETING_CHARS = ["", "yellow-", "green-", "overalls-"]', panel)
