@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.104.0 (2026-12-24)
+
+### Features
+- a store room screen behind the iron door (UX-149)
+
+### Fixes
+- draw the store room art behind the archive list (UX-149)
+
+### Other
+- Merge pull request #367 from SSmale/feat/ux-149-store-room
+- Merge branch 'main' into feat/ux-149-store-room
+- UX-149 in review
+
 ## 0.103.7 (2026-12-24)
 
 ### Other
