@@ -604,6 +604,7 @@ export function paneOf(i, status) {
 // The roof's rim tips (art, left tip 272) meet the storey slab's tips (art 298) so no storey top shows at the corners; the roof is
 // drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
+const ROOF_UP = 8; // UX-143: the roof sits this much higher than its rim tips on the storey tips, so no cornice shows under the rim
 const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
 export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
@@ -612,7 +613,7 @@ export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no o
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + STEP * j }));
   const base = y0 + STEP * (Math.max(n, 1) - 1) + STOREY_BASE * TK; // the lowest base front corner
   const pieces = {
-    roof: { x: X + BODY / 2 - 655 * RF, y: top, w: 1345 * RF, h: 736 * RF },
+    roof: { x: X + BODY / 2 - 655 * RF, y: top - ROOF_UP, w: 1345 * RF, h: 736 * RF },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
   // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): one scale on both axes (UX-143, no
