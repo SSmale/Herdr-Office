@@ -59,5 +59,6 @@ export function hitAt(areas, x, y, centres = areas) {
 export const BUBBLE = { w: 200, h: 26 };
 export const bubbleBox = (x, y) => ({ left: x - 132, top: deskBox(x, y).top - BUBBLE.h - 1, w: BUBBLE.w, h: BUBBLE.h });
 
-// the building manager's office (UX-035): the manager's desk up and right, then the caretaker's and the front desk's, every sprite the size of a floor's desk
-export const OFFICE = [{ left: 560, top: 200 }, { left: 215, top: 300 }, { left: 400, top: 340 }].map((b) => ({ ...b, w: DESK[0], h: DESK[1] }));
+// the building manager's office (UX-035, UX-155): the manager's desk up and right, then the caretaker's, the front desk's and the treasurer's, every sprite the
+// size of a floor's desk and standing on a place a floor's desk may (steps u, v along the walls), so none is off the floor
+export const OFFICE = [[2.6, 0.9], [0.9, 2.8], [2.9, 3.2], [4.4, 1.8]].map((p) => { const s = seatAt(p); return deskBox(s.x, s.y); });
