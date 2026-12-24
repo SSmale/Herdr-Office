@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.3 (2026-12-24)
+
+### Other
+- Merge pull request #331 from SSmale/ba/roadmap-drift-fixes
+- FA-087 and UX-146 on the roadmap
+
 ## 0.92.2 (2026-12-24)
 
 ### Fixes
