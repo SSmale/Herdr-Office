@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.117.3 (2026-12-24)
+
+### Other
+- Merge pull request #410 from SSmale/docs/gitea-floor-brief
+- brief for a floor manager on a Gitea floor
+
+## 0.117.2 (2026-12-24)
+
+### Other
+- Merge pull request #408 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-123 work never waits on the owner unseen
+
+## 0.117.1 (2026-12-24)
+
+### Other
+- Merge pull request #407 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-122 history works on a remote floor
+- UX-162 the panel works in a small window
+
+## 0.117.0 (2026-12-24)
+
+### Features
+- ux: gazette page as three columns plus Waiting For You, small paper summary (UX-161)
+
+### Fixes
+- ux: gazette column headings on one line, small paper card sized to its text (UX-161)
+
+### Other
+- Merge pull request #406 from SSmale/feat/ux-161-gazette-columns
+- Merge branch 'main' into feat/ux-161-gazette-columns
+- sprites test fix
+- UX-161 gazette columns
+
 ## 0.116.3 (2026-12-24)
 
 ### Fixes
