@@ -74,6 +74,7 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  if (text === "typing") return { typing: true }; // UX-097: how many desks type now (clipboard)
   if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
@@ -754,3 +755,9 @@ export function barHtml(lines) {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return lines.map((l) => `<p>${esc(l)}</p>`).join("");
 }
+
+// UX-097: the typing developer. Which seats show it (a working, staffed developer), and the frame for a time.
+export const TYPING_FRAMES = 15, TYPING_MS = 100;
+export const typingSeats = (seats) => seats.map((s) => s.role === "DEV" && !!s.staffed && s.status === "working");
+// `seat` shifts each desk a few frames so the developers do not type in step
+export const typingFrame = (now, n = TYPING_FRAMES, ms = TYPING_MS, seat = 0) => (Math.floor(now / ms) + seat * 4) % n;
