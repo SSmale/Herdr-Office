@@ -114,9 +114,10 @@ The timer runs `factory/triage.py`, which once a day (the first time it can from
 reference to a fine-grained token with only *Metadata*, *Issues* and *Pull requests: Read-only* on that repository.
 Adding another floor is those three entries and nothing else. That token is also the one the floor's agents get.
 
-Each open issue or pull request gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
+Each open issue or pull request, and each one closed or merged in the last 14 days, gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
 maintainer replied to last comes back only on a new comment. When something is new there is one History entry listing
-the files, and the floor's analyst is woken (if it is not running, the entry is what remains). Nothing is posted.
+the files, and the floor's analyst is woken (a closed item never seen before is written but wakes nobody unless it was
+commented on after it closed) (if it is not running, the entry is what remains). Nothing is posted.
 
 It never prompts. With `op://`, a locked or missing Keychain entry, another `gh_access` or a failing `gh`, it skips
 the floor and puts one item on your to-do list.
