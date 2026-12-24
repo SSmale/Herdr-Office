@@ -70,6 +70,9 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
   root sh -c 'mkdir -p /home/herdr/work && chown herdr:herdr /home/herdr/work'
   d sh -c "[ -d /home/herdr/work/$floor/.git ] || git clone -q http://gitea:3000/factory/$floor.git /home/herdr/work/$floor"
 
+  # FA-085: pre-answer Claude's trust and autocompact prompts for the checkout and the building copy, so the first start has no prompt
+  d sh -c 'python3 -I - ~/.claude.json /home/herdr/work/'"$floor"' /home/herdr/factory-src' < "$(dirname "$0")/claude-trust.py"
+
   # two extra permissions for node managers: message the building manager, use the agent-* helpers
   printf '%s' '{"permissions":{"allow":["Bash(hc send building-manager *)","Bash(agent-*)"]}}' | d sh -c 'mkdir -p ~/.claude && cat > ~/.claude/settings.json'
 
