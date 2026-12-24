@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.84.6 (2026-12-23)
+
+### Fixes
+- Check for updates no longer shows the stale cx error (UX-139)
+
+### Other
+- Merge pull request #289 from SSmale/fix/ux-139-update-cx
+- Merge branch 'main' into fix/ux-139-update-cx
+
+## 0.84.5 (2026-12-23)
+
+### Fixes
+- the Terminal button opens a machine floor's agent through its via (FA-083)
+
+### Other
+- Merge pull request #288 from SSmale/fix/fa-082-machine-floor-agents
+- Merge branch 'main' into fix/fa-082-machine-floor-agents
+- Merge remote-tracking branch 'origin/main' into fix/fa-082-machine-floor-agents
+
+## 0.84.4 (2026-12-23)
+
+### Other
+- Merge pull request #287 from SSmale/ba/fa-082-roadmap
+- FA-082 on the roadmap beside FA-081
+
 ## 0.84.3 (2026-12-23)
 
 ### Fixes

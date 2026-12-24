@@ -44,6 +44,30 @@ class MachineFloor(unittest.TestCase):
         self.assertTrue(all(c[0] in ("ls", "get") for c in got["calls"]))
 
 
+PEEK = SOURCE.read_text().replace("export ", "")
+
+
+def peek(address, floors):
+    script = PEEK + f"\nconsole.log(JSON.stringify(peekAction({json.dumps(address)}, {json.dumps(floors)})));"
+    out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr[-500:]
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class Peek(unittest.TestCase):
+    floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}, {"id": "beta"}]
+
+    def test_a_local_terminal_is_peeked_by_the_panel(self):
+        self.assertEqual(peek("t7", self.floors), ["terminal.peek", {"terminal": "t7"}])
+
+    def test_a_machine_terminal_opens_through_its_floors_via(self):
+        self.assertEqual(peek("node1/t2", self.floors), ["terminal.open", {"argv": ["ssh", "hub", "hc", "attach", "node1/t2"], "place": "tab"}])
+
+    def test_a_machine_without_a_via_is_left_to_the_panel(self):
+        self.assertEqual(peek("node9/t2", self.floors), ["terminal.peek", {"terminal": "node9/t2"}])
+
+
 if __name__ == "__main__":
     unittest.main()
 
