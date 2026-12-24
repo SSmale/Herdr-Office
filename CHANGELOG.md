@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.100.3 (2026-12-24)
+
+### Other
+- Merge pull request #348 from SSmale/ba/roadmap-drift-fixes
+- Merge branch 'main' into ba/roadmap-drift-fixes
+- FA-105 a remote floor whose machine is missing says why
+
 ## 0.100.2 (2026-12-24)
 
 ### Other
