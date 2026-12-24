@@ -51,6 +51,7 @@ change the example, then run it again. Roles write `__REPO__` for this folder; i
 | [docs/theming.md](docs/theming.md) | Changing the panel's colours and pictures (not pluggable yet) |
 | [docs/versioning.md](docs/versioning.md) | Version numbers, the changelog, releases |
 | [demo/nodes-demo/](demo/nodes-demo/README.md) | A Docker demo of three remote floors, two people and a Gitea server (ports on 127.0.0.1; `scripts/provision-agents.sh` is demo only) |
+| [docs/remote-nodes.md](docs/remote-nodes.md) | Floors on another machine, and "Shrink three nodes to one": `factory/consolidate.py check <floor>` and `plan <floor> <to-node>` (read-only) |
 
 Shared layout: the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
 

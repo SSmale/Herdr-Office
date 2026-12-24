@@ -1159,3 +1159,11 @@ class UpdateCx(unittest.TestCase):
         before, after = body.split("return tracked(cx, async (cx) => {")
         self.assertNotIn("await", before)  # the click's cx is used only before any await
         self.assertIn("await exec(", after)  # the work after it runs on the spawned task's own cx
+
+
+class NoteWraps(unittest.TestCase):
+    def test_a_long_note_wraps_in_full(self):  # UX-141
+        panel = (SOURCE.parent / "main.js").read_text()
+        line = panel.split("  noteLine(size, color) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".whitespace_normal()", line)
+        self.assertIn('"note-close"', line)

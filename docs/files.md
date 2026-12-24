@@ -23,6 +23,8 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/my/floors.json` | The floors. Add an entry with a `path` to a git repository, or ask the building manager |
 | `factory/notify_human.py`, `factory/test_notify_human.py`, `factory/test_retry.py` | A macOS notification when more questions wait for the human; the timer's retry of an agent whose connection dropped (tests) |
 | `factory/test_type.py` | Tests for typing to one agent from its chat (`desk.py type`) |
+| `factory/consolidate.py` | FA-079: `check <floor>` says whether a node floor is safe to leave (clean repo, nothing unpushed, every ticket a Gitea issue, no open question or to-do); `plan <floor> <to-node>` prints the steps to move it. Read-only: it runs nothing (`docs/remote-nodes.md`) |
+| `factory/test_consolidate.py` | FA-079: the check for each failure, and that the plan runs nothing |
 | `factory/test_remote_access.py` | FA-074: fails when the panel reads a floor's files directly instead of through its `via` or the state mirror |
 | `factory/chat.py` | An agent's whole history (every session of its folder that names it, oldest first, a `session` divider between them) as chat entries, newest 200 or the 200 before `--before <n>` (`chat.py json <agent> [--before <n>]`), for the panel; each session is also kept under `factory/state/<floor>/chat/<agent>/` (this machine only) so earlier sessions still show after `/clear`, removed after `CHAT_KEEP_DAYS` (default 30) days |
 | `factory/notes.py` | The notes page's reads of `state/<floor>/notes.md`: the last N notes (N is `notes.cap` in `my/budget.json`), and the star marker `report.py --note "* text"` (tests: `factory/test_notes.py`) |

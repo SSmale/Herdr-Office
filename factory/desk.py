@@ -354,6 +354,25 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+RELEASE_SAYS = {
+    "sent": "sent",
+    "gone": "Already sent: the agent has it. The list was out of date.",
+    "not running": "{who} is not running: start it, or leave the message queued; it goes out when the agent is up.",
+    "prompt open": "{who} is showing a prompt: answer it first, then press Send now again.",
+}
+
+
+def tell_why(name):
+    """Why `tell` could not deliver: a prompt is open, or the agent is not running."""
+    try:
+        got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+        if not got.returncode and (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+            return "prompt open"
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return "not running"
+
+
 def hc_for(target, floors=None):
     """The hc to run for a terminal: this machine's, or for `machine/tN` that floor's own (its `via`, a hub that reaches the node)."""
     if "/" not in target:
@@ -415,9 +434,10 @@ def main(args):
         print(why)
         return 0 if ok else 1
     if args[:1] == ["release"]:  # Send now: a held message goes at once
-        ok = holding.release(FACTORY, (args[1:2] or [""])[0], tell)
-        print("sent" if ok else "not sent: nothing held under that id, or the agent is not running or is showing a prompt")
-        return 0 if ok else 1
+        item = (args[1:2] or [""])[0]
+        why = holding.release_why(FACTORY, item, tell, tell_why)
+        print(RELEASE_SAYS.get(why, why).format(who=holding.who(FACTORY, item)))
+        return 1 if why in ("not running", "prompt open") else 0
     if args[:1] in (["cancel"], ["uncancel"]):
         ok = (holding.cancel if args[0] == "cancel" else holding.restore)(FACTORY, (args[1:2] or [""])[0])
         print(args[0] + "led" if ok and args[0] == "cancel" else "held again" if ok else "nothing to do: not held under that id (already sent, or cancelled)")
