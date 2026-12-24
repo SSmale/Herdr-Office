@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.117.1 (2026-12-24)
+
+### Other
+- Merge pull request #407 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-122 history works on a remote floor
+- UX-162 the panel works in a small window
+
 ## 0.117.0 (2026-12-24)
 
 ### Features
