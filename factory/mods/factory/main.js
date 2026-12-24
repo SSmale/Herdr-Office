@@ -409,6 +409,7 @@ export default class Factory extends View {
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; return; }
+    if (cmd.railBreakroom) return this.pressRailDoor(cx);
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
       if (cmd.notes === "open") this.openNotes(cx);
@@ -1541,6 +1542,8 @@ export default class Factory extends View {
         .child(label(`Work rate: ${u.perHour === null ? "not measured yet" : `${u.perHour}% of the 5-hour limit per hour`} ${pace ? ` · ${floor.name}: ${pace.pace}${pace.stopAt ? `, stops at ${pace.stopAt}%` : ""}` : ""}`, 11, C.muted)));
   }
 
+  pressRailDoor(cx) { return this.openBreakroom(cx); } // the rail's Break room door card (UX-108); `herdr-app do factory.rail-breakroom`
+
   // the building collapsed to a side nav, top floor first like the building
   rail() {
     return v_flex().id("rail").flex_1().min_h(0).p(6).gap(6).overflow_y_scrollbar()
@@ -1568,7 +1571,7 @@ export default class Factory extends View {
           .child(image(`${CUT}/${pic}.png`).w(34).h(60).flex_none())
           .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
         return v_flex().id("rail-doors").flex_none().gap(6)
-          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.openBreakroom(cx)))
+          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)))
           .child(door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null));
       })()]));
   }
