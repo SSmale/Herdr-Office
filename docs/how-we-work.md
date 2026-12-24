@@ -25,6 +25,7 @@ One change is one branch with conventional commits (`feat: …`, `fix: …`, `do
 Branches are named `<type>/<ticket>-short-name`, e.g. `feat/fa-001-gh-token`, `fix/fa-007-guard-env`. The type is
 the commit type (`feat`, `fix`, `docs`, `chore`). Work with no ticket is `<type>/<topic>`, e.g. `docs/branch-naming`.
 Never a `-2` copy: a name says what the branch is for, and a merged branch is deleted.
+Prune merged branches with `python3 -I factory/prune_branches.py` (dry run; `--apply` deletes, `--remote` adds merged pull request branches on origin).
 One pull request per ticket by default; a `merge/<ticket>-<ticket>` integration branch only when the tickets depend on each other.
 
 1. **Clarify.** If "done" is unclear, settle it first and write it down. Skip this for small, clear changes.
