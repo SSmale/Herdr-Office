@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.89.1 (2026-12-24)
+
+### Fixes
+- drop the unused header Pace code and stale Board/Pace doc lines (UX-128)
+- one button per thing in the floor header; Tickets, Break room and Settings in the top bar (UX-128)
+
+### Other
+- Merge pull request #310 from SSmale/fix/ux-128-one-button
+- Merge branch 'main' into fix/ux-128-one-button
+
 ## 0.89.0 (2026-12-24)
 
 ### Features
