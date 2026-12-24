@@ -71,7 +71,7 @@ class StoreyPlan(unittest.TestCase):
         self.assertEqual(len(t["storeys"]), 3)
         rf = t["pieces"]["roof"]["w"] / 1345
         self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
-        self.assertIn("const BOSS_STOREY = false;", SOURCE.with_name("main.js").read_text())
+        self.assertIn("const BOSS_STOREY = true;", SOURCE.with_name("main.js").read_text())
 
     def test_the_tower_pieces_share_one_width_and_meet(self):
         for n in (0, 1, 3, 7):
