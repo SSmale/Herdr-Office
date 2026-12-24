@@ -75,7 +75,7 @@ The panel is the whole window: building on the left, the selected floor in the m
 - **Demo:** try a floor's app on this machine with made-up data. A floor with
   `"demo": {"url": "http://localhost:8082", "script": "factory/my/demo/<id>.sh"}` in `my/floors.json` has a **Demo**
   button: it starts the app, opens it when it answers (the first time can take minutes) and shows the address and
-  anything the script printed as `NOTE: …` (the sign-in, say) above the floor. **Demo** again reopens it, **Stop demo**
+  anything the script printed as `NOTE: …` (the sign-in, say, each NOTE on its own line) above the floor; select the text with the mouse and press Cmd+C to copy it (a password, say). `herdr-app do factory.demo-bar <floor>` puts the bar's text on the clipboard and `factory.demo-bar-select <floor>` says whether it is selectable. **Demo** again reopens it, **Stop demo**
   ends it. The script is yours: it runs in the floor's checkout, as that checkout is now, and stays in the foreground.
   Give each one a port of its own; a database container it starts stays up after Stop. Output goes to
   `factory/state/demo/<id>.log`. Ask the building manager to write one.

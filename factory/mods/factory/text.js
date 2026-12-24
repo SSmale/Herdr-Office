@@ -76,6 +76,8 @@ export function parseCommand(text) {
   if (tp) return { pressTerminal: tp[1] || true };
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
+  const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable
+  if (db) return { demoBar: db[2], select: !!db[1] };
   const pa = text.match(/^peek-action (\S+)$/); // the action the Terminal button runs for an address, put on the clipboard (nothing opens)
   if (pa) return { peekAction: pa[1] };
   if (text === "usage-back") return { usage: "back" };
@@ -685,4 +687,18 @@ export function updateOffer(state) {
   const older = (x, y) => { for (let i = 0; i < 3; i++) { const p = x[i] || 0, q = y[i] || 0; if (p !== q) return p < q; } return true; };
   if (state.skipped && older(key(a.version), key(state.skipped))) return null;
   return a;
+}
+
+// UX-144: the lines of the bar above a floor while its demo runs: what it says, then each NOTE on a line of its own (one
+// password can be selected alone). The panel draws them as selectable text and copies exactly `lines.join("\n")`.
+export function demoBarLines(floorId, app) {
+  if (!app || app.status === "stopped") return null;
+  const said = app.status === "starting" ? "Demo starting; it opens when ready" : app.status === "up" ? `Demo up at ${app.url}` : `Demo failed: see factory/state/demo/${floorId}.log`;
+  return [said, ...String(app.note || "").split("\n").filter(Boolean)];
+}
+
+// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph a line.
+export function barHtml(lines) {
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return lines.map((l) => `<p>${esc(l)}</p>`).join("");
 }
