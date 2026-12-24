@@ -185,6 +185,12 @@ export function parseCommand(text) {
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
+  const pw = text.match(/^panel-width (off|\d+)$/); // UX-162: draw the panel that many px wide (a small window), off = the window
+  if (pw) return { panelWidth: pw[1] };
+  if (text === "panel-width") return { usage: text };
+  const sc = text.match(/^scroll-(building|page|inbox) (top|bottom)$/); // UX-162: scroll a pane of the stacked layout, no mouse needed
+  if (sc) return { scrollPane: sc[1], scrollTo: sc[2] };
+  if (/^scroll-(building|page|inbox)$/.test(text) || text === "scroll") return { usage: "scroll" };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
@@ -819,3 +825,13 @@ export const OFFICE_LAYOUT = {
 };
 // a sprite's box (left, top, w, h) once a layout entry has placed and scaled it
 export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale, h: box.h * v.scale });
+
+// UX-162: below NARROW_W px the panel stacks its building, floor and inbox in one column that scrolls, and the header wraps.
+// A pure function of the window width (one place decides, so every part agrees).
+export const NARROW_W = 900;
+export const isNarrow = (width) => Number(width) > 0 && Number(width) < NARROW_W;
+
+// UX-162: the building drawing's scale. Wide: fitted to the pane's width and height. Narrow (scroll): fitted to the width only, so
+// every floor card stays readable and the pane scrolls (never below a readable 0.6).
+export const buildingScale = (w, h, width, total, scroll) =>
+  scroll ? Math.max(0.6, Math.min(1.1, (w - 8) / width)) : Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
