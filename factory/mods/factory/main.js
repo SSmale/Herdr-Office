@@ -1703,7 +1703,7 @@ export default class Factory extends View {
 
   // UX-157: the temporary layout mode. No values are saved: "Copy Layout" puts them on the clipboard.
   officeLayoutCmd(a, cx) {
-    if (!this.layout) this.layout = structuredClone(OFFICE_LAYOUT);
+    if (!this.layout) this.layout = JSON.parse(JSON.stringify(OFFICE_LAYOUT)); // the shell has no structuredClone
     if (a.copy) { this.copy(layoutText(this.layout), cx); return; }
     if (a.key) this.layout = layoutEdit(this.layout, a.key, a.field, a.value);
     else { this.towerDemo = null; this.leaveScreens(); }
@@ -1767,13 +1767,13 @@ export default class Factory extends View {
     if (bank) {
       const tb = placed(3); // UX-155: the treasurer's desk is floor-sized and on the floor, its line just under it
       scene.child(img(artOf(`BANK-${bank.floors.length ? "working" : "idle"}`, OFFICE_LAYOUT.bank.flip), tb.left, tb.top, tb.w, tb.h));
-      scene.child(div().absolute().left(q(tb.left + tb.w / 2 - 100)).top(q(tb.top + tb.h - 8)).w(q(200)).flex().justify_center()
+      scene.child(div().absolute().left(q(tb.left + tb.w / 2 - 150)).top(q(tb.top + tb.h - 8)).w(q(300)).flex().justify_center()
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white).min_w(0)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink).truncate())));
     }
     this.deskAreas(scene, q, desks, BUILDING); // the same click areas as on every floor
     for (const b of bubbles) scene.child(b);
-    scene.child(div().absolute().left(q(8)).top(q(4)).child(button("office-layout-open", "Layout", (_e, cx) => this.officeLayoutCmd({}, cx)))); // UX-157: temporary
+    scene.child(div().absolute().left(q(8)).top(q(4)).child(div().p(2).rounded(6).bg(C.cream).child(button("office-layout-open", "Layout", (_e, cx) => this.officeLayoutCmd({}, cx))))); // UX-157: temporary
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }
 
