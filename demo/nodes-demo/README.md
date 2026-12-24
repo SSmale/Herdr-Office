@@ -14,7 +14,7 @@ docker compose down                          # stop (add -v to also forget keys 
 | What | Where |
 |---|---|
 | Gitea | http://localhost:3000, login `root` / `toor` (created automatically by `gitea-init`) |
-| User 1 Herdr details (Go web view) | http://localhost:8081 (nodes 1 and 2, refreshes every 3 s) |
+| User 1 Herdr details (Go web view) | http://localhost:8081 (nodes 1 and 2, refreshes every 3 s; selecting text pauses the refresh so you can copy with Cmd+C) |
 | User 2 Herdr details (Go web view) | http://localhost:8082 (nodes 2 and 3) |
 | User 1 screen (noVNC) | http://localhost:6081/vnc.html (black, see "Terminal view") |
 | User 2 screen (noVNC) | http://localhost:6082/vnc.html (black, see "Terminal view") |

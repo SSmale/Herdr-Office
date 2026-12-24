@@ -281,7 +281,7 @@ pre{background:#111;color:#ddd;padding:.6em;font-size:13px;min-height:30em;overf
 <body><p><a href="/">&larr; all terminals</a></p><h1>{{.Name}}</h1><pre id="s">{{.Text}}</pre>
 <p><small>live: refreshes every 1 s; read-only (no input)</small></p>
 <script>
-async function tick(){try{const r=await fetch('screen');if(r.ok)document.getElementById('s').textContent=await r.text()}catch(e){}}
+async function tick(){if(String(window.getSelection()).trim())return;try{const r=await fetch('screen');if(r.ok)document.getElementById('s').textContent=await r.text()}catch(e){}}
 setInterval(tick,1000)
 </script></body></html>`))
 
@@ -320,7 +320,7 @@ var shell = template.Must(template.New("s").Parse(`<!doctype html>
 <body><h1>Herdr: {{.User}}</h1><div id="c">{{.Body}}</div>
 <p><small>live: refreshes every 2 s without reloading; read-only</small></p>
 <script>
-async function tick(){try{const r=await fetch('fragment');if(r.ok)document.getElementById('c').innerHTML=await r.text()}catch(e){}}
+async function tick(){if(String(window.getSelection()).trim())return;try{const r=await fetch('fragment');if(r.ok)document.getElementById('c').innerHTML=await r.text()}catch(e){}}
 setInterval(tick,2000)
 </script></body></html>`))
 
