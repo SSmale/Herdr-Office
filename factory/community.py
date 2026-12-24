@@ -4,6 +4,12 @@
   community.py list <floor id>             prints the floor's drafts as JSON
   community.py check <floor id>            says whether the floor's app token works and which repositories it reaches (posts nothing)
   community.py send <floor id> <file> [hash]  posts one draft as a comment, under the floor's GitHub App only
+  community.py list-labels <floor id>      prints the labels of the floor's own repository
+  community.py label <floor id> <number> add|remove <label>   sets one existing label on an issue or pull request
+  community.py create-label <floor id> <label> [color]        makes one new label (color: six hex digits)
+
+The label commands work on the floor's own repository only (`gh_repo` in floors.json), never one named on the command line,
+and each call (refusals too) adds a line to `state/<floor>/community/audit.log`. Nothing else is edited: no comments, closing or deleting.
 
 A draft is `state/<floor>/community/<name>.md`: the item's link on the first line, the reply below it. A sent draft moves
 to `community/sent/`. The post uses the token of the floor's `app_token` reference in floors.json (a keychain or 1Password
@@ -13,7 +19,9 @@ import hashlib
 import json
 import re
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -131,6 +139,135 @@ def check(get_token, lister=repos):
     return True, "App token works for: " + (", ".join(names) or "no repository (install the app on one)") + cut
 
 
+LABEL = re.compile(r"[A-Za-z0-9][\w:.-]{0,49}")
+COLOR = re.compile(r"[0-9a-fA-F]{6}")
+
+
+def _api(method, path, token, body=None):
+    """(parsed JSON or None, "") when it worked, else (None, short reason). Never holds the token in the reason."""
+    req = urllib.request.Request(
+        "https://api.github.com" + path, data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "factory"},
+        method=method)
+    try:
+        raw = urllib.request.build_opener(_NoRedirect).open(req, timeout=30).read()
+        return (json.loads(raw) if raw else None), ""
+    except urllib.error.HTTPError as e:
+        return None, f"GitHub refused (HTTP {e.code})"
+    except (OSError, ValueError):
+        return None, "could not reach GitHub"
+
+
+def audit(floor_dir, number, action, name, result, now=None):
+    """One line per call in community/audit.log: `time number action label ok|refused: why`."""
+    log = Path(floor_dir) / "community" / "audit.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a") as f:
+        f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S', time.localtime(now or time.time()))} {number} {action} {name} {result}\n")
+
+
+def labels_today(floor_dir, now=None):
+    """How many label calls worked today (refusals are logged, not counted)."""
+    log = Path(floor_dir) / "community" / "audit.log"
+    if not log.is_file():
+        return 0
+    day = time.strftime("%Y-%m-%d", time.localtime(now or time.time()))
+    return sum(1 for l in log.read_text().splitlines() if l.startswith(day) and l.endswith(" ok"))
+
+
+def labels_waiting(state, floors, now=None):
+    """{floor: n} of label calls today, for the floors given that made any."""
+    out = {}
+    for f in sorted(floors):
+        n = labels_today(Path(state) / f, now)
+        if n:
+            out[f] = n
+    return out
+
+
+def _names(repo, token, api):
+    data, err = api("GET", f"/repos/{repo}/labels?per_page=100", token)
+    if err:
+        return None, err
+    return [x["name"] for x in data or [] if isinstance(x, dict) and "name" in x], ""
+
+
+def list_labels(repo, token, api=_api):
+    names, err = _names(repo, token, api)
+    return (False, err) if err else (True, "\n".join(names) or "no labels")
+
+
+def label(floor_dir, repo, number, action, name, token, api=_api, now=None):
+    """(ok, message). Adds or removes one label that the repository already has; any refusal is logged and calls nothing."""
+    def refuse(why):
+        audit(floor_dir, number, action, name, "refused: " + why, now)
+        return False, why
+    if not str(number).isdigit() or action not in ("add", "remove") or not LABEL.fullmatch(name):
+        return refuse("expected: label <floor> <number> add|remove <label> (a label is letters, digits, : . _ -, up to 50)")
+    names, err = _names(repo, token, api)
+    if err:
+        return refuse(err.replace(token, "***"))
+    if name not in names:
+        return refuse(f"{name} is not a label of {repo}; only create-label makes one")
+    if action == "add":
+        _, err = api("POST", f"/repos/{repo}/issues/{number}/labels", token, {"labels": [name]})
+    else:
+        _, err = api("DELETE", f"/repos/{repo}/issues/{number}/labels/{urllib.parse.quote(name, safe='')}", token)
+    if err:
+        return refuse(err.replace(token, "***"))
+    audit(floor_dir, number, action, name, "ok", now)
+    return True, f"{'Added' if action == 'add' else 'Removed'} {name} on {repo}#{number}"
+
+
+def create_label(floor_dir, repo, name, color, token, api=_api, now=None):
+    """(ok, message). Makes one label that does not exist yet."""
+    def refuse(why):
+        audit(floor_dir, "-", "create", name, "refused: " + why, now)
+        return False, why
+    if not LABEL.fullmatch(name) or color and not COLOR.fullmatch(color):
+        return refuse("expected: create-label <floor> <label> [six hex digits] (a label is letters, digits, : . _ -, up to 50)")
+    names, err = _names(repo, token, api)
+    if err:
+        return refuse(err.replace(token, "***"))
+    if name.lower() in (n.lower() for n in names):
+        return refuse(f"{name} already exists in {repo}")
+    _, err = api("POST", f"/repos/{repo}/labels", token, {"name": name, "color": (color or "ededed").lower()})
+    if err:
+        return refuse(err.replace(token, "***"))
+    audit(floor_dir, "-", "create", name, "ok", now)
+    return True, f"Created {name} in {repo}"
+
+
+def floor_repo(floor, path=None):
+    """The floor's own repository (`gh_repo` in floors.json), or ""."""
+    try:
+        floors = json.loads((path or FACTORY / "my" / "floors.json").read_text())["floors"]
+    except (OSError, ValueError, KeyError):
+        return ""
+    return next((f.get("gh_repo", "") for f in floors if f.get("id") == floor), "")
+
+
+def run_labels(argv):
+    """The three label commands; (exit code, line)."""
+    floor, rest, cmd = argv[1], argv[2:], argv[0]
+    repo = floor_repo(floor)
+    fd = FACTORY / "state" / floor
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        return 1, "this floor has no gh_repo"
+    token, why = app_token(floor)
+    if not token:
+        return 1, f"No GitHub App token for this floor ({why or 'no app_token reference'})"
+    if cmd == "list-labels" and not rest:
+        ok, msg = list_labels(repo, token)
+    elif cmd == "label" and len(rest) == 3:
+        ok, msg = label(fd, repo, rest[0], rest[1], rest[2], token)
+    elif cmd == "create-label" and len(rest) in (1, 2):
+        ok, msg = create_label(fd, repo, rest[0], rest[1] if len(rest) == 2 else "", token)
+    else:
+        return 2, __doc__
+    return (0 if ok else 1), msg
+
+
 def app_token(floor):
     import ghtoken
     return ghtoken.app_token(floor)
@@ -151,6 +288,10 @@ def main(argv):
         ok, msg = send(FACTORY / "state" / argv[1], argv[2], lambda: app_token(argv[1]), seen=argv[3] if len(argv) == 4 else None)
         print(msg)
         return 0 if ok else 1
+    if argv and argv[0] in ("label", "create-label", "list-labels") and len(argv) >= 2:
+        code, msg = run_labels(argv)
+        print(msg)
+        return code
     print(__doc__)
     return 2
 

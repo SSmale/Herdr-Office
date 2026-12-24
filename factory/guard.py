@@ -433,8 +433,29 @@ def writes_rules(words, cwd):
     return False
 
 
+LABEL_CMDS = ("label", "create-label", "list-labels")
+
+
+def community_script(agent, args):
+    """Why an agent may not run community.py with these arguments, or None. Only the floor's own community manager
+    sets labels, on its own floor; the human's Send is the only thing that posts a comment (FA-059)."""
+    sub = args[0] if args else ""
+    if sub == "send":
+        return "only the human's Send posts a comment: write a draft instead"
+    if sub in LABEL_CMDS and not (agent.endswith("-cm") and len(args) > 1 and agent == args[1] + "-cm"):
+        return "only the floor's own community manager sets labels, and only on its own floor"
+    return None
+
+
+def cm_edits_issue(agent, name, args):
+    """The community manager edits no issue or pull request directly; labels go through community.py."""
+    area, verb = (without_repo(args) + ["", ""])[:2]
+    return (agent.endswith("-cm") and name in ("gh", "glab") and area in ("issue", "pr", "mr", "label")
+            and verb not in ("", "list", "view", "diff", "status", "checks", "checkout"))
+
+
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr=""):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr="", agent=""):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -450,7 +471,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr, open_mr=open_mr)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr, open_mr=open_mr, agent=agent)
         if why:
             return why
     try:
@@ -467,6 +488,10 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
             why = None
             if name == "signoff.py" and not tester:
                 why = "only the tester signs a merge request off"
+            elif name == "community.py" and community_script(agent, words[i + 1:]):
+                why = community_script(agent, words[i + 1:])
+            elif cm_edits_issue(agent, name, words[i + 1:]):
+                why = "the community manager edits nothing directly: labels go through community.py label, comments are drafts"
             elif deploys(name, words[i + 1:]):
                 why = "nobody deploys: production needs the human's approval"
             elif reads_secret(words, i):
@@ -488,7 +513,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                 for inner in words[i + 1:]:
                     if " " in inner:
                         why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable)
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, agent=agent)
             if why:
                 return why
     return None
@@ -588,7 +613,7 @@ def run():
                   merge_repos=tuple(floor.get("merge_repos", ())),
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
-                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""), open_mr=floor.get("open_mr", ""))
+                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""), open_mr=floor.get("open_mr", ""), agent=name)
     kept = None if why else held_send(command, name, permit.FACTORY, time.time())
     if kept:
         print(kept, file=sys.stderr)

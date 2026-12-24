@@ -105,6 +105,12 @@ def drafts_waiting(factory, ids):
     return community.waiting(factory / "state", cm)
 
 
+def labels_today(factory, ids):
+    """{floor: n} of label calls the community manager made today (FA-059), on floors with `CM` in their roles."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    return community.labels_waiting(factory / "state", {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])})
+
+
 def raised(factory, ids, now):
     """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
     path = factory / "state" / "raised.json"
@@ -427,7 +433,7 @@ def main(args):
         print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
                           "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
                           "sent": replies.listing(FACTORY, ids),
-                          "drafts": drafts_waiting(FACTORY, ids)}))
+                          "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))

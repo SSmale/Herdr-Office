@@ -68,6 +68,9 @@ class OrderTest(unittest.TestCase):
             (root / "state" / floor / "community").mkdir(parents=True)
             (root / "state" / floor / "community" / "a.md").write_text(f"{LINK}\nhi")
         self.assertEqual(desk.drafts_waiting(root, ["lamp", "shop"]), {"lamp": 1})
+        community.audit(root / "state" / "lamp", 1, "add", "bug", "ok")
+        community.audit(root / "state" / "shop", 1, "add", "bug", "ok")
+        self.assertEqual(desk.labels_today(root, ["lamp", "shop"]), {"lamp": 1})
 
 
 class HardeningTest(unittest.TestCase):
@@ -194,3 +197,79 @@ class CutShortTest(unittest.TestCase):
         for n in (127, 129, 200):
             _, (ok, msg) = self.run_check(n, "GitHub refused the token (HTTP 401)")
             self.assertNotIn("128", msg)
+
+
+class LabelsTest(unittest.TestCase):
+    def setUp(self):
+        self.fd = Path(tempfile.mkdtemp())
+        self.calls = []
+        self.have = [{"name": "bug"}, {"name": "needs info"}, {"name": "help-wanted"}]
+
+    def api(self, method, path, token, body=None):
+        self.calls.append((method, path, body))
+        return (self.have if method == "GET" else None), ""
+
+    def log(self):
+        return (self.fd / "community" / "audit.log").read_text().splitlines()
+
+    def test_add_posts_to_the_issue(self):
+        ok, msg = community.label(self.fd, "a/b", "7", "add", "bug", SECRET, self.api)
+        self.assertTrue(ok, msg)
+        self.assertEqual(self.calls[-1], ("POST", "/repos/a/b/issues/7/labels", {"labels": ["bug"]}))
+        self.assertNotIn(SECRET, msg)
+
+    def test_remove_deletes_the_label(self):
+        ok, _ = community.label(self.fd, "a/b", "7", "remove", "help-wanted", SECRET, self.api)
+        self.assertTrue(ok)
+        self.assertEqual(self.calls[-1][:2], ("DELETE", "/repos/a/b/issues/7/labels/help-wanted"))
+
+    def test_unknown_label_is_refused_with_no_write(self):
+        ok, msg = community.label(self.fd, "a/b", "7", "add", "nope", SECRET, self.api)
+        self.assertFalse(ok)
+        self.assertEqual([c[0] for c in self.calls], ["GET"])
+        self.assertIn("refused: ", self.log()[0])
+
+    def test_bad_arguments_call_nothing(self):
+        for number, action, name in (("x", "add", "bug"), ("7", "set", "bug"), ("7", "add", "a b"), ("7", "add", "a/b"), ("7", "add", ".x"), ("7", "add", "x" * 51), ("7", "add", "")):
+            self.assertFalse(community.label(self.fd, "a/b", number, action, name, SECRET, self.api)[0], (number, action, name))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(len(self.log()), 7)
+
+    def test_github_error_is_a_short_reason_without_the_token(self):
+        ok, msg = community.label(self.fd, "a/b", "7", "add", "bug", SECRET, lambda *a, **k: (None, f"GitHub refused (HTTP 403) {SECRET}"))
+        self.assertFalse(ok)
+        self.assertNotIn(SECRET, msg)
+        self.assertNotIn(SECRET, "".join(self.log()))
+
+    def test_create_posts_once_and_refuses_an_existing_or_bad_name(self):
+        ok, _ = community.create_label(self.fd, "a/b", "triaged", "ABCDEF", SECRET, self.api)
+        self.assertTrue(ok)
+        self.assertEqual(self.calls[-1], ("POST", "/repos/a/b/labels", {"name": "triaged", "color": "abcdef"}))
+        n = len(self.calls)
+        for name, color in (("Bug", ""), ("a b", ""), ("../x", ""), ("new", "zzz")):
+            self.assertFalse(community.create_label(self.fd, "a/b", name, color, SECRET, self.api)[0], name)
+        self.assertEqual([c for c in self.calls[n:] if c[0] != "GET"], [])
+
+    def test_list_labels(self):
+        self.assertEqual(community.list_labels("a/b", SECRET, self.api), (True, "bug\nneeds info\nhelp-wanted"))
+
+    def test_every_call_is_audited_and_only_today_counts(self):
+        day = 86400 * 3
+        community.label(self.fd, "a/b", "7", "add", "bug", SECRET, self.api, now=day)
+        community.label(self.fd, "a/b", "8", "add", "nope", SECRET, self.api, now=day * 2)
+        community.label(self.fd, "a/b", "9", "remove", "bug", SECRET, self.api, now=day * 2 + 60)
+        community.label(self.fd, "a/b", "9", "add", "bug", SECRET, self.api, now=day * 2 + 120)
+        self.assertEqual(len(self.log()), 4)
+        self.assertEqual(community.labels_today(self.fd, day * 2 + 200), 2)  # the refusal is not counted
+        self.assertEqual(community.labels_today(self.fd, day), 1)
+        self.assertEqual(community.labels_waiting(self.fd.parent, [self.fd.name], day), {self.fd.name: 1})
+
+    def test_repo_comes_from_the_floor_config_only(self):
+        f = Path(tempfile.mkdtemp()) / "floors.json"
+        f.write_text(json.dumps({"floors": [{"id": "lamp", "gh_repo": "acme/widgets"}, {"id": "shop"}]}))
+        self.assertEqual(community.floor_repo("lamp", f), "acme/widgets")
+        self.assertEqual(community.floor_repo("shop", f), "")
+        self.assertEqual(community.floor_repo("../x", f), "")
+
+    def test_bad_floor_is_refused(self):
+        self.assertEqual(community.main(["label", "../x", "1", "add", "bug"]), 2)

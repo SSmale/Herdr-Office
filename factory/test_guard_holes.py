@@ -113,3 +113,30 @@ class Ordinary(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CommunityLabels(unittest.TestCase):
+    """FA-059: the floor's own community manager sets labels through community.py, and edits nothing else."""
+    def test_cm_may_label_its_own_floor(self):
+        for c in ("python3 -I factory/community.py label lamp 7 add bug", "python3 -I factory/community.py list-labels lamp",
+                  "python3 -I factory/community.py create-label lamp triaged ededed", "python3 -I factory/community.py list lamp"):
+            with self.subTest(c=c):
+                self.assertIsNone(why(c, manager=False, agent="lamp-cm"))
+
+    def test_nobody_else_and_no_other_floor(self):
+        for agent in ("lamp-dev", "shop-cm", "lamp-manager"):
+            for c in ("python3 -I factory/community.py label lamp 7 add bug", "python3 -I factory/community.py list-labels lamp"):
+                with self.subTest(agent=agent, c=c):
+                    self.assertIsNotNone(why(c, manager=agent.endswith("-manager"), agent=agent))
+        self.assertIsNotNone(why("python3 -I factory/community.py label shop 7 add bug", manager=False, agent="lamp-cm"))
+
+    def test_send_is_the_humans(self):
+        for agent in ("lamp-cm", "lamp-manager", ""):
+            self.assertIsNotNone(why("python3 -I factory/community.py send lamp a.md", manager=False, agent=agent))
+
+    def test_cm_edits_nothing_else(self):
+        for c in ("gh issue edit 7 --add-label bug", "gh issue comment 7 -b hi", "gh pr close 3", "gh label create x",
+                  "gh api -X PATCH repos/a/b/issues/7", "gh api repos/a/b/issues/7/labels -f labels[]=bug", "gh api -X DELETE repos/a/b/issues/7/labels/bug"):
+            with self.subTest(c=c):
+                self.assertIsNotNone(why(c, manager=False, agent="lamp-cm"))
+        self.assertIsNone(why("gh issue view 7", manager=False, agent="lamp-cm"))
