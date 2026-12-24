@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.93.2 (2026-12-24)
+
+### Other
+- Merge pull request #332 from SSmale/qa/fa-087
+- Merge branch 'main' into qa/fa-087
+- FA-087 checked, done
+
 ## 0.93.1 (2026-12-24)
 
 ### Fixes
