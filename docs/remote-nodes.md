@@ -8,26 +8,35 @@ Opening an agent's chat on such a floor works as on a local one: `factory/chat.p
 
 A node floor with `node_agents` also gets a mailbox terminal named `building-manager` on the node, which only appends the lines sent to it to `state/<floor>/to-building.txt` there; `remote.py state` forwards new lines to this machine's building manager, so a node manager's `hc send building-manager ...` arrives.
 
-A node's open questions, to-dos and notes, its managers' history days, its meetings, its tickets and docs (`docs/*.md`, the tickets folder and `docs/adr/`), and today's tokens for the floor are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
+A node's open questions, to-dos and notes, its managers' history days, its meetings, its tickets and docs (`docs/*.md`, the tickets folder and `docs/adr/`), and today's tokens for the floor (the node's `tokens.json` if it has one, else counted here from the node's Claude session logs read with `hc exec`, so the node needs no `tokens.py`) are copied into `factory/state/<floor>/` by `remote.py state` (the timer runs it every 5 minutes, or every `remote_every` minutes from `factory/my/timer.json`: `{"remote_every": 1}`), so
 they are listed and answered like a local floor's. An answer or message is written here, then copied to the node's inbox and
 sent to the agent through the floor's hc (`desk.py` `tell`), with the node's own path.
+
+## The access layer
+A feature reaches a floor's files only through these entry points; `factory/test_floor_reads.py` (Python) and `factory/test_remote_access.py` (panel) fail on a bypass, each allow-list entry carrying its reason.
+
+- `board.root_of(floor)`: the floor's checkout, or a node floor's copy under `state/<floor>/mirror/` (tickets, docs, roadmap).
+- `remote.py` `fetch`, `pull`, `state`, `relay`: read the node through `hc exec --on` and write the copy (mirror, history, meetings, `tokens.json`).
+- `desk.py` and `chat.py`: chat, typing and answers, run on the node through the floor's `via`.
+- the panel's `run(via, ...)` in `status.js`, and the state mirror files it reads.
 
 ## What a node floor shows, and what still differs
 
 The Board, Tickets and Docs views, the History and Meetings views, the inbox (questions, to-dos, notes), the chat and the budget
 work for a node floor as for a local one. The copy is one way and lands in `factory/state/<floor>/`: `mirror/` (the node
-checkout's docs and tickets, which `board.py` reads as it reads a local checkout), `history/`, `meetings/` and `tokens.json`.
-Each is as old as the last `remote.py state` run (`remote_every`).
+repository's docs and tickets as they are on its `main` branch, or its default branch if there is none, never a work branch or an uncommitted edit; the card says `tickets from main at <sha>`; `board.py` reads it as it reads a local checkout), `history/`, `meetings/` and `tokens.json`.
+Each is as old as the last `remote.py state` run (`remote_every`), except what you act on: the open questions, to-dos and notes, and the node's own `inbox/` (a message its agent wrote), are read live by `remote.py live <floor>` when you pick the floor in the inbox, and reused for 5 seconds so the node is not hammered. A message already in this machine's `inbox/<floor>/` is never replaced. The floor's card shows `live <n> s ago`, or `node unreachable, showing the copy from <n> s ago` when the read fails (`state/<floor>/live.json`).
 
 Still different:
 
-- The tickets are the node checkout's files as they are on disk, not its `main` branch. The roadmap's increment line, ticket
-  sections and the Docs tabs use that copy.
-- Up, Down, Park and Comment on a node floor's ticket change the copy, which the next copy overwrites: ticket FA-080.
-- Spend counts only if the node runs `tokens.py` (its timer); without it the floor shows no tokens.
-- A message you send goes to the floor's manager through its hc as before; the node's own `inbox/` is not copied back.
-- No Start floor, Product page, Pace or build-status (CI) buttons: those need a local checkout.
+- Start floor, Product page, Pace and the build state work as for a local floor. Start floor runs `start-floor.sh`, which starts the
+  roles on the node when `node_agents` is on; otherwise the card says why (the reason `remote.py ready` gives). The Product page and
+  Pace live in this building (`factory/my/briefs/`, `factory/my/budget.json`). The build state of a Gitea floor is its open pull
+  requests' commit checks, asked through the node by `remote.py state` (`factory/state/ci-remote/<floor>.json`) and shown by
+  `ci.py` like any floor's; a floor with no checks says "no CI" on its card. `herdr-app do factory.power-<floor>` presses Start floor.
 - The node's `board.json` is not copied: this machine's `board.py` builds the Board from the copied tickets.
+
+Up, Down, Park and Comment on a node floor's ticket edit the node checkout's file through `hc exec` (no commit; the node's own agents commit), then the copy. A node that cannot be reached changes nothing.
 
 ## The flag
 

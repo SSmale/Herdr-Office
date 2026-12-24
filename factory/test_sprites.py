@@ -60,6 +60,13 @@ class SpriteSizes(unittest.TestCase):
             self.skipTest("design/sprites/roof.png is private and not here")
         self.assertEqual(cut_panes.png_rows(src), cut_panes.png_rows(ASSETS / "rooftop.png"))
 
+    def test_the_remote_slabs_keep_no_magenta(self):  # UX-132
+        import cut_panes
+        for name in ("remote-fine", "remote-broken"):
+            rows = cut_panes.png_rows(Path(__file__).parent / "mods" / "factory" / "assets" / "cut17" / f"{name}.png")
+            self.assertEqual(sum(1 for row in rows for p in row if p[3] and cut_panes.pink(p, 50)), 0, name)
+            self.assertEqual(rows[0][0][3], 0, name)  # the corner is transparent
+
     def test_every_state_of_one_desk_has_the_same_source_size(self):
         for role, states in desk_sets().items():
             self.assertEqual(len(set(states.values())), 1, f"{role}: {states}")

@@ -49,6 +49,10 @@ dropped, so this is the first thing to run. Floors on `manual` or `off` are not 
 worked in the last half hour: idle floors lend their token share and unused Opus allowance, no floor gets more than
 double its own Opus limit, and the total never exceeds the limits added up. The plan-wide percentages don't move.
 
+**Floors on another machine:** their spend counts like a local floor's. `remote.py` copies the node's `tokens.json` when it has one;
+otherwise it counts today's tokens here from the node's Claude session logs (read with `hc exec`), so the node needs nothing
+extra. Logs that cannot be read show "spend unknown: <reason>" on the floor, never zero.
+
 **Token audit:** `python3 factory/audit.py` (a script, no tokens; `--days 7`) writes `factory/state/audit/<date>.md`:
 spend by floor, agent, model and what started the work, the change since the last report, and what is worth acting on.
 The timer runs it weekly. For a retrospective, ask the building manager to read the latest report and propose changes;

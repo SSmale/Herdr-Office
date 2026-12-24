@@ -104,6 +104,22 @@ class StoreyPlan(unittest.TestCase):
         self.assertTrue(got[3]["building"])
         self.assertEqual(got[4]["tower"]["floors"], 3)
 
+    def test_a_remote_floor_is_fine_when_its_node_has_terminals_and_broken_when_not(self):  # UX-132
+        script = SOURCE.read_text().replace("export ", "") + """
+console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-dev"}]}), remoteSlabName({machine: "m", terminals: []}),
+  remoteSlabName(undefined), parseCommand("remote-fine"), parseCommand("remote-broken"), remoteSlabBox("remote-fine", 10, 20)]));"""
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got[:3], ["remote-fine", "remote-broken", "remote-broken"])
+        self.assertEqual((got[3]["remoteDemo"], got[4]["remoteDemo"]), ("fine", "broken"))
+        self.assertAlmostEqual(got[5]["w"], 277.5)  # the storey's body width
+        self.assertAlmostEqual(got[5]["y"] + got[5]["h"], 20 + 690 * 0.375)  # stands on the storey's base
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("remoteSlabName(", panel)
+        for name in ("remote-fine", "remote-broken"):  # the box sizes are the PNGs' sizes
+            png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
+            w, h = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+            self.assertIn(f'"{name}": [{w}, {h}]', SOURCE.read_text())
+
     def test_the_large_tower_draws_state_on_the_painted_windows_only(self):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("rooftop", panel)
@@ -183,7 +199,7 @@ class StoreyPlan(unittest.TestCase):
             self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
     def test_a_red_storey_is_the_same_size_as_the_healthy_one_and_is_loaded_before_it_is_needed(self):
-        cut = SOURCE.parent / "assets" / "cut16"
+        cut = SOURCE.parent / "assets" / "cut17"
         dims = [(cut / f"{n}.png").read_bytes()[16:24] for n in ("storey-large", "storey-large-red")]
         self.assertEqual(dims[0], dims[1])  # same box, so it tucks up under the floor above exactly like the blue one
         panel = (SOURCE.parent / "main.js").read_text()
@@ -274,6 +290,34 @@ class Buttons(unittest.TestCase):
         for top_id in ("tickets-open", "breakroom-open", "settings-open"):
             self.assertIn(f'button("{top_id}"', top)
 
+    def test_the_rail_shows_both_doors_and_only_the_break_room_one_opens(self):  # UX-108
+        panel = (SOURCE.parent / "main.js").read_text()
+        rail = panel[panel.index("\n  rail() {"):panel.index("// ---- middle: the selected floor")]
+        self.assertIn('door("rail-breakroom", "door-break", "Break room"', rail)
+        self.assertIn("this.pressRailDoor(cx)", rail)
+        self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
+        self.assertIn('door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null)', rail)
+        for name in ("door-break", "door-store"):
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
+
+    def test_the_break_room_door_command_opens_it_and_the_doors_fit_the_rail(self):  # UX-108 fix
+        text = (SOURCE.parent / "text.js").read_text()
+        self.assertIn('text === "press-break-room-door"', text)
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.cm = this.settings = this.notesPage = null;\n    this.breakroom = { open: -1", panel)
+        self.assertIn(".w(25).h(44).flex_none()", panel)
+
+    def test_the_meeting_room_has_four_characters_picked_by_role(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn('MEETING_CHARS = ["", "yellow-", "green-", "overalls-"]', panel)
+        self.assertIn("meet-${meetingCharacter(who)}${side}${pose}", panel)
+        for char in ("yellow", "green", "overalls"):
+            for side in "fb":
+                for pose in range(4):
+                    png = SOURCE.parent / "assets" / "cut17" / f"meet-{char}-{side}{pose}.png"
+                    self.assertTrue(png.exists(), png.name)
+                    self.assertEqual(png.read_bytes()[16:24], (312).to_bytes(4, "big") + (416).to_bytes(4, "big"), png.name)
+
     def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
         panel = (SOURCE.parent / "main.js").read_text()
         add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
@@ -353,10 +397,10 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt", "// peek-allowed: do command"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 6)
         self.assertNotIn('"now-terminal"', panel)
 
 
@@ -653,6 +697,9 @@ class Newspaper(unittest.TestCase):
     def test_its_commands(self):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
+        self.assertEqual(self.js('parseCommand("rail-breakroom")'), {"railBreakroom": True})
+        self.assertEqual(self.js('parseCommand("rail")'), {"rail": True})
+        self.assertIn("if (cmd.rail) { this.slim = !this.slim;", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})

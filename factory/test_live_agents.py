@@ -127,3 +127,37 @@ class EveryAgentSeated(unittest.TestCase):
 
     def test_an_unlisted_numbered_agent_keeps_its_number(self):
         self.assertEqual(self.roles(["MGR"], [{"name": "alpha-qa2", "role": "QA"}]), ["MGR", "QA2"])
+
+
+PROBLEM = SOURCE.read_text().replace("export ", "")
+
+
+def problem(address, floors, live):
+    script = PROBLEM + f"\nconsole.log(JSON.stringify(peekProblem({json.dumps(address)}, {json.dumps(floors)}, {json.dumps(live)})));"
+    out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr[-500:]
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class PeekFailsAloud(unittest.TestCase):
+    """FA-097: the panel's `run` gives no answer, so a Terminal press that opens nothing looked like a dead button."""
+    floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}]
+
+    def test_a_running_local_terminal_has_no_problem(self):
+        self.assertEqual(problem("t7", self.floors, ["t7", "t8"]), "")
+
+    def test_a_local_terminal_that_is_gone_says_so(self):
+        self.assertIn("t7", problem("t7", self.floors, ["t8"]))
+
+    def test_a_machine_through_a_via_is_not_checked_here(self):
+        self.assertEqual(problem("node1/t2", self.floors, []), "")
+
+    def test_a_machine_with_no_via_says_why(self):
+        self.assertIn("via", problem("node9/t2", self.floors, ["t7"]))
+
+    def test_the_press_command_and_the_check_are_wired(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("peekProblem(", main)
+        self.assertIn("cmd.pressTerminal", main)
+        self.assertIn("pressTerminal", (SOURCE.parent / "text.js").read_text())
