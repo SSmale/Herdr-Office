@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.104.2 (2026-12-24)
+
+### Fixes
+- store room art keyed out and beside the list, panel uses cx.timer, empty vs unread archive (UX-149)
+- the store room reads archive.py with a 5 s limit and shows a plain note (UX-151)
+
+### Other
+- Merge pull request #369 from SSmale/fix/ux-149-store-room-art
+
 ## 0.104.1 (2026-12-24)
 
 ### Other
