@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.93.1 (2026-12-24)
+
+### Fixes
+- a command toggles the slim FLOORS rail (UX-108)
+
+### Other
+- Merge pull request #335 from SSmale/fix/ux-108-rail-toggle
+
+## 0.93.0 (2026-12-24)
+
+### Features
+- a command presses the rail's Break room door (UX-108)
+- break room and store room doors on the floors rail (UX-108)
+
+### Fixes
+- the inert store room door card is dimmed (UX-108)
+
+### Other
+- Merge pull request #334 from SSmale/feat/ux-108-break-room-door
+- Merge branch 'main' into feat/ux-108-break-room-door
+
+## 0.92.4 (2026-12-24)
+
+### Fixes
+- a Terminal press that cannot open anything says why, and a command presses it (FA-097)
+
+### Other
+- Merge pull request #333 from SSmale/fix/fa-097
+- Merge branch 'main' into fix/fa-097
+
+## 0.92.3 (2026-12-24)
+
+### Other
+- Merge pull request #331 from SSmale/ba/roadmap-drift-fixes
+- FA-087 and UX-146 on the roadmap
+
+## 0.92.2 (2026-12-24)
+
+### Fixes
+- paint the red storey picture ahead of need so a red floor never shows bare foundation (UX-146)
+
+### Other
+- Merge pull request #330 from SSmale/fix/ux-146-red
+- Merge branch 'main' into fix/ux-146-red
+
 ## 0.92.1 (2026-12-24)
 
 ### Fixes
