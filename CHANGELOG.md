@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.91.4 (2026-12-24)
+
+### Fixes
+- roof sits 8 units up, click rows documented (UX-143)
+- building click boxes sit on the windows, the roof and Building storey open the Building, the ornate storey keeps one scale (UX-143)
+
+### Other
+- Merge pull request #320 from SSmale/fix/ux-143-hitbox
+- Merge branch 'main' into fix/ux-143-hitbox
+- merge ux/hit-fit
+
 ## 0.91.3 (2026-12-24)
 
 ### Other
