@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.114.6 (2026-12-24)
+
+### Other
+- Merge pull request #396 from SSmale/mgr/ux-156
+- the office layout controls ticket is UX-157
+- UX-156 office sprite layout controls, UX-155 to check
+
 ## 0.114.5 (2026-12-24)
 
 ### Other
