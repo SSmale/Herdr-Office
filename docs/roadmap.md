@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-23
+Updated 2026-12-24
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -46,6 +46,7 @@ Not in it: the break room door picture (UX-108); the Copy button and manager not
 - [UX-136](tickets/UX-136.md): fix, after a reload the inbox is on the lowest floor, not the Building (priority 1)
 - [UX-139](tickets/UX-139.md): fix, Check for updates shows "cx is no longer valid" (priority 1)
 - [UX-140](tickets/UX-140.md): fix, hovering a machine floor's sprite shows "child(value) expects an element" (priority 1)
+- [UX-141](tickets/UX-141.md): fix, Send now on a queued message: say why it failed, wrap the error in full (priority 1)
 - [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
