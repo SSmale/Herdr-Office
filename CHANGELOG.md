@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.89.3 (2026-12-24)
+
+### Fixes
+- draw the Building's ornate storey under the roof again (UX-120)
+
+### Other
+- Merge pull request #312 from SSmale/fix/ux-120-boss-storey
+- UX-120 audit table with the sha256 of each tower sprite
+
 ## 0.89.2 (2026-12-24)
 
 ### Fixes
