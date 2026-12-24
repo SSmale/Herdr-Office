@@ -15,3 +15,10 @@ Branch `fix/fa-122-remote-history`, commit `76479f1`. The gate and `test_panel` 
 
 ## To fix
 Give the building pane in the stacked layout enough height for its cards (about 13 floors at 28 px each is too small), or scroll the pane, or drop the cards to a compact list at narrow width.
+
+## Retest on `ux/162-audit` (ca0d9dc)
+Shots in `factory/state/herdr/shots/ux162b/`, taken by resizing the real window (window restored to 1728 wide).
+- Better: at 705x476 the floor cards no longer overlap one another and the tower shows (`b-building-705.png`).
+- Still fails: each card is about 30 px high and clips its own text. The floor name sits on the card's top edge and the status line ("idle", "1 blocked", "2 working") is cut in half, and long names are cut ("Smale.Co…", "Budget tr…"). The cards are not readable, so the ticket's "no clipped list" is not met.
+- 1200 wide is the unchanged three-column layout and reads fine (`a-1200.png`).
+- Not checked: `factory.gazette` at 705 left the building view shown (`e-gazette-705.png`), so no gazette shot; button presses and the inbox scroll are still not done.
