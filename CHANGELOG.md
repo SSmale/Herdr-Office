@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.108.1 (2026-12-24)
+
+### Other
+- Merge pull request #379 from SSmale/ba/grill-ux082
+- UX-082 and UX-083 settled and ready (assumed lines, named checks)
+
 ## 0.108.0 (2026-12-24)
 
 ### Features
