@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-23
+Updated 2026-12-24
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -36,6 +36,7 @@ Not in it: anything that replaces what exists.
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 - [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
 - [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
+- [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
 ## Then: fixes after the larger floor
