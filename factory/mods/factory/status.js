@@ -1,13 +1,13 @@
 // Live agent status from herdr-core. Agents are named "<floor id>-<name>" and labelled role=.
 import { hc, exec, readTextFile } from "herdr";
-import { floorTerminals } from "./text.js";
+import { floorTerminals, agentRole } from "./text.js";
 
 const short = (s) => (s.length > 26 ? `${s.slice(0, 25)}…` : s);
 
 // Claude Code reports its state to herdr-core (t.status.state), where "blocked" means it is waiting
 // for the human. The agent's own report (factory/report.py) says when it needs support instead.
 // Hook labels and the title spinner are fallbacks for programs that report nothing.
-function read(t) {
+function read(t, floorId) {
   const labels = t.labels ?? {};
   const spinning = /^[\u2800-\u28ff]/.test(t.title ?? "");
   const reported = t.status?.state ?? labels.status ?? (spinning ? "working" : "idle");
@@ -17,7 +17,7 @@ function read(t) {
   const say = status === "working" ? labels.task ?? "Working"
     : status === "needs" ? labels.ask ?? "Waiting for your approval"
     : status === "blocked" ? labels.task ?? "Blocked" : "";
-  return { address: t.address, name: t.name, role: labels.role, task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
+  return { address: t.address, name: t.name, role: agentRole(t, floorId), task: labels.task, status, say: short(say), box: t.status?.kind === "question" };
 }
 
 // Claude Code's own spinner line while it cannot reach the API. Only a line that starts with a spinner counts,
@@ -43,7 +43,7 @@ export async function liveAgents(floors) {
   const found = {};
   for (const floor of floors) { // a floor on another machine is read through its via: the host hc has no such machine
     const terminals = await floorTerminals(floor, (via, args) => json(args, via));
-    found[floor.id] = await Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal), via)));
+    found[floor.id] = await Promise.all(terminals.map(({ via, terminal }) => stuck(read(terminal, floor.id), via)));
   }
   return found;
 }

@@ -245,6 +245,29 @@ export async function floorTerminals(floor, ask) {
   return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
 }
 
+// The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
+// another machine may carry no labels, and a seat without a role has no name tag and no chat title.
+export function agentRole(terminal, floorId) {
+  const labelled = terminal.labels && terminal.labels.role;
+  if (labelled) return labelled;
+  const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
+  const role = rest.replace(/\d+$/, "").toUpperCase();
+  return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
+}
+
+// The desks of a floor: the roles it lists, then one more for each live agent no listed desk takes (an agent on another
+// machine whose floor lists fewer roles than it runs), so every agent has a seat. seats() in main.js matches the same way.
+export function seatRoles(listed, agents, floorId) {
+  const taken = new Set();
+  const out = [...listed];
+  for (const a of agents) {
+    const mine = listed.findIndex((l, i) => !taken.has(i) && (a.name === `${floorId}-${l.toLowerCase()}` || (a.role === l.replace(/\d+$/, "") && !/-[a-z]+\d+$/.test(a.name || ""))));
+    if (mine >= 0) { taken.add(mine); continue; }
+    out.push(`${a.role}${(String(a.name || "").match(/(\d+)$/) || ["", ""])[1]}`);
+  }
+  return out;
+}
+
 // How to show a terminal: the panel peeks a local one; one on a machine (address machine/tN) is not known to the host, so it
 // opens in a tab running the floor's hc through its `via`.
 export function peekAction(address, floors) {
