@@ -5,6 +5,7 @@
   remote.py add <machine> <floor> [dir]   adds one to floors.json with `machine` and `checkout` instead of `path`; starts nothing
   remote.py ready <floor>                 exit 0 only if the node has this factory's guard installed (see docs/remote-nodes.md)
   remote.py start <floor> <ROLE>...       starts those roles on the node; only for a floor with "node_agents": true and a ready node
+  remote.py live <floor>                  reads the floor's questions, to-dos, notes and the node's inbox now (5 s cache), state/<floor>/live.json
   remote.py state                         writes state/remote/<floor>.json for every machine floor: terminals, branch, last commit
 
 A floor's `via` (a list, e.g. ["docker", "exec", "box"]) is put in front of hc, for a machine only another hc can reach.
@@ -18,6 +19,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -65,6 +67,53 @@ def init_floor(root, floor):
 
 
 MIRRORED = ("questions.md", "todos.md", "notes.md")  # what a node's agents leave for the human, shown here like a local floor's
+
+
+LIVE_TTL = 5  # seconds a live read of a node floor is reused, so the panel does not hammer the node
+
+
+def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
+    """Reads what you act on (questions, to-dos, notes, and the node's own inbox/) from the node now, into state/<floor>/,
+    unless it was read less than ttl seconds ago. state/<floor>/live.json says when, and whether the node answered:
+    {"at": last try, "ok": did it answer, "copy": when the copy shown was last good}."""
+    now = time.time() if now is None else now
+    folder = Path(local) / "state" / floor["id"]
+    mark = folder / "live.json"
+    try:
+        seen = json.loads(mark.read_text())
+    except (OSError, ValueError):
+        seen = {}
+    if seen.get("ok") and now - seen.get("at", 0) < ttl:
+        return seen
+    ok = True
+    for name in MIRRORED:
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
+        if out is None:
+            ok = False
+        else:
+            put(folder / name, out)
+    inbox = Path(local) / "inbox" / floor["id"]
+    base = f"{node_factory(floor)}/inbox/{floor['id']}"
+    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cd {shlex.quote(base)} 2>/dev/null; for f in *.md; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
+    if out is None:
+        ok = False
+    for part in (out or "").split("=====FILE ")[1:]:
+        name, _, text = part.partition("\n")
+        name = name.strip()
+        if re.fullmatch(r"[\w.-]+\.md", name) and ".." not in name and not (inbox / name).exists():
+            put(inbox / name, text)  # a message the node's agent wrote; one already here is never replaced
+    seen = {"at": now, "ok": ok, "copy": now if ok else seen.get("copy", seen.get("at", 0))}
+    put(mark, json.dumps(seen))
+    return seen
+
+
+def live_line(seen, now):
+    """The card's line about how fresh the floor's state is; empty when it has never been read live."""
+    if not seen:
+        return ""
+    if seen.get("ok"):
+        return f"live {int(now - seen['at'])} s ago"
+    return f"node unreachable, showing the copy from {int(now - seen.get('copy', 0))} s ago"
 
 
 def pull(floor, run, local=FACTORY):
@@ -379,6 +428,9 @@ def main(argv):
             if '"state":"live"' in (run(["get", f"{floor['id']}-{key}", "--json"]) or ""):
                 continue  # left as it is, as on a local floor
             run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
+    elif argv[:1] == ["live"] and len(argv) == 2:
+        floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
+        print(json.dumps(live(floor, hc_runner(floor.get("via", ())))))
     elif argv == ["state"]:
         out = FACTORY / "state" / "remote"
         out.mkdir(parents=True, exist_ok=True)

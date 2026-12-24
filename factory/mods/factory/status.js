@@ -113,6 +113,8 @@ export async function demoStatus(root, floors) {
   await Promise.all(floors.filter((f) => f.machine).map(async (f) => { // a floor on another machine (factory/remote.py): read-only state
     const text = await readTextFile(`${root}/factory/state/remote/${f.id}.json`);
     if (text) found[`remote:${f.id}`] = JSON.parse(text);
+    const live = await readTextFile(`${root}/factory/state/${f.id}/live.json`); // remote.py live: when the node was last read, and whether it answered
+    if (text && live) found[`remote:${f.id}`].live = JSON.parse(live);
   }));
   return found;
 }

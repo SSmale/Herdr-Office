@@ -488,3 +488,58 @@ class RemoteCi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Live(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}
+
+    def run_fn(self, calls, fail=False):
+        def run(argv):
+            calls.append(argv)
+            if fail:
+                return None
+            if "inbox" in argv[-1] and "FILE" in argv[-1]:
+                return "=====FILE 2026-01-01T00-00-00.md\nhello from the node\n"
+            return "- [ ] manager: May I? | why: x | Yes: y | No: z\n" if "questions.md" in argv[-1] else ""
+        return run
+
+    def test_reads_live_then_serves_the_cache_for_five_seconds(self):
+        import tempfile
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1000)
+            first = len(calls)
+            self.assertGreater(first, 0)
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1003)
+            self.assertEqual(len(calls), first)  # cache respected
+            remote.live(self.FLOOR, self.run_fn(calls), d, now=1006)
+            self.assertGreater(len(calls), first)
+            self.assertIn("May I?", (Path(d) / "state" / "alpha" / "questions.md").read_text())
+            seen = json.loads((Path(d) / "state" / "alpha" / "live.json").read_text())
+            self.assertEqual((seen["ok"], seen["at"]), (True, 1006))
+
+    def test_the_nodes_inbox_is_copied_back_without_overwriting(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            mine = Path(d) / "inbox" / "alpha"
+            mine.mkdir(parents=True)
+            (mine / "2026-02-02T00-00-00.md").write_text("local")
+            remote.live(self.FLOOR, self.run_fn([]), d, now=1)
+            self.assertEqual((mine / "2026-01-01T00-00-00.md").read_text(), "hello from the node\n")
+            self.assertEqual((mine / "2026-02-02T00-00-00.md").read_text(), "local")
+
+    def test_an_unreachable_node_keeps_the_copy_and_says_how_old_it_is(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            remote.live(self.FLOOR, self.run_fn([]), d, now=1000)
+            remote.live(self.FLOOR, self.run_fn([], fail=True), d, now=2000)
+            self.assertIn("May I?", (Path(d) / "state" / "alpha" / "questions.md").read_text())
+            seen = json.loads((Path(d) / "state" / "alpha" / "live.json").read_text())
+            self.assertEqual((seen["ok"], seen["copy"]), (False, 1000))
+            self.assertIn("unreachable", remote.live_line(seen, 2000))
+
+    def test_the_card_line_shows_age_when_live(self):
+        self.assertEqual(remote.live_line({"ok": True, "at": 100, "copy": 100}, 130), "live 30 s ago")
+        self.assertEqual(remote.live_line({"ok": False, "at": 200, "copy": 100}, 400),
+                         "node unreachable, showing the copy from 300 s ago")
+        self.assertEqual(remote.live_line(None, 5), "")
