@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.118.0 (2026-12-24)
+
+### Features
+- the health check flags a manager who says work waits on the owner with nothing open for them
+
+### Other
+- Merge pull request #412 from SSmale/feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- FA-123 item 3 dropped
+
+## 0.117.5 (2026-12-24)
+
+### Fixes
+- History on a node floor is read from the node when it opens
+
+### Other
+- Merge pull request #409 from SSmale/fix/fa-122-remote-history
+- Merge branch 'main' into fix/fa-122-remote-history
+- merge main into fix/fa-122-remote-history
+
+## 0.117.4 (2026-12-24)
+
+### Other
+- Merge pull request #411 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-163 a blocked agent shows it was flagged and who acts
+
 ## 0.117.3 (2026-12-24)
 
 ### Other
