@@ -2660,7 +2660,8 @@ export default class Factory extends View {
       .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal())
       .when(!!pinReply(p), (e) => e.child(label(`Reply: ${preview(pinReply(p))}`, 13, C.muted).w_full().min_w(0).whitespace_normal()));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // UX-150: the room picture sits beside the list, never under its text
+        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8)
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label("Break room", 15, C.ink).font_semibold())
           .child(div().flex_1())
@@ -2674,7 +2675,8 @@ export default class Factory extends View {
             .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`))))
           .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
           .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
-          .children(this.pins.map(pin))));
+          .children(this.pins.map(pin))))
+        .child(image(`${CUT}/room-break.png`).w(300).h(240).flex_none()));
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
