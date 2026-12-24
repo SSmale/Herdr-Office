@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.92.1 (2026-12-24)
+
+### Fixes
+- tuck the first floor up under the ornate storey so no sky shows (UX-146)
+
+### Other
+- Merge pull request #329 from SSmale/fix/ux-146-roof-gap
+- Merge branch 'main' into fix/ux-146-roof-gap
+
 ## 0.92.0 (2026-12-24)
 
 ### Features
