@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.101.1 (2026-12-24)
+
+### Other
+- Merge pull request #351 from SSmale/ba/roadmap-drift-2
+- roadmap drift, UX-142 done and FA-097 listed
+
 ## 0.101.0 (2026-12-24)
 
 ### Features
