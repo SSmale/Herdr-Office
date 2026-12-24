@@ -54,9 +54,38 @@ def peek(address, floors):  # the argv without the PATH wrapper, which has its o
     action = json.loads(out.stdout)
     if action[0] == "terminal.open":
         argv = action[1]["argv"]
-        assert argv[:2] == ["sh", "-c"] and argv[3] == "sh" and "/usr/local/bin" in argv[2] and argv[2].endswith('exec "$@"'), argv
+        assert argv[:2] == ["sh", "-c"] and argv[3] == "sh" and "/usr/local/bin" in argv[2] and argv[2].endswith('"$@"; hc kill "$HC_TERMINAL_ID"') and 'hc label "$HC_TERMINAL_ID" "attach=' in argv[2], argv
         action[1]["argv"] = argv[4:]
     return action
+
+
+def action_for(address, floors, shells):
+    script = PEEK + f"\nconsole.log(JSON.stringify(terminalAction({json.dumps(address)}, {json.dumps(floors)}, {json.dumps(shells)})));"
+    out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr[-500:]
+    return json.loads(out.stdout)
+
+
+@unittest.skipUnless(shutil.which("node"), "node is not installed")
+class NoLeakedShells(unittest.TestCase):  # FA-107
+    floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}]
+
+    def test_an_open_attach_shell_is_peeked_not_opened_again(self):
+        got = action_for("node1/t2", self.floors, [{"address": "t77"}])
+        self.assertEqual(got, ["terminal.peek", {"terminal": "t77"}])
+
+    def test_the_first_press_opens_one_labelled_self_ending_tab(self):
+        got = action_for("node1/t2", self.floors, [])
+        self.assertEqual(got[0], "terminal.open")
+        script = got[1]["argv"][2]
+        self.assertIn('attach=node1/t2', script)  # the label a second press finds it by
+        self.assertTrue(script.endswith('hc kill "$HC_TERMINAL_ID"'))  # the shell the host leaves behind ends too
+
+    def test_a_remote_press_never_opens_a_tab_without_a_way_to_find_it(self):
+        for shells in ([], [{"address": "t1"}]):
+            got = action_for("node1/t2", self.floors, shells)
+            if got[0] == "terminal.open":
+                self.assertIn("attach=", got[1]["argv"][2])
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

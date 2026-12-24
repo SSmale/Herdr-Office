@@ -38,6 +38,11 @@ async function json(args, via = []) {
   return JSON.parse(out.stdout);
 }
 
+// FA-107: the host's attach shells for an address (labelled attach=<address> by the Terminal button)
+export async function attachShells(address) {
+  try { return (await json(["ls", "--label", `attach=${address}`])).terminals ?? []; } catch { return []; }
+}
+
 // { floor id: [{ role, status, say }] }
 export async function liveAgents(floors) {
   const found = {};
