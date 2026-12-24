@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.87.11 (2026-12-24)
+
+### Other
+- Merge pull request #306 from SSmale/feat/ux-127-floor-picker
+- one floor picker for Tickets, History and Notes (UX-127)
+
 ## 0.87.10 (2026-12-24)
 
 ### Other
