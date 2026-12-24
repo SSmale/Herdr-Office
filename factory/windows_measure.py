@@ -7,7 +7,7 @@ the panel's WINDOW_BOXES (text.js) are these numbers and test_panel.py checks ea
 import struct, sys, zlib
 from pathlib import Path
 
-CUT = Path(__file__).resolve().parent / "mods/factory/assets/cut16"
+CUT = Path(__file__).resolve().parent / "mods/factory/assets/cut17"
 
 
 def read_png(path):
