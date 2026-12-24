@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.103.3 (2026-12-24)
+
+### Fixes
+- remote demo commands show the building view with the slab's panes (UX-148)
+- remote slabs draw a pane per seat and a node's lower-case role label finds its desk (UX-148)
+
+### Other
+- Merge pull request #362 from SSmale/fix/ux-148
+
 ## 0.103.2 (2026-12-24)
 
 ### Fixes
