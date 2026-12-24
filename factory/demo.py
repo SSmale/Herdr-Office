@@ -116,7 +116,7 @@ class Demo:
 
     def note(self):
         lines = self.log.read_text(errors="replace").splitlines()
-        return " ".join(line[len("NOTE: "):] for line in lines if line.startswith("NOTE: "))
+        return "\n".join(line[len("NOTE: "):] for line in lines if line.startswith("NOTE: "))
 
     def stop(self):
         pid = self.running()
