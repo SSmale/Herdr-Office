@@ -412,5 +412,79 @@ class NodeFloorBoard(unittest.TestCase):
         self.assertIn('"tokens.json"', src)
 
 
+class RemoteCi(unittest.TestCase):
+    FLOOR = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "gitea": True, "repo": "me/alpha"}
+
+    def fake(self, pulls, statuses):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            joined = " ".join(argv)
+            if "/pulls?" in joined:
+                return None if pulls is None else json.dumps(pulls)
+            return json.dumps(statuses.get(argv[-1].split("/commits/")[1].split("/")[0], {}))
+        run.calls = calls
+        return run
+
+    def test_a_failing_check_on_a_pull_request_is_red_and_asked_through_the_node(self):
+        run = self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "failure", "total_count": 1}})
+        got = remote.ci(self.FLOOR, run)
+        self.assertTrue(got["red"])
+        self.assertEqual(got["problems"], ["alpha: PR #7 is failing"])
+        self.assertTrue(all(c[:3] == ["exec", "--on", "node1"] for c in run.calls))
+
+    def test_a_passing_check_is_not_red(self):
+        got = remote.ci(self.FLOOR, self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "success", "total_count": 2}}))
+        self.assertFalse(got["red"])
+        self.assertEqual(got["note"], "")
+
+    def test_no_check_anywhere_says_no_ci(self):
+        got = remote.ci(self.FLOOR, self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "", "total_count": 0}}))
+        self.assertFalse(got["red"])
+        self.assertEqual(got["note"], "no CI")
+
+    def test_a_node_that_cannot_be_asked_is_unknown_not_red(self):
+        got = remote.ci(self.FLOOR, self.fake(None, {}))
+        self.assertFalse(got["red"])
+        self.assertTrue(got["unknown"])
+
+    def test_ci_py_reads_what_the_node_state_pass_wrote(self):
+        import ci
+        with tempfile.TemporaryDirectory() as t:
+            old = ci.FACTORY
+            ci.FACTORY = Path(t)
+            try:
+                self.assertEqual(ci.from_node({"id": "alpha"})["unknown"], ["not asked yet"])
+                remote.put(Path(t) / "state" / "ci-remote" / "alpha.json", json.dumps({"red": True, "problems": ["x"], "unknown": [], "note": ""}))
+                self.assertTrue(ci.from_node({"id": "alpha"})["red"])
+            finally:
+                ci.FACTORY = old
+
+    def test_pace_of_a_node_floor_is_held_by_this_building(self):
+        import settings
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            budget = root / "my" / "budget.json"
+            budget.write_text(json.dumps({"paces": {"manual": {}, "fast": {}}, "floors": {}}))
+            remote.init_floor(root, {"id": "alpha", "machine": "node1"})
+            self.assertTrue(settings.change(budget, "floor.alpha.pace", "fast", 0, None, state=root / "h.json"))
+            self.assertEqual(json.loads(budget.read_text())["floors"]["alpha"]["pace"], "fast")
+
+    def test_start_and_product_page_buttons_are_shown_for_a_node_floor(self):
+        panel = (Path(remote.__file__).parent / "mods" / "factory" / "main.js").read_text()
+        for name in ("power", "product-page"):
+            self.assertRegex(panel, rf'floor\?\.path \|\| floor\?\.machine\)[^\n]*button\("{name}"')
+        start = (Path(remote.__file__).parent / "start-floor.sh").read_text()
+        self.assertIn('remote.py" start "$floor"', start)  # a node floor starts through its readiness check, whose reason the card shows
+        interview = (Path(remote.__file__).parent / "start-interview.sh").read_text()
+        self.assertNotIn("floors.json", interview)  # the page lives under this building's my/briefs: the same file for any floor
+
+    def test_a_floor_that_is_not_on_gitea_says_no_ci(self):
+        got = remote.ci({**self.FLOOR, "gitea": False}, self.fake([], {}))
+        self.assertEqual((got["red"], got["note"]), (False, "no CI"))
+
+
 if __name__ == "__main__":
     unittest.main()
