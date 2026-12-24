@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.114.3 (2026-12-24)
+
+### Other
+- Merge pull request #392 from SSmale/qa/ux-152-checked
+- UX-152 checked
+
 ## 0.114.2 (2026-12-24)
 
 ### Other
