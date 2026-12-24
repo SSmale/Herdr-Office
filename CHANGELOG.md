@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.114.8 (2026-12-24)
+
+### Fixes
+- the desk-size test follows the office's deskBox definition (UX-155)
+
+### Other
+- Merge pull request #399 from SSmale/fix/ux-155-test-hit
+- Merge branch 'main' into fix/ux-155-test-hit
+
 ## 0.114.7 (2026-12-24)
 
 ### Fixes
