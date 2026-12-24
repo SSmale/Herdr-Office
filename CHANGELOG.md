@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.91.10 (2026-12-24)
+
+### Other
+- Merge pull request #327 from SSmale/docs/remote-floor-rule
+- Merge branch 'main' into docs/remote-floor-rule
+- every feature must work on a remote floor via its via
+
 ## 0.91.9 (2026-12-24)
 
 ### Fixes
