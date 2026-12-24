@@ -293,7 +293,10 @@ class Buttons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         for gone in ('button("board"', 'button("pace"', 'meeting ? "Meetings" : "History"'):
             self.assertNotIn(gone, panel)
-        top = panel[panel.index('button("update-check"'):panel.index('button("reload-now"')]
+        top = panel[panel.index('button("tickets-open"'):panel.index('button("reload-now"')]
+        for moved in ("update-check", "update-undo", "changelog"):  # UX-137: they live in Settings now
+            self.assertNotIn(f'button("{moved}"', top)
+            self.assertIn(f'button("{moved}"', panel[panel.index("  settingsView() {"):])
         for top_id in ("tickets-open", "breakroom-open", "settings-open"):
             self.assertIn(f'button("{top_id}"', top)
 
