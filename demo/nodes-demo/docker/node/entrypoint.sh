@@ -54,7 +54,9 @@ if [ -n "${FLOOR:-}" ]; then
   (umask 077; printf '%s' "${ANTHROPIC_API_KEY:-}" > /home/herdr/.anthropic-key); chown herdr:herdr /home/herdr/.anthropic-key
   printf '%s' "${ANTHROPIC_BASE_URL:-}" > /home/herdr/.anthropic-base-url; chown herdr:herdr /home/herdr/.anthropic-base-url
   printf '%s' "${DEMO_AGENT_MODEL:-}" > /home/herdr/.agent-model; chown herdr:herdr /home/herdr/.agent-model
-  unset ANTHROPIC_API_KEY ANTHROPIC_BASE_URL
+  # FA-113: the Claude OAuth token goes the same way: a private file that factory/gateway-env.sh reads for hc run agents
+  (umask 077; printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN:-}" > /home/herdr/.claude-oauth-token); chown herdr:herdr /home/herdr/.claude-oauth-token; chmod 600 /home/herdr/.claude-oauth-token
+  unset ANTHROPIC_API_KEY ANTHROPIC_BASE_URL CLAUDE_CODE_OAUTH_TOKEN
   for r in ${ROLES:-manager dev qa}; do
     # the floor's real agents are provisioned (/home/herdr/factory-src exists): no dummy dev/qa here (the manager role is unchanged)
     if [ "$r" != manager ] && [ -d /home/herdr/factory-src ]; then echo "skipping dummy $FLOOR-$r: /home/herdr/factory-src exists"; continue; fi
