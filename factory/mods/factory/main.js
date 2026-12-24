@@ -2460,6 +2460,11 @@ export default class Factory extends View {
           .child(label("The hourly limit keeps applying. The ignore clears itself at the weekly reset.", 11, C.muted))
           .child(label("Manager Notes", 12, C.muted).font_semibold())
           .child(row("Notes listed per floor (the rest stay in the file)", step("notes-cap", "notes.cap", d.notes_cap ?? 100, 10, 1, 1000)))
+          .child(label("Updates", 12, C.muted).font_semibold())
+          .child(row(this.version ? `Version v${this.version}` : "Version",
+            button("update-check", this.updating === "check" ? "Checking…" : "Check for updates", (_e, cx) => this.runUpdate("check", cx)),
+            ...(this.updateState?.previous ? [button("update-undo", "Undo update", (_e, cx) => this.runUpdate("undo", cx))] : []),
+            button("changelog", "Changelog", (_e, cx) => this.openChangelog(cx))))
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
@@ -2940,12 +2945,9 @@ export default class Factory extends View {
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
             .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
-        .child(button("update-check", this.updating === "check" ? "Checking…" : "Check for updates", (_e, cx) => this.runUpdate("check", cx)).bg(C.cream))
-        .when(!!this.updateState?.previous, (e) => e.child(button("update-undo", "Undo update", (_e, cx) => this.runUpdate("undo", cx)).bg(C.cream)))
         .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)).bg(C.cream))
         .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)).bg(C.cream))
         .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)).bg(C.cream))
-        .child(button("changelog", "Changelog", (_e, cx) => this.openChangelog(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))
         .child(label(this.demo ? "SAMPLE DATA" : this.error || (this.ci && Object.keys(this.ci).length ? "Live" : "Live · waiting for the first CI check"), 11, C.gold)))
