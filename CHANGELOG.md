@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.91.6 (2026-12-24)
+
+### Other
+- Merge pull request #322 from SSmale/ba/roadmap-ux144
+- UX-144 on the roadmap
+
 ## 0.91.5 (2026-12-24)
 
 ### Other
