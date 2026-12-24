@@ -4,7 +4,7 @@ import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
-import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
+import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
 import { useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
@@ -1683,39 +1683,31 @@ export default class Factory extends View {
     const s = this.seats(BUILDING)[0];
     const bubbles = [], desks = [];
     const scene = div().relative().w(q(802)).h(q(642)).child(img("room-boss", 0, 34, 802, 575));
-    if (s.staffed) {
-      scene.child(img(`BOSS-${s.status}`, 205, 326, 165, 157));
-      desks.push({ key: "building-0", box: { left: 205, top: 326, w: 165, h: 157 }, seat: s });
-      const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.status === "working" ? "working" : "idle";
-      bubbles.push(div().absolute().left(q(205)).top(q(306)).w(q(165)).flex().justify_center()
-        .child(div().id("boss-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(s.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, s, cx)).child(label(text, Math.max(9, q(15)), C.ink).font_semibold())));
-    }
-    // the caretaker has a desk at the side of the same office
-    const care = this.seats(BUILDING)[1];
-    if (care.staffed) {
-      scene.child(img(`CARE-${care.status}`, 395, 235, 130, 124));
-      desks.push({ key: "building-1", box: { left: 395, top: 235, w: 130, h: 124 }, seat: care });
-      bubbles.push(div().id("care").absolute().left(q(390)).top(q(236)).w(q(140)).flex().justify_center()
-        .child(div().id("care-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(care.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, care, cx))
-          .child(label(care.status === "needs" ? "Caretaker: ⚠" : `Caretaker: ${care.status}`, Math.max(9, q(14)), C.ink))));
-    }
-    // the front desk, who asks you the floors' questions in the Claude app
-    const desk = this.seats(BUILDING)[2];
-    if (desk.staffed) {
-      scene.child(img(`DESK-${desk.status}`, 560, 305, 130, 124));
-      desks.push({ key: "building-2", box: { left: 560, top: 305, w: 130, h: 124 }, seat: desk });
-      bubbles.push(div().id("desk").absolute().left(q(530)).top(q(312)).w(q(190)).flex().justify_center()
-        .child(div().id("desk-say").px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(desk.status === "needs" ? C.gold : C.white)
-          .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, desk, cx))
-          .child(label(desk.status === "needs" ? "Front desk: ⚠ asking" : `Front desk: ${desk.status}`, Math.max(9, q(14)), C.ink))));
-    }
+    // UX-035: the three desks are floor-sized (hit.js OFFICE), carry no labels (a name tag shows on hover, as on a floor) and
+    // a prompt only when that desk needs you or is blocked
+    const staff = [s, ...[1, 2].map((i) => this.seats(BUILDING)[i])];
+    staff.forEach((p, i) => {
+      if (!p.staffed) return;
+      const box = OFFICE[i], x = box.left + 82, y = box.top + 77; // the seat that deskBox(x, y) puts the sprite on
+      scene.child(img(`${["BOSS", "CARE", "DESK"][i]}-${p.status}`, box.left, box.top, box.w, box.h));
+      desks.push({ key: `building-${i}`, box, seat: p });
+      if (this.hovered === `building-${i}`) {
+        scene.child(div().absolute().left(q(box.left)).top(q(box.top + box.h)).w(q(box.w)).flex().justify_center()
+          .child(div().px(q(6)).bg(C.white).rounded(5).border(1).border_color(C.ink).child(label(roleName(p.role), Math.max(9, q(15)), C.ink).font_semibold())));
+      }
+      if (p.status === "needs" || p.status === "blocked") {
+        const bb = bubbleBox(x, y), id = ["boss", "care", "desk"][i];
+        bubbles.push(div().absolute().left(q(bb.left)).top(q(bb.top)).w(q(bb.w)).flex().justify_center()
+          .child(div().id(`${id}-say`).px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(p.status === "needs" ? C.gold : C.rose)
+            .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(BUILDING, p, cx))
+            .child(label(p.status === "needs" ? "⚠ NEEDS YOU" : "■ BLOCKED", Math.max(9, q(15)), p.status === "blocked" ? C.red : C.ink).font_semibold())));
+      }
+    });
     // the treasurer: a script, not an agent, so it costs nothing. Shows who the budget is shared between.
     const bank = this.demo ? { floors: [this.floors[0]?.name] } : this.usage?.bank;
     if (bank) {
-      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 380, 395, 130, 124));
-      scene.child(div().absolute().left(q(310)).top(q(500)).w(q(260)).flex().justify_center()
+      scene.child(img(`BANK-${bank.floors.length ? "working" : "idle"}`, 580, 370, 130, 124));
+      scene.child(div().absolute().left(q(515)).top(q(496)).w(q(260)).flex().justify_center()
         .child(div().px(q(8)).py(q(2)).rounded(6).border(2).border_color(C.ink).bg(C.white)
           .child(label(`Treasurer: ${bank.floors.length ? `budget with ${bank.floors.map((id) => this.floors.find((x) => x.id === id)?.name ?? id).join(", ")}` : "everyone idle"}`, Math.max(9, q(13)), C.ink))));
     }
