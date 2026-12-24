@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.84.8 (2026-12-24)
+
+### Other
+- Merge pull request #291 from SSmale/ba/fa-083-roadmap
+- FA-083 on the roadmap beside FA-081
+
 ## 0.84.7 (2026-12-24)
 
 ### Fixes
