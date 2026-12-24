@@ -107,6 +107,7 @@ export function parseCommand(text) {
   if (text === "reload-state") return { reloadState: true }; // `banner: visible|hidden, covered: yes|no` on the clipboard
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
+  if (text === "remote-fine" || text === "remote-broken") return { remoteDemo: text.slice(7) }; // UX-132: a sample remote floor, reachable or not, in the building view
   const tw = text.match(/^tower-(\d+)(-red)?(?:-seats-(\d+))?$/); // UX-119: draw a demo tower of n floors, CI red or not, m seats each
   if (tw) return { tower: { floors: Math.min(12, Number(tw[1])), red: !!tw[2], seats: Math.min(14, (tw[3] ? Number(tw[3]) : 9)) } };
   if (text === "roof-shot") return { tower: { floors: 3, red: false, seats: 9 } }; // UX-131: the roof on a 3 floor tower (tower-1, tower-9 and -red show the others)
@@ -592,6 +593,17 @@ export const WINDOWS_LARGE = [[94, 244], [119, 256], [145, 269], [170, 283], [19
 export function storeyPlan(large) {
   return large ? { names: ["storey-large", "storey-large-red"], w: 432, h: 324, dx: -5, dy: 83, step: 71, windows: WINDOWS_LARGE }
     : { names: ["storey", "storey-red"], w: 428, h: 342, dx: 0, dy: 0, step: 112, windows: WINDOWS_SMALL };
+}
+
+// A remote floor (one with a `machine`) is drawn as its own slab: FINE when the last `remote.py state` listed terminals for it,
+// BROKEN when it did not (or there is no state yet). UX-132. `rem` is that state, `{terminals: [...]}`, or undefined.
+export const remoteSlabName = (rem) => rem && Array.isArray(rem.terminals) && rem.terminals.length ? "remote-fine" : "remote-broken";
+// The slab pictures (px) are scaled to the storey's body width (277.5) and stand on its base: centred on the body, bottom on the front corner.
+export const REMOTE_SLABS = { "remote-fine": [498, 387], "remote-broken": [497, 388] };
+export function remoteSlabBox(name, storeyX, storeyY) {
+  const [pw, ph] = REMOTE_SLABS[name], k = 277.5 / 498;
+  const w = pw * k, h = ph * k;
+  return { x: storeyX + (208 + 948) / 2 * 0.375 - w / 2, y: storeyY + 690 * 0.375 - h, w, h };
 }
 
 // The tower, when the larger pictures are on disk (UX-119). Everything is drawn units (art x 0.375 for the storey). The pieces

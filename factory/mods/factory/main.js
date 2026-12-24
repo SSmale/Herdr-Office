@@ -5,14 +5,14 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, peekProblem, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, peekProblem, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
-const CUT = "mods/factory/assets/cut16";
+const CUT = "mods/factory/assets/cut17";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
 // where the windows are on the storey picture, front face then side face
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
@@ -311,7 +311,7 @@ export default class Factory extends View {
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       try { // all the pictures, the window panes included (UX-119)
-        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", "remote-fine", "remote-broken", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
         this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
       } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
@@ -352,6 +352,7 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
     if (cmd.building) { this.towerDemo = null; this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
@@ -1455,7 +1456,9 @@ export default class Factory extends View {
         const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
         continue;
       }
-      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[si(j)].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
+      const slab = large && (f.tower === undefined ? f.machine : demo.remote && f.tower === 0) ? remoteSlabName(f.tower === undefined ? this.apps[`remote:${f.id}`] : { terminals: demo.remote === "fine" ? [{}] : [] }) : null; // UX-132
+      if (slab) { const b = remoteSlabBox(slab, tower.storeys[si(j)].x, y); scene.child(img(slab, b.x, b.y, b.w, b.h)); }
+      else scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[si(j)].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
@@ -1464,6 +1467,7 @@ export default class Factory extends View {
         if (spare >= 0) shown[spare] = s;
       }
       shown.forEach((s, i) => {
+        if (slab) return; // the slab's painted windows are not the storey's: no panes over them until UX-129
         const on = s.staffed && LIT[s.status];
         if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
           const pane = paneOf(i, s.staffed ? s.status : null);

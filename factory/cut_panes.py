@@ -4,7 +4,7 @@
 Usage: python3 factory/cut_panes.py <design/sprites folder> [out folder]   (macOS: uses sips)
 Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, roof.png (already transparent), building-foundation.jpg.
 The sheet has the right wall face in the top row and the left face in the bottom row; colours run red, blue, yellow, green.
-The PNGs are committed in assets/cut16 so every checkout draws them.
+The PNGs are committed in assets/cut17 so every checkout draws them.
 """
 import shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
@@ -114,11 +114,31 @@ def cut_doors(folder, out):
         print(name, x1 - x0 + 1, y1 - y0 + 1)
 
 
+def cut_remote(folder, out):
+    """UX-132: remote-floors.jpg has the FINE slab (left) and the BROKEN slab (right) on magenta, each with a caption below that is left out."""
+    img = pixels(folder / "remote-floors.jpg")
+    h, w = len(img), len(img[0])
+    keep = {(x, y) for y in range(CAPTION_TOP) for x in range(w) if not pink(img[y][x], 130)}
+    for _ in range(5):  # the roof edge has a wider tinted fringe
+        keep -= {(x, y) for x, y in keep if pink(img[y][x], 50)
+                 and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+    for col, name in enumerate(("remote-fine", "remote-broken")):
+        mine = [(x, y) for x, y in keep if x * 2 // w == col]
+        x0, x1, y0, y1 = min(x for x, _ in mine), max(x for x, _ in mine), min(y for _, y in mine), max(y for _, y in mine)
+        png(out / f"{name}.png", [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+        print(name, x1 - x0 + 1, y1 - y0 + 1)
+
+
+CAPTION_TOP = 650  # rows from here down hold the captions
+
+
 if __name__ == "__main__":
     here = Path(__file__).parent
-    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut16"
+    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut17"
     out.mkdir(parents=True, exist_ok=True)
     cut(folder / "window-panes-colours.jpeg", out)
     cut_boxes(folder, out)
     cut_roof(folder, out)
     cut_doors(folder, out)
+    if (folder / "remote-floors.jpg").exists():
+        cut_remote(folder, out)
