@@ -56,6 +56,7 @@ Not in it: the Copy button and manager notes (Next).
 - [UX-139](tickets/UX-139.md): fix, Check for updates shows "cx is no longer valid" (priority 1)
 - [UX-140](tickets/UX-140.md): fix, hovering a machine floor's sprite shows "child(value) expects an element" (priority 1)
 - [UX-141](tickets/UX-141.md): fix, Send now on a queued message: say why it failed, wrap the error in full (priority 1)
+- [UX-144](tickets/UX-144.md): fix, the demo web view's details can be selected and copied (it pauses its redraw while text is selected) (priority 1)
 - [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
