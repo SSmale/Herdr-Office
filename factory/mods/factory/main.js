@@ -3,9 +3,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
-import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
+import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -379,6 +379,10 @@ export default class Factory extends View {
       this.barSelectable = false;
       const view = this.demoLine(floor);
       this.copy(cmd.select ? (view && this.barSelectable ? "selectable" : view ? "plain" : "none") : this.barText(floor), cx);
+      return;
+    }
+    if (cmd.terminalAction) { // FA-107: `terminal-action <addr>` the action a press runs now; `attach-shells <addr>` how many attach shells it has
+      attachShells(cmd.terminalAction).then((shells) => { this.copy(cmd.count ? String(shells.length) : JSON.stringify(terminalAction(cmd.terminalAction, this.floors, shells)), cx); });
       return;
     }
     if (cmd.peekAction) { this.copy(machineReason(cmd.peekAction, this.floors, this.state) || JSON.stringify(peekAction(cmd.peekAction, this.floors)), cx); return; } // `peek-action <address>`: what Terminal would run
@@ -795,7 +799,16 @@ export default class Factory extends View {
     if (off) { this.fail(off); this.chatNote = this.chat ? off : ""; return; }
     const why = peekProblem(agent.address, this.floors, terminals().map((t) => t.address));
     if (why) { this.fail(why); this.chatNote = this.chat ? why : ""; return; } // a press that cannot open anything says so (FA-097)
-    run(...peekAction(agent.address, this.floors)); // a machine floor's terminal opens through its via
+    const action = peekAction(agent.address, this.floors);
+    if (action[0] !== "terminal.open") { run(...action); return; }
+    // a machine floor's terminal opens through its via, once: a press while its shell is open, or just opened, shows that one (FA-107)
+    this.attaching ??= new Map();
+    const at = this.attaching.get(agent.address) ?? 0;
+    if (Date.now() - at < 15000) return;
+    this.attaching.set(agent.address, Date.now());
+    attachShells(agent.address).then((shells) => {
+      if (shells.length) { this.attaching.delete(agent.address); run(...terminalAction(agent.address, this.floors, shells)); } else run(...action);
+    });
   }
 
   // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
