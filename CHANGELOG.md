@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.115.0 (2026-12-24)
+
+### Features
+- ux: layout mode for the manager's office sprites, entry button and docs (UX-157)
+- ux: layout mode for the manager's office sprites (UX-157, wip)
+
+### Fixes
+- ux: office-layout opens the building manager's office itself (UX-157)
+- ux: Title Case on the layout mode's labels, its panel scrolls (UX-157)
+
+### Other
+- Merge pull request #401 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+- Merge branch 'ux/157-audit' into feat/ux-157-office-layout
+
 ## 0.114.9 (2026-12-24)
 
 ### Fixes
