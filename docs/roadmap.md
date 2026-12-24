@@ -26,7 +26,20 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 ## Done: the larger floor and the gazette page
 Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
-## Now: remote floors, gateway, Gitea and updater (the human's bundle)
+## Now: the next block (the human, 2026-12-24)
+Picked by the human: A the store room and break room, B the README and release media, C the newspaper, D repo hygiene, E panel polish, in this order. Each ticket's `order:` is its place in the sequence (the dev takes one at a time); the grouping is in [the epics audit](epics-audit.md).
+Try it: the iron door opens a store room, the break room has a picture, the README and a release show today's panel, then the smaller fixes and polish.
+Not in it: remote floors (done, below), the panel ideas and factory ideas of the audit (Future), a sponsor link (needs the human's address).
+Art from the human: none needed; the sheets for A are already in `design/sprites/` (`room-storage-large.jpeg`, `room-storage-small.jpeg`, `props-storage-shelves-desks.jpeg`, `props-filing-cabinets.jpeg`, `breakroom-mockup.jpeg`, `props-lounge-furniture-transparent.png`, `props-kitchen-transparent.png`).
+- **A, store room and break room** (the doors UX-108, the characters UX-142 and the remote slabs UX-132 are done): [UX-149](tickets/UX-149.md) the store room screen (order 23), [UX-150](tickets/UX-150.md) a break room picture (24), [UX-090](tickets/UX-090.md) new desk sprites (25), [UX-097](tickets/UX-097.md) a typing dev (26), [UX-035](tickets/UX-035.md) art fixes (27)
+- **B, release media** (README, screenshots, videos): [FA-110](tickets/FA-110.md) README shots (28), [FA-012](tickets/FA-012.md) screenshots in release notes (29), [FA-013](tickets/FA-013.md) clips (30), [FA-017](tickets/FA-017.md) office video, built, waits for the tester (31), [FA-014](tickets/FA-014.md) sponsor link, later (32)
+- **C, newspaper**: [UX-033](tickets/UX-033.md) digests (33, with the human), [UX-082](tickets/UX-082.md) floors feed a section (34), [UX-083](tickets/UX-083.md) on the building view (35), [UX-102](tickets/UX-102.md) gazette times (36), [FA-025](tickets/FA-025.md) a dependency's release notes (37)
+- **D, repo hygiene**: [FA-032](tickets/FA-032.md) (38), [FA-060](tickets/FA-060.md) (39), [FA-057](tickets/FA-057.md) (40), [FA-038](tickets/FA-038.md) (41), [FA-036](tickets/FA-036.md) (42), [FA-035](tickets/FA-035.md) (43), [FA-063](tickets/FA-063.md) (44), [FA-086](tickets/FA-086.md) (45)
+- **E, panel polish**: [UX-113](tickets/UX-113.md) (46), [UX-114](tickets/UX-114.md) (47), [UX-104](tickets/UX-104.md) (48), [UX-105](tickets/UX-105.md) (49), [UX-070](tickets/UX-070.md) (50), [UX-077](tickets/UX-077.md) (51), [UX-096](tickets/UX-096.md) (52), [UX-095](tickets/UX-095.md) (53), [UX-093](tickets/UX-093.md) (54), [UX-094](tickets/UX-094.md) (55), [UX-019](tickets/UX-019.md) (56), [UX-061](tickets/UX-061.md) (57), [UX-073](tickets/UX-073.md) (58)
+- Built and merged, waiting only for the tester (not dev work): UX-113, UX-114, UX-104, UX-105, FA-017 and the rest listed as stale in the audit.
+
+## Done: remote floors, gateway, Gitea and updater (the human's bundle)
+Built and merged by 2026-12-24; QA signs off the last few (FA-097, FA-101, FA-105 to FA-109, UX-143, UX-147). UX-148 (windows for remote teams) and [FA-108](tickets/FA-108.md) (the panel stays responsive when a remote floor is lost) are ready to build and keep priority 1 as fixes, in the Fix line below.
 Picked by the human 2026-12-23: land their whole bundle in its own order, nothing we have dropped, each part an addition or an option. The human OK'd the three safety files. FA-071 (auto-update) is refined: tell first, apply on a click.
 Try it: a remote floor shows in the panel with its machine and works like a local one; a gateway, Codex, Gitea or GitLab floor is switched on in `floors.json`.
 Not in it: anything that replaces what exists.
@@ -51,7 +64,7 @@ Not in it: anything that replaces what exists.
 - [FA-085](tickets/FA-085.md): fix, a node agent's first start skips the trust and autocompact prompts (priority 2)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
-## Then: fixes after the larger floor
+## Done: fixes after the larger floor (some wait for the tester)
 Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), the Board opens (UX-121), the floor dropdown is gone (UX-122).
 Not in it: the Copy button and manager notes (Next).
 
@@ -75,7 +88,7 @@ Not in it: the Copy button and manager notes (Next).
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Next: empty
-Nothing is refined. UX-142 is done, so the next increment is still to be picked after the Now work above.
+Empty: the next increment is picked after the Now block above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).

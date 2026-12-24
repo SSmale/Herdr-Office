@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.103.5 (2026-12-24)
+
+### Other
+- Merge pull request #364 from SSmale/ba/now-block-2
+- Merge branch 'main' into ba/now-block-2
+- new Now block (store room, release media, newspaper, hygiene, polish), remote floors to Done
+
+## 0.103.4 (2026-12-24)
+
+### Other
+- Merge pull request #363 from SSmale/qa/signoff
+- Merge branch 'main' into qa/signoff
+- QA signoff of epics 1 and 2 tickets
+
 ## 0.103.3 (2026-12-24)
 
 ### Fixes
