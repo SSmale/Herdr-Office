@@ -559,6 +559,41 @@ class WeekBanner(unittest.TestCase):
         self.assertIn("cmd.weekFullDemo", main)
 
 
+class NarrowPanel(unittest.TestCase):
+    def test_narrow_width_rule(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([NARROW_W, [0, 705, 899, 900, 1200, 1280].map(isNarrow)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [900, [False, True, True, False, False, False]])
+
+    def test_building_scale_readable_when_narrow(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([buildingScale(669, 308, 650, 1500, false), buildingScale(669, 308, 650, 1500, true), buildingScale(300, 308, 650, 1500, true)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        wide, narrow, tiny = json.loads(out.stdout)
+        self.assertLess(wide, 0.25)  # fitted to the height: unreadable cards
+        self.assertGreater(narrow, 0.95)  # fitted to the width: the pane scrolls
+        self.assertEqual(tiny, 0.6)
+        self.assertGreater(narrow * 1500, 308)  # the drawing is taller than the pane, so the pane has something to scroll to
+        main = (SOURCE.parent / "main.js").read_text()
+        # the scrolling drawing must not shrink to the pane (QA: content measured as the view, offset stuck at 0)
+        self.assertIn('id("building-scroll")', main)
+        self.assertRegex(main, r'id\("building-scroll"\)[^\n]*child\(scene\.flex_none\(\)\)\.child\(div\(\)\.id\("building-end"\)')
+        # scroll_to_item(kids - 1) is the bottom only when the pane has a last child other than the first
+        self.assertRegex(main, r"building: 2, page: 3")
+
+    def test_panel_width_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [{"panelWidth": "705"}, {"panelWidth": "off"}, {"usage": "panel-width"}])
+
+    def test_scroll_pane_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify(["scroll-inbox bottom", "scroll-building top", "scroll-page bottom", "scroll-inbox", "scroll-floor top"].map(parseCommand)));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got[:3], [{"scrollPane": "inbox", "scrollTo": "bottom"}, {"scrollPane": "building", "scrollTo": "top"}, {"scrollPane": "page", "scrollTo": "bottom"}])
+        self.assertEqual(got[3], {"usage": "scroll"})
+        self.assertIsNone(got[4])
+
+
 class Commands(unittest.TestCase):
     def parse(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(parseCommand({js(text)})));"

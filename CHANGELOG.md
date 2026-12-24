@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.119.0 (2026-12-24)
+
+### Features
+- the panel stacks and wraps below 900 px wide (UX-162)
+
+### Fixes
+- scroll-building bottom reveals a last child, so it moves the pane (UX-162)
+- the narrow building drawing keeps its full height so the pane scrolls (UX-162)
+- the stacked inbox is one scrolling list; scroll-<pane> command (UX-162)
+- floor cards stay readable in the narrow building pane, which scrolls (UX-162)
+- ux: the stacked building pane is tall enough to read the floor cards (UX-162)
+
+### Other
+- Merge pull request #413 from SSmale/ux/162-audit
+- Merge branch 'fix/ux-162-cards' into mgr/ux-162
+- Merge branch 'main' into ux/162-audit
+
 ## 0.118.0 (2026-12-24)
 
 ### Features
