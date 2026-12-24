@@ -22,7 +22,7 @@ def mod_source(folder):
 
 
 MOD = mod_dir()
-ASSETS = MOD / "assets" / "cut14"
+ASSETS = MOD / "assets" / re.search(r"assets/(cut\d+)", (MOD / "main.js").read_text()).group(1)  # the folder the panel names
 
 
 def size(path):
