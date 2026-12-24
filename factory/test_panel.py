@@ -274,6 +274,16 @@ class Buttons(unittest.TestCase):
         for top_id in ("tickets-open", "breakroom-open", "settings-open"):
             self.assertIn(f'button("{top_id}"', top)
 
+    def test_the_rail_shows_both_doors_and_only_the_break_room_one_opens(self):  # UX-108
+        panel = (SOURCE.parent / "main.js").read_text()
+        rail = panel[panel.index("\n  rail() {"):panel.index("// ---- middle: the selected floor")]
+        self.assertIn('door("rail-breakroom", "door-break", "Break room"', rail)
+        self.assertIn("this.pressRailDoor(cx)", rail)
+        self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
+        self.assertIn('door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null)', rail)
+        for name in ("door-break", "door-store"):
+            self.assertTrue((SOURCE.parent / "assets" / "cut16" / f"{name}.png").exists(), name)
+
     def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
         panel = (SOURCE.parent / "main.js").read_text()
         add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
@@ -353,10 +363,10 @@ class TerminalLast(unittest.TestCase):
     def test_only_the_terminal_buttons_a_prompt_and_the_interview_open_a_terminal(self):
         panel = (SOURCE.parent / "main.js").read_text()
         calls = [l.strip() for l in panel.splitlines() if "this.peek(" in l]
-        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt"]
+        allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt", "// peek-allowed: do command"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 6)
         self.assertNotIn('"now-terminal"', panel)
 
 
@@ -653,6 +663,9 @@ class Newspaper(unittest.TestCase):
     def test_its_commands(self):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
+        self.assertEqual(self.js('parseCommand("rail-breakroom")'), {"railBreakroom": True})
+        self.assertEqual(self.js('parseCommand("rail")'), {"rail": True})
+        self.assertIn("if (cmd.rail) { this.slim = !this.slim;", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
