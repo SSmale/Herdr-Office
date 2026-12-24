@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.105.0 (2026-12-24)
+
+### Features
+- a break room picture beside the break room list (UX-150)
+
+### Other
+- Merge pull request #370 from SSmale/feat/ux-150-break-room
+- Merge branch 'main' into feat/ux-150-break-room
+
 ## 0.104.3 (2026-12-24)
 
 ### Fixes
