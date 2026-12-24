@@ -1104,14 +1104,17 @@ export default class Factory extends View {
     if (this.demo || checking() || !this.root || this.updating) return;
     this.updating = word;
     cx.notify();
-    try {
-      await exec("python3", ["-I", `${this.root}/factory/update.py`, word], { cwd: this.root, timeout: 1500000 });
-    } catch (e) {
-      if (word !== "check") this.fail(`Update ${word} failed: ${e.message ?? e}`);
-    }
-    this.updating = null;
-    await this.readUpdate(cx);
-    cx.notify();
+    // A click's cx is valid only during the click: after the await, work on the spawned task's own cx (UX-139).
+    return tracked(cx, async (task) => {
+      try {
+        await exec("python3", ["-I", `${this.root}/factory/update.py`, word], { cwd: this.root, timeout: 1500000 });
+      } catch (e) {
+        if (word !== "check") this.fail(`Update ${word} failed: ${e.message ?? e}`);
+      }
+      this.updating = null;
+      await this.readUpdate(task);
+      task.notify();
+    });
   }
 
   updateBar() {

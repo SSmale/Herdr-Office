@@ -1055,3 +1055,13 @@ class Commands(unittest.TestCase):
 
     def test_a_repeat_is_listed_once(self):
         self.assertEqual(self.of("`ls -l` and `ls -l`"), ["ls -l"])
+
+
+class UpdateCx(unittest.TestCase):
+    def test_runupdate_never_uses_the_clicks_cx_after_an_await(self):
+        # UX-139: a click's cx is valid only during the click
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("async runUpdate(word, cx) {", 1)[1].split("\n  }\n", 1)[0]
+        after = body.split("return tracked(cx, async (task) => {", 1)
+        self.assertEqual(len(after), 2, "the work after the await runs on the spawned task")
+        self.assertNotRegex(after[1], r"\bcx\b")
