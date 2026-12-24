@@ -37,6 +37,15 @@ def js(value):
     return json.dumps(value)
 
 
+class OneFloorPicker(unittest.TestCase):
+    def test_tickets_history_and_notes_share_the_one_floor_picker(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertEqual(js.count("const floorPicker = "), 1)
+        for prefix in ("tickets-floor-", "history-", "notes-floor-"):
+            self.assertIn(f'floorPicker("{prefix}"', js)
+            self.assertNotIn(f"button(`{prefix}${{", js)
+
+
 class StoreyPlan(unittest.TestCase):
     def plan(self, large):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
@@ -61,8 +70,8 @@ class StoreyPlan(unittest.TestCase):
         t = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(len(t["storeys"]), 3)
         rf = t["pieces"]["roof"]["w"] / 1345
-        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
-        self.assertIn("const BOSS_STOREY = false;", SOURCE.with_name("main.js").read_text())
+        self.assertAlmostEqual(t["pieces"]["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+        self.assertIn("const BOSS_STOREY = true;", SOURCE.with_name("main.js").read_text())
 
     def test_the_tower_pieces_share_one_width_and_meet(self):
         for n in (0, 1, 3, 7):
@@ -78,7 +87,7 @@ class StoreyPlan(unittest.TestCase):
             # the roof's left rim tip (art 329, drawn at the roof's scale) meets the top storey's slab tip (art 298): no storey top shows beside the roof
             rf = p["roof"]["w"] / 1345
             if n:
-                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf, t["storeys"][0]["y"] + 298 * 0.375, places=2)
+                self.assertAlmostEqual(p["roof"]["y"] + 329 * rf + 8, t["storeys"][0]["y"] + 298 * 0.375, places=2)
             # the foundation continues the walls: same body width, front corner on the storey's (art 563 vs 583), its slab (393) on the lowest base (690)
             if n:
                 lowest = t["storeys"][n - 1]
@@ -137,10 +146,31 @@ class StoreyPlan(unittest.TestCase):
         self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
         self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
         self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
-        # its slab tip (art 222 of 700) sits on the storey's (298), its base (697) on the storey's (690)
+        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
         sy = b["h"] / 700
         self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
-        self.assertAlmostEqual(b["y"] + 697 * sy, 690 * 0.375, places=1)
+        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+
+    def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
+        t = self.tower(3)
+        self.assertAlmostEqual(t["boss"]["w"], 740 * 0.375, places=6)
+        self.assertLessEqual(1181 * t["pieces"]["roof"]["w"] / 1345, t["boss"]["w"] + 1e-6)  # the rim is as wide as the band, no overhang
+        self.assertEqual(t["pieces"]["roof"]["y"], 0)  # top 8 minus the 8 it was moved up
+
+    def test_click_rows_cover_each_floors_panes_without_overlap_or_gap(self):  # UX-143
+        for n in (1, 3, 9):
+            script = SOURCE.read_text().replace("export ", "") + f"\nconst t = towerPlan({n} + 1, 190, 8); console.log(JSON.stringify({{t, rows: hitRows(t), panes: Array.from({{length: 9}}, (_, i) => paneBox(i))}}));"
+            got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+            rows, t = got["rows"], got["t"]
+            self.assertEqual(len(rows), n + 1)
+            self.assertAlmostEqual(rows[0]["top"], t["pieces"]["roof"]["y"], places=6)  # the roof is the Building's
+            for a, b in zip(rows, rows[1:]):
+                self.assertAlmostEqual(a["bottom"], b["top"], places=6)  # no gap, no overlap
+            for st, r in zip(t["storeys"], rows):
+                self.assertLess(r["top"], r["bottom"])
+                for p in got["panes"]:
+                    self.assertTrue(r["top"] <= st["y"] + p["y"] + p["h"] / 2 <= r["bottom"], f"{n} floors: pane centre outside its own row")
+            self.assertGreaterEqual(rows[-1]["bottom"], t["storeys"][-1]["y"] + 690 * 0.375 - 1e-6)  # the lobby is clickable
 
     def test_the_panel_picks_by_the_files_on_disk(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -214,9 +244,24 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
+
+    def test_the_floor_header_has_one_button_for_each_thing(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        for gone in ('button("board"', 'button("pace"', 'meeting ? "Meetings" : "History"'):
+            self.assertNotIn(gone, panel)
+        top = panel[panel.index('button("update-check"'):panel.index('button("reload-now"')]
+        for top_id in ("tickets-open", "breakroom-open", "settings-open"):
+            self.assertIn(f'button("{top_id}"', top)
+
+    def test_the_start_now_tick_goes_off_when_the_add_form_is_cancelled_or_added(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        add = panel[panel.index("\n  addFloor("):panel.index("\n  askForFloor(")]
+        self.assertIn("this.startNow = false", add)
+        cancel = panel[panel.index('button("add-cancel"'):panel.index('button("add-start-now"')]
+        self.assertIn("this.startNow = false", cancel)
 
     def test_a_button_still_working_after_30_seconds_shows_no_reply_and_unlocks(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -369,6 +414,7 @@ class Commands(unittest.TestCase):
 
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
+        self.assertEqual(self.parse("label-count"), {"labelCount": True})
         self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
@@ -389,6 +435,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("dismiss-2"), {"act": "dismiss", "n": 2})
         self.assertEqual(self.parse("done-1"), {"act": "done", "n": 1})
         self.assertEqual(self.parse("outdated-3"), {"act": "outdated", "n": 3})
+        self.assertEqual(self.parse("answer-copy"), {"answerCopy": "text"})
+        self.assertEqual(self.parse("answer-link"), {"answerCopy": "link"})
         self.assertIsNone(self.parse("done-x"))
 
     def test_read_a_todo_in_the_reading_window(self):
@@ -410,6 +458,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("follow-held-2"), {"followHeld": 2})
         self.assertEqual(self.parse("undo-cancel"), {"undoCancel": True})
         self.assertEqual(self.parse("answer-open-2"), {"answerOpen": 2})
+        self.assertEqual(self.parse("add-floor"), {"addFloor": "open"})
+        self.assertEqual(self.parse("add-name My floor"), {"addField": "name", "text": "My floor"})
+        self.assertEqual(self.parse("add-path /x/y"), {"addField": "path", "text": "/x/y"})
+        self.assertEqual(self.parse("add-tick"), {"addFloor": "tick"})
+        self.assertEqual(self.parse("add-press"), {"addFloor": "add"})
         self.assertEqual(self.parse("later-floor"), {"later": "floor"})
         self.assertEqual(self.parse("later-answer"), {"later": "answer"})
         self.assertEqual(self.parse("reader-seen"), {"readerSeen": True})
@@ -638,14 +691,20 @@ class Newspaper(unittest.TestCase):
 
 class ChatPlace(unittest.TestCase):
     def test_the_panel_uses_only_what_its_runtime_has(self):
-        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a guessed ScrollHandle method must never be
-        # called outside a try, in a frame or a refresh
+        # UX-113 froze the chat pane: the mod runtime has no setTimeout, and a ScrollHandle has only scroll_to_item, offset,
+        # content_size, viewport_size and release (no top_item, no set_offset: a call is a silent no-op or a throw)
+        main = (SOURCE.parent / "main.js").read_text()
+        for name in ("setTimeout", "top_item", "set_offset"):
+            self.assertNotIn(name, main)
+
+    def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
+        # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
         import re
         main = (SOURCE.parent / "main.js").read_text()
-        self.assertNotIn("setTimeout", main)
-        for m in re.finditer(r"\.(top_item|set_offset)\(", main):
-            before = main[max(0, m.start() - 160):m.start()]
-            self.assertIn("try", before, f"{m.group(1)} is called outside a try")
+        looks = set(re.findall(r"(\w+): \[(?:\"You\"|roleName\(c\.role\)|\"\"), C\.", main))
+        self.assertTrue({"said", "wrote", "tool"} <= looks, looks)
+        added = re.search(r"entries: \[\.\.\.c0\.entries, \{ kind: \"(\w+)\"", main).group(1)
+        self.assertIn(added, looks)
 
     def place(self, **kw):
         a = {"atEnd": False, "top": 0, "offset": 0, "rows": 5, "added": 0} | kw
@@ -869,6 +928,9 @@ class DraftBadge(unittest.TestCase):
     def test_button_reads_the_count_only_when_drafts_wait(self):
         self.assertEqual(self.run_js("[draftsButton(0), draftsButton(3)]"), ["Drafts", "Drafts (3)"])
 
+    def test_labels_line_and_clipboard(self):
+        self.assertEqual(self.run_js("[labelsLine(0), labelsLine(3), labelsLine(undefined), draftCounts({lamp: 2})]"), ["labels today: 0", "labels today: 3", "labels today: 0", "lamp: 2"])
+
     def test_clipboard_lists_each_floor(self):
         self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
         self.assertEqual(self.run_js("draftCounts({})"), "none")
@@ -938,6 +1000,10 @@ class ReloadPopup(unittest.TestCase):
     def test_commands(self):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
         self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
+
+    def test_reload_state_says_the_banner_is_never_covered(self):
+        body = 'out.push(parseCommand("reload-state"), reloadState(null), reloadState(123));'
+        self.assertEqual(self.run_js(body), [{"reloadState": True}, "banner: hidden, covered: no", "banner: visible, covered: no"])
 
     def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
         body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
@@ -1130,3 +1196,11 @@ class UpdateCx(unittest.TestCase):
         before, after = body.split("return tracked(cx, async (cx) => {")
         self.assertNotIn("await", before)  # the click's cx is used only before any await
         self.assertIn("await exec(", after)  # the work after it runs on the spawned task's own cx
+
+
+class NoteWraps(unittest.TestCase):
+    def test_a_long_note_wraps_in_full(self):  # UX-141
+        panel = (SOURCE.parent / "main.js").read_text()
+        line = panel.split("  noteLine(size, color) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".whitespace_normal()", line)
+        self.assertIn('"note-close"', line)

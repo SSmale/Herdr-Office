@@ -105,6 +105,12 @@ def drafts_waiting(factory, ids):
     return community.waiting(factory / "state", cm)
 
 
+def labels_today(factory, ids):
+    """{floor: n} of label calls the community manager made today (FA-059), on floors with `CM` in their roles."""
+    floors = json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    return community.labels_waiting(factory / "state", {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])})
+
+
 def raised(factory, ids, now):
     """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
     path = factory / "state" / "raised.json"
@@ -354,6 +360,25 @@ def tell(name, message):
     return subprocess.run([HC, "send", name, message], capture_output=True, timeout=30).returncode == 0
 
 
+RELEASE_SAYS = {
+    "sent": "sent",
+    "gone": "Already sent: the agent has it. The list was out of date.",
+    "not running": "{who} is not running: start it, or leave the message queued; it goes out when the agent is up.",
+    "prompt open": "{who} is showing a prompt: answer it first, then press Send now again.",
+}
+
+
+def tell_why(name):
+    """Why `tell` could not deliver: a prompt is open, or the agent is not running."""
+    try:
+        got = subprocess.run([HC, "get", name, "--json"], capture_output=True, text=True, timeout=30)
+        if not got.returncode and (json.loads(got.stdout).get("status") or {}).get("state") == "blocked":
+            return "prompt open"
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return "not running"
+
+
 def hc_for(target, floors=None):
     """The hc to run for a terminal: this machine's, or for `machine/tN` that floor's own (its `via`, a hub that reaches the node)."""
     if "/" not in target:
@@ -408,16 +433,17 @@ def main(args):
         print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
                           "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
                           "sent": replies.listing(FACTORY, ids),
-                          "drafts": drafts_waiting(FACTORY, ids)}))
+                          "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))
         print(why)
         return 0 if ok else 1
     if args[:1] == ["release"]:  # Send now: a held message goes at once
-        ok = holding.release(FACTORY, (args[1:2] or [""])[0], tell)
-        print("sent" if ok else "not sent: nothing held under that id, or the agent is not running or is showing a prompt")
-        return 0 if ok else 1
+        item = (args[1:2] or [""])[0]
+        why = holding.release_why(FACTORY, item, tell, tell_why)
+        print(RELEASE_SAYS.get(why, why).format(who=holding.who(FACTORY, item)))
+        return 1 if why in ("not running", "prompt open") else 0
     if args[:1] in (["cancel"], ["uncancel"]):
         ok = (holding.cancel if args[0] == "cancel" else holding.restore)(FACTORY, (args[1:2] or [""])[0])
         print(args[0] + "led" if ok and args[0] == "cancel" else "held again" if ok else "nothing to do: not held under that id (already sent, or cancelled)")

@@ -35,36 +35,48 @@ Not in it: anything that replaces what exists.
 - [FA-070](tickets/FA-070.md) Codex agents, [FA-071](tickets/FA-071.md) auto-update, [FA-072](tickets/FA-072.md) ADR 0004 and upstream prompts, [FA-073](tickets/FA-073.md) three-node demo
 - [FA-074](tickets/FA-074.md): a remote floor has every feature a local one has
 - [FA-081](tickets/FA-081.md): fix, the demo floors show empty: readiness asks only for the forge's CLIs, adding a machine floor gets the full set-up, the card says why (priority 1, after FA-067)
+- [UX-132](tickets/UX-132.md): remote-floor slabs (fine and broken) in the building view, part of the remote-floors epic (after FA-067, FA-074, FA-081); the window panes of UX-129 are optional on top
+- The human's order (2026-12-24), `order:` on each ticket: (1) hitboxes and roof, done ([UX-143](tickets/UX-143.md), [UX-131](tickets/UX-131.md)); (2) terminals and chat logs for remote floors: [FA-082](tickets/FA-082.md) and [FA-083](tickets/FA-083.md) are done, [UX-140](tickets/UX-140.md) done, [FA-084](tickets/FA-084.md) live attach is the last one (order 1, in review); chat read and type already go through the via, no new ticket; (3) new sprites for remote floors:
+  - [UX-142](tickets/UX-142.md) BA, floor manager and dev characters (order 2). Art needed from the human: no sheet for them exists yet.
+  - [UX-108](tickets/UX-108.md) break room and store room doors (order 3), sheet `doors-storeroom-breakroom.jpg` already given.
+  - [UX-132](tickets/UX-132.md) remote floor slabs, fine and broken (order 4), sheet `remote-floors.jpg` already given.
+  - [UX-138](tickets/UX-138.md) three more meeting-room characters (order 5), sheets already given.
 - [FA-082](tickets/FA-082.md): fix, the panel reads a machine floor's agents through its via, so they no longer show as "empty" (in review, priority 1)
 - [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
+- [FA-084](tickets/FA-084.md): fix, Terminal on a machine floor's agent opens a live attach (in review, priority 1)
+- [FA-085](tickets/FA-085.md): fix, a node agent's first start skips the trust and autocompact prompts (priority 2)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
 ## Then: fixes after the larger floor
 Try it: the tower reads as one building with a pane per seat (UX-119, UX-120), the Board opens (UX-121), the floor dropdown is gone (UX-122).
-Not in it: the break room door picture (UX-108); the Copy button and manager notes (Next).
+Not in it: the Copy button and manager notes (Next).
 
 - [UX-123](tickets/UX-123.md), [UX-124](tickets/UX-124.md), [UX-125](tickets/UX-125.md), [UX-126](tickets/UX-126.md), [UX-127](tickets/UX-127.md), [UX-128](tickets/UX-128.md): UI cleanup from [the audit](research/ui-audit.md), one button per thing (fix, ready, priority 2; parallel, see the audit)
-- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
 - [UX-136](tickets/UX-136.md): fix, after a reload the inbox is on the lowest floor, not the Building (priority 1)
+- [UX-139](tickets/UX-139.md): fix, Check for updates shows "cx is no longer valid" (priority 1)
+- [UX-140](tickets/UX-140.md): fix, hovering a machine floor's sprite shows "child(value) expects an element" (priority 1)
+- [UX-141](tickets/UX-141.md): fix, Send now on a queued message: say why it failed, wrap the error in full (priority 1)
+- [UX-144](tickets/UX-144.md): fix, the demo web view's details can be selected and copied (it pauses its redraw while text is selected) (priority 1)
+- [UX-137](tickets/UX-137.md): Check for updates, Undo update and Changelog move from the header into the Settings pane
 - [UX-122](tickets/UX-122.md): the floor dropdown goes; Tokens today opens the metrics graphs (priority 3)
 - [UX-121](tickets/UX-121.md): fix, the Board opens again (tickets.json over 1 MB) (priority 1)
 - [UX-120](tickets/UX-120.md): fix, tower fit round 2: roof, panes on every hole, red floors, foundation line, the Building storey (priority 1, depends on UX-119)
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
 
-**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129 to UX-133 are not started):**
-- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 to UX-132 below are polish after UX-133.
+**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129, UX-130 and UX-133 are not started):**
+- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 and UX-130 below are polish after UX-133.
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
-- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns, [UX-131](tickets/UX-131.md) roof, [UX-132](tickets/UX-132.md) remote floor slabs (after FA-067 and FA-074)
+- Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Next: easier to use
-Nothing refined yet. The next increment is picked after the Now work above.
+- [UX-142](tickets/UX-142.md): new art for the BA, floor manager and dev characters (priority 1; waits for the sheet to be named)
+Only UX-142 so far. The next increment is picked after the Now work above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
-- Break room and panel, later: [UX-108](tickets/UX-108.md) break room door (ready).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
@@ -80,6 +92,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-058](tickets/FA-058.md): no agent can use the human's gh or glab login: empty config dirs for every agent, own token or none, guard and health rules (safety, ready, priority 1; the human OK'd the guard change)
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
+- [FA-086](tickets/FA-086.md): the community manager posts its own replies and closes answered issues on floors that switch it on (flow, built and merged in v0.91.0, waiting for the tester; priority 3)
 - [FA-060](tickets/FA-060.md): prune_branches also deletes local branches already in main (fix, ready, priority 3)
 - [FA-061](tickets/FA-061.md): report.py refuses a to-do or question that nearly matches one open on any floor; worker asks go to their manager (flow, ready, priority 2)
 - [FA-062](tickets/FA-062.md): a GitLab floor's manager opens its own merge request through a narrow guard rule (flow, ready, priority 1; the human asked for it)

@@ -103,7 +103,15 @@ is not a vault.
    `"app_key": "keychain:herdr-appkey-<floor>"` (or `op://`) in place of `app_token`. Needs `openssl` (on macOS already);
    the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
 5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
-6. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
+6. Labels (FA-059): the community manager sets labels itself, with the same app token, through three commands only:
+   `python3 -I factory/community.py list-labels <floor>`, `label <floor> <number> add|remove <label>` (the label must already exist)
+   and `create-label <floor> <label> [color]`. They act on the floor's own `gh_repo`, never on a repository named on the command
+   line, and every call, refusals too, is one line in `state/<floor>/community/audit.log`; the **Drafts** screen shows
+   `labels today: n` and `herdr-app do factory.label-count` puts `<floor>: <n>` on the clipboard. The guard lets only that
+   floor's `-cm` agent run them (`gh issue edit`, `gh label`, `gh api` writes and `community.py send` stay refused for it).
+   The App needs the permission **Issues: read and write** (GitHub, the App's settings, Permissions); without it the command says "GitHub refused (HTTP 403)".
+   Comments stay drafts: only Send posts one.
+7. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
    reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
 
@@ -114,9 +122,10 @@ The timer runs `factory/triage.py`, which once a day (the first time it can from
 reference to a fine-grained token with only *Metadata*, *Issues* and *Pull requests: Read-only* on that repository.
 Adding another floor is those three entries and nothing else. That token is also the one the floor's agents get.
 
-Each open issue or pull request gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
+Each open issue or pull request, and each one closed or merged in the last 14 days, gets a file in `factory/state/<floor>/triage/`; bots are skipped, and one the
 maintainer replied to last comes back only on a new comment. When something is new there is one History entry listing
-the files, and the floor's analyst is woken (if it is not running, the entry is what remains). Nothing is posted.
+the files, and the floor's analyst is woken (a closed item never seen before is written but wakes nobody unless it was
+commented on after it closed) (if it is not running, the entry is what remains). Nothing is posted.
 
 It never prompts. With `op://`, a locked or missing Keychain entry, another `gh_access` or a failing `gh`, it skips
 the floor and puts one item on your to-do list.

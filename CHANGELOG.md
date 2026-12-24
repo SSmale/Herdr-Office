@@ -1,5 +1,232 @@
 # Changelog
 
+## 0.91.5 (2026-12-24)
+
+### Other
+- Merge pull request #321 from SSmale/ba/remote-order
+- Merge branch 'main' into ba/remote-order
+- Merge branch 'main' into ba/remote-order
+- remote-floor work in the human's order, art needs noted
+
+## 0.91.4 (2026-12-24)
+
+### Fixes
+- roof sits 8 units up, click rows documented (UX-143)
+- building click boxes sit on the windows, the roof and Building storey open the Building, the ornate storey keeps one scale (UX-143)
+
+### Other
+- Merge pull request #320 from SSmale/fix/ux-143-hitbox
+- Merge branch 'main' into fix/ux-143-hitbox
+- merge ux/hit-fit
+
+## 0.91.3 (2026-12-24)
+
+### Other
+- Merge pull request #319 from SSmale/ux/hit-fit
+- Merge branch 'main' into ux/hit-fit
+- UX-143 roof moves up, narrow part matches the floor width
+- ticket UX-143, building click boxes sit 39 units below the windows
+
+## 0.91.2 (2026-12-24)
+
+### Other
+- Merge pull request #318 from SSmale/ba/ux-demo-copy
+- renumber demo-copy ticket UX-143 to UX-144
+- UX-143 fix, demo web view details cannot be copied
+
+## 0.91.1 (2026-12-24)
+
+### Other
+- Merge pull request #317 from SSmale/ba/roadmap-fa086
+- FA-086 on the roadmap, status check after merge
+
+## 0.91.0 (2026-12-24)
+
+### Features
+- the community manager may post its own replies and close answered issues on floors that switch it on (FA-086)
+
+### Other
+- Merge pull request #316 from SSmale/feat/fa-086-cm-autopost
+
+## 0.90.0 (2026-12-24)
+
+### Features
+- the community manager sets labels through one audited command (FA-059)
+
+### Other
+- Merge pull request #315 from SSmale/feat/fa-059-cm-labels
+- Merge branch 'main' into feat/fa-059-cm-labels
+
+## 0.89.4 (2026-12-24)
+
+### Fixes
+- Terminal on a machine floor's agent opens a live attach (FA-084)
+
+### Other
+- Merge pull request #314 from SSmale/fix/fa-084-terminal-attach
+- FA-051 and UX-115 are built, set done
+
+## 0.89.3 (2026-12-24)
+
+### Fixes
+- draw the Building's ornate storey under the roof again (UX-120)
+
+### Other
+- Merge pull request #312 from SSmale/fix/ux-120-boss-storey
+- UX-120 audit table with the sha256 of each tower sprite
+
+## 0.89.2 (2026-12-24)
+
+### Fixes
+- the reload banner is an overlay drawn over every view (UX-115)
+
+### Other
+- Merge pull request #311 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+- Merge main into fix/fa-051
+
+## 0.89.1 (2026-12-24)
+
+### Fixes
+- drop the unused header Pace code and stale Board/Pace doc lines (UX-128)
+- one button per thing in the floor header; Tickets, Break room and Settings in the top bar (UX-128)
+
+### Other
+- Merge pull request #310 from SSmale/fix/ux-128-one-button
+- Merge branch 'main' into fix/ux-128-one-button
+
+## 0.89.0 (2026-12-24)
+
+### Features
+- triage also reads items closed or merged in the last 14 days (FA-051)
+
+### Other
+- Merge pull request #309 from SSmale/fix/fa-051
+- Merge branch 'main' into fix/fa-051
+
+## 0.88.0 (2026-12-24)
+
+### Features
+- consolidate.py checks a node floor is safe to leave and prints the plan to move it (FA-079)
+
+### Fixes
+- Send now says why it did not send, and error notes wrap (UX-141)
+- Check for updates uses the task's own cx after the await (UX-139)
+
+### Other
+- Merge pull request #308 from SSmale/fix/ux-139-141
+- Merge branch 'main' into fix/ux-139-141
+- README lists consolidate.py and the shrink procedure (FA-079)
+- UX-139 and UX-140 are on main
+- merge main
+- FA-079 ready, check and plan script, procedure in remote-nodes
+- sprites overnight at priority 1: UX-131 roof (build on PR 264), UX-108 doors, UX-138 characters, UX-142 desk characters
+- UX-141 fix, Send now on a queued message errors unreadably
+- UX-140 fix, hover on a machine floor's sprite errors
+- UX-139 fix, Check for updates shows cx is no longer valid
+- UX-138 three more meeting-room characters, parked with the other art
+- UX-137 update buttons and change log move to Settings; UX-132 listed under Now
+- UX-132 remote-floor slabs moved into the FA-064 epic, ready, priority 1
+- FA-081 machine floors: readiness per forge, full set-up on add, reason on the card
+
+## 0.87.11 (2026-12-24)
+
+### Other
+- Merge pull request #306 from SSmale/feat/ux-127-floor-picker
+- one floor picker for Tickets, History and Notes (UX-127)
+
+## 0.87.10 (2026-12-24)
+
+### Other
+- Merge pull request #305 from SSmale/qa/ux-126
+- Merge branch 'main' into qa/ux-126
+- UX-126 status human
+- UX-126 checked live, Add press left to the human
+
+## 0.87.9 (2026-12-24)
+
+### Fixes
+- the Start now tick goes off when Add floor is cancelled or Add succeeds (UX-126)
+- do commands to fill the Add floor form (UX-126)
+- Add Floor has one Add with a Start now tick (UX-126)
+
+### Other
+- Merge pull request #304 from SSmale/feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+- Merge branch 'main' into feat/ux-126-one-add
+
+## 0.87.8 (2026-12-24)
+
+### Other
+- Merge pull request #303 from SSmale/mgr/ux-120-done
+- Merge remote-tracking branch 'origin/mgr/ux-120-done' into mgr/ux-120-done
+- merge main into mgr/ux-120-done
+- Merge branch 'main' into mgr/ux-120-done
+- UX-120 done, the Building storey criterion superseded by UX-131
+- UX-136 status done
+- UX-136 done, UX-120 shots checked (Building storey open)
+
+## 0.87.7 (2026-12-24)
+
+### Other
+- Merge pull request #302 from SSmale/fix/ux-120-shots
+- Merge branch 'main' into fix/ux-120-shots
+- UX-120 to check, what landed and the shots still owed
+
+## 0.87.6 (2026-12-24)
+
+### Other
+- Merge pull request #301 from SSmale/qa/ux-125-checked
+- Merge branch 'main' into qa/ux-125-checked
+- UX-125 checked, rail and tower, labels shot
+
+## 0.87.5 (2026-12-24)
+
+### Other
+- Merge pull request #300 from SSmale/qa/ux-124-checked
+- Merge branch 'main' into qa/ux-124-checked
+- UX-124 done
+- UX-124 checked, card and dialog shot
+
+## 0.87.4 (2026-12-24)
+
+### Fixes
+- one word for one thing: To-Do, Newer/Older Editions, Close, and the same state badges on rail and tower (UX-125)
+
+### Other
+- Merge pull request #299 from SSmale/feat/ux-125-one-word
+- merge origin/main into feat/ux-125-one-word
+
+## 0.87.3 (2026-12-24)
+
+### Fixes
+- a Needs You card keeps Later, Dismiss and Terminal; Copy and Out of date live in the answer dialog (UX-124)
+
+### Other
+- Merge pull request #298 from SSmale/feat/ux-124-card-actions
+
+## 0.87.2 (2026-12-24)
+
+### Fixes
+- chat-add adds an entry the chat view can draw (UX-113)
+- the chat-up/chat-new readout waits for the scroll to be laid out (UX-113)
+- chat-up, chat-new and chat-add report the list's place using only real ScrollHandle methods (UX-113)
+- the chat pane no longer stops drawing on a missing scroll method (UX-113)
+- a new chat message does not make the list jump (UX-113)
+
+### Other
+- Merge pull request #297 from SSmale/fix/ux-113-chat-no-jump
+- Merge branch 'main' into fix/ux-113-chat-no-jump
+
+## 0.87.1 (2026-12-24)
+
+### Fixes
+- the chat screen has one Terminal button (UX-123)
+
+### Other
+- Merge pull request #296 from SSmale/fix/ux-123-one-terminal
+
 ## 0.87.0 (2026-12-24)
 
 ### Features

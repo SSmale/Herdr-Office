@@ -62,7 +62,22 @@ class Peek(unittest.TestCase):
         self.assertEqual(peek("t7", self.floors), ["terminal.peek", {"terminal": "t7"}])
 
     def test_a_machine_terminal_opens_through_its_floors_via(self):
-        self.assertEqual(peek("node1/t2", self.floors), ["terminal.open", {"argv": ["ssh", "hub", "hc", "attach", "node1/t2"], "place": "tab"}])
+        self.assertEqual(peek("node1/t2", self.floors), ["terminal.open", {"argv": ["ssh", "-t", "hub", "hc", "attach", "node1/t2"], "place": "tab"}])
+
+    def test_a_docker_via_gets_a_terminal_for_the_attach(self):
+        floors = [{"id": "a", "machine": "n2", "via": ["docker", "exec", "nodes-demo-user1-1"]}]
+        self.assertEqual(peek("n2/t2", floors)[1]["argv"], ["docker", "exec", "-it", "nodes-demo-user1-1", "hc", "attach", "n2/t2"])
+
+    def test_an_ssh_via_gets_a_terminal_for_the_attach(self):
+        floors = [{"id": "a", "machine": "n2", "via": ["ssh", "hub"]}]
+        self.assertEqual(peek("n2/t2", floors)[1]["argv"], ["ssh", "-t", "hub", "hc", "attach", "n2/t2"])
+
+    def test_a_via_that_has_a_terminal_already_is_left_alone(self):
+        floors = [{"id": "a", "machine": "n2", "via": ["docker", "exec", "-it", "c"]}]
+        self.assertEqual(peek("n2/t2", floors)[1]["argv"], ["docker", "exec", "-it", "c", "hc", "attach", "n2/t2"])
+
+    def test_the_peek_action_command_shows_the_argv(self):
+        self.assertIn("peek-action", (SOURCE.parent / "main.js").read_text())
 
     def test_a_machine_without_a_via_is_left_to_the_panel(self):
         self.assertEqual(peek("node9/t2", self.floors), ["terminal.peek", {"terminal": "node9/t2"}])

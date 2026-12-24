@@ -184,3 +184,22 @@ class Cancel(Mailbox):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReleaseReasons(Mailbox):
+    def held(self):
+        desk.post(self.f, "a", "hi", self.tell, 0, running=set())
+        return mailbox.listing(self.f, ["a"])[0]["id"]
+
+    def test_each_reason_is_told_apart(self):
+        item = self.held()
+        self.assertEqual(mailbox.release_why(self.f, item, lambda n, m: False), "not running")
+        self.assertEqual(mailbox.release_why(self.f, item, lambda n, m: False, lambda n: "prompt open"), "prompt open")
+        self.assertEqual(mailbox.release_why(self.f, item, self.tell), "sent")
+        self.assertEqual(mailbox.release_why(self.f, item, self.tell), "gone")  # already sent: a stale row
+        self.assertEqual(mailbox.release_why(self.f, "a/nothing", self.tell), "gone")
+
+    def test_the_words_say_what_to_do(self):
+        self.assertIn("answer it first", desk.RELEASE_SAYS["prompt open"])
+        self.assertIn("start it", desk.RELEASE_SAYS["not running"])
+        self.assertEqual(mailbox.who(self.f, self.held()), "manager")

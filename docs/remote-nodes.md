@@ -58,6 +58,15 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 
 Re-run step 1 after any update of this building: a changed `guard.py` makes the node refuse until it is updated too.
 
+## Shrink three nodes to one
+Once the epic is tested you may keep one node and move the other floors onto it. Nothing here deletes anything; the old node, its repo and its volume stay until you remove them by hand, so the undo is to put the floor's entry back in `my/floors.json`.
+
+1. Pick the floor that stays where it is: the one with the most real work in Gitea (tickets, pull request review, merge). The other floors move to that node.
+2. For each floor that moves, run `python3 -I factory/consolidate.py check <floor>`. It prints one line per problem and exits 1: uncommitted files, commits on branches not pushed anywhere, a ticket that is not a Gitea issue, an open question or to-do of the floor. Fix each, then run it again until it says `safe to leave`.
+3. Run `python3 -I factory/consolidate.py plan <floor> <kept-node>`. It prints the steps with the exact commands (create the repo on the kept node, push every branch, take the floor off the old node in `my/floors.json`, `remote.py add` it on the kept node, start its agents) and runs none of them. Run them one by one; each step is safe to stop after.
+4. Try the floor on the kept node end to end: a ticket in Gitea, a pull request reviewed, a merge.
+5. Only then stop the old node (`docker compose down` keeps its volumes) and, when you are sure, delete the volume yourself.
+
 ## Try it with the demo
 `demo/nodes-demo/` runs three node floors (`alpha`, `beta`, `gamma`) in Docker with a Gitea server, bound to 127.0.0.1. Start it with `demo/nodes-demo/scripts/demo.sh` and copy `demo/nodes-demo/floors.example.json` into `factory/my/floors.json`. `scripts/provision-agents.sh` is run by hand; it widens what a node manager may `hc send` and hands out a demo Gitea token, so read it first. The demo has been built, not yet run end to end: the QA run is the open step.
 

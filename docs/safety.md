@@ -102,6 +102,13 @@ off until you add it). The guard lets the manager run `glab mr create -R <group/
 `--web`, `--fork`, `--target-project`, `--push` or an assignee, and any other project is refused. Merging is untouched: the
 `merge` flag rules above still apply. The request is opened with the floor's own token. The GitHub equivalent is `open_pr`.
 
+**Community manager autopost** (`"community_autopost": true` on the floor in `factory/my/floors.json`; default off, FA-086).
+Off, every reply stays a draft the human sends and `community.py close` refuses. On, the floor's own community manager may
+run `community.py autopost <floor>` (posts waiting drafts under the floor's GitHub App, then moves them to `sent/`) and
+`community.py close <floor> <n> --reason "..."` (a comment, then closes one open **issue** of the floor's `gh_repo`, never a
+pull request; refusals and successes both go to `community/audit.log`). The guard lets only that floor's `-cm` agent run them.
+The app needs the *Issues* write permission; without it GitHub refuses and nothing is closed. Nobody merges, reopens or edits.
+
 **A floor that merges its own pull requests** (`"merge_token": "keychain:<service>"` with `gh_repo`; GitHub only, off
 until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
