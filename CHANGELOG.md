@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.110.0 (2026-12-24)
+
+### Features
+- floors drop a markdown item in state/<floor>/gazette/ and it shows once in the next edition (UX-082)
+
+### Other
+- Merge pull request #382 from SSmale/feat/ux-082-floor-section
+- Merge branch 'main' into feat/ux-082-floor-section
+
 ## 0.109.1 (2026-12-24)
 
 ### Other
