@@ -357,6 +357,7 @@ export default class Factory extends View {
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
+    if (cmd.peekAction) { this.copy(JSON.stringify(peekAction(cmd.peekAction, this.floors)), cx); return; } // `peek-action <address>`: what Terminal would run
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
     if (cmd.drafts) { this.openDrafts(cx); return; }
