@@ -106,3 +106,8 @@ Before any of that, the machine itself can be missing (FA-105). The state pass r
 - `machine <name> is not connected: run hc machine login <name>`
 
 The card shows it; the agent's **Terminal** button stays but reads `Terminal (off)` and says the line instead of opening a tab; the chat shows it where the log would be empty. A floor with a `via` is left out (its machine belongs to that other `hc`). Fixing the machine clears it at the next `remote.py state` run. Check it with `herdr-app do factory.floor-state <floor>` (the card line), `factory.peek-action <address>` (the line, or the attach command when the machine is up) and `factory.chat-<agent name>`.
+
+The Building draws a window pane per agent on a remote floor's slab, in the agent's state colour (UX-148), fitted to the slab's eight painted windows; a floor whose node is not added or not connected is drawn broken, with no panes. A node may label an agent's role in any case (`manager`, `dev`): the panel reads it as MGR, DEV and gives the agent its desk.
+
+## A lost connection (FA-108)
+Every call through a floor's `via` is cut off after 5 s (an `ssh` via also gets `ConnectTimeout=3`), and the panel reads all floors at once, so one lost node never freezes the office. That floor's card says `unreachable: its machine did not answer, the last good state is shown`; it clears by itself at the next refresh once the connection is back. Check it with `herdr-app do factory.floor-state <floor>` (prints that line) and `herdr-app do factory.refresh-time` (puts the milliseconds one refresh took on the clipboard).

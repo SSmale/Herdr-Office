@@ -74,6 +74,7 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
   const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable
@@ -146,6 +147,10 @@ export function parseCommand(text) {
   if (ao) return { answerOpen: Number(ao[1]) };
   if (text === "rail") return { rail: true }; // press the building's ‹ / › button: toggle the slim FLOORS rail (UX-108)
   if (text === "rail-breakroom" || text === "press-break-room-door") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
+  if (text === "rail-storeroom" || text === "press-store-room-door" || text === "storeroom") return { storeroom: "open" }; // the iron door / the store room (UX-149)
+  if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
+  const sr = text.match(/^storeroom-show-(\d+)$/);
+  if (sr) return { storeroom: "show", n: Number(sr[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
   if (text === "breakroom-back" || text === "breakroom-fit") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
@@ -268,11 +273,29 @@ export async function floorTerminals(floor, ask) {
   return Promise.all(mine.map(async (t) => ({ via, terminal: await ask(via, ["get", t.address || t.name]) })));
 }
 
+// FA-108: every call through a floor's via is short, so a lost connection cannot freeze the panel. An ssh via also gets a connect timeout.
+export const VIA_TIMEOUT = 5000;
+export const viaArgs = (via) => (via[0] === "ssh" ? [via[0], "-o", "ConnectTimeout=3", "-o", "BatchMode=yes", ...via.slice(1)] : via);
+
+// FA-108: read every floor at once. `read(floor)` returns that floor's agents; one that fails or is silent for `ms` is
+// marked unreachable and keeps its last good agents (`last`), so one lost node never delays the others.
+// Returns { found: { floor id: agents }, unreachable: Set of floor ids }.
+export async function readFloors(floors, read, last = {}, ms = VIA_TIMEOUT) {
+  const found = {};
+  const unreachable = new Set();
+  await Promise.all(floors.map(async (floor) => {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("timeout")), ms); });
+    try { found[floor.id] = await Promise.race([read(floor), late]); } catch { found[floor.id] = last[floor.id] ?? []; unreachable.add(floor.id); } finally { clearTimeout(timer); }
+  }));
+  return { found, unreachable };
+}
+
 // The role of a terminal: its `role` label, else the word after the floor id in its name (alpha-dev2 -> DEV). An agent on
 // another machine may carry no labels, and a seat without a role has no name tag and no chat title.
 export function agentRole(terminal, floorId) {
-  const labelled = terminal.labels && terminal.labels.role;
-  if (labelled) return labelled;
+  const labelled = String((terminal.labels && terminal.labels.role) || "").toUpperCase(); // UX-148: a node may label it "manager" or "dev": the desks are MGR, DEV
+  if (labelled) return labelled === "MANAGER" ? "MGR" : labelled;
   const rest = String(terminal.name || "").startsWith(`${floorId}-`) ? terminal.name.slice(floorId.length + 1) : String(terminal.name || "");
   const role = rest.replace(/\d+$/, "").toUpperCase();
   return role === "MANAGER" ? "MGR" : role || "AGENT"; // the manager's desk is MGR
@@ -628,6 +651,16 @@ export function storeyPlan(large) {
 export const remoteSlabName = (rem) => rem && Array.isArray(rem.terminals) && rem.terminals.length ? "remote-fine" : "remote-broken";
 // The slab pictures (px) are scaled to the storey's body width (277.5) and stand on its base: centred on the body, bottom on the front corner.
 export const REMOTE_SLABS = { "remote-fine": [498, 387], "remote-broken": [497, 388] };
+// UX-148: the painted window holes of a remote slab, art pixels in the slab picture: centre x, centre y, width, height, left face (5) then
+// right face (3). Measured from remote-broken.png (the fine one hides its fourth left hole behind nothing but the same wall); the two
+// pictures differ by a pixel. Panes fit these as the storey's fit WINDOW_BOXES.
+export const SLAB_WINDOWS = [[36, 211.5, 35, 72], [81.5, 234, 34, 73], [127.5, 258, 35, 73], [173, 280, 35, 73], [219, 304, 35, 73],
+  [291.5, 299, 40, 77], [345.5, 272.5, 40, 78], [453.5, 217, 38, 77]];
+// Where slab window i's pane goes, drawn units from the slab picture's corner (the picture is drawn at 277.5/498).
+export function slabPaneBox(i) {
+  const [x, y, w, h] = SLAB_WINDOWS[i], k = 277.5 / 498;
+  return { x: (x - w / 2) * k, y: (y - h / 2) * k, w: w * k, h: h * k };
+}
 export function remoteSlabBox(name, storeyX, storeyY) {
   const [pw, ph] = REMOTE_SLABS[name], k = 277.5 / 498;
   const w = pw * k, h = ph * k;
