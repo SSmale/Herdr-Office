@@ -12,7 +12,10 @@ Versions are `X.Y.Z` ([semver](https://semver.org)), tagged `vX.Y.Z`.
 
 **Cutting one** (on `main`, nothing uncommitted): `python3 factory/release.py` works the number out from the commits
 since the last tag, writes the changelog section (features, fixes, other), commits `chore(release): vX.Y.Z` and tags
-it. `python3 factory/release.py 1.0.0` sets the number instead; the first release always needs one. Nothing is pushed.
+it. `python3 factory/release.py --dry-run` prints the number and release body without changing anything. A release can
+carry up to 3 screenshots, listed one `screenshots/<file>` per line in `docs/screenshots/release/<version>.txt`
+(made by `python3 factory/shots.py`); the GitHub release body gets them as image links, a missing file fails the dry run
+by name, and `CHANGELOG.md` is never edited by hand. `python3 factory/release.py 1.0.0` sets the number instead; the first release always needs one. Nothing is pushed.
 
 **Publishing:** `python3 factory/public.py publish` first brings home whatever GitHub's `main` gained (a release commit, a merge), then copies the tag to the public repository's commit, and
 `public.py push` sends it as a branch `<type>/<ticket>-short-name` (named after the newest merged item; `sync/<date>` if none) and opens a pull request (`main` on GitHub is protected: a pull
