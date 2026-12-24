@@ -41,7 +41,9 @@ messages, reports, history or spend must work on a remote floor too, or its tick
 and the gap is listed in [remote-nodes.md](remote-nodes.md)). It reads and writes through the floor's `via`
 (`run(via, ...)` in `factory/mods/factory/status.js`) or the state mirror, never a floor's files directly.
 `factory/test_remote_access.py` fails on a new direct `readTextFile` in the panel; list it there with the reason only if
-the file is the factory's own or mirrored.
+the file is the factory's own or mirrored. `factory/test_floor_reads.py` does the same for the Python scripts: a new use of a
+floor's `path` or `checkout` fails with its file and line; use `board.root_of` or `hc exec --on`, or allow the file there with
+its reason. A new feature uses the access layer, or its ticket says why not.
 
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
