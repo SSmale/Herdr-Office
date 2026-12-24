@@ -90,7 +90,7 @@ floor with `"node_agents": true` and a ready node then has its `roles` started o
 unreachable node, a guard that differs, or "ready, no agents running yet") and removes it when there is none. The
 floor's card in the panel shows that line in place of "empty" while nothing is working or waiting.
 
-Before any of that, the machine itself can be missing (FA-105). The state pass reads `hc ls --json`'s machines and writes one of two lines, with the fix, to the same file:
+Before any of that, the machine itself can be missing (FA-105). The state pass reads `hc machine ls --json` and writes one of two lines, with the fix, to the same file:
 
 - `machine <name> is not added: run hc machine add <name> <ssh-target>`
 - `machine <name> is not connected: run hc machine login <name>`
