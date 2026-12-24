@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.114.0 (2026-12-24)
+
+### Features
+- demo nodes run real Claude with the keychain token, kept in a private file for hc run agents (FA-113)
+
+### Other
+- Merge pull request #389 from SSmale/feat/nd-claude-token
+- Merge branch 'main' into feat/nd-claude-token
+
 ## 0.113.3 (2026-12-24)
 
 ### Other
