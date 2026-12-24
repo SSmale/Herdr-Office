@@ -8,3 +8,4 @@ Branch `fix/fa-122-remote-history`, commit `76479f1`.
 - `herdr-app do factory.panel-width 705` replied `herdr-app: expected --<arg>, got "705"`, and `off` replied the same. That is the generic argument error, not a result of the new command.
 - Without the branch mod loaded, no screenshot at 705x476 or 900 wide can show the stacked layout, and the header buttons cannot be pressed in it.
 - Needed: the mod link pointed at a checkout of `76479f1` (the building manager's), or the branch merged and brought home.
+- `herdr-app do factory.panel-width --arg 705` printed `{"ok": true}`, but so does `factory.chat-height` with no argument, so `ok` does not show the command took effect. Main's mod has no `panelWidth` handler, so it did nothing.
