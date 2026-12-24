@@ -976,6 +976,10 @@ class ReloadPopup(unittest.TestCase):
         body = 'out.push(parseCommand("reload"), parseCommand("reload-not-now"));'
         self.assertEqual(self.run_js(body), [{"reload": True}, {"reloadNotNow": True}])
 
+    def test_reload_state_says_the_banner_is_never_covered(self):
+        body = 'out.push(parseCommand("reload-state"), reloadState(null), reloadState(123));'
+        self.assertEqual(self.run_js(body), [{"reloadState": True}, "banner: hidden, covered: no", "banner: visible, covered: no"])
+
     def test_drafts_file_round_trip_brings_typed_text_back_and_not_sent_text(self):
         body = '''const typed = draftsOf({ message: "hello", answers: [["q1", { reply: "yes", picked: ["A"] }], ["q2", { reply: "sent", picked: [] }]], chats: [["a", "hi"]] });
         const text = draftsText(typed);
