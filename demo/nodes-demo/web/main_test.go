@@ -1,6 +1,7 @@
 package main
 
 import (
+	"html/template"
 	"strings"
 	"testing"
 )
@@ -177,5 +178,22 @@ func TestFindManager(t *testing.T) {
 	ts := []Terminal{{Address: "n/t2", Name: "alpha-dev"}, {Address: "n/t1", Name: "alpha-manager"}}
 	if findManager(ts, "alpha") != "n/t1" || findManager(ts, "beta") != "" {
 		t.Fatal("findManager")
+	}
+}
+
+// UX-144: a self-refreshing page must not redraw while text is selected.
+func TestPagesSkipRefreshWhileSelecting(t *testing.T) {
+	for name, tpl := range map[string]*template.Template{"termPage": termPage, "shell": shell} {
+		var sb strings.Builder
+		if err := tpl.Execute(&sb, map[string]string{}); err != nil {
+			t.Fatal(name, err)
+		}
+		out := sb.String()
+		if !strings.Contains(out, "getSelection()") {
+			t.Errorf("%s: tick does not check the selection", name)
+		}
+		if strings.Contains(out, "user-select:none") {
+			t.Errorf("%s: sets user-select:none", name)
+		}
 	}
 }
