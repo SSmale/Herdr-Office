@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.112.0 (2026-12-24)
+
+### Features
+- a release carries up to 3 screenshots in its GitHub notes (FA-012)
+
+### Other
+- Merge pull request #377 from SSmale/feat/fa-012-release-shots
+- Merge branch 'main' into feat/fa-012-release-shots
+
 ## 0.111.1 (2026-12-24)
 
 ### Other
