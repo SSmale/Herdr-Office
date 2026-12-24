@@ -273,3 +273,85 @@ class LabelsTest(unittest.TestCase):
 
     def test_bad_floor_is_refused(self):
         self.assertEqual(community.main(["label", "../x", "1", "add", "bug"]), 2)
+
+
+class AutopostTest(unittest.TestCase):
+    def setUp(self):
+        self.posts = []
+
+    def poster(self, repo, number, body, token):
+        self.posts.append((repo, number, body))
+        return ""
+
+    def run_it(self, d, on, poster=None):
+        return community.autopost(d, on, lambda: (SECRET, ""), poster or self.poster)
+
+    def test_off_posts_nothing_and_keeps_the_draft(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello\n"})
+        self.assertEqual(self.run_it(d, False), [])
+        self.assertEqual(self.posts, [])
+        self.assertTrue((d / "community" / "a.md").exists())
+
+    def test_on_posts_once_and_moves_to_sent(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello\n"})
+        self.assertEqual(self.run_it(d, True), [("a.md", True, "Posted to acme/widgets#7")])
+        self.assertEqual(self.posts, [("acme/widgets", 7, "Hello")])
+        self.assertTrue((d / "community" / "sent" / "a.md").exists())
+        self.assertEqual(self.run_it(d, True), [])
+        self.assertEqual(len(self.posts), 1)
+
+    def test_failed_post_leaves_the_draft(self):
+        d = floor_dir({"a.md": f"{LINK}\nHello\n"})
+        got = self.run_it(d, True, lambda *a: "GitHub refused the post (HTTP 403)")
+        self.assertFalse(got[0][1])
+        self.assertTrue((d / "community" / "a.md").exists())
+
+    def test_setting_is_read_from_the_floor_config(self):
+        f = Path(tempfile.mkdtemp()) / "floors.json"
+        f.write_text(json.dumps({"floors": [{"id": "lamp", "community_autopost": True}, {"id": "shop"}, {"id": "odd", "community_autopost": "yes"}]}))
+        self.assertTrue(community.autopost_on("lamp", f))
+        self.assertFalse(community.autopost_on("shop", f))
+        self.assertFalse(community.autopost_on("odd", f))
+        self.assertFalse(community.autopost_on("../x", f))
+
+
+class CloseTest(unittest.TestCase):
+    def setUp(self):
+        self.fd = Path(tempfile.mkdtemp())
+        self.calls = []
+        self.item = {"state": "open"}
+
+    def api(self, method, path, token, body=None):
+        self.calls.append((method, path, body))
+        return (self.item if method == "GET" else None), ""
+
+    def close(self, on=True, repo="a/b", reason="Fixed in 1.2", number="7"):
+        return community.close(self.fd, repo, number, reason, SECRET, on, self.api, lambda r, n, b, t: self.calls.append(("COMMENT", r, n, b)) or "")
+
+    def log(self):
+        return (self.fd / "community" / "audit.log").read_text().splitlines()
+
+    def test_closes_an_open_issue_after_commenting(self):
+        ok, msg = self.close()
+        self.assertTrue(ok, msg)
+        self.assertEqual(self.calls[1], ("COMMENT", "a/b", 7, "Fixed in 1.2"))
+        self.assertEqual(self.calls[2], ("PATCH", "/repos/a/b/issues/7", {"state": "closed", "state_reason": "completed"}))
+        self.assertTrue(self.log()[0].endswith(" 7 close - ok"))
+
+    def test_refusals_call_nothing_and_are_logged(self):
+        for on, item, number, reason in [(False, {"state": "open"}, "7", "x"), (True, {"state": "open", "pull_request": {}}, "7", "x"),
+                                         (True, {"state": "closed"}, "7", "x"), (True, {"state": "open"}, "7", " "), (True, {"state": "open"}, "x7", "x")]:
+            self.calls.clear()
+            self.item = item
+            ok, msg = self.close(on, number=number, reason=reason)
+            self.assertFalse(ok)
+            self.assertFalse([c for c in self.calls if c[0] in ("COMMENT", "PATCH")], msg)
+        self.assertEqual(len(self.log()), 5)
+        self.assertTrue(all("refused" in l for l in self.log()))
+
+    def test_close_lines_are_not_label_calls(self):
+        self.close()
+        self.assertEqual(community.labels_today(self.fd), 0)
+
+    def test_cli_refuses_without_the_setting(self):
+        self.assertEqual(community.main(["close", "../x", "1", "--reason", "x"]), 2)

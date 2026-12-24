@@ -130,6 +130,12 @@ class CommunityLabels(unittest.TestCase):
                     self.assertIsNotNone(why(c, manager=agent.endswith("-manager"), agent=agent))
         self.assertIsNotNone(why("python3 -I factory/community.py label shop 7 add bug", manager=False, agent="lamp-cm"))
 
+    def test_autopost_and_close_are_the_own_cm_only(self):
+        for c in ("python3 -I factory/community.py autopost lamp", 'python3 -I factory/community.py close lamp 7 --reason "Fixed"'):
+            self.assertIsNone(why(c, manager=False, agent="lamp-cm"))
+            for agent in ("lamp-dev", "shop-cm", "lamp-manager"):
+                self.assertIsNotNone(why(c, manager=agent.endswith("-manager"), agent=agent))
+
     def test_send_is_the_humans(self):
         for agent in ("lamp-cm", "lamp-manager", ""):
             self.assertIsNotNone(why("python3 -I factory/community.py send lamp a.md", manager=False, agent=agent))
