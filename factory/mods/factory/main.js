@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -362,16 +362,19 @@ export default class Factory extends View {
 
   // `herdr-app do factory.<screen>-<floor id>` opens a screen, so an agent can look at it with
   // `herdr-app shot` (nothing here sends, answers or changes anything)
+  leaveScreens() { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; } // back to the Building view (UX-148: the remote demo shows there too)
+
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
-    if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
+    if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; this.leaveScreens(); this.slim = false; this.closed = false; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
-    if (cmd.building) { this.towerDemo = null; this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; cx.notify(); return; }
+    if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
+    if (cmd.refreshTime) { const t0 = Date.now(); this.busy = false; this.refresh(cx).then(() => this.copy(`${Date.now() - t0} ms`, cx)); return; } // FA-108: `refresh-time`: how long one refresh takes
     if (cmd.floorState) { this.copy(this.state?.[cmd.floorState]?.notReady ?? "", cx); return; } // `floor-state <floor>`: the reason line its card shows (FA-105)
     if (cmd.demoBar) { // UX-144: `demo-bar <floor>` puts the bar's text on the clipboard; `demo-bar-select <floor>` says whether its view is selectable
       const floor = this.floors.find((f) => f.id === cmd.demoBar);
@@ -1505,13 +1508,19 @@ export default class Factory extends View {
       else scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[si(j)].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
-      const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
-      for (const s of seats.slice(WINDOWS.length).filter((s) => s.status === "needs" || s.status === "blocked")) {
+      const seats = j < 0 ? bossSeats : seatsOf(f), count = slab ? SLAB_WINDOWS.length : WINDOWS.length, shown = seats.slice(0, count);
+      for (const s of seats.slice(count).filter((s) => s.status === "needs" || s.status === "blocked")) {
         const spare = shown.findIndex((o) => !o.staffed || o.status === "idle");
         if (spare >= 0) shown[spare] = s;
       }
       shown.forEach((s, i) => {
-        if (slab) return; // the slab's painted windows are not the storey's: no panes over them until UX-129
+        if (slab) { // UX-148: the slab's own eight holes; a broken remote floor shows no live panes
+          const pane = slab === "remote-broken" ? null : paneOf(i, s.staffed ? s.status : null);
+          if (!pane) return;
+          const sb = remoteSlabBox(slab, tower.storeys[si(j)].x, y), p = slabPaneBox(i);
+          scene.child(img(pane, sb.x + p.x, sb.y + p.y, p.w, p.h));
+          return;
+        }
         const on = s.staffed && LIT[s.status];
         if (large) { // the state is the human's window pane on the painted window (no second picture over it); the pane is exactly the painted hole
           const pane = paneOf(i, s.staffed ? s.status : null);

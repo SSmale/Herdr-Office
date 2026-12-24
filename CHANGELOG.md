@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.103.6 (2026-12-24)
+
+### Fixes
+- only remote reads get the short timeout, start keeps 60 s (FA-108)
+- a lost remote connection no longer freezes the panel (FA-108)
+
+### Other
+- Merge pull request #365 from SSmale/fix/fa-108
+- Merge origin/main into fix/fa-108
+
+## 0.103.5 (2026-12-24)
+
+### Other
+- Merge pull request #364 from SSmale/ba/now-block-2
+- Merge branch 'main' into ba/now-block-2
+- new Now block (store room, release media, newspaper, hygiene, polish), remote floors to Done
+
+## 0.103.4 (2026-12-24)
+
+### Other
+- Merge pull request #363 from SSmale/qa/signoff
+- Merge branch 'main' into qa/signoff
+- QA signoff of epics 1 and 2 tickets
+
+## 0.103.3 (2026-12-24)
+
+### Fixes
+- remote demo commands show the building view with the slab's panes (UX-148)
+- remote slabs draw a pane per seat and a node's lower-case role label finds its desk (UX-148)
+
+### Other
+- Merge pull request #362 from SSmale/fix/ux-148
+
 ## 0.103.2 (2026-12-24)
 
 ### Fixes
