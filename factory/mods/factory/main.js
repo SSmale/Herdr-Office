@@ -2,10 +2,10 @@
 // Floors come from factory/my/floors.json; statuses from status.js. props.demo shows sample data.
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
-import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand } from "herdr";
+import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState } from "./text.js";
+import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, peekProblem, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -367,6 +367,7 @@ export default class Factory extends View {
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
+    if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
     if (cmd.peekAction) { this.copy(JSON.stringify(peekAction(cmd.peekAction, this.floors)), cx); return; } // `peek-action <address>`: what Terminal would run
     if (cmd.reload) { this.askReload(cx); return; }
     if (cmd.changelog) { this.openChangelog(cx); return; }
@@ -418,6 +419,8 @@ export default class Factory extends View {
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
     if (cmd.close) { this.answering = this.docs = this.opened = this.history = this.chat = this.ticketList = this.cm = this.settings = this.breakroom = this.notesPage = null; return; }
+    if (cmd.rail) { this.slim = !this.slim; if (this.slim) this.closed = false; cx.notify(); return; }
+    if (cmd.railBreakroom) return this.pressRailDoor(cx);
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
       if (cmd.notes === "open") this.openNotes(cx);
@@ -773,7 +776,10 @@ export default class Factory extends View {
 
   // Shows an agent's terminal over the panel. Closing it leaves the agent running.
   peek(agent) {
-    if (agent?.address) run(...peekAction(agent.address, this.floors)); // a machine floor's terminal opens through its via
+    if (!agent?.address) return;
+    const why = peekProblem(agent.address, this.floors, terminals().map((t) => t.address));
+    if (why) { this.fail(why); this.chatNote = this.chat ? why : ""; return; } // a press that cannot open anything says so (FA-097)
+    run(...peekAction(agent.address, this.floors)); // a machine floor's terminal opens through its via
   }
 
   // an agent's conversation, read as a chat. A permission prompt can only be answered in the terminal, so that opens it.
@@ -1547,6 +1553,8 @@ export default class Factory extends View {
         .child(label(`Work rate: ${u.perHour === null ? "not measured yet" : `${u.perHour}% of the 5-hour limit per hour`} ${pace ? ` · ${floor.name}: ${pace.pace}${pace.stopAt ? `, stops at ${pace.stopAt}%` : ""}` : ""}`, 11, C.muted)));
   }
 
+  pressRailDoor(cx) { return this.openBreakroom(cx); } // the rail's Break room door card (UX-108); `herdr-app do factory.rail-breakroom`
+
   // the building collapsed to a side nav, top floor first like the building
   rail() {
     return v_flex().id("rail").flex_1().min_h(0).p(6).gap(6).overflow_y_scrollbar()
@@ -1568,6 +1576,14 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(MEETING.id, cx))
           .child(label(`${mt.on.length ? "● " : ""}${MEETING.name}`, 12, C.ink).font_semibold().truncate())
           .child(label(mt.text, 11, mt.color).truncate());
+      })(), (() => { // UX-108: the break room door opens the break room; the iron store room door is a picture only (no screen yet)
+        const door = (id, pic, name, sub, press) => h_flex().id(id).flex_none().px(8).py(5).gap(8).items_center().rounded(6).border(2)
+          .border_color(C.navy).bg(C.white).opacity(press ? 1 : 0.6).when(!!press, (e) => e.cursor_pointer().on_click((_e, cx) => press(cx)))
+          .child(image(`${CUT}/${pic}.png`).w(34).h(60).flex_none())
+          .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
+        return v_flex().id("rail-doors").flex_none().gap(6)
+          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)))
+          .child(door("rail-storeroom", "door-store", "Store room (none yet)", "no screen yet", null));
       })()]));
   }
 

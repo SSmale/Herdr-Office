@@ -99,6 +99,21 @@ def cut(sheet, out):
             print(f"pane-{colour}-{face}", x1 - x0 + 1, y1 - y0 + 1)
 
 
+def cut_doors(folder, out):
+    """UX-108: doors-storeroom-breakroom.jpg has the iron storeroom door (left) and the wooden break room door (right), each on a wall slab, on magenta."""
+    img = pixels(folder / "doors-storeroom-breakroom.jpg")
+    h, w = len(img), len(img[0])
+    keep = {(x, y) for y in range(h) for x in range(w) if not pink(img[y][x], 130)}
+    for _ in range(2):
+        keep -= {(x, y) for x, y in keep if pink(img[y][x], 50)
+                 and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+    for col, name in enumerate(("door-store", "door-break")):
+        mine = [(x, y) for x, y in keep if x * 2 // w == col]
+        x0, x1, y0, y1 = min(x for x, _ in mine), max(x for x, _ in mine), min(y for _, y in mine), max(y for _, y in mine)
+        png(out / f"{name}.png", [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+        print(name, x1 - x0 + 1, y1 - y0 + 1)
+
+
 if __name__ == "__main__":
     here = Path(__file__).parent
     folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut16"
@@ -106,3 +121,4 @@ if __name__ == "__main__":
     cut(folder / "window-panes-colours.jpeg", out)
     cut_boxes(folder, out)
     cut_roof(folder, out)
+    cut_doors(folder, out)
