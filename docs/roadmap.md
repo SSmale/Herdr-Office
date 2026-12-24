@@ -45,6 +45,7 @@ Not in it: anything that replaces what exists.
 - [FA-083](tickets/FA-083.md): fix, the panel's Terminal button opens a machine floor's agent through its via (in review, priority 1)
 - [FA-084](tickets/FA-084.md): fix, Terminal on a machine floor's agent opens a live attach (in review, priority 1)
 - [FA-087](tickets/FA-087.md): fix, chat, typing and Terminal on a machine floor work from the panel, which has no shell PATH (in review, priority 1)
+- Parity, the human's high priority (2026-12-24), priority 1, epic FA-064, in this order after FA-084: [FA-080](tickets/FA-080.md) change a node floor's tickets from the panel, [FA-100](tickets/FA-100.md) a test fails when a feature reads a floor's files directly, [FA-101](tickets/FA-101.md) Start floor, Product page, Pace and CI buttons, [FA-102](tickets/FA-102.md) fresher or live state, [FA-103](tickets/FA-103.md) spend without tokens.py on the node, [FA-104](tickets/FA-104.md) read the node's main branch
 - [FA-085](tickets/FA-085.md): fix, a node agent's first start skips the trust and autocompact prompts (priority 2)
 - The human's acceptance criteria (2026-12-23), priority 1: [FA-075](tickets/FA-075.md) tickets and assignment in Gitea, [FA-076](tickets/FA-076.md) PR review in Gitea, [FA-077](tickets/FA-077.md) merge rules and the human gate option; after the epic is tested: [FA-079](tickets/FA-079.md) shrink to one node, [FA-078](tickets/FA-078.md) second machine and EC2 (needs the human's machine and an AWS account)
 
