@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.85.2 (2026-12-24)
+
+### Fixes
+- UX-131 roof is roof.png exactly and sits on the top storey; navy Building storey behind a flag
+
+### Other
+- Merge pull request #293 from SSmale/feat/ux-131-roof
+- Merge branch 'main' into feat/ux-131-roof
+- UX-131 roof on the top storey
+
 ## 0.85.1 (2026-12-24)
 
 ### Other
