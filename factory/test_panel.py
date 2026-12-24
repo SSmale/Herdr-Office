@@ -223,7 +223,7 @@ class Buttons(unittest.TestCase):
         for part in (".active(", ".opacity(", "jobs.get(id)", "failed", "WORKING_AFTER"):
             self.assertIn(part, helper)
         # the slow actions hand their promise back to it
-        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "nextPace(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
+        for call in ("desk(", "runDemo(", "power(", "moveTicket(", "sendChat(", "addFloor(", "interview(", "productPage(", "showTickets(", "followFile(", "openFile(", "openHistory("):
             body = panel[panel.index(f"\n  {call}"):]
             self.assertIn("tracked(cx", body[:900], call)
 

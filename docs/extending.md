@@ -6,7 +6,7 @@ A map for changing a part of the factory, for a person or an agent. [Back to the
 |---|---|---|---|
 | Where the usage numbers come from | the two files in [usage numbers](#usage-numbers) | `python3 factory/budget.py <floor>` prints go or hold with the reason | yes |
 | Which model and effort each role uses | `factory/models.json` | start the agent again (`factory/restart-agent.sh`); see [models](models.md) | yes |
-| Pace, weight, weekly limit | `factory/my/budget.json` or the panel's Pace button | `budget.py <floor>` | ceilings need the human's OK |
+| Pace, weight, weekly limit | `factory/my/budget.json` or the panel's Settings | `budget.py <floor>` | ceilings need the human's OK |
 | The coding tool launcher | `factory/start-floor.sh` and the other `start-*.sh` | start one floor and `hc ls --table` | needs care; see [providers](providers.md) |
 | Rules that stop an agent's actions | `factory/examples/claude-hooks.json`, `factory/guard.py`, `factory/permit.py` | `factory/check.sh` | **needs the human's OK** |
 | What each role does | `factory/roles/*.md` (shared parts start with `_`); `__REPO__` is filled in at start | restart that agent | yes; permissions and merge rules need the human's OK |
