@@ -1463,5 +1463,8 @@ class OfficeLayout(unittest.TestCase):
 
     def test_mode_is_wired_into_the_office(self):
         main = (SOURCE.parent / "main.js").read_text()
+        body = main.split("officeLayoutCmd(a, cx) {")[1].split("officeLayoutPanel")[0]
+        self.assertIn("this.view = BUILDING.id", body)  # the command selects the Building floor itself
+        self.assertLess(body.index("this.view = BUILDING.id"), body.index("this.layoutMode = true"))
         for needle in ("cmd.officeLayout", "layoutText(", "OFFICE_SPRITES", "office-layout-copy"):
             self.assertIn(needle, main)

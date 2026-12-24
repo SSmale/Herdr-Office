@@ -1703,6 +1703,8 @@ export default class Factory extends View {
     if (a.copy) { this.copy(layoutText(this.layout), cx); return; }
     if (a.key) this.layout = layoutEdit(this.layout, a.key, a.field, a.value);
     else { this.towerDemo = null; this.leaveScreens(); }
+    this.view = BUILDING.id; // the command opens the office itself, as `building` does (UX-157)
+    this.closed = false;
     this.layoutMode = true;
     cx.notify();
   }
