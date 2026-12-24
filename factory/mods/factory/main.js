@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -59,6 +59,7 @@ const SAMPLE_GAZETTE = [{ id: "2026-12-10T16:00", number: 2, day: localDay(), at
     floors: [{ floor: "dairy", shipped: ["DA-012 Opening hours on the front page"], doing: ["DA-014 Holiday closing days (review)"], blocked: "" },
       { floor: "notes", shipped: [], doing: ["NO-007 Search inside attachments (testing)"], blocked: "NO-009 sign-in test fails; the developer is on it" },
       { floor: "garden", shipped: ["GA-003 Answers run to several lines", "GA-004 Chat view ticketed"], doing: [], blocked: "" }],
+    coming: { dairy: ["DA-016 Delivery map"], notes: ["NO-011 Dark mode"] },
     building: ["Added the security role to the notes floor", "Docker now points at Rancher Desktop"], footer: "Next edition 16:00 · timer: nothing stalled" } },
 { id: "2026-12-10T06:00", number: 1, day: localDay(), at: "06:00", since: "yesterday 18:00", floors: 1, finished: 1, waiting: 0, read: false,
   stories: [{ floor: "dairy", headline: "Overnight: tests all green", text: "Nothing needed from you." }], asks: [] }];
@@ -711,12 +712,12 @@ export default class Factory extends View {
     const rule = () => div().flex_none().border_t(1).border_color("#BBB6A4");
     const head = (t) => label(t, 11, C.muted).font_semibold().flex_none();
     const line = (t, color = C.ink) => label(tidy(t, 120), 13, color).flex_none();
-    const floorBlock = (b) => {
-      const lines = [...b.shipped.map((t) => ["Shipped", t, "#2F6B3A"]), ...b.doing.map((t) => ["In Progress", t, C.ink]), ...(b.blocked ? [["Blocked", b.blocked, "#A23A2A"]] : [])];
-      return v_flex().id(`pg-${b.floor}`).flex_none().gap(2).child(serif(label(this.floorName(b.floor), 16, C.ink)).font_bold())
-        .children(lines.length ? lines.map(([k, t, c], i) => h_flex().id(`pg-${b.floor}-${i}`).flex_none().gap(8).child(label(k, 11, c).font_semibold().w(76)).child(label(tidy(t, 100), 13, C.ink)))
-          : [label("Quiet", 13, C.muted)]);
-    };
+    const cols = pageColumns(pg, (f) => this.floorName(f));
+    const column = (id, title, rows, first) => v_flex().id(`pg-col-${id}`).flex_1().min_w(0).gap(6).when(!first, (el) => el.border_l(1).border_color("#BBB6A4").pl(12))
+      .child(serif(label(title, 13, C.ink)).font_bold().flex_none().truncate()) // one line, so the four columns start level
+      .children(rows.length ? rows.map((r, i) => v_flex().id(`pg-${id}-${i}`).flex_none().gap(1)
+        .when(!!r.floor, (el) => el.child(label(r.floor, 12, C.ink).font_bold()))
+        .child(label(tidy(r.text, 100), 13, r.text.startsWith("Blocked:") ? "#A23A2A" : C.ink))) : [label("Nothing", 13, C.muted)]);
     return v_flex().id("gazette").flex_1().min_w(0).h_full().overflow_hidden().bg("#FBF8EE").rounded(10).border(2).border_color(C.navy).px(24).py(14).gap(8)
       .child(h_flex().flex_none().justify_between().items_center().child(label(editionLine(e, localDay()), 11, C.muted)).child(controls))
       .child(serif(label("The Factory Gazette", 34, C.ink)).font_bold().flex_none().flex().justify_center())
@@ -725,9 +726,11 @@ export default class Factory extends View {
       .child(v_flex().id("pg-needs").flex_none().px(10).py(8).gap(3).bg("#FBF0D2").border(1).border_color(C.gold)
         .child(head(pg.needs.length ? "NEEDS YOU" : "NOTHING NEEDS YOU")).children(pg.needs.map((n, i) => h_flex().id(`pg-need-${i}`).flex_none().gap(8)
           .child(label(this.floorName(n.floor), 12, C.muted).font_semibold().w(76)).child(label(tidy(n.text, 100), 14, C.ink).font_bold()))))
-      .child(head("Floors")).children(pg.floors.map(floorBlock))
+      .child(h_flex().id("pg-columns").flex_1().min_h(0).items_start().gap(12)
+        .child(column("waiting", "Waiting For You", cols.waiting, true)).child(column("shipped", "Shipped", cols.shipped))
+        .child(column("doing", "In Progress", cols.doing)).child(column("coming", "Coming Up", cols.coming)))
       .child(rule()).child(head("The Building")).children(pg.building.length ? pg.building.map((t) => line(t)) : [label("Quiet", 13, C.muted)])
-      .child(div().flex_1()).child(rule()).child(label(pg.footer, 11, C.muted).flex_none());
+      .child(rule()).child(label(pg.footer, 11, C.muted).flex_none());
   }
 
   paperView() {
@@ -1606,12 +1609,16 @@ export default class Factory extends View {
         .child(label(MEETING.name, Math.max(9, q(21)), C.ink).font_semibold().truncate())
         .child(label(mt.text, Math.max(8, q(19)), mt.color).truncate())));
     // an unread edition of the newspaper lies by the front door; pressing it opens the gazette like the side card (UX-083)
-    if (this.gazette.some((e) => !e.read)) {
-      scene.child(v_flex().id("building-gazette").absolute().left(q(X + 10)).top(q(total - 120)).w(q(150)).h(q(88)).px(q(6)).justify_center()
+    const unread = this.gazette.find((e) => !e.read);
+    if (unread) {
+      const sum = paperSummary(unread, (f) => this.floorName(f));
+      scene.child(v_flex().id("building-gazette").absolute().left(q(X + 10)).top(q(total - 170)).w(q(200)).py(q(6)).px(q(6)).gap(q(2))
         .bg("#FBF8EE").rounded(4).border(1).border_b(4).border_color(C.ink).cursor_pointer()
         .on_click((_e, cx) => this.pressPaper("open", cx))
-        .child(label("The Factory Gazette", Math.max(8, q(19)), C.ink).font_family("Georgia").font_bold().truncate())
-        .child(label("New edition", Math.max(8, q(18)), "#55544C").truncate()));
+        .child(label("The Factory Gazette", Math.max(8, q(17)), C.ink).font_family("Georgia").font_bold().truncate())
+        .child(label(sum.waiting ? `${sum.waiting} for you` : "New edition", Math.max(8, q(18)), sum.waiting ? C.red : "#55544C").font_semibold().truncate())
+        .children(sum.lines.slice(0, 3).map((t, i) => label(t, Math.max(8, q(16)), "#55544C").truncate()))
+        .child(label("Open the full page", Math.max(8, q(16)), C.navy).truncate()));
     }
     return v_flex().flex_1().items_center().justify_center().overflow_hidden().bg(C.navy).child(scene);
   }

@@ -858,6 +858,17 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js(eds + "foldOf(e)"), {"edition": {"id": "c", "read": False}, "older": 1})
         self.assertIsNone(self.js('foldOf([{ id: "a", read: true }])'))
 
+    def test_the_page_columns_and_the_small_paper(self):
+        pg = '{"needs": [{"floor": "a", "text": "Q?"}], "floors": [{"floor": "a", "shipped": ["A-1 x"], "doing": ["A-2 y"], "blocked": ""}, {"floor": "b", "shipped": [], "doing": [], "blocked": "CI red"}], "coming": {"a": ["A-3 z", "A-4 w", "A-5 v", "A-6 u"]}}'
+        cols = self.js(f"pageColumns({pg})")
+        self.assertEqual(cols["waiting"], [{"floor": "a", "text": "Q?"}])
+        self.assertEqual([c["text"] for c in cols["coming"]], ["A-3 z", "A-4 w", "A-5 v"])  # 3 at most
+        self.assertEqual(cols["doing"][1], {"floor": "b", "text": "Blocked: CI red"})
+        one = '{"needs": [], "floors": [{"floor": "a", "shipped": ["A-1 x"], "doing": [], "blocked": ""}], "coming": {}}'
+        self.assertEqual(self.js(f"pageColumns({one})")["shipped"], [{"floor": "", "text": "A-1 x"}])  # one floor: not named
+        self.assertEqual(self.js(f"paperSummary({{page: {pg}}})"), {"waiting": 1, "lines": ["a: shipped 1", "b: blocked 1"]})
+        self.assertEqual(self.js('paperSummary({waiting: 2})'), {"waiting": 2, "lines": []})
+
     def test_the_edition_line(self):
         e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")

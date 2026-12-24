@@ -534,6 +534,31 @@ export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? pi
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
 
+// The gazette page's four columns (UX-161): lines of {floor?, text}; the floor is named only when more than one floor has lines anywhere.
+export function pageColumns(pg, nameOf = (f) => f) {
+  const coming = pg.coming ?? {};
+  const cols = {
+    waiting: pg.needs.map((n) => ({ floor: n.floor, text: n.text })),
+    shipped: pg.floors.flatMap((b) => b.shipped.map((t) => ({ floor: b.floor, text: t }))),
+    doing: pg.floors.flatMap((b) => [...b.doing.map((t) => ({ floor: b.floor, text: t })), ...(b.blocked ? [{ floor: b.floor, text: `Blocked: ${b.blocked}` }] : [])]),
+    coming: Object.entries(coming).flatMap(([f, list]) => list.slice(0, 3).map((t) => ({ floor: f, text: t }))),
+  };
+  const many = new Set([...cols.shipped, ...cols.doing, ...cols.coming].map((l) => l.floor)).size > 1;
+  const out = {};
+  for (const [k, list] of Object.entries(cols)) out[k] = list.map((l) => ({ ...l, floor: k === "waiting" || many ? nameOf(l.floor) : "" }));
+  return out;
+}
+
+// The small paper on the building view (UX-161): how many wait for the human and one line per floor with something to say.
+export function paperSummary(e, nameOf = (f) => f) {
+  const pg = e.page;
+  const lines = (pg?.floors ?? []).map((b) => {
+    const bits = [b.shipped.length ? `shipped ${b.shipped.length}` : "", b.blocked ? "blocked 1" : ""].filter(Boolean);
+    return bits.length ? `${nameOf(b.floor)}: ${bits.join(", ")}` : "";
+  }).filter(Boolean);
+  return { waiting: pg ? pg.needs.length : (e.waiting ?? 0), lines };
+}
+
 // Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
 // once the file agrees, so a refresh that began before the press cannot bring the paper back.
 export function withRead(editions, ids) {
