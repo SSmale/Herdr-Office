@@ -2,11 +2,11 @@
 """Cuts the building's pictures and the window panes (UX-119) out of the sheet painted on magenta: 4 colours x 2 wall faces, saved as pane-<colour>-<l|r>.png.
 
 Usage: python3 factory/cut_panes.py <design/sprites folder> [out folder]   (macOS: uses sips)
-Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, building-roof.jpg, building-foundation.jpg.
+Reads window-panes-colours.jpeg, storey-large-blue.jpg, storey-large-red.jpg, roof.png (already transparent), building-foundation.jpg.
 The sheet has the right wall face in the top row and the left face in the bottom row; colours run red, blue, yellow, green.
-The PNGs are committed in assets/cut14 so every checkout draws them.
+The PNGs are committed in assets/cut15 so every checkout draws them.
 """
-import struct, subprocess, sys, tempfile, zlib
+import shutil, struct, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
 COLOURS = ("red", "blue", "yellow", "green")
@@ -40,7 +40,7 @@ def png(path, rows):
 
 # file: name, left, top, width, height (as the old cut.py cut them)
 BOXES = {"storey-large-blue.jpg": ("storey-large", 0, 0, 1152, 864), "storey-large-red.jpg": ("storey-large-red", 0, 0, 1152, 864),
-         "building-roof.jpg": ("rooftop", 28, 166, 1092, 616), "building-foundation.jpg": ("foundation", 20, 108, 1104, 680)}
+         "building-foundation.jpg": ("foundation", 20, 108, 1104, 680)}
 
 
 def cut_boxes(folder, out):
@@ -52,6 +52,34 @@ def cut_boxes(folder, out):
                      and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
         png(out / f"{name}.png", [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(left, left + w)] for y in range(top, top + h)])
         print(name, w, h)
+
+
+def png_rows(path):
+    """A PNG with alpha (8 bits, RGBA) as rows of (r, g, b, a)."""
+    d, i, idat = path.read_bytes(), 8, b""
+    while i < len(d):
+        n, t = struct.unpack(">I4s", d[i:i + 8])
+        if t == b"IHDR":
+            w, h = struct.unpack(">II", d[i + 8:i + 16])
+        if t == b"IDAT":
+            idat += d[i + 8:i + 8 + n]
+        i += 12 + n
+    raw, st, prev, rows, o = zlib.decompress(idat), w * 4, bytearray(w * 4), [], 0
+    for _ in range(h):
+        f, line, o = raw[o], bytearray(raw[o + 1:o + 1 + st]), o + 1 + st
+        for x in range(st):
+            a, b, c = line[x - 4] if x >= 4 else 0, prev[x], prev[x - 4] if x >= 4 else 0
+            p = a + b - c
+            line[x] = (line[x] + (0, a, b, (a + b) // 2, (a if abs(p - a) <= abs(p - b) and abs(p - a) <= abs(p - c) else b if abs(p - b) <= abs(p - c) else c))[f]) & 255
+        rows.append(line)
+        prev = line
+    return [[tuple(r[x * 4:x * 4 + 4]) for x in range(w)] for r in rows]
+
+
+def cut_roof(folder, out):
+    """UX-131: roof.png is already transparent and is used exactly: the cut is a byte for byte copy (test_sprites compares the pixels)."""
+    shutil.copyfile(folder / "roof.png", out / "rooftop.png")
+    print("rooftop copied")
 
 
 def cut(sheet, out):
@@ -73,7 +101,8 @@ def cut(sheet, out):
 
 if __name__ == "__main__":
     here = Path(__file__).parent
-    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut14"
+    folder, out = Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else here / "mods" / "factory" / "assets" / "cut15"
     out.mkdir(parents=True, exist_ok=True)
     cut(folder / "window-panes-colours.jpeg", out)
     cut_boxes(folder, out)
+    cut_roof(folder, out)

@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.86.0 (2026-12-24)
+
+### Features
+- a new feature must work on a remote floor; a test fails on a direct read of a floor's files (FA-074)
+
+### Other
+- Merge pull request #295 from SSmale/fix/fa-074-remote-rule
+- Merge branch 'main' into fix/fa-074-remote-rule
+
+## 0.85.3 (2026-12-24)
+
+### Other
+- Merge pull request #294 from SSmale/qa/checked-066-074
+- FA-066..071, 073, 082, 083 checked, done; FA-074 gaps noted
+
+## 0.85.2 (2026-12-24)
+
+### Fixes
+- UX-131 roof is roof.png exactly and sits on the top storey; navy Building storey behind a flag
+
+### Other
+- Merge pull request #293 from SSmale/feat/ux-131-roof
+- Merge branch 'main' into feat/ux-131-roof
+- UX-131 roof on the top storey
+
+## 0.85.1 (2026-12-24)
+
+### Other
+- Merge pull request #292 from SSmale/qa/bundle-checked
+- Merge branch 'main' into qa/bundle-checked
+- FA-081 checked, done
+
+## 0.85.0 (2026-12-24)
+
+### Features
+- art: new roof for the tower, cut15 art folder (UX-131)
+
+### Other
+- Merge pull request #264 from SSmale/feat/ux-131-roof
+- Merge remote-tracking branch 'origin/feat/ux-131-roof' into feat/ux-131-roof
+- merge origin/main into feat/ux-131-roof
+- Merge origin/main into feat/ux-131-roof
+- UX-131 checked, done (QA)
+
 ## 0.84.8 (2026-12-24)
 
 ### Other

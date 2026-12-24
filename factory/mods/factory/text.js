@@ -103,6 +103,7 @@ export function parseCommand(text) {
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   const tw = text.match(/^tower-(\d+)(-red)?(?:-seats-(\d+))?$/); // UX-119: draw a demo tower of n floors, CI red or not, m seats each
   if (tw) return { tower: { floors: Math.min(12, Number(tw[1])), red: !!tw[2], seats: Math.min(14, (tw[3] ? Number(tw[3]) : 9)) } };
+  if (text === "roof-shot") return { tower: { floors: 3, red: false, seats: 9 } }; // UX-131: the roof on a 3 floor tower (tower-1, tower-9 and -red show the others)
   if (text === "tower-off") return { tower: null };
   if (text === "building") return { building: true }; // the building view: close what is open and clear any demo tower
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
@@ -569,23 +570,23 @@ export function paneOf(i, status) {
   return colour ? `pane-${colour}-${i < 5 ? "l" : "r"}` : null;
 }
 // The roof's rim tips (art, left tip 272) meet the storey slab's tips (art 298) so no storey top shows at the corners; the roof is
-// drawn at one scale (body 277.5 over its rim width 1083). The foundation's front corner (art 563) is under the storey's (583), and the
+// drawn at one scale (body 277.5 over its rim width 1181, UX-131). The foundation's front corner (art 563) is under the storey's (583), and the
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
-const STOREY_TIP = 298, ROOF_TIP = 272, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
-export function towerPlan(n, X, top) {
+const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690;
+export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
-  const RF = BODY / 1083; // the roof: its rim is 1083 wide (art), its front rim corner at art (546, 548), picture 1092x616
+  const RF = BODY / 1181; // the roof (UX-131): its rim is 1181 wide (art), its centre at art x 655, picture 1345x736
   const y0 = top + ROOF_TIP * RF - STOREY_TIP * TK; // the top storey's y: its slab tips under the roof's rim tips
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + STEP * j }));
   const base = y0 + STEP * (Math.max(n, 1) - 1) + STOREY_BASE * TK; // the lowest base front corner
   const pieces = {
-    roof: { x: X + BODY / 2 - 546 * RF, y: top, w: 1092 * RF, h: 616 * RF },
+    roof: { x: X + BODY / 2 - 655 * RF, y: top, w: 1345 * RF, h: 736 * RF },
     foundation: { x: X - LEFT + (STOREY_CORNER - FOUND_CORNER) * TK, y: base - FOUND_SLAB * TK, w: 1104 * TK, h: 680 * TK },
   };
   // the Building's own storey is the ornate one (998x700 art, its body 740 wide like the storey's): stretched to the storey's height, tip to base
   const BOSS_SX = 740 / 998, BOSS_SY = (STOREY_BASE - STOREY_TIP) / (697 - 222);
-  const boss = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
-  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
+  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_BASE * TK - 697 * BOSS_SY * TK, w: 998 * BOSS_SX * TK, h: 700 * BOSS_SY * TK };
+  return { storeys, size: { w: 1152 * TK, h: 864 * TK }, pieces, boss: bossBox, step: STEP, bodyLeft: LEFT, bodyW: BODY, total: pieces.foundation.y + pieces.foundation.h + 8 };
 }
 
 // the update banner's content from factory/state/update.json: the offered update unless that version was skipped, else null

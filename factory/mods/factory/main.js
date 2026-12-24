@@ -12,7 +12,7 @@ const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
 // painted art cut by cut.py. A desk sprite is the seated person and desk in one.
-const CUT = "mods/factory/assets/cut14";
+const CUT = "mods/factory/assets/cut15";
 // a step along either wall of a floor: right-and-down (U), left-and-down (V)
 // where the windows are on the storey picture, front face then side face
 const LIT = { working: ["#3E7A47", ""], needs: ["#E3A72E", "!"], blocked: ["#B44532", "✕"], idle: ["#8FA9BF", ""] };
@@ -69,6 +69,8 @@ const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
+// UX-131: false draws no navy Building storey: the roof sits on the top normal storey. Set true to restore the ornate storey under the roof.
+const BOSS_STOREY = false;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
@@ -1389,7 +1391,7 @@ export default class Factory extends View {
     const redOf = (f) => f.tower === undefined ? this.ciRed(f) : demo.red && f.tower === 0;
     const large = this.largeStorey, plan = storeyPlan(large), WINDOWS = large ? WINDOWS_ART : plan.windows; // the painted windows, in the storey picture (large) or the old placed frame
     const X = 190, TOP = 8; // signs sit left of X
-    const tower = large ? towerPlan(n + 1, X, TOP) : null; // UX-119: roof, storeys and base fitted to one width; storey 0 is the Building's own, floors follow it one to one
+    const tower = large ? towerPlan(n + (BOSS_STOREY ? 1 : 0), X, TOP, BOSS_STOREY) : null; // UX-119: roof, storeys and base fitted to one width; storey 0 is the Building's own, floors follow it one to one
     const STEP = large ? Math.round(tower.step) : plan.step;
     const FLOORS = TOP + 95; // where the highest project floor starts, below the building manager's
     const width = X + (large ? 460 : 504), total = large ? tower.total : FLOORS + STEP * Math.max(0, n - 1) + 504;
@@ -1398,20 +1400,21 @@ export default class Factory extends View {
     const img = picture(q);
     const scene = div().relative().w(q(width)).h(q(total));
     const top = [...floors].reverse(); // top storey first
-    const oy = (j) => large ? tower.storeys[j + 1].y : FLOORS + j * STEP; // j = -1 is the Building's storey
+    const si = (j) => j + (BOSS_STOREY ? 1 : 0); // index of floor j among the tower storeys
+    const oy = (j) => large ? (si(j) < 0 ? tower.storeys[0].y - tower.step : tower.storeys[si(j)].y) : FLOORS + j * STEP; // j = -1 is the Building's storey
     const bossY = large ? TOP : FLOORS - 70;
     const boss = this.seats(BUILDING)[0], lit = boss.staffed && LIT[boss.status];
     const bossSeats = demo ? [{ staffed: true, status: "working" }, { staffed: true, status: "needs" }, { staffed: true, status: "idle" }] : this.seats(BUILDING);
     if (large) { const f = tower.pieces.foundation; scene.child(img("foundation", f.x, f.y, f.w, f.h)); }
     else if (n) scene.child(img("ground", X - 76, oy(n - 1) + 110, 576, 394));
     // bottom storey first, so each one sits on the one below
-    for (let j = n - 1; j >= (large ? -1 : 0); j--) {
+    for (let j = n - 1; j >= (large && BOSS_STOREY ? -1 : 0); j--) {
       const f = j < 0 ? BUILDING : top[j], y = oy(j); // large: the Building's own storey is drawn last of these, right under the roof
       if (large && j < 0) { // the Building's own storey: the ornate dark one with the balcony, no panes; its state is the lamp on its sign
         const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
         continue;
       }
-      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[j + 1].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
+      scene.child(large ? img(plan.names[redOf(f) ? 1 : 0], tower.storeys[si(j)].x, y, tower.size.w, tower.size.h) // a CI-red floor's wall is the red storey picture; its panes keep their state colours
         : img(plan.names[redOf(f) ? 1 : 0], X + plan.dx, y + plan.dy, plan.w, plan.h));
       // a window per agent; anyone waiting who has no window takes an idle one's
       const seats = j < 0 ? bossSeats : seatsOf(f), shown = seats.slice(0, WINDOWS.length);
@@ -1425,7 +1428,7 @@ export default class Factory extends View {
           const pane = paneOf(i, s.staffed ? s.status : null);
           if (!pane) return;
           const b = paneBox(i);
-          scene.child(img(pane, tower.storeys[j + 1].x + b.x, y + b.y, b.w, b.h));
+          scene.child(img(pane, tower.storeys[si(j)].x + b.x, y + b.y, b.w, b.h));
           return;
         }
         if (!on) return;
