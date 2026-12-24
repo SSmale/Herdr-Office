@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { useTimer, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
@@ -67,6 +67,7 @@ const roleName = (code) => { const n = ROLE_NAMES[String(code).toLowerCase()]; r
 const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's picture
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
+const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
 const SAMPLE_ARCHIVE = [{ floor: "lamp", when: "2026-11-30", text: "Closed floor: the basket report, whole.", at: 2 }, { floor: "lamp", when: "2026-11-01", text: "An old message.", at: 1 }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: [{ id: "lamp", pace: "steady", weight: 1 }] };
@@ -257,6 +258,7 @@ export default class Factory extends View {
     this.pins = []; // starred answers and reports (pins.py), shown in the break room
     this.storeroom = null; // the store room screen: { open: the archive index shown whole or -1, note }
     this.archive = [];
+    this.archiveWhy = "";
     this.breakroom = null; // the break room screen: { open: the pin index shown whole or -1, note }
     this.notesPage = null; // the full manager notes page (UX-026): { floor, notes: [{ text, star }], note }
     this.settings = null; // the Settings screen: { data from settings.py show, note }
@@ -352,6 +354,7 @@ export default class Factory extends View {
       await this.restore(cx);
       await this.refresh(cx);
     });
+    useTimer((ms, fn) => cx.timer.after(ms, () => fn())); // the shell has no global timers (the floor reads of FA-108 use this)
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
     cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
@@ -2459,8 +2462,8 @@ export default class Factory extends View {
   }
 
   // runs one of the factory's Python scripts (isolated) and returns what it printed
-  async py(name, args) {
-    const out = await exec("python3", ["-I", `${this.root}/factory/${name}`, ...args], { cwd: this.root, timeout: 30000 });
+  async py(name, args, timeout = 30000) {
+    const out = await exec("python3", ["-I", `${this.root}/factory/${name}`, ...args], { cwd: this.root, timeout });
     if (out.code !== 0) throw new Error(out.stderr.trim() || `${name} failed`);
     return out.stdout.trim();
   }
@@ -2563,28 +2566,45 @@ export default class Factory extends View {
     this.storeroom = { open: -1, note: "" };
     cx.notify();
     return tracked(cx, async (cx) => {
-      try { this.archive = this.demo ? SAMPLE_ARCHIVE : JSON.parse(await this.py("archive.py", ["show"])); }
-      catch (e) { if (this.storeroom) this.storeroom = { ...this.storeroom, note: `Archive not read: ${e.message ?? e}` }; }
+      this.archive = await this.readArchive();
+      if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The archive could not be read: ${this.archiveWhy}` };
       cx.notify();
     });
   }
 
+  // UX-151: reads the archive with a limit, whatever the script does (missing, failing, hanging); never throws, sets this.archiveWhy
+  async readArchive() {
+    if (this.demo) { this.archiveWhy = ""; return SAMPLE_ARCHIVE; }
+    const t0 = Date.now();
+    try { // the runtime has no timers: exec's own timeout kills the script; a kill (no output, no error text, the full wait) reads as "timeout"
+      const out = await this.py("archive.py", ["show"], ARCHIVE_TIMEOUT);
+      const list = JSON.parse(out);
+      if (!Array.isArray(list)) throw new Error("not a list");
+      this.archiveWhy = ""; return list;
+    } catch (e) {
+      const msg = `${e.message ?? e}`.split("\n")[0].slice(0, 160);
+      this.archiveWhy = Date.now() - t0 >= ARCHIVE_TIMEOUT - 250 || /timed? ?out|killed|signal/i.test(msg) ? "timeout" : msg || "failed"; return [];
+    }
+  }
+
   storeCommand(cmd, cx) {
     if (cmd.storeroom === "open") return this.openStoreroom(cx);
+    if (cmd.storeroom === "count") { // reads the archive itself if the screen is not open; "unreadable: <reason>" when it cannot
+      return tracked(cx, async (cx) => { if (!this.storeroom) this.archive = await this.readArchive(); this.copy(this.archiveWhy ? `unreadable: ${this.archiveWhy}` : `${this.archive.length}`, cx); });
+    }
     if (!this.storeroom) return;
     if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1 }; cx.notify(); return; }
     if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1 }; cx.notify(); return; }
-    if (cmd.storeroom === "count") this.copy(`${this.archive.length}`, cx);
   }
 
   storeroomView() {
     const s = this.storeroom, a = this.archive[s.open];
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
     const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
-    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(v_flex().relative().flex_1().min_h(0).min_w(0).p(12).gap(8).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
-        .when(!a, (e) => e.child(image(`${CUT}/room-storage.jpg`).absolute().left(0).top(0).size_full().opacity(0.4))) // the room art behind the list (UX-149)
-        .children(kids));
+    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the art sits beside the list, never under its text (UX-149)
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy)
+        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8).children(kids))
+        .when(!a, (e) => e.child(image(`${CUT}/room-storage.png`).w(260).h(208).flex_none())));
     if (a) return room(
       h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
         .child(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))),
@@ -2598,7 +2618,7 @@ export default class Factory extends View {
       ...(s.note ? [label(s.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()] : []),
       v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
         .child(label(`Stored (${this.archive.length})`, 12, C.muted).font_semibold())
-        .when(!this.archive.length, (e) => e.child(label("Nothing stored", 12, C.muted)))
+        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "Nothing stored: the archive was read and is empty (no files in factory/state/archive)", 12, C.muted).w_full().min_w(0).whitespace_normal()))
         .children(this.archive.map((x, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
           .child(h_flex().gap(6).items_center().child(label(head(x), 11, C.muted).font_semibold().flex_1().min_w(0))
             .child(button(`archive-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i }; cx.notify(); })))
