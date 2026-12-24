@@ -47,11 +47,16 @@ class MachineFloor(unittest.TestCase):
 PEEK = SOURCE.read_text().replace("export ", "")
 
 
-def peek(address, floors):
+def peek(address, floors):  # the argv without the PATH wrapper, which has its own test
     script = PEEK + f"\nconsole.log(JSON.stringify(peekAction({json.dumps(address)}, {json.dumps(floors)})));"
     out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
     assert out.returncode == 0, out.stderr[-500:]
-    return json.loads(out.stdout)
+    action = json.loads(out.stdout)
+    if action[0] == "terminal.open":
+        argv = action[1]["argv"]
+        assert argv[:2] == ["sh", "-c"] and argv[3] == "sh" and "/usr/local/bin" in argv[2] and argv[2].endswith('exec "$@"'), argv
+        action[1]["argv"] = argv[4:]
+    return action
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

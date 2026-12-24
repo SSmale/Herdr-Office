@@ -23,6 +23,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import add_floor  # noqa: E402
 import gitea_tickets  # noqa: E402
+import viapath  # noqa: E402
+
+viapath.fix()
 
 FACTORY = Path(__file__).resolve().parent
 HC = os.path.expanduser("~/.local/bin/hc")
