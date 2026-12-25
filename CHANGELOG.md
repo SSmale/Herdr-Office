@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.130.0 (2026-12-25)
+
+### Features
+- a to-do is one title line and a click opens it in the dialog (UX-096)
+
+### Other
+- Merge pull request #430 from SSmale/feat/ux-096-todo-click
+
 ## 0.129.0 (2026-12-25)
 
 ### Features
