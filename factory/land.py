@@ -29,7 +29,7 @@ def main(branch):
         run(["herdr-app", "do", "layout.switch", "--name", name], REPO)
     version = (REPO / "VERSION").read_text().strip()
     run(["git", "add", "-A", "factory", "docs", "CHANGELOG.md", "VERSION"], REPO)
-    run(["git", "commit", "-m", f"chore: pull Herdr v{version} ({head})\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"], REPO)
+    run(["git", "commit", "-m", f"chore: pull Herdr v{version} ({head})"], REPO)
     print(f"landed {branch}: {head}")
 
 
