@@ -97,6 +97,9 @@ A "Factory rule" refusal stands. Only if the work truly needs that one command:
 as a command on its own, both in single quotes, one line. The human reads exactly what you give: name the repository
 (`git -C /full/path …`) and avoid variables and scripts. Allowed (`ANSWER <file>` says so): run that command, exactly
 and alone, within 24 hours; it works once. Not allowed: do not ask again.
+A merge that needs the human is that one permit question and nothing else: never also raise a `--todo` or `--ask` for the same
+merge. On the `ANSWER <file>` that allows it, run the merge command yourself, unprompted, and report. Where your floor
+may merge without a permit, do not ask at all.
 
 ## Keeping the floor busy
 - Before giving the dev work: `python3 -I __REPO__/factory/budget.py <floor>`. On hold, give none; report the reason. Whenever you report the 5-hour figure, give the weekly one and its pace with it (budget.py prints both).
