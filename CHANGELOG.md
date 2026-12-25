@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.134.8 (2026-12-25)
+
+### Other
+- Merge pull request #445 from SSmale/qa/close-d
+- Merge branch 'main' into qa/close-d
+- Merge branch 'main' into qa/close-d
+- epic D checked
+
 ## 0.134.7 (2026-12-25)
 
 ### Other
