@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.134.10 (2026-12-25)
+
+### Other
+- Merge pull request #447 from SSmale/mgr/qa-no-tokens
+- Merge branch 'main' into mgr/qa-no-tokens
+- qa role never reads tokens
+
 ## 0.134.9 (2026-12-25)
 
 ### Other
