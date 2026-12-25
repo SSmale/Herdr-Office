@@ -154,8 +154,8 @@ def reads_secret(words, i):
         return "the human's gh and glab login is not read by agents"
     if name == "security" and any(a in ("find-generic-password", "find-internet-password", "dump-keychain") for a in args):
         return "the Keychain is not read by agents"
-    if name == "op" and (args[:1] == ["read"] or args[:2] in (["item", "get"], ["document", "get"])):
-        return "1Password is not read by agents"
+    if name == "op":
+        return "1Password is not run by agents"
     if (name in READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any("floors.json" in a for a in args):
         return "floors.json holds every floor's token reference and is not read by agents"
     return None

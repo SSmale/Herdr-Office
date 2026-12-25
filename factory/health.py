@@ -113,6 +113,26 @@ def no_token(floors, forge_of=_forge_of):
     return found
 
 
+def _op(argv):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=30).returncode
+
+
+def no_1password(floors, op=_op):
+    """A line per keychain credential named in floors.json with no 1Password item (existence only, no value read).
+    1Password missing or locked is one "cannot check" line."""
+    names = sorted({v[len("keychain:"):] for f in floors for k, v in f.items()
+                    if k.endswith("_token") and isinstance(v, str) and v.startswith("keychain:") and len(v) > len("keychain:")})
+    if not names:
+        return []
+    try:
+        if op(["op", "whoami"]) != 0:
+            return ["1Password: cannot check (locked or signed out)"]
+        return [f"{n}: in the keychain but not in 1Password (run factory/make-token.sh, see docs/running-agents.md)"
+                for n in names if op(["op", "item", "get", n, "--fields", "title"]) != 0]
+    except (OSError, subprocess.SubprocessError):
+        return ["1Password: cannot check (op is not installed)"]
+
+
 def request_state(floor, repo_word, number):
     """merged, closed, or None when it is open or cannot be told apart."""
     repos = floor.get("repos", [])
@@ -165,7 +185,7 @@ def main():
     running = {t.get("name") for t in json.loads(out.stdout).get("terminals", [])}
     terminals = json.loads(out.stdout).get("terminals", [])
     found = findings(list(floors.values()), running, questions, since, red, paces, now, permit.refusals(FACTORY))
-    found += unwrapped(terminals) + no_token(list(floors.values()))
+    found += unwrapped(terminals) + no_token(list(floors.values())) + no_1password(list(floors.values()))
     for name in floors:
         found += waits_unseen(name, latest_manager_report(state, name), open_for_human(state, name))
     new = [line for line in found if line not in saved.get("found", [])]
