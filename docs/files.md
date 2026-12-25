@@ -55,6 +55,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/permit.py`, `front-desk-hooks.json` | One-time permissions, and what stops the front desk answering them for you |
 | `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
 | `factory/nodever.py`, `test_nodever.py` | `check.sh` puts the newest `~/.nvm` node first on PATH; node tests skip unless node is 18 or newer |
+| `factory/make-token.sh`, `factory/test_make_token.py` | The one way a floor credential is made: keychain and 1Password under `herdr-<service>-<floor>`, hidden prompt |
 | `factory/clip.sh`, `factory/test_clip.py` | Record a short screen clip into `factory/my/clips/` (private, ignored; never committed) and print its path |
 | `factory/roles/` | Instructions for each role |
 | `factory/release.py`, `VERSION`, `CHANGELOG.md` | Cuts a version: the number, the changelog and the tag ([docs/versioning.md](versioning.md)) |

@@ -45,8 +45,7 @@ that reads the files by a path the guard cannot spell out (a script, an interpre
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
 value replaced with `[token removed]` before it is written (`factory/redact.py`), and `factory/check.sh` fails if one is
 committed. The guard also refuses `env` and `printenv` with nothing to run (not as the word `grep` searches for), `export -p`, `echo`/`printf` of
-`$GH_TOKEN` or `$GITHUB_TOKEN`, `gh auth token`, `gh auth status -t`, `security find-generic-password`, `op read` and
-`op item get`, and reading `floors.json` with `cat`, `grep`, `jq`, `python -c` and the like. It reads command text, so
+`$GH_TOKEN` or `$GITHUB_TOKEN`, `gh auth token`, `gh auth status -t`, `security find-generic-password`, every `op` command (1Password is the human's, in any position of a pipe), and reading `floors.json` with `cat`, `grep`, `jq`, `python -c` and the like. It reads command text, so
 a script that reads them itself gets past it. What is not covered: an agent can still read its own token another way
 (a script, `/proc`-style tricks), and put one in a file it writes or in a command's output, which Claude Code keeps in
 its transcript.

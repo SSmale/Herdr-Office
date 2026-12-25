@@ -30,6 +30,13 @@ interviewer), starts through `factory/gh-env.sh`, which runs in the agent's own 
 `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN` or `GLAB_TOKEN` is removed. A floor with no token has no access to
 its forge until you give it one; `start-floor.sh` and `health.py` say so. Your own `gh auth status` in your terminal is unchanged.
 
+**Every floor credential is made one way.** Run `factory/make-token.sh <gitlab|cloudflare|github> <floor>` from your own
+shell (never an agent session): it opens the provider's prefilled token page, takes the token on a hidden prompt, and stores
+it in the keychain and in 1Password as `herdr-<service>-<floor>`, printing only the names. Agents read the keychain copy
+and never touch 1Password; `health.py` warns for a keychain token in `floors.json` with no 1Password item (existence only).
+The interface `<service> <floor>` is fixed so Terraform can later create the token in its place with no caller change.
+It replaces the old `glab-tokens.sh` and `glab-to-1password.sh` (they lived only in the running checkout).
+
 **A GitHub token per floor.** Give a floor
 `"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
 `"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
