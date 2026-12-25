@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.140.2 (2026-12-25)
+
+### Other
+- Merge pull request #468 from SSmale/qa/check-113
+- FA-113 checked live, FA-115 FA-119 retested
+
 ## 0.140.1 (2026-12-25)
 
 ### Other
