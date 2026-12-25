@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 // a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
@@ -356,7 +356,8 @@ export default class Factory extends View {
     this.copied = null; // the command last copied in the dialog (UX-106)
     this.reloadAsk = new ReloadAsk(); // a request to reload the panel: its countdown and Not now
     this.later = { floor: false, answer: false }; // snailmail toggle, remembered per box type (UX-064)
-    this.onDisk = { drafts: null, reload: null }; // what each state file held when last read or written (a write needs it)
+    this.onDisk = { drafts: null, reload: null, seen: null };
+    this.seen = null; // UX-094: id -> hash of the text last opened (null until read) // what each state file held when last read or written (a write needs it)
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       try { // all the pictures, the window panes included (UX-119)
@@ -384,6 +385,7 @@ export default class Factory extends View {
       }
       cx.notify();
       await this.restore(cx);
+      await this.loadSeen(cx);
       await this.refresh(cx);
     });
     useTimer((ms, fn) => cx.timer.after(ms, () => fn())); // the shell has no global timers (the floor reads of FA-108 use this)
@@ -411,6 +413,13 @@ export default class Factory extends View {
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
+    if (cmd.marks) { this.marksCmd(cmd.marks, cx); return; }
+    if (cmd.dialog) { // UX-093: `dialog-state` (clipboard), `dialog-type <text>`, `dialog-clickoff`
+      if (cmd.dialog.op === "state") this.copy(`open: ${this.answering ? "yes" : "no"}; stack: ${this.stack ? "yes" : "no"}; reply: ${this.reply}`, cx);
+      else if (cmd.dialog.op === "type" && this.answering && !this.answering.done) { this.reply = cmd.dialog.text; this.putReply(this.reply); this.keep(); }
+      else if (cmd.dialog.op === "clickoff") this.clickOff(cx);
+      return;
+    }
     if (cmd.gazetteUnread) { this.copy(this.gazette.some((e) => !e.read) ? "1" : "0", cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
@@ -1157,13 +1166,66 @@ export default class Factory extends View {
     return this.order?.questions.find((r) => r.floor === f.id && r.from === q.from && r.text === q.text)?.id;
   }
 
+  // UX-094: NEW / UPDATED marks. The mark clears when the item is opened; what was seen is kept in factory/state/seen.json
+  async loadSeen(cx) {
+    if (this.demo || checking() || !this.root) { this.seen = {}; return; }
+    let text = "";
+    try { text = await readTextFile(`${this.root}/factory/state/seen.json`); } catch { /* none yet: all new */ }
+    this.onDisk.seen = text || null;
+    this.seen = seenParse(text);
+    cx.notify();
+  }
+
+  markItems() {
+    return [...(this.order?.questions ?? []), ...(this.order?.todos ?? [])].filter((r) => !this.held(r.id));
+  }
+
+  marks() {
+    return marksOf(this.markItems(), this.seen);
+  }
+
+  see(id, cx) {
+    const r = id && this.markItems().find((x) => x.id === id);
+    if (!r || !this.seen) return;
+    this.seen = seenAfter(this.seen, id, r.text);
+    const text = seenText(this.seen);
+    if (!this.demo && !checking() && this.root) {
+      writeTextFile(`${this.root}/factory/state/seen.json`, text, this.onDisk.seen).then(() => { this.onDisk.seen = text; })
+        .catch(() => readTextFile(`${this.root}/factory/state/seen.json`).then((t) => { this.onDisk.seen = t; }).catch(() => {}));
+    }
+    cx?.notify();
+  }
+
+  markTag(id, marks) {
+    const m = marks.get(id);
+    return m ? div().id(`mark-${id}`).px(5).rounded(4).bg(m === "new" ? C.red : C.amber).child(label(m === "new" ? "NEW" : "UPDATED", 10, C.white).font_semibold()) : null;
+  }
+
+  // `marks-state` (clipboard `new: n; updated: n`), `marks-reword` (change the first sample question), `marks-open-first`
+  marksCmd(op, cx) {
+    const marks = this.marks();
+    if (op === "state") { const v = [...marks.values()]; this.copy(`new: ${v.filter((x) => x === "new").length}; updated: ${v.filter((x) => x === "updated").length}`, cx); return; }
+    if (op === "reword") { const q = this.order?.questions?.[0]; if (q) { const old = q.text; q.text = `${old} (reworded)`; this.state = { ...this.state, [q.floor]: { ...(this.state[q.floor] ?? {}), questions: this.state[q.floor].questions.map((x) => x.text === old ? { ...x, text: q.text } : x) } }; cx.notify(); } return; }
+    const first = this.markItems().find((r) => marks.has(r.id));
+    if (first) this.see(first.id, cx);
+  }
+
   draftKey({ f, q, todo }) {
     return todo ? `todo ${todo}` : JSON.stringify([f.id, q.from, q.text]);
+  }
+
+  // UX-093: a press outside the answer dialog's card closes it; what is typed stays as a draft (keep) for the next open
+  clickOff(cx) {
+    if (!this.answering) return;
+    this.keep();
+    this.answering = null; this.stack = null;
+    cx.notify();
   }
 
   // opens the answer dialog on a question or a to-do, with what was last typed and ticked there
   show(f, q, todo) {
     this.answering = { f, q, todo };
+    this.see(todo ?? this.idOf(f, q));
     const asked = todo ? { choices: [], any: false } : parseQuestion(q.text);
     const { reply = "", picked = preselected(asked.choices, asked.any) } = this.drafts.get(this.draftKey(this.answering)) ?? {};
     this.reply = reply;
@@ -1363,7 +1425,7 @@ export default class Factory extends View {
     const at = [300, 3 * 3600, 2 * 86400].map((s) => now - s);
     const questions = at.map((a, i) => ({ from: "ba", text: `Sample question ${i + 1}?`, at: a }));
     this.state = { ...this.state, [f.id]: { ...(this.state[f.id] ?? {}), questions: questions.map(({ from, text }) => ({ from, text })) } };
-    this.order = { ...(this.order ?? {}), questions: questions.map((q) => ({ ...q, floor: f.id })),
+    this.order = { ...(this.order ?? {}), questions: questions.map((q, i) => ({ ...q, id: `age-q${i}`, floor: f.id })),
       todos: at.map((a, i) => ({ id: `age-${i}`, floor: f.id, from: "ba", text: `Sample to-do ${i + 1} | why | steps | done when`, at: a })) };
     cx.notify();
   }
@@ -1505,6 +1567,7 @@ export default class Factory extends View {
 
   // a to-do in the same reading window, whole: it scrolls, selects and copies, and its files are links
   readTodo(t, cx) {
+    this.see(t.id, cx);
     this.opened = { todo: true, id: t.id, floor: t.floor, to: t.from, text: t.text };
     cx.notify();
   }
@@ -1957,6 +2020,7 @@ export default class Factory extends View {
 
   // cap: the height its cards may take before they scroll under the header
   alerts(title, want, head, body, cap) {
+    const marks = this.marks();
     // prompts first (that agent has stopped), then questions as the front desk would ask them
     const all = want === "needs" ? this.askRows() : [...this.floors, BUILDING].flatMap((f) => this.waiting(f, want));
     const rows = want === "needs" ? this.visible(all) : all; // held cards stay in place as an Undo row
@@ -1967,7 +2031,7 @@ export default class Factory extends View {
         // clicking a question opens it to answer (not the whole row: its buttons would set that off too)
         .child(v_flex().id(`${want}-text-${i}`).gap(3)
           .child(h_flex().gap(6).justify_between()
-            .child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold())
+            .child(h_flex().gap(5).child(label(`${f.name} · ${roleName(s.role)}`, 12, C.ink).font_semibold()).when(!!q && marks.has(this.idOf(f, q)), (e) => e.child(this.markTag(this.idOf(f, q), marks))))
             .when(!!q && !!this.askedAt(q), (e) => e.child(label(ageOf(this.askedAt(q)), 11, stale(this.askedAt(q)) ? C.amber : C.muted))))
           .child(label(preview(s.say), 12, C.ink))
           .when(!!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white))
@@ -1988,13 +2052,14 @@ export default class Factory extends View {
     const rows = this.visibleTodos();
     const all = this.order?.todos ?? [];
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
+    const marks = this.marks();
     return v_flex().flex_none().rounded(8).border(2).border_color(C.navy).bg(C.surface).overflow_hidden()
       .child(div().id("todo-head").px(8).py(4).bg(C.navy).cursor_pointer()
         .on_click((_e, cx) => { this.todoShut = !this.todoShut; cx.notify(); })
         .child(label(`YOUR TO-DO (${rows.length}) ${this.todoShut ? "▸" : "▾"}`, 13, C.cream).font_semibold()))
       .children((this.todoShut ? [] : all).map((t, i) => this.undoRow(t.id, `todo-${i}`) || v_flex().id(`todo-${i}`).px(8).py(5).gap(3)
         .child(h_flex().gap(6).justify_between()
-          .child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold())
+          .child(h_flex().gap(5).child(label(`${name(t.floor)} · ${roleName(t.from)}`, 12, C.ink).font_semibold()).when(marks.has(t.id), (e) => e.child(this.markTag(t.id, marks))))
           .when(!!t.at, (e) => e.child(label(ageOf(t.at), 11, stale(t.at) ? C.amber : C.muted))))
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => this.readTodo(t, cx))
@@ -3150,7 +3215,8 @@ export default class Factory extends View {
       cx.notify();
     };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
-      .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+      .child(v_flex().id("answer-card").w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .on_mouse_down_out((_e, cx) => this.clickOff(cx))
         .child(h_flex().w_full().gap(8).items_center()
           .child(div().flex_1().min_w(0).child(label(todo ? `Message ${f.name} · ${roleName(q.from)} about your to-do` : `${f.name} · ${roleName(q.from)} ${done ? "was asked" : "asks"}`, 13, C.muted).font_semibold()))
           .when(!!stack, (e) => e.child(label(`${stack.n + 1} of ${stack.items.length}`, 13, C.ink).font_semibold())))
@@ -3231,10 +3297,10 @@ export default class Factory extends View {
           .child(label("SOFTWARE FACTORY — Agent HQ", 17, C.cream).font_semibold())
           .child(label(meeting ? "Building  ›  Meeting room" : floor ? `Building  ›  ${floor.name}` : "Building", 11, C.cream)))
         .child(div().flex_1())
-        .child((() => { const n = this.visible(this.askRows()).length;
+        .child((() => { const n = this.visible(this.askRows()).length; const k = this.marks().size;
           return div().id("for-you-total").flex_none().px(10).py(4).rounded(6).bg(n ? C.gold : C.navy).border(1).border_color(n ? C.ink : C.cream)
             .when(!!n, (e) => e.cursor_pointer().on_click((_e, cx) => { this.openTop(cx); cx.notify(); }))
-            .child(label(n ? `${n} for you` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
+            .child(label(n || k ? `${n} for you${k ? ` · ${k} marked` : ""}` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
         .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)).bg(C.cream))
         .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)).bg(C.cream))
