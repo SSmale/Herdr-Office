@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.136.2 (2026-12-25)
+
+### Other
+- Merge pull request #456 from SSmale/mgr/fa-129-roadmap
+- FA-129 in review on the roadmap
+
 ## 0.136.1 (2026-12-25)
 
 ### Other
