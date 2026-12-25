@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.139.0 (2026-12-25)
+
+### Features
+- FA-061 report.py refuses a to-do or question already open on any floor; workers' asks go to their manager
+
+### Other
+- Merge pull request #462 from SSmale/feat/fa-061-no-duplicate-asks
+- Merge branch 'main' into feat/fa-061-no-duplicate-asks
+
 ## 0.138.0 (2026-12-25)
 
 ### Features
