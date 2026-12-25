@@ -500,7 +500,7 @@ export default class Factory extends View {
     if (cmd.cancelHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.cancelHeld - 1]; if (m) this.cancelHeld(m, cx); return; }
     if (cmd.undoCancel) { const id = [...this.cancels.keys()].pop(); if (id) this.uncancel(id, cx); return; }
     if (cmd.followHeld) { const m = (this.order?.sent ?? []).filter((x) => x.held)[cmd.followHeld - 1]; if (m) this.followHeld(m, cx); return; }
-    if (cmd.close) { this.leaveScreens(); cx.notify(); return; } // UX-158: without the repaint a closed chat stayed drawn
+    if (cmd.close) { this.leaveScreens(); this.closePeek(); cx.notify(); return; } // UX-158: without the repaint a closed chat stayed drawn; the terminal popup is the host's, closed with overlay.close
     if (cmd.rail) { this.slim = !this.slim; if (this.slim) this.closed = false; cx.notify(); return; }
     if (cmd.railBreakroom) return this.pressRailDoor(cx);
     if (cmd.storeroom) return this.storeCommand(cmd, cx);
@@ -875,6 +875,13 @@ export default class Factory extends View {
   }
 
   // Shows an agent's terminal over the panel. Closing it leaves the agent running.
+  // the terminal popup is a host overlay, not a factory screen: close it only when this panel opened it
+  closePeek() {
+    if (!this.peeking) return;
+    this.peeking = false;
+    try { run("overlay.close", {}); } catch (e) { /* nothing open */ }
+  }
+
   peek(agent) {
     if (!agent?.address) return;
     const off = machineReason(agent.address, this.floors, this.state); // FA-105: the machine is not added or not connected
@@ -882,14 +889,14 @@ export default class Factory extends View {
     const why = peekProblem(agent.address, this.floors, terminals().map((t) => t.address));
     if (why) { this.fail(why); this.chatNote = this.chat ? why : ""; return; } // a press that cannot open anything says so (FA-097)
     const action = peekAction(agent.address, this.floors);
-    if (action[0] !== "terminal.open") { run(...action); return; }
+    if (action[0] !== "terminal.open") { if (action[0] === "terminal.peek") this.peeking = true; run(...action); return; }
     // a machine floor's terminal opens through its via, once: a press while its shell is open, or just opened, shows that one (FA-107)
     this.attaching ??= new Map();
     const at = this.attaching.get(agent.address) ?? 0;
     if (Date.now() - at < 15000) return;
     this.attaching.set(agent.address, Date.now());
     attachShells(agent.address).then((shells) => {
-      if (shells.length) { this.attaching.delete(agent.address); run(...terminalAction(agent.address, this.floors, shells)); return; }
+      if (shells.length) { this.attaching.delete(agent.address); this.peeking = true; run(...terminalAction(agent.address, this.floors, shells)); return; }
       // FA-118: check the shell appeared, retry once, else say why and free the guard so the next press is not swallowed
       openAttach(() => run(...action), () => attachShells(agent.address), () => pause(500)).then((res) => {
         if (!res.ok) { this.attaching.delete(agent.address); this.fail(res.why); this.chatNote = this.chat ? res.why : ""; }
