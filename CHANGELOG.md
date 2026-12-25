@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.144.1 (2026-12-25)
+
+### Fixes
+- UX-158 cabinets.py runs under python3 -I; factory.close repaints
+
+### Other
+- Merge pull request #486 from SSmale/dev/ux-158-fix
+
 ## 0.144.0 (2026-12-25)
 
 ### Features
