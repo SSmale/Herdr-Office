@@ -139,7 +139,45 @@ def cut_room(folder, out, source, name):
                  and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
     x0, x1, y0, y1 = min(x for x, _ in keep), max(x for x, _ in keep), min(y for _, y in keep), max(y for _, y in keep)
     png(out / f"{name}.png", [[(*img[y][x], 255) if (x, y) in keep else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
-    print(name, x1 - x0 + 1, y1 - y0 + 1)
+    print(name, x1 - x0 + 1, y1 - y0 + 1, "at", x0, y0)
+    return x0, y0
+
+
+def cut_furniture(folder, out):
+    """UX-154: each piece of break room furniture is its own picture, cut out of the transparent prop sheets (1152x864) as
+    the pieces joined to a seed point (inside a box where two pieces touch), cropped to the piece, saved as furniture-<name>.png.
+    Placing a piece in the room is a number in main.js (BREAK_FURNITURE), so a piece moves without a re-cut."""
+    sheets = {}
+    for name, (sheet, seed, box) in FURNITURE.items():
+        if sheet not in sheets:
+            sheets[sheet] = png_rows(next(w for w in (folder, folder / "breakroom") if (w / sheet).exists()) / sheet)
+        rows = sheets[sheet]
+        bx0, by0, bx1, by1 = box
+        todo, keep = [seed], {seed}
+        while todo:
+            a, b = todo.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    q = (a + dx, b + dy)
+                    if q not in keep and bx0 <= q[0] <= bx1 and by0 <= q[1] <= by1 and rows[q[1]][q[0]][3] > 40:
+                        keep.add(q)
+                        todo.append(q)
+        x0, x1, y0, y1 = min(x for x, _ in keep), max(x for x, _ in keep), min(y for _, y in keep), max(y for _, y in keep)
+        png(out / f"furniture-{name}.png", [[rows[y][x] if (x, y) in keep else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+        print(f"furniture-{name}", x1 - x0 + 1, y1 - y0 + 1, "from", x0, y0)
+
+
+# name: (sheet, seed point inside the piece, box the piece must stay in), all in the sheet's own 1152x864 pixels
+LOUNGE, KITCHEN = "props-lounge-furniture-transparent.png", "props-kitchen-transparent.png"
+FURNITURE = {
+    "sofa-back": (LOUNGE, (288, 505), (238, 440, 395, 556)), "sofa-front": (LOUNGE, (317, 605), (238, 556, 395, 670)),
+    "coffee-table": (LOUNGE, (396, 570), (339, 520, 456, 620)), "armchair": (LOUNGE, (461, 519), (410, 465, 510, 566)),
+    "table-large": (LOUNGE, (555, 415), (493, 378, 622, 495)), "table-pair": (LOUNGE, (677, 470), (620, 430, 745, 550)),
+    "table-small": (LOUNGE, (543, 550), (493, 528, 595, 615)),
+    "beanbag-orange": (LOUNGE, (627, 627), (582, 583, 672, 667)), "beanbag-teal": (LOUNGE, (709, 663), (661, 621, 755, 708)),
+    "kitchen-units": (KITCHEN, (470, 320), (366, 195, 818, 442)), "kitchen-shelves": (KITCHEN, (660, 190), (610, 139, 717, 246)),
+    "corkboard": (KITCHEN, (230, 340), (159, 249, 310, 441)), "bin": (KITCHEN, (205, 480), (181, 436, 228, 506)),
+}
 
 
 def cut_cabinets(folder, out):
@@ -177,3 +215,7 @@ if __name__ == "__main__":
     for where in (folder, folder / "breakroom"):  # UX-150: the break room mockup sits in the break room folder
         if (where / "breakroom-mockup.jpeg").exists():
             cut_room(where, out, "breakroom-mockup.jpeg", "room-break")
+        if (where / "room-small-one-window-empty.jpeg").exists():
+            cut_room(where, out, "room-small-one-window-empty.jpeg", "room-break-empty")  # UX-154: the empty break room
+    if all(any((w / f).exists() for w in (folder, folder / "breakroom")) for f in (LOUNGE, KITCHEN)):
+        cut_furniture(folder, out)

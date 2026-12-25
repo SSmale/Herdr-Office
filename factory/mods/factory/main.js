@@ -172,6 +172,13 @@ const MEETING_CHARS = ["", "yellow-", "green-", "overalls-"];
 const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return MEETING_CHARS[h % MEETING_CHARS.length]; };
 // UX-152: the iron door slab (417x742 art, wall piece included) in floor-view scene units, on the right wall past the whiteboard (room art 1114 wide drawn at 802)
 const STORE_DOOR = { x: 606, y: 205, w: 50, h: 89 }; // sized to the gap between the whiteboard's foot and the plant, its base on the wall line
+const BREAK_DOOR_HIT = 46; // the click area is the door's upper part, so a desk box that reaches its foot keeps its own clicks
+const BREAK_DOOR = { x: 722, y: 262, w: 44, h: 78 }; // UX-154: the wooden break room door on the right wall, between the plant and the right edge (base on the wall line)
+const BREAK_ROOM_AT = { x: 76, y: 34, w: 1000, h: 799 }; // where room-break-empty.png was cut from its 1152x864 sheet; the furniture is placed in that sheet's pixels
+// UX-154: [file, left, top, width, height] in the sheet's pixels, back to front; each is its own cut picture (cut_furniture in cut_panes.py)
+const BREAK_FURNITURE = [["kitchen-units", 366, 240, 453, 248], ["kitchen-shelves", 610, 184, 108, 108], ["corkboard", 110, 225, 152, 193], ["bin", 150, 425, 48, 71],
+  ["table-large", 663, 389, 122, 114], ["armchair", 582, 478, 96, 99], ["sofa-back", 413, 455, 148, 112], ["table-pair", 810, 520, 99, 113],
+  ["table-small", 690, 520, 99, 83], ["coffee-table", 509, 536, 113, 89], ["sofa-front", 408, 566, 152, 111], ["beanbag-orange", 640, 640, 90, 84], ["beanbag-teal", 560, 700, 94, 87]];
 const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+ desk floor (its box starts at y 275), which would otherwise cover the door's foot
 // UX-157: the sprites the office layout mode moves (temporary): the room, the four desks. x, y, w, h as drawn today
 const OFFICE_SPRITES = [
@@ -1821,13 +1828,6 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(MEETING.id, cx))
           .child(label(`${mt.on.length ? "● " : ""}${MEETING.name}`, 12, C.ink).font_semibold().truncate())
           .child(label(mt.text, 11, mt.color).truncate());
-      })(), (() => { // UX-108: the break room door opens the break room; the iron store room door opens the store room (UX-149)
-        const door = (id, pic, name, sub, press) => h_flex().id(id).flex_none().px(8).py(3).gap(8).items_center().rounded(6).border(2)
-          .border_color(C.navy).bg(C.white).opacity(press ? 1 : 0.6).when(!!press, (e) => e.cursor_pointer().on_click((_e, cx) => press(cx)))
-          .child(image(`${CUT}/${pic}.png`).w(25).h(44).flex_none())
-          .child(v_flex().flex_1().min_w(0).child(label(name, 12, C.ink).font_semibold().truncate()).child(label(sub, 11, C.muted).truncate()));
-        return v_flex().id("rail-doors").flex_none().gap(6)
-          .child(door("rail-breakroom", "door-break", "Break room", "starred answers", (cx) => this.pressRailDoor(cx)));
       })()]));
   }
 
@@ -1998,6 +1998,7 @@ export default class Factory extends View {
     const scene = div().relative().w(q(802)).h(q(642)).child(img(this.ciRed(f) ? "room-red" : "room", 0, 34, 802, 575));
     // UX-152: the iron store room door is on the floor's right wall, in the bare stretch past the whiteboard, drawn before the desks so none is covered; it opens the store room
     scene.child(img("door-store", STORE_DOOR.x, STORE_DOOR.y, STORE_DOOR.w, STORE_DOOR.h));
+    scene.child(img("door-break", BREAK_DOOR.x, BREAK_DOOR.y, BREAK_DOOR.w, BREAK_DOOR.h)); // UX-154: the wooden break room door
     const typing = typingSeats(seats);
     this.typing = typing.filter(Boolean).length;
     const frame = (s, i) => typing[i] ? `dev-type-${String(typingFrame(Date.now(), TYPING_FRAMES, TYPING_MS, s.i)).padStart(2, "0")}` : null;
@@ -2018,6 +2019,8 @@ export default class Factory extends View {
     this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
     scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR_HIT))
       .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
+    scene.child(div().id("floor-breakroom-door").absolute().left(q(BREAK_DOOR.x)).top(q(BREAK_DOOR.y)).w(q(BREAK_DOOR.w)).h(q(BREAK_DOOR_HIT))
+      .cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
     // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
@@ -2941,6 +2944,14 @@ export default class Factory extends View {
             .on_link_click((url, cx) => this.followLink(url, cx)))));
   }
 
+  // UX-154: the empty room with each piece of furniture placed on it, drawn beside the list (never under its text)
+  breakRoomPicture() {
+    const k = 0.4, q = (v) => Math.round(v * k), room = BREAK_ROOM_AT;
+    return div().id("breakroom-room").relative().flex_none().w(q(room.w)).h(q(room.h))
+      .child(image(`${CUT}/room-break-empty.png`).absolute().left(0).top(0).w(q(room.w)).h(q(room.h)))
+      .children(BREAK_FURNITURE.map(([name, x, y, w, h]) => image(`${CUT}/furniture-${name}.png`).absolute().left(q(x - room.x)).top(q(y - room.y)).w(q(w)).h(q(h))));
+  }
+
   breakroomView() {
     const b = this.breakroom;
     if (this.pins[b.open]) return this.pinView(this.pins[b.open], b.open);
@@ -2953,7 +2964,7 @@ export default class Factory extends View {
       .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal())
       .when(!!pinReply(p), (e) => e.child(label(`Reply: ${preview(pinReply(p))}`, 13, C.muted).w_full().min_w(0).whitespace_normal()));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // UX-150: the room picture sits beside the list, never under its text
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).items_start().rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // UX-150: the room picture sits beside the list, never under its text
         .child(v_flex().flex_1().min_h(0).min_w(0).gap(8)
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label("Break room", 15, C.ink).font_semibold())
@@ -2969,7 +2980,7 @@ export default class Factory extends View {
           .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
           .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
           .children(this.pins.map(pin))))
-        .child(image(`${CUT}/room-break.png`).w(300).h(240).flex_none()));
+        .child(this.breakRoomPicture()));
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done

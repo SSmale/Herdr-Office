@@ -349,18 +349,32 @@ class Buttons(unittest.TestCase):
     def test_the_rail_shows_both_doors_and_only_the_break_room_one_opens(self):  # UX-108
         panel = (SOURCE.parent / "main.js").read_text()
         rail = panel[panel.index("\n  rail() {"):panel.index("// ---- middle: the selected floor")]
-        self.assertIn('door("rail-breakroom", "door-break", "Break room"', rail)
-        self.assertIn("this.pressRailDoor(cx)", rail)
+        self.assertNotIn("rail-breakroom", rail)  # UX-154: the wooden door moved to the floor wall
+        self.assertNotIn("door-break", rail)
         self.assertIn("if (cmd.railBreakroom) return this.pressRailDoor(cx)", panel)
         self.assertNotIn("rail-storeroom", rail)  # UX-152: the iron door moved to the floor wall
         self.assertNotIn("door-store", rail)
         floor = panel[panel.index("\n  floorView(f, w, h) {"):panel.index("// ---- right: inbox and alerts")]
         self.assertIn('img("door-store", STORE_DOOR.x, STORE_DOOR.y, STORE_DOOR.w, STORE_DOOR.h)', floor)
         self.assertIn('.id("floor-storeroom-door")', floor)
+        self.assertIn('img("door-break", BREAK_DOOR.x', floor)
+        self.assertIn('.id("floor-breakroom-door")', floor)
         self.assertIn("this.openStoreroom(cx)", floor)
         self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
+
+    def test_every_break_room_furniture_file_is_cut_and_named_in_files_md(self):  # UX-154
+        import re
+        panel = (SOURCE.parent / "main.js").read_text()
+        placed = re.findall(r'\["([a-z-]+)", \d+, \d+, \d+, \d+\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const STORE_DOOR_HIT")])
+        self.assertGreaterEqual(len(placed), 10)
+        files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
+        for name in placed + ["sofa-back"]:
+            f = f"furniture-{name}.png"
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f).exists(), f)
+            self.assertIn(f, files)
+        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-break-empty.png").exists())
 
     def test_the_break_room_door_command_opens_it_and_the_doors_fit_the_rail(self):  # UX-108 fix
         text = (SOURCE.parent / "text.js").read_text()
@@ -394,7 +408,7 @@ class Buttons(unittest.TestCase):
         import re
         panel = (SOURCE.parent / "main.js").read_text()
         view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
-        self.assertIn("room-break.png", view)
+        self.assertIn("this.breakRoomPicture()", view)
         self.assertNotIn(".absolute()", view)
         for kept in ("breakroom-close", "pin-show-", "break-link-", "Nothing starred yet"):
             self.assertIn(kept, view)
