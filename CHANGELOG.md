@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.143.0 (2026-12-25)
+
+### Features
+- FA-133 a local-merge floor's manager runs its one merge command without asking
+
+### Other
+- Merge pull request #479 from SSmale/feat/fa-133-local-merge
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.142.4 (2026-12-25)
+
+### Other
+- Merge pull request #478 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap lists FA-132
+
 ## 0.142.3 (2026-12-25)
 
 ### Other
