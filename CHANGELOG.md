@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.143.4 (2026-12-25)
+
+### Other
+- Merge pull request #482 from SSmale/dev/fa-078-steps
+- FA-078 steps and scripts for a second machine and an EC2 node (written, not run)
+
 ## 0.143.3 (2026-12-25)
 
 ### Other
