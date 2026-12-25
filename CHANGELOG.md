@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.138.0 (2026-12-25)
+
+### Features
+- FA-053 the timer names what to start, or has the BA find work
+
+### Other
+- Merge pull request #461 from SSmale/feat/fa-053-timer-names-work
+- Merge branch 'main' into feat/fa-053-timer-names-work
+
+## 0.137.0 (2026-12-25)
+
+### Features
+- FA-052 a merge that needs the human is one permit question
+
+### Other
+- Merge pull request #460 from SSmale/feat/fa-052-one-click-merge
+- Merge branch 'main' into feat/fa-052-one-click-merge
+
+## 0.136.5 (2026-12-25)
+
+### Other
+- Merge pull request #459 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap Now is the flow fixes (FA-052, FA-053, FA-061); old Now block moves to Next
+
 ## 0.136.4 (2026-12-25)
 
 ### Other
