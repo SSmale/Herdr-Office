@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.125.3 (2026-12-25)
+
+### Other
+- Merge pull request #423 from SSmale/docs/drift-fa-124
+- Merge branch 'main' into docs/drift-fa-124
+- list FA-124 on the roadmap
+
 ## 0.125.2 (2026-12-25)
 
 ### Fixes
