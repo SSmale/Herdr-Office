@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.144.2 (2026-12-25)
+
+### Fixes
+- factory.close also closes the agent terminal popup (overlay.close)
+
+### Other
+- Merge pull request #487 from SSmale/dev/ux-158-popup
+- Merge branch 'main' into dev/ux-158-popup
+
 ## 0.144.1 (2026-12-25)
 
 ### Fixes
