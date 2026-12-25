@@ -247,20 +247,31 @@ def fetch(floor, run, base, globs, name_ok):
     return found
 
 
+def is_windows(floor):
+    """A floor on a Windows node: `os` says so, or its checkout is a drive path (C:\\... or C:/...). Its ssh shell is cmd.exe (FA-128)."""
+    return floor.get("os") == "windows" or bool(re.match(r"[A-Za-z]:[\\/]", floor.get("checkout") or ""))
+
+
 def state(floor, listing, run):
     machine = floor["machine"]
     terminals = [{"name": t["name"], "agent": t.get("agent", ""), "state": t.get("state", ""), "status": t.get("status", "")}
                  for t in listing.get("terminals", []) if on(machine, t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
-    out = run(["exec", "--on", machine, "--cwd", floor.get("checkout") or "/",
-               "sh", "-c", "git log -1 --format='%h %s' 2>/dev/null; git rev-parse --abbrev-ref HEAD 2>/dev/null"])
-    lines = (out or "").strip().split("\n") if out else []
+    if is_windows(floor):  # no sh on the node: hc exec runs git itself, one call each
+        cwd = ["--cwd", floor.get("checkout") or "C:\\"]
+        log = (run(["exec", "--on", machine, *cwd, "git", "log", "-1", "--format=%h %s"]) or "").strip()
+        branch = (run(["exec", "--on", machine, *cwd, "git", "rev-parse", "--abbrev-ref", "HEAD"]) or "").strip()
+        lines = [log, branch] if log and branch else []
+    else:
+        out = run(["exec", "--on", machine, "--cwd", floor.get("checkout") or "/",
+                   "sh", "-c", "git log -1 --format='%h %s' 2>/dev/null; git rev-parse --abbrev-ref HEAD 2>/dev/null"])
+        lines = (out or "").strip().split("\n") if out else []
     return {"machine": machine, "terminals": terminals, "commit": lines[0] if len(lines) > 1 else "", "branch": lines[1] if len(lines) > 1 else ""}
 
 
 def needed_clis(floor):
     """The CLIs this floor's agents use on the node: hc, git, python3 and the agent's own CLI, and its forge's, if any.
     Gitea floors use the bundle's own client, so they need neither gh nor glab; a floor that merges locally needs none."""
-    clis = ["hc", "git", "python3", "codex" if floor.get("agent") == "codex" else "claude"]
+    clis = ["hc", "git", "python" if is_windows(floor) else "python3", "codex" if floor.get("agent") == "codex" else "claude"]
     if floor.get("gitea") is True or floor.get("local") is True:
         return clis
     if floor.get("gitlab") is True:
@@ -284,8 +295,10 @@ def ready(floor, run, local=FACTORY, clis=None):
         return f"{floor['id']} is not a machine floor"
     if floor.get("node_agents") is not True:
         return f"{floor['id']}: node_agents is off, the floor stays read-only"
-    base = node_factory(floor)
     asked = clis if clis is not None else needed_clis(floor)
+    if is_windows(floor):
+        return ready_windows(floor, run, asked)
+    base = node_factory(floor)
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
                f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
                f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
@@ -304,6 +317,22 @@ def ready(floor, run, local=FACTORY, clis=None):
     if not lines or not lines[-1].strip().isdigit() or int(lines[-1]) < 1:
         return f"{floor['id']}: {base}/claude-hooks.json on {floor['machine']} does not call its guard.py"
     return ""
+
+
+def ready_windows(floor, run, asked):
+    """A Windows node (cmd.exe, no sh): look for each CLI with where.exe, and never call it ready. Its guard hooks run `python3 -I guard.py`
+    and its agents start through gateway-env.sh (sh), so the guard cannot be proven the same as ours; docs/windows-node.md has the rows (FA-128)."""
+    machine, fid = floor["machine"], floor["id"]
+    if run(["exec", "--on", machine, "cmd", "/c", "echo", "ok"]) is None:
+        return f"{fid}: {machine} is unreachable; check `hc machine ls`, then that it is on and connected"
+    missing = []
+    for cli in asked:
+        found = run(["exec", "--on", machine, "where.exe", cli])
+        if not found or (cli.startswith("python") and "WindowsApps" in found):  # the Microsoft Store stub is not a Python
+            missing.append(cli)
+    if missing:
+        return f"{fid}: {', '.join(missing)} not installed on {machine}; install {'it' if len(missing) == 1 else 'them'} there"
+    return f"{fid}: agents cannot start on {machine} yet: Windows has no sh, so the guard hooks and gateway-env.sh do not run (docs/windows-node.md)"
 
 
 def ci(floor, run):
