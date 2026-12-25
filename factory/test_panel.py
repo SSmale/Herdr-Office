@@ -1561,3 +1561,26 @@ class OfficeLayout(unittest.TestCase):
             self.assertEqual(a[16:24], b[16:24])
         main = (SOURCE.parent / "main.js").read_text()
         self.assertIn("OFFICE_LAYOUT", main)
+
+
+class NewAndUpdatedMarks(unittest.TestCase):  # UX-094
+    def js(self, expr):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify({expr}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_new_updated_seen(self):
+        out = self.js('''(() => {
+          const items = [{ id: "a", text: "one" }, { id: "b", text: "two" }, { id: "c", text: "three" }];
+          let seen = seenAfter(seenAfter({}, "b", "two"), "c", "three old");
+          const m = [...marksOf(items, seen)];
+          seen = seenAfter(seen, "a", "one"); seen = seenAfter(seen, "c", "three");
+          return [m, [...marksOf(items, seen)], [...marksOf(items, null)]];
+        })()''')
+        self.assertEqual(out[0], [["a", "new"], ["c", "updated"]])
+        self.assertEqual(out[1], [])  # opening clears both
+        self.assertEqual(out[2], [])  # state not read yet: nothing marked
+
+    def test_seen_survives_a_restart(self):
+        out = self.js('''(() => { const s = seenAfter({}, "a", "one"); const back = seenParse(seenText(s));
+          return [[...marksOf([{ id: "a", text: "one" }], back)], [...marksOf([{ id: "a", text: "two" }], back)], seenParse("not json")]; })()''')
+        self.assertEqual(out, [[], [["a", "updated"]], {}])
