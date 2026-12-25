@@ -48,6 +48,7 @@ its reason. A new feature uses the access layer, or its ticket says why not.
 
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
+- [ ] The ticket's `## The ask` is quoted verbatim; QA ticked `Done when` by running it, with a shot under `## Checked`; the merger ran `factory/check.sh` on the head being merged, in that session
 - [ ] `factory/check.sh` passes
 - [ ] `README.md` and the ticket match the new behaviour
 - [ ] A change to what the panel draws is not done until shots of it (for the tower: 1, 3 and 9 floors, healthy and CI-red, cropped at full size) were taken and looked at by the dev and by QA, and a test measures the fit from the pictures (see `docs/retro-building-view.md`)

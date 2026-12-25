@@ -13,3 +13,4 @@ floor the rule above stands.
 - Manager: after your code review and the tester's sign-off, with a green pipeline:
   `glab mr merge <number> -R <group/project>`, a command on its own. A new commit needs a new sign-off. This replaces
   the --ask for these merges. A change to CI, deployment files, migrations that drop data, login or secrets: --ask instead.
+Merge only after the merger ran `factory/check.sh` itself, in this session, on the head being merged; a failing check stops the merge, and no one else's report of a pass counts.

@@ -10,3 +10,6 @@ can only be seen by clicking is not done.
 
 ## Works on a remote floor
 Every new feature must work on a remote (machine) floor as on a local one: go through the floor's via, never read a floor's files directly (`docs/remote-nodes.md`). Only the human may grant an exception, when there is no alternative; it is recorded in `docs/exceptions.md` (date, feature, why no alternative, the human's OK).
+
+## Build the ask
+Build only what the ticket's `## The ask` and its `Done when:` say; an `assumed:` line is built only if the ask needs it. A ticket without `## The ask` that you touch: add it from its `source:`, or say "not found" to your manager. Merge only after you ran `factory/check.sh` yourself on the head being merged, in this session; a failing check stops the merge.
