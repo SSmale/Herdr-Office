@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.134.2 (2026-12-25)
+
+### Fixes
+- FA-118 a remote Terminal press checks the attach opened, retries once and says why (FA-118)
+
+### Other
+- Merge pull request #439 from SSmale/fix/fa-118-remote-terminal
+
 ## 0.134.1 (2026-12-25)
 
 ### Other
