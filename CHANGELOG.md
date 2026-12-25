@@ -1,5 +1,138 @@
 # Changelog
 
+## 0.143.5 (2026-12-25)
+
+### Other
+- Merge pull request #483 from SSmale/mgr/fa-134
+- FA-134 landing commit without Claude attribution
+
+## 0.143.4 (2026-12-25)
+
+### Other
+- Merge pull request #482 from SSmale/dev/fa-078-steps
+- FA-078 steps and scripts for a second machine and an EC2 node (written, not run)
+
+## 0.143.3 (2026-12-25)
+
+### Other
+- Merge pull request #473 from SSmale/mgr/drift-roadmap
+- roadmap Now is done, Next moves up
+- Merge branch 'main' into mgr/drift-roadmap
+- roadmap drops UX-094, done
+- roadmap drops UX-093 and FA-113, both done
+
+## 0.143.2 (2026-12-25)
+
+### Other
+- Merge pull request #481 from SSmale/qa/ux-094
+- FA-132 and FA-133 status done
+- FA-132 and FA-133 checked, done
+
+## 0.143.1 (2026-12-25)
+
+### Other
+- Merge pull request #480 from SSmale/fix/fa-132-own-statuses
+- Merge branch 'main' into fix/fa-132-own-statuses
+- FA-132 a floor's own ticket statuses win over the role text's list
+
+## 0.143.0 (2026-12-25)
+
+### Features
+- FA-133 a local-merge floor's manager runs its one merge command without asking
+
+### Other
+- Merge pull request #479 from SSmale/feat/fa-133-local-merge
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.142.4 (2026-12-25)
+
+### Other
+- Merge pull request #478 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap lists FA-132
+
+## 0.142.3 (2026-12-25)
+
+### Other
+- Merge pull request #477 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-133 ready and in Now
+
+## 0.142.2 (2026-12-25)
+
+### Other
+- Merge pull request #475 from SSmale/qa/ux-094
+- Merge branch 'main' into qa/ux-094
+- merge main into qa/ux-094
+- UX-094 checked, done
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+
+## 0.142.1 (2026-12-25)
+
+### Other
+- Merge pull request #476 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158, UX-159, UX-154 decided and ready; UX-153 superseded; roadmap
+- FA-133 local-merge manager can run its merge command
+
+## 0.142.0 (2026-12-25)
+
+### Features
+- UX-094 NEW and UPDATED marks on NEEDS YOU questions and to-dos, count on the header button; e2e test
+
+### Fixes
+- UX-094 allow seen.json in the remote-access check; document the marks
+- FA-115 poller no longer dies under qemu on arm64 (GC off, restart loop)
+
+### Other
+- Merge pull request #471 from SSmale/feat/ux-094-new-marks
+- Merge branch 'main' into feat/ux-094-new-marks
+
+## 0.141.1 (2026-12-25)
+
+### Other
+- Merge pull request #472 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-132 a floor's own ticket statuses win
+- roadmap Future no longer lists UX-093 and UX-094
+- roadmap Now is UX-093 and UX-094, each with an e2e test
+
+## 0.141.0 (2026-12-25)
+
+### Features
+- UX-093 a click outside the answer dialog closes it, typed text kept; e2e test
+
+### Other
+- Merge pull request #470 from SSmale/feat/ux-093-click-off
+- Merge branch 'main' into feat/ux-093-click-off
+- UX-093 checked, done
+
+## 0.140.3 (2026-12-25)
+
+### Other
+- Merge pull request #469 from SSmale/qa/check-113
+- Merge branch 'main' into qa/check-113
+- FA-119 pop-up accepted, upstream mute request drafted
+
+## 0.140.2 (2026-12-25)
+
+### Other
+- Merge pull request #468 from SSmale/qa/check-113
+- FA-113 checked live, FA-115 FA-119 retested
+
+## 0.140.1 (2026-12-25)
+
+### Other
+- Merge pull request #467 from SSmale/ba/remote-gitea-workflow
+- roadmap drops FA-131, done
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158 and UX-159 decided
+- UX-158 answers 1-4 recorded
+- UX-094 decided, ready
+- UX-093 decided, ready
+- UX-160 decided drop only, no paste
+
 ## 0.140.0 (2026-12-25)
 
 ### Features

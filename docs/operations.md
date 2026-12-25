@@ -23,25 +23,20 @@ in an admin PowerShell; undo with `Remove-ItemProperty -Path HKLM:\SOFTWARE\Open
 State on 2026-12-25: `hc machine ls` already shows `win1` connected over
 `ssh -o BatchMode=yes <user>@<host>` (hc 0.1.23); what changed on the machine to allow it is not recorded.
 
-## A second machine and an EC2 instance as remote floors (FA-078, steps not yet run)
+## Prove a second machine and an EC2 instance as remote floors (FA-078)
+Written, not run: the second machine is a Windows box that is not reachable yet, and nothing has been created on AWS. Scripts are in `factory/remote-prove/`; refine the steps when the machine is reachable.
 
-Both are proven with a throwaway demo floor (the three-node demo's `alpha`, `beta` or `gamma`, see `demo/nodes-demo/README.md`):
-no real project, token or secret goes to either machine. Write `<user>@<host>`, never the real ones into a file.
+### Second machine (Windows)
+1. On the machine, in an admin PowerShell, read then run `factory/remote-prove/windows-node-setup.ps1` (`-WhatIf` prints the steps only). It installs OpenSSH server, Git, Python 3, Node and Claude Code, sets Git's `sh.exe` as the ssh login shell (the `hc_missing` workaround above, with its undo) and makes `%USERPROFILE%\work`.
+2. By hand: put the Mac's public key in the machine's `authorized_keys` (admin users: `C:\ProgramData\ssh\administrators_authorized_keys`), run `claude` once and `/login`, `git clone` the floor's repository into the work folder.
+3. On the Mac: `hc machine add --name <machine> --install --via "ssh -i ~/.ssh/<key> <user>@<host>"`, then `hc machine ls --json` must say `connected`.
+4. `python3 -I factory/remote.py add <machine> <floor> <checkout>`, then `sh factory/remote-prove/prove-machine.sh <machine> <floor>`: it lists, reads and prints only (machine connected, `discover`, `state`, `ready`, `consolidate check`).
+5. Known gaps for Windows are in `docs/windows-node.md` (guard and hooks cannot run there, so the floor stays read-only: `ready` will say agents cannot start).
 
-Steps, the same for a physical machine and for EC2:
-
-1. On the machine: install `hc`, `git`, `python3` and the agent CLI the demo floor uses; log the agent in once.
-2. Put your public ssh key in `~/.ssh/authorized_keys` there. Check: `ssh -o BatchMode=yes <user>@<host> "hc --version"`.
-3. On your Mac: `hc machine add <name> <user>@<host>`, then `python3 -I factory/remote.py discover <name>`.
-4. Add the floor the discovery lists, then run the checks in `demo/nodes-demo/README.md` against it
-   (`scripts/test-remote.sh` and the others it lists).
-5. Done when the floor shows in the panel with its machine and the checks pass. Undo: `hc machine rm <name>`.
-
-EC2 only, and only after the human says yes (it spends money on their AWS account):
-
-- Size and life: the smallest size that runs the demo (a `t3.small` class, 2 vCPU, 2 GiB), a 20 GiB disk, stopped
-  and deleted the same day. Estimate, on-demand prices as last known (check the AWS pricing page, they change):
-  about 0.02 USD an hour, so 8 hours is about 0.20 USD, plus the disk and a few cents of traffic. The ceiling is 1 USD.
-- Security group: ssh (port 22) from your own address only, nothing else open.
-- Tear down: terminate the instance and delete its disk and key pair when the checks end; confirm in the console that
-  nothing is left running, since a forgotten instance is the only way this costs more.
+### EC2 instance
+Needs the `aws` CLI logged in to an account you own; the human decides to spend.
+1. `sh factory/remote-prove/ec2-node.sh plan` prints what would be made and the cost; it calls nothing.
+2. `... create --yes` makes a key pair, a security group (ssh from your current IP only) and one `t3.small` Ubuntu 24.04 instance, and prints the ssh line. About 0.03 USD an hour all in (instance, 16 GB disk, public IPv4): a four hour demo is about 0.10 USD, a month left running about 20 USD. Prices change; check AWS's page.
+3. `... setup ubuntu@<ip>` installs git, python3, node and Claude Code. Then `claude` and `/login` on it, and clone the floor into `~/work`.
+4. Add the machine (step 3 above, with the key `~/.ssh/herdr-ec2`) and run `prove-machine.sh`.
+5. `... destroy --yes` terminates the instance and removes the group and key pair. Always run it when done, then check `aws ec2 describe-instances` shows nothing tagged `herdr-node-demo`.

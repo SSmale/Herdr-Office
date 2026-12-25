@@ -58,3 +58,13 @@ class Wiring(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+
+class PollerSurvivesQemu(unittest.TestCase):  # FA-115: the poller died with a Go runtime fault on an arm64 host
+    def test_poller_runs_without_gc_workers_and_is_restarted(self):
+        s = (ROOT / "demo/nodes-demo/docker/node/entrypoint.sh").read_text()
+        i = s.index("poller >>")
+        block = s[s.rindex("(while :", 0, i):i]
+        self.assertIn("GOGC=off", block)
+        self.assertIn("GOMEMLIMIT=", block)
+        self.assertTrue(subprocess.run(["sh", "-n", str(ROOT / "demo/nodes-demo/docker/node/entrypoint.sh")]).returncode == 0)

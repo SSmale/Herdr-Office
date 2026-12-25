@@ -26,7 +26,7 @@ ALLOWED = {
     "health.py": (6, "local git of a floor that has a path; a node floor has none and is skipped"),
     "demo.py": (1, "starts the floor's demo script in a local checkout only"),
     "doccheck.py": (2, "checks a local checkout's docs; a node floor has no path and is skipped"),
-    "guard.py": (1, "a pull request's changed file path, not a floor path"),
+    "guard.py": (3, "a pull request's changed file path, not a floor path; and the local-merge floor's own checkout (a local floor has no node)"),
     "gazette.py": (2, "a local checkout's history and ready tickets; a node floor has no path and is skipped"),
     "gitea_review.py": (2, "a changed file's path in a pull request, not a floor path"),
 }
