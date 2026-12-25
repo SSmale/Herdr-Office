@@ -18,5 +18,6 @@ for tool in herdr-app claude python3 git; do
 done
 [ -x "$HOME/.local/bin/hc" ] || echo "missing: hc (Herdr's command line) at ~/.local/bin/hc"
 command -v glab >/dev/null || command -v gh >/dev/null || echo "missing: glab or gh, for floors with a remote"
+python3 -I "$factory/toolcheck.py" || true # roles' tools and skills; missing is a warning
 echo "Ready. Put your projects in factory/my/floors.json (or add them in the panel)."
 [ -e "$factory/my/profile.md" ] || echo "Then press Your profile in the panel, so suggestions fit you."

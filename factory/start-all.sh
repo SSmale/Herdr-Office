@@ -5,6 +5,7 @@
 set -eu
 factory=$(cd "$(dirname "$0")" && pwd)
 hc=$HOME/.local/bin/hc
+python3 -I "$factory/toolcheck.py" || true # missing tools warn, never stop
 floors=$(python3 -I -c '
 import json, sys
 d = json.load(open(sys.argv[1]))
