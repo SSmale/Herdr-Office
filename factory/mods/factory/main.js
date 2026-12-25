@@ -316,6 +316,7 @@ export default class Factory extends View {
     this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
+    this.escalateAsk = null; // an already escalated item whose second press is waiting to be confirmed (UX-095)
     this.cancels = new Map(); // held messages just cancelled -> when their Undo ends (UX-068)
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
     this.drafts = new Map(); // what was typed and ticked, per question and to-do (until sent or dismissed)
@@ -446,6 +447,15 @@ export default class Factory extends View {
       return;
     }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
+    if (cmd.escalate) { // `escalate-ask|todo|message-<n>`: press Escalate on that item
+      const { kind, n } = cmd.escalate;
+      const id = kind === "todo" ? nth(this.order?.todos ?? [], n, (x) => this.held(x.id))?.id
+        : kind === "message" ? (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled && !this.held(x.id))[n - 1]?.id
+        : (() => { const row = nth(this.askRows(), n, ({ f, q }) => q && this.held(this.idOf(f, q))); return row?.q && this.idOf(row.f, row.q); })();
+      if (id) this.escalate(id, cx);
+      return;
+    }
+    if (cmd.closeMessage) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled && !this.held(x.id))[cmd.closeMessage - 1]; if (m) this.closeMessage(m, cx); return; }
     if (cmd.answerOpen) { const row = nth(this.askRows(), cmd.answerOpen, ({ f, q }) => q && this.held(this.idOf(f, q))); if (row?.q) { this.show(row.f, row.q); cx.notify(); } return; }
     if (cmd.addField) { this.adding = true; this.answering = null; this.form[cmd.addField] = cmd.text; this.fields[cmd.addField].set_value(cmd.text); cx.notify(); return; } // `add-name|add-path|add-note <text>`
     if (cmd.addFloor) { // `add-floor` opens the form, `add-tick` presses Start now, `add-press` presses Add
@@ -1486,6 +1496,36 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // Escalate (UX-095): the item goes to its floor's manager and the building manager; it stays open.
+  // Already escalated: the first press asks ("Send again?"), the second sends.
+  escalate(id, cx) {
+    if (!id) { this.fail("Nothing to escalate yet: this item has no id"); cx.notify(); return; }
+    const again = this.escalatedIds().includes(id);
+    if (again && this.escalateAsk !== id) { this.escalateAsk = id; cx.notify(); return; }
+    this.escalateAsk = null;
+    if (!this.demo && !checking()) {
+      return this.desk("escalate", id, "Escalated to the managers", cx, again ? "--again" : "", () => { this.order = { ...this.order, escalated: [...new Set([...this.escalatedIds(), id])] }; });
+    }
+    this.order = { ...this.order, escalated: [...new Set([...this.escalatedIds(), id])] };
+    cx.notify();
+  }
+
+  escalatedIds() {
+    return this.order?.escalated ?? [];
+  }
+
+  escalateButton(name, id) {
+    const text = this.escalateAsk === id ? "Send again?" : this.escalatedIds().includes(id) ? "Escalated" : "Escalate";
+    return button(name, text, (_e, cx) => this.escalate(id, cx));
+  }
+
+  // Close (UX-095): stop waiting and leave the list; History keeps it. Acts after ten seconds, so Undo works
+  closeMessage(m, cx) {
+    this.hold("close", m.id, "Closed", cx);
+    if (this.opened?.id === m.id) this.opened = null;
+    cx.notify();
+  }
+
   // Stop waiting. Quietly, so the note under the inbox stays
   mark(command, m, cx) {
     const sent = this.order.sent.map((x) => (x.id === m.id ? { ...x, waiting: false } : x));
@@ -1924,6 +1964,7 @@ export default class Factory extends View {
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "To-Do", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
+          .child(this.escalateButton(`escalate-ask-${i}`, this.idOf(f, q)))
           .when(!!s.address, (row) => row.child(button(`peek-${i}`, "Terminal", () => this.peek(s)))))))))
       .when(!all.length, (e) => e.child(div().px(8).py(5).child(label("Nothing waiting", 12, C.muted))));
   }
@@ -1948,6 +1989,7 @@ export default class Factory extends View {
         .child(h_flex().gap(4).flex_wrap()
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
+          .child(this.escalateButton(`todo-escalate-${i}`, t.id))
           .child(button(`todo-copy-${i}`, "Copy", (_e, cx) => this.copy(lines(t.text).join("\n"), cx)))
           .when(!!link(t.text), (e) => e.child(button(`todo-link-${i}`, "Copy link", (_e, cx) => this.copy(link(t.text), cx)))))))
       .when(!all.length && !this.todoShut, (e) => e.child(div().px(8).py(5).child(label("Nothing parked", 12, C.muted))));
@@ -2004,7 +2046,7 @@ export default class Factory extends View {
         .when(rows.some((m) => m.reply), (e) => e.child(button("sent-read-all", "Mark all as read", (_e, cx) => this.markAll(cx)).bg(C.cream))))
       .when(!!(this.weekFullDemo || this.usage?.weekFull), (e) => e.child(h_flex().id("week-full").w_full().min_w(0).px(8).py(4).bg(C.gold)
         .child(label(weekBanner(true, this.weekFullDemo ? Date.now() / 1000 + 172800 : this.usage.weekReset, held.length), 12, C.ink).font_semibold().flex_1().min_w(0).whitespace_normal())))
-      .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
+      .children((this.msgShut ? [] : rows).map((m, i) => (m.cancelled && this.cancelRow(m, `sent-${i}`)) || this.undoRow(m.id, `sent-${i}`) || v_flex().id(`sent-${i}`).px(8).py(3).gap(3).cursor_pointer().when(!!m.reply, (e) => e.bg(C.pale))
         .on_click((_e, cx) => this.read(m, cx))
         .child(h_flex().gap(6).items_center()
           .child(div().flex_1().min_w(0).overflow_hidden().child(label(`${name(m.floor)} · ${words(m.text)}`, 12, C.ink)))
@@ -2012,6 +2054,9 @@ export default class Factory extends View {
           .when(!!m.waiting, (e) => e.child(tag("WAITING", C.gold, C.ink)))
           .when(!!m.held, (e) => e.child(tag("✉ QUEUED", C.gold, C.ink)))
           .child(label(ageOf(m.at), 11, C.muted)))
+        .when(!!m.waiting, (e) => e.child(h_flex().gap(6).items_center() // a waiting one: Escalate or Close (UX-095)
+          .child(this.escalateButton(`escalate-message-${i + 1}`, m.id).bg(C.cream))
+          .child(button(`close-message-${i + 1}`, "Close", (_e, cx) => this.closeMessage(m, cx)).bg(C.cream))))
         .when(!!m.held, (e) => e.child(h_flex().gap(6).items_center() // a held message keeps its three buttons, on a row of their own
           .child(button(`send-now-${i}`, "Send now", (_e, cx) => this.releaseHeld(m, cx)).bg(C.cream))
           .child(button(`cancel-held-${held.indexOf(m) + 1}`, "Cancel", (_e, cx) => this.cancelHeld(m, cx)).bg(C.cream))
@@ -2059,8 +2104,9 @@ export default class Factory extends View {
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
           .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
           .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text, m.reply)))
-          .when(!!m.waiting, (row) => row.child(button("reader-stop", "Stop waiting", (_e, cx) => this.mark("stop", m, cx))))
-          .child(button("reader-close", "Close", (_e, cx) => { this.opened = null; cx.notify(); }))));
+          .child(this.escalateButton("reader-escalate", m.id))
+          .when(!!m.waiting, (row) => row.child(button("reader-stop", "Close", (_e, cx) => this.closeMessage(m, cx))))
+          .child(button("reader-close", todo || !m.waiting ? "Close" : "Back", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
 
   // the answer dialog, for writing to whoever left a to-do; it stays on the list

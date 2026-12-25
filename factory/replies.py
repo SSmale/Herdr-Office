@@ -26,7 +26,7 @@ def says_nothing_new(reply):
 
 def is_listed(item):
     """Whether the Messages list shows it: your own answer (`question → answer`) leaves once its reply says nothing new."""
-    return not (" → " in item["text"] and item["reply"] and says_nothing_new(item["reply"]))
+    return not item.get("closed") and not (" → " in item["text"] and item["reply"] and says_nothing_new(item["reply"]))
 
 
 def path(factory, floor, name):
@@ -153,6 +153,16 @@ def stop(factory, item):
     if any(x["id"] == item for x in listing(factory, [floor])):
         file = path(factory, floor, stem)
         save(file, {**json.loads(file.read_text()), "quiet": True})
+
+
+def close(factory, item):
+    """Close (UX-095): stop waiting and leave the list. History keeps the message; the inbox file stays."""
+    floor, _, stem = item.partition("/")
+    if any(x["id"] == item for x in listing(factory, [floor])):
+        file = path(factory, floor, stem)
+        saved = json.loads(file.read_text())
+        save(file, {**saved, "quiet": True, "closed": True})
+        history.add(floor, "human", "closed", saved["text"], state=factory / "state")
 
 
 def seen(factory, item):

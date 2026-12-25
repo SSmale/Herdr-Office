@@ -679,6 +679,9 @@ class Commands(unittest.TestCase):
 
     def test_open_a_message(self):
         self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
+        self.assertEqual(self.parse("escalate-ask-1"), {"escalate": {"kind": "ask", "n": 1}})
+        self.assertEqual(self.parse("escalate-message-3"), {"escalate": {"kind": "message", "n": 3}})
+        self.assertEqual(self.parse("close-message-2"), {"closeMessage": 2})
 
     def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """
