@@ -33,8 +33,14 @@ is half used. Work already started finishes. A floor entry may carry `"then": {"
 pace later. An agent left on an error (usage limit, lost connection) counts as idle, so the floor is nudged
 again. A floor with only its manager running is nudged too. The timer starts with a floor; stop it with `hc kill factory-timer`.
 
-**Nothing ready, no nudge:** when the board reads a floor's tickets and none can be worked on (all are ideas, blocked
-or waiting for you), the manager is not sent `NEXT`; the floor is treated as stalled, once.
+**What the nudge says:** `NEXT: start <id> <title>; then <id>, <id>` names the floor's top 3 tickets by `priority`, then `order`,
+whose status is `ready` or `doing` (`board.json` `startable`; `review` and `check` wait on others and are left out). With none, a bare `NEXT`
+goes only where the board cannot be read.
+
+**Nothing startable, no nudge:** when the board reads a floor's tickets and none can be started, the manager is not sent `NEXT`;
+the floor is treated as stalled, once, and its BA is told to refine `refine` or `idea` tickets first, else propose the next work,
+else report idle that nothing is left. A floor still quiet a full `nudge_minutes` later with the board unchanged gets one panel
+history note with the reason (no startable ticket, startable but not started, held by budget or limit); working again clears it.
 
 **Smaller start:** floor agents load no MCP servers. A floor may also list `"plugins_off"` in `floors.json`.
 

@@ -273,6 +273,14 @@ def ticket_list(floors):
     return [{"name": s, "tickets": found[s]} for s in SECTIONS]
 
 
+def startable(items, count=3):
+    """The top tickets the dev can start now: status ready or doing, by priority then order (id and title only)."""
+    word = lambda i: re.split(r"[\s:,;]", i["status"].strip().lower())[0]
+    found = sorted((i for i in items if word(i) in ("ready", "doing")),
+                   key=lambda i: (int(i.get("priority", 0)), int(i.get("order", 9999)), i["id"]))
+    return [{"id": i["id"], "title": i["title"]} for i in found[:count]]
+
+
 def floor_tickets(floor):
     if not root_of(floor):
         return []
@@ -324,16 +332,17 @@ def main():
         items = floor_items(f)
         everything = items + backlog_of(f)
         # what a floor can start on is its own tickets; the backlog is the building manager's to hand out
-        boards.append({"id": f["id"], "name": f["name"], "now": floor_increment(f, items), "ready": ready(items), **columns(everything)})
+        boards.append({"id": f["id"], "name": f["name"], "now": floor_increment(f, items), "ready": ready(items),
+                       "startable": startable(items), **columns(everything)})
     own = own_tickets() + sent("building")
-    boards.append({"id": "building", "name": "Building", "ready": ready(own), **columns(own)})
+    boards.append({"id": "building", "name": "Building", "ready": ready(own), "startable": startable(own), **columns(own)})
     write_markdown(boards, FACTORY / "state")
     write_ticket_list(floors)
     for floor, found in zip([*floors, {"id": "building"}], boards):
         (FACTORY / "state" / f"docs-{floor['id']}.json").write_text(json.dumps(documents(floor, markdown([found]))))
     (FACTORY / "state" / "board.json").write_text(json.dumps({
         b["id"]: {**{c: {"count": len(b[c]), "top": [f"{i['id']} {i['title']}" for i in b[c][:4]]} for c in COLUMNS},
-                  "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": b.get("ready", 0)} for b in boards}))
+                  "known": sum(len(b[c]) for c in COLUMNS), "now": b.get("now"), "ready": b.get("ready", 0), "startable": b.get("startable", [])} for b in boards}))
 
 
 if __name__ == "__main__":

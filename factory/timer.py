@@ -26,6 +26,7 @@ import desk
 import flags
 import gazette
 import history
+from history import add as history_add
 import holding
 import hourly
 import notify_human
@@ -102,13 +103,45 @@ def order(floors, red):
     return sorted(floors, key=lambda name: (name not in red, -floors[name].get("weight", 0)))
 
 
-def nudge(problems):
-    return "CI " + "; ".join(problems) + ". Fix this before any new work." if problems else "NEXT"
+def nudge(problems, startable=()):
+    if problems:
+        return "CI " + "; ".join(problems) + ". Fix this before any new work."
+    if not startable:
+        return "NEXT"
+    first, rest = startable[0], ", ".join(i["id"] for i in startable[1:])
+    return f"NEXT: start {first['id']} {first['title']}" + (f"; then {rest}" if rest else "")
 
 
 def has_work(entry):
     """Whether NEXT is worth sending. A floor whose tickets the board cannot read is nudged as before."""
-    return not entry or not entry.get("known") or entry.get("ready", 1) > 0
+    if not entry or not entry.get("known"):
+        return True
+    return bool(entry["startable"]) if "startable" in entry else entry.get("ready", 1) > 0
+
+
+def idle_note(history, working, sent, sig, now, minutes, held, startable, add):
+    """One panel note per idle spell: a floor nudged (or its BA asked), then quiet a full interval with the board unchanged.
+    add(text) writes the note. Working again clears the mark."""
+    if working:
+        history.pop("mark", None)
+        history.pop("noted", None)
+        return
+    mark = history.get("mark")
+    if sent and not mark:
+        history["mark"] = {"at": now, "sig": sig}
+    elif mark and not history.get("noted"):
+        if mark["sig"] != sig:
+            history["mark"] = {"at": now, "sig": sig}
+        elif now - mark["at"] >= minutes * 60:
+            history["noted"] = True
+            why = ("held by the budget or a limit" if held else
+                   "it has startable tickets but the manager did not start" if startable else "no startable ticket")
+            add(f"Idle for a full interval after a nudge: {why}.")
+
+
+def ba_message():
+    return ("IDLE: no ticket can be started. First refine any tickets in refine or idea status so they are ready. Otherwise propose "
+            "the next work (a ticket or an increment on the roadmap). If nothing is left, say so plainly: report idle with that result.")
 
 
 def refreshed(histories, end, now):
@@ -220,8 +253,7 @@ def on_stall(floor):
         send(f"{floor}-manager", f"STALLED: nothing can start. First run: python3 -c 'import time; time.sleep(100)' (a push is dropped "
              f"while the terminal looks in use). Then send ONE push notification (PushNotification tool), under 200 characters: {floor} is waiting on {count} questions, and the most blocking one. Then report idle and stop.")
     if hc("get", f"{floor}-ba"):
-        send(f"{floor}-ba", "GRILL: the floor is stalled. Take the next epic or unclear ticket on the roadmap with no questions "
-             "asked yet and ask what is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no tickets yet.")
+        send(f"{floor}-ba", ba_message())
 
 
 def turn_on(name, pace):
@@ -312,6 +344,7 @@ def tick(histories):
     refreshed(histories, read("limits.json").get("five_hour", {}).get("resets_at"), time.time())
     red = {floor: got["problems"] for floor, got in read("ci.json").items() if got.get("red")}
     for floor in order(config["floors"], red):
+        sent = False
         settings = config["floors"][floor]
         pace = config["paces"].get(settings["pace"])
         if not pace or not pace["nudge_minutes"]:
@@ -333,8 +366,8 @@ def tick(histories):
             elif team and budget.returncode == 0 and all(s in QUIET for s in [*team, lead]) and not history.get("handled"):
                 history["handled"] = True
                 new.append((floor, settings["pace"]))
-        elif due(team, budget.returncode == 0, history, time.time(), pace["nudge_minutes"], lead, pace.get("gap", False)):
-            message = nudge(red.get(floor, []))
+        elif (sent := due(team, budget.returncode == 0, history, time.time(), pace["nudge_minutes"], lead, pace.get("gap", False))):
+            message = nudge(red.get(floor, []), (read("board.json").get(floor) or {}).get("startable", []))
             send(f"{floor}-manager", message)
             fixing = fixing or floor in red
             print(time.strftime("%H:%M"), floor, "nudged", message, flush=True)
@@ -343,6 +376,10 @@ def tick(histories):
             if not history.get("handled"):
                 history["handled"] = True
                 new.append((floor, settings["pace"]))
+        entry = read("board.json").get(floor) or {}
+        idle_note(history, "working" in [*team, lead], sent or (floor, settings["pace"]) in new, json.dumps(entry, sort_keys=True),
+                  time.time(), pace["nudge_minutes"], budget.returncode != 0, bool(entry.get("startable")),
+                  lambda text: history_add(floor, "timer", "idle", text))
         if history.get("handled") or not team:
             stuck.add(floor)
     for floor, pace in new:
