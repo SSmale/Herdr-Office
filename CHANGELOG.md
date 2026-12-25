@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.134.7 (2026-12-25)
+
+### Other
+- Merge pull request #444 from SSmale/qa/close-c
+- Merge branch 'main' into qa/close-c
+- UX-102 checked note corrected
+- epic C checked: FA-111, UX-102, UX-161, UX-082 done
+
 ## 0.134.6 (2026-12-25)
 
 ### Other
