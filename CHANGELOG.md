@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.140.0 (2026-12-25)
+
+### Features
+- FA-056 Stop hook makes an agent continue once with a message unanswered or blocked with nothing asked
+
+### Other
+- Merge pull request #466 from SSmale/feat/fa-056-stop-check
+
 ## 0.139.3 (2026-12-25)
 
 ### Other
