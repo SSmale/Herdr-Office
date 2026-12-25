@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.134.4 (2026-12-25)
+
+### Other
+- Merge pull request #441 from SSmale/mgr/ux-033-done
+- Merge branch 'main' into mgr/ux-033-done
+- UX-033 done, checked by QA and ticked by the human
+
 ## 0.134.3 (2026-12-25)
 
 ### Other
