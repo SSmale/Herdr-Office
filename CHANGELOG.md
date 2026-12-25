@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.121.0 (2026-12-25)
+
+### Features
+- demo floors' poller announces new issues, pull requests and comments by number and link (FA-115)
+
+### Other
+- Merge pull request #416 from SSmale/feat/fa-114-first-run
+- Merge branch 'main' into feat/fa-114-first-run
+
 ## 0.120.0 (2026-12-25)
 
 ### Features
