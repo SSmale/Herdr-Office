@@ -78,6 +78,8 @@ export function parseCommand(text) {
   if (ol) return { officeLayout: ol[1] ? { copy: true } : ol[2] ? { key: ol[2], field: ol[3], value: ol[4] } : {} };
   if (text === "typing") return { typing: true }; // UX-097: how many desks type now (clipboard)
   if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
+  const fl = text.match(/^flag-line (\S+)$/); // UX-163: the flagged line on a blocked agent's desk
+  if (fl) return { flagLine: fl[1] };
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
   if (fs) return { floorState: fs[1] };
   const db = text.match(/^demo-bar(-select)? (\S+)$/); // UX-144: the demo bar's text on the clipboard, or whether its view is selectable

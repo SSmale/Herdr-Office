@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves it out
 import community
 import desk
+import flags
 import gazette
 import history
 import holding
@@ -200,6 +201,7 @@ def chase_blocked(floor, agents, opens, history, now, send, held):
         if send(f"{floor}-manager", f"TRIAGE {name} reports blocked with nothing open for the human; find why and get it asked."):
             spell["n"] += 1
             spell["at"] = now
+            spell["to"] = f"{floor}-manager"
 
 
 def open_names(floor):
@@ -319,6 +321,7 @@ def tick(histories):
         team, lead = states(floor, agents)
         history = histories.setdefault(floor, {})
         chase_blocked(floor, agents, open_names(floor), history, time.time(), send, budget.returncode != 0)
+        flags.write(FACTORY / "state", floor, {n: st for n, st in agents.items() if n not in open_names(floor)}, history.get("_blocked", {}))
         if budget.returncode == 0:
             revive(floor, history, time.time())
         if fixing and floor not in red:

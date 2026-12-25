@@ -90,6 +90,10 @@ const SAMPLE = [
   { 0: ["working", "remote: building"], 2: ["working", ""] },
   { 1: ["blocked", "node unreachable"] },
 ];
+const SAMPLE_FLAGGED = { // UX-163: the three lines a blocked desk can show, on sample floors
+  notes: { flagged: { "notes-ux": { line: "flagged to notes-manager at 14:05", red: false }, "notes-infra": { line: "manager is on it", red: false } } },
+  lab: { flagged: { "lab-ba": { line: "not flagged yet", red: true } } },
+};
 const SAMPLE_FLOORS = [ // demo mode never reads factory/my/floors.json, so screenshots hold no real projects
   { id: "dairy", name: "Dairy Shop" }, { id: "notes", name: "Notes App", warning: "Backend and frontend merge and deploy to production without you. Turn off before there are users." },
   { id: "garden", name: "Garden Sensors" }, { id: "budget", name: "Budget Tool" }, { id: "recipes", name: "Recipe Box" },
@@ -363,7 +367,7 @@ export default class Factory extends View {
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         if (this.sandbox) this.apps = { ...SANDBOX_APPS };
-        if (this.demo) this.offer();
+        if (this.demo) { this.state = SAMPLE_FLAGGED; this.offer(); }
         this.target = startTarget(this.target, this.floors.map((f) => f.id));
         if (this.ask) this.picked = preselected(parseQuestion(this.ask).choices, parseQuestion(this.ask).any);
         if (this.ask) this.answering = { f: this.floors[0], q: { from: "ba", text: this.ask } };
@@ -405,6 +409,7 @@ export default class Factory extends View {
     if (cmd.officeLayout) { this.officeLayoutCmd(cmd.officeLayout, cx); return; } // UX-157: `office-layout [copy | <sprite> <x|y|scale|flip> <value>]`
     if (cmd.typing) { this.copy(`typing desks: ${this.typing || 0}; timer repaints: ${this.typing ? "on" : "off"}`, cx); return; } // UX-097: `typing`
     if (cmd.refreshTime) { const t0 = Date.now(); this.busy = false; this.refresh(cx).then(() => this.copy(`${Date.now() - t0} ms`, cx)); return; } // FA-108: `refresh-time`: how long one refresh takes
+    if (cmd.flagLine) { this.copy(Object.values(this.state ?? {}).map((st) => st.flagged?.[cmd.flagLine]?.line).find(Boolean) ?? "", cx); return; } // UX-163: `flag-line <agent>`: the line its desk shows
     if (cmd.floorState) { this.copy(this.state?.[cmd.floorState]?.notReady ?? "", cx); return; } // `floor-state <floor>`: the reason line its card shows (FA-105)
     if (cmd.demoBar) { // UX-144: `demo-bar <floor>` puts the bar's text on the clipboard; `demo-bar-select <floor>` says whether its view is selectable
       const floor = this.floors.find((f) => f.id === cmd.demoBar);
@@ -812,7 +817,7 @@ export default class Factory extends View {
       const role = listed.replace(/\d+$/, ""); // DEV2 is a second desk for the same role: same sprite, and an agent labelled DEV
       if (this.demo) {
         const [status, say] = SAMPLE[this.floors.indexOf(floor)]?.[i] ?? ["idle", ""];
-        return { role, status, say, staffed: true };
+        return { role, status, say, staffed: true, name: `${floor.id}-${role.toLowerCase()}` };
       }
       const own = agents.findIndex((a) => a.name === `${floor.id}-${listed.toLowerCase()}`); // DEV2: <floor>-dev2 first, so each dev has its own desk
       const at = own >= 0 ? own : agents.findIndex((a) => a.role === role && !/-[a-z]+\d+$/.test(a.name ?? "")); // a numbered agent (floor-dev2) belongs to its own desk only
@@ -993,7 +998,7 @@ export default class Factory extends View {
         .child(label(task ?? "", 12, C.muted).flex_1().min_w(0).whitespace_normal()))
       .when(!!tool, (e) => e.child(label(`› ${tool} · ${elapsed(c.running.since)}`, 11, C.muted).w_full().min_w(0).whitespace_normal()))
       .when(waiting, (e) => e.child(h_flex().gap(6).items_center()
-        .child(label(asked ? asked.text.split(" | ")[0] : status === "needs" ? "Waiting for your approval in the terminal" : (s?.say ?? "Blocked"), 12, C.ink).flex_1().min_w(0).whitespace_normal())
+        .child(label(asked ? asked.text.split(" | ")[0] : status === "needs" ? "Waiting for your approval in the terminal" : (s?.say ?? "Blocked") + (status === "blocked" && this.state[f?.id]?.flagged?.[c.name] ? ` · ${this.state[f.id].flagged[c.name].line}` : ""), 12, C.ink).flex_1().min_w(0).whitespace_normal())
         .when(!!asked, (r) => r.child(button("now-answer", "Answer", (_e, cx) => { this.chat = null; this.show(f, asked); cx.notify(); })))));
   }
 
@@ -1881,11 +1886,12 @@ export default class Factory extends View {
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
       const loud = s.status === "needs" || s.status === "blocked";
-      const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? "■ BLOCKED" : s.say;
+      const flag = s.status === "blocked" ? this.state[f.id]?.flagged?.[s.name] : null; // UX-163
+      const text = s.status === "needs" ? "⚠ NEEDS YOU" : s.status === "blocked" ? `■ BLOCKED${flag ? ` · ${flag.line.replace(/^flagged to \S+ at /, "flagged ")}` : ""}` : s.say;
       const bubble = div().id(`say-${f.id}-${s.i}`).px(q(8)).py(q(2)).rounded(6).border(2)
         .border_color(loud ? C.ink : BORDER[s.status]).bg(s.status === "needs" ? C.gold : s.status === "blocked" ? C.rose : C.white)
         .cursor_pointer().on_click((_e, cx) => this.answerOrPeek(f, s, cx))
-        .child(label(text, size, s.status === "blocked" ? C.red : C.ink).font_semibold());
+        .child(label(text, size, s.status === "blocked" ? (flag && !flag.red ? C.ink : C.red) : C.ink).font_semibold());
       const holder = div().id(`hold-${f.id}-${s.i}`).absolute().left(q(s.x - 132)).top(q(top)).w(q(200)).flex().justify_center().child(bubble);
       if (s.status === "needs") holder.loop("top", { from: q(top), to: q(top - 10), period: 800 });
       scene.child(holder);

@@ -58,6 +58,7 @@ export async function liveAgents(floors) {
   return found;
 }
 
+// UX-163: flagged.json, written by the timer, is {agent: {line, red}} for each blocked agent.
 // The floor manager's findings: factory/state/<floor>/{questions,notes}.md.
 // Open questions are lines like "- [ ] dev: which colour?"; notes are "- ..." lines, newest last.
 export async function floorState(root, floors) {
@@ -65,10 +66,12 @@ export async function floorState(root, floors) {
   for (const floor of floors) {
     const dir = `${root}/factory/state/${floor.id}`;
     const lines = async (file) => ((await readTextFile(`${dir}/${file}`)) ?? "").split("\n");
+    const flagText = (await lines("flagged.json")).join("");
     state[floor.id] = {
       questions: (await lines("questions.md")).map((l) => l.match(/^- \[ \] ([\w-]+): (.+)$/)).filter(Boolean).map((m) => ({ from: m[1], text: m[2] })),
       mirrorFrom: ((await lines("mirror-from.txt"))[0] ?? "").trim(), // a node floor's tickets come from this commit of its main
       notReady: lost.has(floor.id) ? "unreachable: its machine did not answer, the last good state is shown" : ((await lines("not-ready.txt"))[0] ?? "").trim(), // a floor on another machine that cannot start agents says why (FA-108: or that it is unreachable)
+      flagged: (() => { try { return JSON.parse((flagText) || "{}"); } catch { return {}; } })(),
       notes: (await lines("notes.md")).filter((l) => l.startsWith("- ")).slice(-4).map((l) => l.slice(2)),
     };
   }
