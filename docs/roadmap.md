@@ -33,6 +33,7 @@ Not in it: sounds or phone push, Escape and number keys, marks on messages or ti
 - [UX-093](tickets/UX-093.md) clicking off a dialog closes it and opens what you clicked (order 54)
 - [UX-094](tickets/UX-094.md) NEW and UPDATED marks on questions and to-dos, with a count (order 55)
 - [FA-133](tickets/FA-133.md) a local-merge floor's manager can run its one merge command without asking (fix, priority 2; the human OK'd the guard change, narrow form only)
+- [FA-132](tickets/FA-132.md) a floor's own ticket statuses win over the role text's list (fix, priority 2; text only, small, stops invalid statuses failing a floor's CI)
 Each has an end-to-end test (`herdr-app do` commands). Assumptions are written in the tickets; the human may change them.
 
 ## Done: flow fixes (2026-12-25)
