@@ -15,6 +15,7 @@ ALLOWED = {
     "`${this.root}/VERSION`": "the factory's own",
     "`${this.root}/factory/role_names.json`": "the factory's own",
     "`${this.root}/factory/my/floors.json`": "the floor list itself",
+    "`${this.root}/factory/my/budget.json`": "the factory's own settings (desks.shuffle)",
     "`${this.root}/factory/state/drafts.json`": "mirror/state",
     "`${this.root}/factory/state/update.json`": "mirror/state",
     "`${this.root}/factory/state/docs-${at}.json`": "mirror of a floor's docs",
