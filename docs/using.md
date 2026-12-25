@@ -205,3 +205,8 @@ Put `CXR` (reviewer), `CXS` (security) or `CXT` (tester) in a floor's `roles` in
 - **Labels (UX-125):** the gazette's buttons are **Newer Edition** and **Older Editions**; Usage, Notes and the Break Room's pinned item leave with **Close** (their command names, `usage-back`, `notes-back`, `pin-back`, are unchanged).
 
 - **Moving node floors to one node:** `python3 -I factory/consolidate.py check <floor>` and `plan <floor> <to-node>` (FA-079) check that a node floor is safe to leave and print the steps; they change nothing. See `docs/remote-nodes.md`.
+
+## The store room (UX-158)
+The iron door on the floor wall opens the store room: a basement of filing cabinets, one per subject that is not a repository (for example home automation help). Each cabinet is a folder under `factory/my/cabinets/` with notes, a `memory.md` and the chat transcript; the old archive shows as one cabinet labelled Archive. The panel only reads them. **New cabinet** (type a name first) makes one with a `memory.md`; opening a cabinet shows notes, memory and transcript read-only, and **Start agent** starts one agent in that folder. A shut cabinet runs nothing. Demo mode and the sandbox show sample cabinets and start nothing.
+
+Commands: `herdr-app do factory.storeroom` (open), `factory.storeroom-new-<name>` (make a cabinet), `factory.storeroom-show-<n>` (open the nth), `factory.storeroom-start` (Start agent), `factory.storeroom-back`, `factory.storeroom-count`.
