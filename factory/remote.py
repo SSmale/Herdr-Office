@@ -351,7 +351,15 @@ def machine_reason(floor, machines):
     known = {m.get("name"): m for m in machines}
     if name not in known:
         return f"machine {name} is not added: run hc machine add {name} <ssh-target>"
-    if known[name].get("state") != "connected":
+    m = known[name]
+    state = m.get("state")
+    if state == "needs_login":
+        return f"machine {name} needs_login: run hc machine login {name}"
+    if state == "unreachable":
+        if "core" in (m.get("why") or ""):
+            return f"machine {name} stale core id: the node was rebuilt; run demo/nodes-demo/scripts/readd-machines.sh"
+        return f"machine {name} unreachable: check that the node is up, then hc machine login {name}"
+    if state != "connected":
         return f"machine {name} is not connected: run hc machine login {name}"
     return ""
 

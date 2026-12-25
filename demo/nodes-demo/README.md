@@ -187,6 +187,9 @@ The nodes' terminals carry the labels the app needs (`herdr.space=<floor>`, `her
 DEMO_HUMAN_KEY=~/.ssh/id_ed25519.pub scripts/demo.sh
 scripts/add-to-my-app.sh ~/.ssh/id_ed25519     # idempotent: adds node1-3 as machines, lists node1/tN, names the floors "<floor> (remote)" if the app is open
 ```
+After `docker compose up -d --build` (FA-116): your key is kept in the `humankey` volume (set `DEMO_HUMAN_KEY` once; a rebuild without it reuses the stored one; `docker compose down -v` forgets it). Each rebuilt node has a new core id, so
+the panel's entries go stale (the card says `machine node1 stale core id`). Run this one command: `scripts/readd-machines.sh ~/.ssh/herdr-demo` (forgets entries that are not connected, adds them again; running it twice changes nothing; `scripts/test-readd.sh` proves it with a fake `hc`).
+
 The app shows a space per floor under its machine, with the three terminals. Run the script again after opening the app so the names get "(remote)". `hc ls` shows `node1/tN`.
 
 ## Which repo each floor uses (ND-021)

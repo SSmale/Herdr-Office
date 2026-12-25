@@ -142,6 +142,14 @@ class Remote(unittest.TestCase):
         self.assertEqual(remote.machine_reason({**floor, "via": ["docker", "exec", "x"]}, []), "")  # its machine is another hc's
         self.assertEqual(remote.machine_reason({"id": "local"}, []), "")  # a local floor
 
+    def test_each_broken_machine_names_its_cause(self):
+        floor, _ = self._node()
+        def why(state, text=""):
+            return remote.machine_reason(floor, [{"name": "node1", "state": state, "why": text}])
+        self.assertEqual(why("needs_login"), "machine node1 needs_login: run hc machine login node1")
+        self.assertTrue(why("unreachable", "Connection timed out").startswith("machine node1 unreachable"))
+        self.assertTrue(why("unreachable", "node1 is unreachable: a different core answers there").startswith("machine node1 stale core id"))
+
     def test_the_machines_come_from_hc_machine_ls_in_its_real_shape(self):
         asked = []
         def run(argv):

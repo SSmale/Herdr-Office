@@ -10,6 +10,8 @@ To see it working first, run the demo: [remote-nodes.md](remote-nodes.md) ("Try 
 5. Agents (optional): install this building's `guard.py`, `permit.py` and hooks on the machine, set `"node_agents": true`, and check `python3 -I factory/remote.py ready <floor>`. A card that says why it is not ready tells you the fix.
 6. Claude login: run `claude` on the machine once and `/login`, unless you use a gateway. Claude's first-run screens (theme, folder trust) need no click on the demo nodes: `provision-agents.sh` pre-answers them (`scripts/claude-trust.py`, FA-114). On your own machine set the same keys in `~/.claude.json` (`hasCompletedOnboarding`, `theme`, `projects.<dir>.hasTrustDialogAccepted`).
 
+After rebuilding the demo nodes (`docker compose up -d --build`) run `demo/nodes-demo/scripts/readd-machines.sh <key>` once: a rebuilt node has a new core id, and the card says `machine <node> stale core id` (or `needs_login`, `unreachable`) until you do.
+
 ## Demo nodes with real Claude (token from the keychain)
 Instead of `/login` in each node, the demo nodes can use a long-lived Claude token kept in the macOS keychain.
 1. Once: `security add-generic-password -s herdr-claude-setup-token -a "$USER" -w` (it prompts; paste the token).
