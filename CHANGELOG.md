@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.142.4 (2026-12-25)
+
+### Other
+- Merge pull request #478 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap lists FA-132
+
 ## 0.142.3 (2026-12-25)
 
 ### Other
