@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.139.3 (2026-12-25)
+
+### Other
+- Merge pull request #465 from SSmale/qa/close-fa-052
+- FA-052 FA-053 FA-131 checked on main
+
 ## 0.139.2 (2026-12-25)
 
 ### Other
