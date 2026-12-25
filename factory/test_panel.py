@@ -415,6 +415,14 @@ class Buttons(unittest.TestCase):
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
         self.assertIn("No cabinets", view)
+        self.assertIn("cabinet-${", view)  # UX-158: the human's filing cabinet sprite, not an emoji
+        self.assertNotIn("🗄", view)
+        self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
+        self.assertIn("lit(button(", view)
+        self.assertIn('open: i, note: ""', view)  # a status line does not follow into another screen
+        self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
+        for n in range(4):
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"cabinet-{n}.png").exists())
         self.assertIn("room-storage.png", view)
         self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
         self.assertIn(".items_start()", view)  # the content sits at the top, not centred
