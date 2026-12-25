@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.129.0 (2026-12-25)
+
+### Features
+- one script makes every floor credential in the keychain and 1Password; agents may not run op (FA-063)
+
+### Other
+- Merge pull request #429 from SSmale/feat/fa-063-make-token
+- Merge branch 'main' into feat/fa-063-make-token
+
 ## 0.128.0 (2026-12-25)
 
 ### Features
