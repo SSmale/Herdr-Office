@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.134.7 (2026-12-25)
+
+### Other
+- Merge pull request #444 from SSmale/qa/close-c
+- Merge branch 'main' into qa/close-c
+- UX-102 checked note corrected
+- epic C checked: FA-111, UX-102, UX-161, UX-082 done
+
+## 0.134.6 (2026-12-25)
+
+### Other
+- Merge pull request #443 from SSmale/qa/close-b
+- Merge branch 'main' into qa/close-b
+- epic B checked: FA-110, FA-012 done
+
+## 0.134.5 (2026-12-25)
+
+### Other
+- Merge pull request #442 from SSmale/qa/close-a
+- Merge branch 'main' into qa/close-a
+- epic A checked: UX-150 done; UX-151, UX-097 partly human
+
 ## 0.134.4 (2026-12-25)
 
 ### Other
