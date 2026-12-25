@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +41,12 @@ class CabinetsTest(unittest.TestCase):
         self.assertEqual(argv.count("claude"), 1)
         with self.assertRaises(ValueError):
             cabinets.start_argv(self.d, "nope")
+
+    def test_it_runs_the_way_the_panel_runs_it(self):  # UX-158: `python3 -I` from another folder; the import of archive failed once
+        out = subprocess.run([sys.executable, "-I", str(Path(cabinets.__file__)), "list"], cwd="/", capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        import json
+        self.assertEqual(json.loads(out.stdout)[-1]["label"], "Archive")
 
 
 if __name__ == "__main__":
