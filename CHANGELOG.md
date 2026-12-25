@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.140.3 (2026-12-25)
+
+### Other
+- Merge pull request #469 from SSmale/qa/check-113
+- Merge branch 'main' into qa/check-113
+- FA-119 pop-up accepted, upstream mute request drafted
+
+## 0.140.2 (2026-12-25)
+
+### Other
+- Merge pull request #468 from SSmale/qa/check-113
+- FA-113 checked live, FA-115 FA-119 retested
+
 ## 0.140.1 (2026-12-25)
 
 ### Other
