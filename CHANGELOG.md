@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.141.1 (2026-12-25)
+
+### Other
+- Merge pull request #472 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-132 a floor's own ticket statuses win
+- roadmap Future no longer lists UX-093 and UX-094
+- roadmap Now is UX-093 and UX-094, each with an e2e test
+
 ## 0.141.0 (2026-12-25)
 
 ### Features
