@@ -23,6 +23,21 @@ class Remote(unittest.TestCase):
         found = remote.discover(LISTING, "node1", known=["alpha"])
         self.assertEqual(list(found), ["other"])
 
+    def test_discover_reads_windows_style_listing(self):
+        win = {"terminals": [
+            {"address": "winbox/t1", "name": "alpha-manager\r", "agent": "claude-code", "state": "live", "cwd": "C:\\work\\alpha"},
+            {"address": "winbox/t2", "name": "alpha-dev\r\n", "agent": "claude-code", "state": "live", "cwd": "C:\\work\\alpha"}]}
+        self.assertEqual(remote.discover(win, "winbox"), {"alpha": ["alpha-manager", "alpha-dev"]})
+
+    def test_add_keeps_a_windows_checkout_path_whole(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            (root / "my" / "floors.json").write_text(json.dumps({"floors": []}))
+            remote.add(root, "winbox", "alpha", cwd="C:\\work\\alpha")
+            floors = json.loads((root / "my" / "floors.json").read_text())["floors"]
+            self.assertEqual(floors[0]["checkout"], "C:\\work\\alpha")
+
     def test_add_writes_a_machine_floor_without_a_path_and_no_agents(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

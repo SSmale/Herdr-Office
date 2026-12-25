@@ -12,7 +12,7 @@ Known on the test machine: the default ssh shell is cmd.exe; `git` is on the PAT
 | The sh scripts (`factory/*.sh`: `gateway-env.sh`, `on-stop.sh`, `check.sh`, `setup.sh`) | does not work | no `sh` on the default PATH; the scripts use POSIX tools (`sed`, `shasum`, `find`) | not planned (a node runs agents through its own Python launcher, FA-128) |
 | `hc` finding itself on the node | does not work | `remote.py` checks with `command -v`, which cmd.exe lacks, so `hc` is reported `hc_missing` | FA-125 (cause written up in `docs/operations.md`) |
 | `remote.py` calls (`exec --on ... sh -c "cat ...; true"`, `2>/dev/null`, `$HOME`, `find -newermt`, `sha256sum`) | does not work | every call wraps a POSIX one-liner in `sh -c`; cmd.exe has no `sh`, `cat`, `/dev/null` or `$HOME` | FA-127 (discover, add), FA-128 (state, ready) |
-| `hc exec` quoting under cmd | does not work | arguments are quoted with `shlex.quote` (single quotes); cmd.exe treats `'` as a plain character and splits on `"` | FA-127 |
+| `hc exec` quoting under cmd | works | `hc exec --on` runs the program as given with no shell, so `hc_runner` needs no quoting change; only the `sh -c` one-liners inside it fail (row above) | FA-128 (state, ready) |
 | Paths and separators | does not work | `~/.local/bin/hc`, `/state/<floor>/...`, `--cwd /` and `os.path.expanduser("~")` assume `/` and a POSIX home; a Windows home is `C:\Users\...` | FA-128 |
 | `guard.py` and the hooks (`claude-hooks.json`) | does not work | hooks run `python3 -I .../guard.py`, and there is no Python; without a guard the node must not run agents | FA-128 (needs the human's OK: it touches the guard) |
 | `claude` agents (`node_agents`) | does not work | `claude` is not installed, and its `--settings` and gateway scripts are sh | FA-128 |
@@ -20,4 +20,5 @@ Known on the test machine: the default ssh shell is cmd.exe; `git` is on the PAT
 | `git` for floors (log, branch, `rev-parse`, `2>/dev/null`) | untested | `git` itself works; the `sh -c` wrapper around it does not, and no repository is cloned there yet | FA-129 |
 | `tea` (Gitea) | untested | not probed; Gitea history is read from the Mac in the other nodes' flow | FA-129 |
 | The panel's node cards (machine, `state/remote/<floor>.json`) | untested | the cards read what `remote.py state` writes, and that cannot run until FA-128; the card code itself has no Windows part | FA-128 |
-| Work folder, `my/floors.json` entry | does not work | no work folder yet | FA-127 |
+| `remote.py discover` and `add` | works | `discover` reads the Mac's `hc ls` (no ssh to the node), strips `\r\n`; `add` writes a floor with a `C:\...` checkout and the usual set-up (FA-127) | none needed |
+| Work folder on the node | does not work | no work folder yet; nothing creates one | FA-128 |
