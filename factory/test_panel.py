@@ -892,6 +892,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
         self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
+        self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})
+        self.assertIn("Resting (", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
         self.assertEqual(self.js('parseCommand("press-store-room-door")'), {"storeroom": "open"})
         self.assertEqual(self.js('parseCommand("storeroom-show-1")'), {"storeroom": "show", "n": 1})

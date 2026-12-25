@@ -170,7 +170,7 @@ export function parseCommand(text) {
   const sr = text.match(/^storeroom-show-(\d+)$/);
   if (sr) return { storeroom: "show", n: Number(sr[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
-  if (text === "breakroom-back" || text === "breakroom-fit") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
+  if (text === "breakroom-back" || text === "breakroom-fit" || text === "breakroom-resting") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
   if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
   const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History

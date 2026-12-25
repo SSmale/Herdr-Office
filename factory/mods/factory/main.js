@@ -2810,6 +2810,7 @@ export default class Factory extends View {
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
+    if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
     if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
   }
 
@@ -2952,6 +2953,11 @@ export default class Factory extends View {
       .children(BREAK_FURNITURE.map(([name, x, y, w, h]) => image(`${CUT}/furniture-${name}.png`).absolute().left(q(x - room.x)).top(q(y - room.y)).w(q(w)).h(q(h))));
   }
 
+  // UX-159: the agents that are staffed and idle (nothing to do, no question open), on every floor and in the building
+  resting() {
+    return [...this.floors, BUILDING].flatMap((f) => this.seats(f).filter((s) => s.staffed && s.status === "idle").map((s) => ({ floor: f.name ?? f.id, role: s.role })));
+  }
+
   breakroomView() {
     const b = this.breakroom;
     if (this.pins[b.open]) return this.pinView(this.pins[b.open], b.open);
@@ -2977,6 +2983,11 @@ export default class Factory extends View {
           .children(BREAK_LINKS.map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
             .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
             .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`))))
+          .child(label(`Resting (${this.resting().length})`, 12, C.muted).font_semibold())
+          .when(!this.resting().length, (e) => e.child(label("Nobody is resting: everyone is working or waiting on you", 12, C.muted).w_full().min_w(0).whitespace_normal()))
+          .children(Object.entries(this.resting().reduce((m, a) => { (m[a.floor] ??= []).push(roleName(a.role)); return m; }, {})).map(([floor, roles]) => h_flex().w_full().min_w(0).gap(8).items_start()
+            .child(label(`${floor} (${roles.length})`, 12, C.ink).font_semibold().w(130).flex_none())
+            .child(label(roles.join(", "), 12, C.ink).flex_1().min_w(0).whitespace_normal())))
           .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
           .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
           .children(this.pins.map(pin))))
