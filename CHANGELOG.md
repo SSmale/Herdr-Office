@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.135.0 (2026-12-25)
+
+### Features
+- FA-128 Windows node state and ready without sh, with the reason on the card
+
+### Other
+- Merge pull request #452 from SSmale/feat/fa-128-windows-state-ready
+- Merge branch 'main' into feat/fa-128-windows-state-ready
+
 ## 0.134.14 (2026-12-25)
 
 ### Fixes
