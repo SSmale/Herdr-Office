@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.145.0 (2026-12-25)
+
+### Features
+- ux: break room door on the floor wall, room built from furniture sprites (UX-154)
+
+### Fixes
+- FA-134 landing commit carries no Co-Authored-By line
+
+### Other
+- Merge pull request #488 from SSmale/dev/fa-134
+- FA-134 done
+
 ## 0.144.2 (2026-12-25)
 
 ### Fixes
