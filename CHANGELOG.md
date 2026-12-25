@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.126.0 (2026-12-25)
+
+### Features
+- factory/my/ ignores itself; the gate fails on tracked my/ files in a public clone (FA-038)
+
+### Fixes
+- the clip ignore test makes my/ the way the factory does (FA-038)
+
+### Other
+- Merge pull request #426 from SSmale/feat/fa-038-my-self-ignores
+- Merge branch 'main' into feat/fa-038-my-self-ignores
+
 ## 0.125.5 (2026-12-25)
 
 ### Other
