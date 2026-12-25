@@ -7,6 +7,10 @@ A piece of work or an idea is a ticket, one file each; its `priority:` (a number
 backlog, priority or status list in a new file: set the field on the ticket. When work lands or is merged, move the
 ticket's `status` in the same change. A link you write must open: check the file exists.
 
+## Cite it or say not found
+Never build or claim from hearsay. When you rely on something that "already exists" or "was built for X", cite the file or
+commit; if you cannot find it, say "not found" and ask your manager. A ticket's `source:` must name a file that exists.
+
 ## Comments in code
 Write self-documenting code. Add a comment only when the logic is unusually complex or to explain the why of a
 non-obvious workaround; never explain what the code does. Leave existing comments alone unless your change touches

@@ -5,6 +5,10 @@ If the project already has a ticket format, keep it. Otherwise, and in any new p
   first rating), `order` (the order it is wanted done in), `category` (safety, ui, flow, cost, docs, fix), `group`,
   `epic`, `depends: [..]`, `model`, `agents`, `reviewers`, `reporter`, `source` (the review or research it came from), `release`.
   Then `## Why`, `## Scope`, `## Acceptance criteria` (checkboxes), `## Out of scope`.
+- A ticket opens with `## The ask`: the human's words quoted verbatim with their date and source, then `Done when:` one
+  sentence a person can check. The dev builds only that. Anything the BA adds beyond it is marked `assumed:` and is not
+  built unless the ask needs it. `source:` names a file that exists. One idea per ticket: a request with two becomes two
+  tickets, each with its own ask. Older tickets are not rewritten until they are next touched.
 - Only a `ready` ticket is built. Move `status` in the same commit as the work.
 - Before writing a ticket, search for a similar one (merge into it) or a conflicting one (settle it first; ask the
   human only if the conflict is with them).

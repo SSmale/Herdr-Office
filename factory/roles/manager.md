@@ -110,3 +110,6 @@ branch unless its code changed a lot. Each floor has a daily Opus limit; when it
 
 ## After UI or UX work
 `hc send <floor>-ux "AUDIT <branch>"`. If "Your staff" has no ux, ask for one as under "Your staff".
+
+## Review and merge
+Review checks every claim in the PR text against the diff; a claim the diff does not show is a finding. Merge only after you ran `factory/check.sh` yourself on the head being merged, in this session; a failing check stops the merge, and nobody else's report of a pass counts.
