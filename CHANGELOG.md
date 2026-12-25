@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.133.1 (2026-12-25)
+
+### Other
+- Merge pull request #435 from SSmale/docs/fa-111-check
+- Merge branch 'main' into docs/fa-111-check
+- FA-111 built, ready to check
+- dev, QA and UX use the design sandbox for visual checks (FA-111)
+
 ## 0.133.0 (2026-12-25)
 
 ### Features
