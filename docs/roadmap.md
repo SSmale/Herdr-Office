@@ -26,7 +26,16 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 ## Done: the larger floor and the gazette page
 Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
-## Now: the next block (the human, 2026-12-24)
+## Now: flow fixes (the human, 2026-12-25)
+Picked by the human: the manager's flow gets less clicking and less idling. Order is each ticket's `order:`.
+Try it: allow a merge with one Needs you click; leave a floor idle with startable work and the timer tells its manager what to start; two floors ask the same thing and the second is refused.
+Not in it: safety and setup (FA-027, UX-101) and panel polish; the rest of the old Now block is Next below.
+- [FA-052](tickets/FA-052.md) allowing a merge takes one needs-you click, not two (order 1)
+- [FA-053](tickets/FA-053.md) the timer tells an idle floor's manager what to start, or has the BA find work (order 2)
+- [FA-061](tickets/FA-061.md) report.py refuses a near-duplicate to-do or question, on any floor (order 3)
+
+## Next: the previous block, paused (the human, 2026-12-24)
+Moved from Now on 2026-12-25 when the flow fixes were picked; not refined further until Now is accepted. Its ordering and grouping are as below.
 Picked by the human: A the store room and break room, B the README and release media, C the newspaper, D repo hygiene, E panel polish, in this order. Each ticket's `order:` is its place in the sequence (the dev takes one at a time); the grouping is in [the epics audit](epics-audit.md).
 Try it: the iron door opens a store room, the break room has a picture, the README and a release show today's panel, then the smaller fixes and polish.
 Not in it: remote floors (done, below), the panel ideas and factory ideas of the audit (Future), a sponsor link (needs the human's address).
@@ -94,9 +103,6 @@ Not in it: the Copy button and manager notes (Next).
 - Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 and UX-130 below are polish after UX-133.
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
-
-## Next: empty
-Empty: the next increment is picked after the Now block above.
 
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
