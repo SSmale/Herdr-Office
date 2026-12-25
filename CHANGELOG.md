@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.133.0 (2026-12-25)
+
+### Features
+- chat messages show sender and time (UX-019)
+
+### Fixes
+- chat sender and time in the live panel, not the public copy (UX-019)
+
+### Other
+- Merge pull request #434 from SSmale/feat/ux-019-chat-sender
+- Merge branch 'main' into feat/ux-019-chat-sender
+- UX-019 in review
+
 ## 0.132.1 (2026-12-25)
 
 ### Other

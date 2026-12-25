@@ -942,6 +942,13 @@ class ChatPlace(unittest.TestCase):
         for name in ("setTimeout", "top_item", "set_offset"):
             self.assertNotIn(name, main)
 
+    def test_chat_shows_sender_and_time(self):
+        # UX-019: an entry's `from` replaces "You", and its `at` is shown as a time
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("function chatTime(at", main)
+        self.assertIn("e.from ?", main)
+        self.assertIn("chatTime(e.at)", main)
+
     def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
         # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
         import re
