@@ -61,7 +61,7 @@ class SetupAll(unittest.TestCase):
             (t / "scripts" / name).write_text(STUB.format(name=name.split(".")[0].split("-")[0]))
         b = t / "building" / "factory"
         (b / "my").mkdir(parents=True)
-        for f in ("add_floor.py", "guard.py", "permit.py"):
+        for f in ("add_floor.py", "myfolder.py", "guard.py", "permit.py"):
             shutil.copy(ROOT / "factory" / f, b / f)
         (b / "remote.py").write_text("import sys\nopen(__import__('os').environ['FAKE'] + '/calls.log', 'a').write('remote ' + ' '.join(sys.argv[1:]) + '\\n')\n")
         (b / "my" / "budget.json").write_text("{}")

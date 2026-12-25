@@ -29,8 +29,13 @@ class ClipTest(unittest.TestCase):
             self.assertEqual(p.returncode, 2, a)
 
     def test_clips_are_ignored(self):
-        r = subprocess.run(["git", "check-ignore", "factory/my/clips/test.mov"], cwd=ROOT, capture_output=True, text=True)
-        self.assertEqual(r.stdout.strip(), "factory/my/clips/test.mov")
+        # my/ ignores itself (FA-038): a scratch repo with the folder made the way the factory makes it
+        import myfolder
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["git", "init", "-q"], cwd=d, check=True)
+            myfolder.ensure(Path(d) / "factory" / "my")
+            r = subprocess.run(["git", "check-ignore", "factory/my/clips/test.mov"], cwd=d, capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), "factory/my/clips/test.mov")
 
 
 if __name__ == "__main__":

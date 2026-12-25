@@ -8,12 +8,15 @@ import re
 import sys
 from pathlib import Path
 
+import myfolder
+
 
 def add(root, name, path, note):
     """Returns the new floor's id, or raises ValueError saying what is missing."""
     floor = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     if not floor:
         raise ValueError("Give the floor a name")
+    myfolder.ensure(root / "my")
     floors_file = root / "my" / "floors.json"
     data = json.loads(floors_file.read_text())
     for taken in [f["id"] for f in data["floors"]] + ["building", "factory"]:
