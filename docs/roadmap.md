@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-24
+Updated 2026-12-25
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -32,7 +32,7 @@ Try it: the iron door opens a store room, the break room has a picture, the READ
 Not in it: remote floors (done, below), the panel ideas and factory ideas of the audit (Future), a sponsor link (needs the human's address).
 Art from the human: none needed; the sheets for A are already in `design/sprites/` (`room-storage-large.jpeg`, `room-storage-small.jpeg`, `props-storage-shelves-desks.jpeg`, `props-filing-cabinets.jpeg`, `breakroom-mockup.jpeg`, `props-lounge-furniture-transparent.png`, `props-kitchen-transparent.png`).
 - **Top, with the demo nodes below** (orders 2 to 5): [FA-117](tickets/FA-117.md) fewer made-up features: the ask quoted, claims cited, merges checked (order 5)
-- **Fixes seen today** (orders 5.5 to 6.1): [FA-119](tickets/FA-119.md) no "finished" pop-up for the Terminal button's attach shell; [FA-120](tickets/FA-120.md) a dev that cannot push reports done, never blocked; [FA-121](tickets/FA-121.md) a direct message to the beta manager shows in Your messages; [UX-162](tickets/UX-162.md) the panel works in a small window (705 by 476); [FA-122](tickets/FA-122.md) History shows a remote floor's reports; [FA-123](tickets/FA-123.md) work never waits on the owner unseen (needs the human's OK to merge); [UX-163](tickets/UX-163.md) a blocked agent shows it was flagged and who is acting
+- **Fixes seen today** (orders 5.5 to 6.1): [FA-119](tickets/FA-119.md) no "finished" pop-up for the Terminal button's attach shell; [FA-120](tickets/FA-120.md) a dev that cannot push reports done, never blocked; [FA-121](tickets/FA-121.md) a direct message to the beta manager shows in Your messages; [UX-162](tickets/UX-162.md) the panel works in a small window (705 by 476); [FA-122](tickets/FA-122.md) History shows a remote floor's reports; [FA-123](tickets/FA-123.md) work never waits on the owner unseen (needs the human's OK to merge); [UX-163](tickets/UX-163.md) a blocked agent shows it was flagged and who is acting; [FA-124](tickets/FA-124.md) the gate finds a node new enough for the panel tests
 - **First, demo nodes**: [FA-114](tickets/FA-114.md) a node agent starts without Claude's first-run screens (order 2, after FA-113 in review), [FA-115](tickets/FA-115.md) node floors watch Gitea for issues, PRs and comments (3), [FA-116](tickets/FA-116.md) a rebuilt node keeps the ssh key and machines (4)
 - **Office fix**: [UX-155](tickets/UX-155.md) fix, the manager's office desks, treasurer included, stand on floor places (order 23.1)
 - **Office layout**: [UX-157](tickets/UX-157.md) layout controls for the manager office sprites (order 23.15)
