@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.123.0 (2026-12-25)
+
+### Features
+- the timer chases a blocked agent with nothing open, and an unanswered message twice (FA-055)
+
+### Other
+- Merge pull request #418 from SSmale/feat/fa-055-chase-blocked
+- Merge branch 'main' into feat/fa-055-chase-blocked
+
+## 0.122.0 (2026-12-25)
+
+### Features
+- a rebuilt demo node keeps the human's key; readd-machines.sh and per-cause machine reasons (FA-116)
+
+### Other
+- Merge pull request #417 from SSmale/feat/fa-116-rebuild-keeps
+
 ## 0.121.0 (2026-12-25)
 
 ### Features
