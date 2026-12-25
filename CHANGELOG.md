@@ -1,5 +1,89 @@
 # Changelog
 
+## 0.134.10 (2026-12-25)
+
+### Other
+- Merge pull request #447 from SSmale/mgr/qa-no-tokens
+- Merge branch 'main' into mgr/qa-no-tokens
+- qa role never reads tokens
+
+## 0.134.9 (2026-12-25)
+
+### Other
+- Merge pull request #446 from SSmale/qa/close-e
+- Merge branch 'main' into qa/close-e
+- Merge branch 'main' into qa/close-e
+- epic E checked, rest
+- epic E checked
+
+## 0.134.8 (2026-12-25)
+
+### Other
+- Merge pull request #445 from SSmale/qa/close-d
+- Merge branch 'main' into qa/close-d
+- Merge branch 'main' into qa/close-d
+- epic D checked
+
+## 0.134.7 (2026-12-25)
+
+### Other
+- Merge pull request #444 from SSmale/qa/close-c
+- Merge branch 'main' into qa/close-c
+- UX-102 checked note corrected
+- epic C checked: FA-111, UX-102, UX-161, UX-082 done
+
+## 0.134.6 (2026-12-25)
+
+### Other
+- Merge pull request #443 from SSmale/qa/close-b
+- Merge branch 'main' into qa/close-b
+- epic B checked: FA-110, FA-012 done
+
+## 0.134.5 (2026-12-25)
+
+### Other
+- Merge pull request #442 from SSmale/qa/close-a
+- Merge branch 'main' into qa/close-a
+- epic A checked: UX-150 done; UX-151, UX-097 partly human
+
+## 0.134.4 (2026-12-25)
+
+### Other
+- Merge pull request #441 from SSmale/mgr/ux-033-done
+- Merge branch 'main' into mgr/ux-033-done
+- UX-033 done, checked by QA and ticked by the human
+
+## 0.134.3 (2026-12-25)
+
+### Other
+- Merge pull request #440 from SSmale/mgr/fa-118-done
+- FA-118 done, live presses checked
+- FA-118 three live presses per node checked
+- FA-118 checked without ssh; live presses human-gated
+
+## 0.134.2 (2026-12-25)
+
+### Fixes
+- FA-118 a remote Terminal press checks the attach opened, retries once and says why (FA-118)
+
+### Other
+- Merge pull request #439 from SSmale/fix/fa-118-remote-terminal
+
+## 0.134.1 (2026-12-25)
+
+### Other
+- Merge pull request #438 from SSmale/docs/ba-statuses-fa-118
+- ticket statuses brought in line with main, roadmap Now state
+- merge main
+- FA-118 rewritten from the human's answer, ready
+- FA-025 answers 3 to 5 recorded
+- FA-025 answers 1 and 2 recorded
+- FA-131 guard refuses reading the app token file
+- FA-130 host idea, ignore-detection label for the attach shell
+- FA-125 to FA-128 use the Windows node facts
+- FA-125 to FA-129 Windows test node
+- FA-124 herdr accepts alpha pull requests before merge
+
 ## 0.134.0 (2026-12-25)
 
 ### Features
