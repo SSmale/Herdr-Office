@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.134.3 (2026-12-25)
+
+### Other
+- Merge pull request #440 from SSmale/mgr/fa-118-done
+- FA-118 done, live presses checked
+- FA-118 three live presses per node checked
+- FA-118 checked without ssh; live presses human-gated
+
 ## 0.134.2 (2026-12-25)
 
 ### Fixes
