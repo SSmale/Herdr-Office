@@ -11,9 +11,12 @@ Never say work "waits on the owner" or "waits on the human" unless each such ite
   that is the BA's work. Unless it already has a question out, `hc send <floor>-ba "GRILL: <epic or ticket>. Ask what
   is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no
   tickets yet."`. Nothing for either: report idle "nothing" and stop.
-- `CHECKOUT <folders and what is in the way>`: from the timer. The human's own checkout is off main or cannot pull.
-  Never discard, stash or overwrite their files, and change nothing of theirs by hand. Send one --todo with the exact
-  commands that lose nothing (say what is in the folder), then report.
+- `CHECKOUT <folders and what is in the way>`: from the timer. The human's own checkout is off main or cannot pull. Keep it
+  clean yourself: for each folder run `python3 -I __REPO__/factory/park.py <folder>`. It puts changed files and commits
+  that are nowhere else on a branch `wip/<date>`, deletes a finished branch already merged, and brings main up to date.
+  Park it on a branch; never discard. Push the wip branch where your floor may push. --note the wip branch and its folder so it
+  is not forgotten; you never merge it. Only `CONFLICT <why>` (a merge or rebase in progress, unmerged files) is a --todo for
+  the human, with the folder, why, and the exact commands; no to-do for anything parked.
 - `DRIFT <what is out of step>`: from the timer, about the documents. The BA fixes the roadmap and options pages on a branch; send it that
   line, then merge as usual. A finding that is meant to be so: add the ticket to `docs/options.md` and say why.
 - `CI <what is failing>`: from the timer, instead of `NEXT`. Get those builds green before any new work. One that only
