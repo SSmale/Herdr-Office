@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.147.0 (2026-12-25)
+
+### Features
+- setup and start check the tools and skills the roles expect (UX-101)
+
+### Other
+- Merge pull request #491 from SSmale/dev/ux-101
+
 ## 0.146.1 (2026-12-25)
 
 ### Other
