@@ -92,6 +92,12 @@ class Replies(unittest.TestCase):
         [item] = self.listed()
         self.assertEqual((item["floor"], item["to"], item["text"], item["reply"]), ("lamp", "manager", "build the thing", ""))
 
+    def test_a_message_to_a_remote_floors_manager_is_listed_queued_by_default(self):  # FA-121
+        for hold in (False, True):
+            desk.post(self.factory, "beta", f"testing the flow {hold}", lambda name, message: True, 1000 + hold, running=["lamp"], hold=hold)
+        rows = [(i["floor"], i["to"], i["held"]) for i in replies.listing(self.factory, ["lamp", "beta"])]
+        self.assertEqual(rows, [("beta", "manager", True)] * 2)  # queued for the timer by default (UX-076), and listed
+
     def test_a_message_about_a_to_do_is_listed_so_its_reply_shows(self):
         todo = {"id": "cd34", "floor": "lamp", "from": "manager", "line": "- [ ] manager: tidy the checkout | it is behind"}
         said = []
