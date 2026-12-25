@@ -2,7 +2,7 @@
 """claude-trust.py <claude.json> <folder>...: pre-answers Claude's first-start prompts on a node.
 
 Marks each folder as trusted (project trust and project onboarding done), sets the autocompact choice and
-skips onboarding, so a node agent's first start goes straight to its task. Keeps what is already in the file."""
+skips onboarding and the theme screen, so a node agent's first start goes straight to its task. Keeps what is already in the file."""
 import json
 import os
 import sys
@@ -10,6 +10,7 @@ import sys
 
 def trust(cfg, folders):
     cfg["hasCompletedOnboarding"] = True
+    cfg.setdefault("theme", "dark")  # FA-114: the theme screen is a first-run stop; a theme already chosen stays
     cfg["autoCompactEnabled"] = True
     projects = cfg.setdefault("projects", {})
     for f in folders:

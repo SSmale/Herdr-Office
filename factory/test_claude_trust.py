@@ -34,6 +34,17 @@ class ClaudeTrust(unittest.TestCase):
         self.assertEqual(c["projects"]["/x"]["allowedTools"], ["a"])
         self.assertTrue(c["projects"]["/y"]["hasTrustDialogAccepted"])
 
+    def test_sets_a_theme_but_keeps_a_chosen_one_and_a_second_run_changes_nothing(self):
+        c = self.run_main(None, ["/a"])
+        self.assertEqual(c["theme"], "dark")
+        self.assertEqual(self.run_main(json.dumps({"theme": "light"}), ["/a"])["theme"], "light")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / ".claude.json"
+            ct.main(["x", str(p), "/a"])
+            first = p.read_text()
+            ct.main(["x", str(p), "/a"])
+            self.assertEqual(p.read_text(), first)
+
     def test_a_broken_file_is_replaced(self):
         c = self.run_main("{not json", ["/z"])
         self.assertTrue(c["projects"]["/z"]["hasTrustDialogAccepted"])
