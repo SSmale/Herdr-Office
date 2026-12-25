@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.142.4 (2026-12-25)
+
+### Other
+- Merge pull request #478 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap lists FA-132
+
+## 0.142.3 (2026-12-25)
+
+### Other
+- Merge pull request #477 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-133 ready and in Now
+
+## 0.142.2 (2026-12-25)
+
+### Other
+- Merge pull request #475 from SSmale/qa/ux-094
+- Merge branch 'main' into qa/ux-094
+- merge main into qa/ux-094
+- UX-094 checked, done
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+
 ## 0.142.1 (2026-12-25)
 
 ### Other
