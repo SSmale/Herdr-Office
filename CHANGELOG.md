@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.125.2 (2026-12-25)
+
+### Fixes
+- keep the REPORT blocked bullet whole, push rule bullet after it (FA-120)
+- a dev whose push is refused reports done, the manager never tells it to push and tells it when unblocked (FA-120)
+
+### Other
+- Merge pull request #422 from SSmale/fix/fa-119-attach-popup
+- Merge branch 'main' into fix/fa-119-attach-popup
+- a message to a remote floor's manager is listed; findings (FA-121)
+- findings for the attach shell pop-up, host detection reads the mirrored screen (FA-119)
+
+## 0.125.1 (2026-12-25)
+
+### Fixes
+- the gate puts the newest nvm node first and skips node tests below 18 (FA-124)
+
+### Other
+- Merge pull request #421 from SSmale/fix/fa-124-gate-node
+- Merge branch 'main' into fix/fa-124-gate-node
+
+## 0.125.0 (2026-12-25)
+
+### Features
+- tickets open with the verbatim ask, claims are cited, merges run the gate themselves (FA-117)
+
+### Other
+- Merge pull request #420 from SSmale/feat/fa-117-verbatim-asks
+
 ## 0.124.0 (2026-12-25)
 
 ### Features
