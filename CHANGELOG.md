@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.128.0 (2026-12-25)
+
+### Features
+- the community app token is cached 50 minutes and minted with only the rights the post needs (FA-035)
+
+### Other
+- Merge pull request #428 from SSmale/feat/fa-035-app-token-cache
+- Merge branch 'main' into feat/fa-035-app-token-cache
+
 ## 0.127.0 (2026-12-25)
 
 ### Features
