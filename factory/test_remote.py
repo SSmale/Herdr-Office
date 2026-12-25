@@ -55,6 +55,55 @@ class Remote(unittest.TestCase):
         self.assertEqual((out["commit"], out["branch"]), ("abc1234 fix: x", "main"))
         self.assertTrue(all("sh" not in c for c in calls))
 
+    def test_windows_pull_reads_files_without_sh_and_strips_line_endings(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            if argv[-1].startswith('if exist') and "type" in argv[-1]:
+                return "- [ ] ask\r\n" if "questions.md" in argv[-1] else ""
+            if argv[3:5] == ["cmd", "/c"] and " dir " in argv[-1]:
+                return "2026-12-24.md\r\n" if "history" in argv[-1] else ""
+            if "git" in argv:
+                return {"rev-parse": "abc1234\r\n"}.get(argv[argv.index("git") + 1], "")
+            return ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.WIN, run, d)
+            self.assertEqual((Path(d) / "state" / "alpha" / "questions.md").read_text(), "- [ ] ask\n")
+            self.assertTrue((Path(d) / "state" / "alpha" / "history" / "2026-12-24.md").exists())
+        self.assertTrue(all("sh" not in c[:5] for c in calls))
+        self.assertTrue(any("tea" not in c and "git" in c for c in calls))
+
+    def test_windows_floor_main_is_read_with_git_directly(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            sub = argv[argv.index("git") + 1]
+            if sub == "rev-parse":
+                return "abc1234\r\n"
+            if sub == "ls-tree":
+                return "docs/tickets/A-1.md\r\nREADME.txt\r\n"
+            return "title: x\r\nbody\r\n"
+        sha, found = remote.fetch_main(self.WIN, run, "C:\\work\\alpha", ["docs/tickets/"], r"[\w./-]+\.md")
+        self.assertEqual((sha, found), ("abc1234", [("docs/tickets/A-1.md", "title: x\nbody\n")]))
+        self.assertTrue(all(c[3] == "--cwd" for c in calls))
+
+    def test_windows_ci_and_gitea_use_tea_directly(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return "[]\r\n"
+        floor = {**self.WIN, "gitea": True, "repo": "o/r"}
+        self.assertFalse(remote.ci(floor, run)["red"])
+        self.assertEqual(remote.gitea_issues(floor, run, "docs/tickets"), [])
+        self.assertTrue(calls and all("sh" not in c for c in calls))
+
+    def test_windows_token_count_is_unknown_not_a_shell_call(self):
+        out = remote.count_logs(self.WIN, lambda a: self.fail("no call"))
+        self.assertIn("unknown", out)
+
     def test_windows_ready_names_missing_tools_and_the_store_stub(self):
         have = {"hc", "git", "python"}
 
