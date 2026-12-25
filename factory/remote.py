@@ -45,9 +45,10 @@ def on(machine, address):
 def discover(listing, machine, known=()):
     found = {}
     for t in listing.get("terminals", []):
-        floor = prefix(t.get("name") or "")
+        name = (t.get("name") or "").strip()  # a Windows node can leave a \r behind
+        floor = prefix(name)
         if floor and on(machine, t["address"]) and floor not in known:
-            found.setdefault(floor, []).append(t["name"])
+            found.setdefault(floor, []).append(name)
     return found
 
 
