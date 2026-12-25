@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.146.0 (2026-12-25)
+
+### Features
+- ux: break room shows the agents resting (UX-159)
+
+### Fixes
+- ux: the resting list is one line per floor, not a comma wall (UX-159)
+
+### Other
+- Merge pull request #489 from SSmale/ux/ux-159-resting
+- Merge branch 'main' into ux/ux-159-resting
+
 ## 0.145.0 (2026-12-25)
 
 ### Features
