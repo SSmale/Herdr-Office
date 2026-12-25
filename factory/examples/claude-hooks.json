@@ -89,6 +89,10 @@
           },
           {
             "type": "command",
+            "command": "python3 -I \"__REPO__/factory/stop-check.py\""
+          },
+          {
+            "type": "command",
             "command": "sh \"__REPO__/factory/on-stop.sh\""
           },
           {
