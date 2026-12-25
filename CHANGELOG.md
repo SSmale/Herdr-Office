@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.139.1 (2026-12-25)
+
+### Other
+- Merge pull request #463 from SSmale/qa/close-fa-061
+- Merge branch 'main' into qa/close-fa-061
+- FA-061 checked on main
+
 ## 0.139.0 (2026-12-25)
 
 ### Features
