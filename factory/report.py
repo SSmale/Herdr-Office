@@ -95,6 +95,36 @@ def clashing(state, todos):
     return said
 
 
+WORKERS = {"dev", "qa", "ux", "docs", "ba", "res", "sec", "pkg", "infra", "sup"}  # the agent part of the <floor>-<agent> name
+
+
+def is_worker(agent):
+    """A worker's ask or to-do goes to its manager, who decides whether it reaches the human."""
+    return agent in WORKERS
+
+
+def key(text):
+    """The match key of an item: its first part, lowercase, punctuation stripped, first 6 words."""
+    return " ".join(re.findall(r"\w+", text.split("|")[0].lower())[:6])
+
+
+def already_asked(factory, floor, agent, items, letthrough):
+    """Items whose key matches an open to-do or question of any floor (not the reporter's own: --drop replaces those).
+    --drop or --reword-of words naming the open item let it through."""
+    said = []
+    for file in sorted((factory / "state").glob("*/*.md")) if (factory / "state").is_dir() else []:
+        if file.name not in ("todos.md", "questions.md"):
+            continue
+        for line in file.read_text().splitlines():
+            m = re.match(r"- \[ \] ([\w-]+): (.+)$", line)
+            if not m or (file.parent.name == floor and m[1] == agent):
+                continue
+            for text in items:
+                if key(text) == key(m[2]) and not any(proxy.names(w, line) for w in letthrough):
+                    said.append(f"already asked: {m[2].split(' | ')[0]!r} ({file.parent.name})")
+    return said
+
+
 COLLEAGUE = re.compile(r"\b[\w-]+-(manager|ba|dev|qa|ux|docs|sup|infra|res|sec|pkg)\b")
 
 
@@ -137,6 +167,14 @@ def main():
                    "add `--re <file>` if this report replies to it, otherwise run the same command again")
     state = factory / "state" / floor
     state.mkdir(parents=True, exist_ok=True)
+    forwarded = []
+    if is_worker(agent) and (a.ask or a.todo):
+        forwarded = [("ask", q) for q in a.ask] + [("to-do", t) for t in todos]
+        a.ask, a.todo, todos = [], [], []
+    asked = already_asked(factory, floor, agent, a.ask + todos, [w for w in a.drop + a.reword_of if w.strip()])
+    if asked:
+        args.error("nothing was reported. " + ". ".join(asked) + ". Carry on without it and wait for the answer; "
+                   "if it really differs add --reword-of \"<words of the open one>\", or --drop your own")
     again = repeated(factory, floor, a.ask, [w for w in a.drop if w.strip()], [w for w in a.reword_of if w.strip()])
     if again:
         args.error("nothing was reported. " + ". ".join(again) + ". If it is the same question, act on that answer or wait for the open one. "
@@ -149,7 +187,7 @@ def main():
     if lacking:
         args.error("nothing was reported. " + ". ".join(lacking) + f". Send it as {asking.EXAMPLE}; "
                    "sent again unchanged, it goes through")
-    if a.state == "blocked" and not (a.ask or a.todo or any(w.strip() for w in a.drop) or any(COLLEAGUE.search(n) for n in a.note)):
+    if a.state == "blocked" and not (a.ask or a.todo or forwarded or any(w.strip() for w in a.drop) or any(COLLEAGUE.search(n) for n in a.note)):
         key = "blocked-" + a.result
         refused = json.loads((state / "refused.json").read_text()) if (state / "refused.json").exists() else []
         if key not in refused:
@@ -172,6 +210,9 @@ def main():
                 (state / "todos.md").write_text(before)  # put back what was just dropped
             args.error(f"nothing was reported. That is a task, not a question: send it as {todo.TEMPLATE}")
 
+    for kind, text in forwarded:
+        say.send(f"{floor}-manager", f"QUESTION {agent} {kind}: {text}"[:1500])
+        print(f"sent to {floor}-manager as QUESTION, not the human's list")
     for item in todos:
         print("on the human's to-do list" if todo.add(state, agent, item, update=True) else "already on the to-do list: do not raise it again")
     for question in a.ask:

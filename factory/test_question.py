@@ -49,7 +49,7 @@ class Report(unittest.TestCase):
         argv = ["report.py", "needs-you", "waiting", *extra]
         for ask in asks:
             argv += ["--ask", ask]
-        got = mock.Mock(stdout=json.dumps({"name": "lamp-dev"}))
+        got = mock.Mock(stdout=json.dumps({"name": "lamp-manager"}))
         with mock.patch.object(report, "__file__", str(self.factory / "report.py")), mock.patch.object(sys, "argv", argv), \
                 mock.patch.dict("os.environ", {"HC_TERMINAL_ID": "t1"}), mock.patch.object(report.subprocess, "run", return_value=got), \
                 mock.patch.object(report.say, "send"), mock.patch("sys.stdout"), mock.patch("sys.stderr") as err:
