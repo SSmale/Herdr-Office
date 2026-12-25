@@ -11,6 +11,10 @@ for u in ${OBSERVE:-}; do
   printf 'command="/usr/local/bin/herdr-observe-only",restrict,pty %s\n' "$(cat "/keys/$u.pub")" >> /home/herdr/.ssh/authorized_keys
 done
 # ND-020: the human's own key (DEMO_HUMAN_KEY, key text; empty = none): full control, reachable only through the host's 127.0.0.1 ssh port.
+# FA-116: a given key is kept in the humankey volume (root only) and read back when a rebuild gives none; `down -v` forgets it.
+if [ -n "${HUMAN_KEY:-}" ]; then
+  [ -d /humankey ] && { umask 077; printf '%s\n' "$HUMAN_KEY" > /humankey/key; }
+elif [ -s /humankey/key ]; then HUMAN_KEY=$(cat /humankey/key); fi
 [ -n "${HUMAN_KEY:-}" ] && printf '%s\n' "$HUMAN_KEY" >> /home/herdr/.ssh/authorized_keys
 chown herdr:herdr /home/herdr/.ssh/authorized_keys; chmod 600 /home/herdr/.ssh/authorized_keys
 ssh-keygen -A >/dev/null
