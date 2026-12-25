@@ -213,6 +213,9 @@ The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH 
 **From your phone or browser:** manager sessions start with Remote Control and appear in the Claude app (Code)
 under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 
+## The Stop hook (FA-056)
+`factory/stop-check.py` runs on every stop, before `on-stop.sh`. If the agent has a message of the human's with no reply, or its last report was `blocked` with no open ask or to-do, it blocks the stop once with the reason and the one `report.py` command to run. It asks once: while the agent is continuing because of the hook (`stop_hook_active`) it lets it stop. Managers, terminals outside a floor and any error in the check are left alone.
+
 ## What the timer chases (FA-055)
 - A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.
 - An agent that is `blocked` with no open ask or to-do on its floor: the floor manager gets one `TRIAGE` message naming the agent, once per 15 minutes, at most twice per blocked spell. Leaving `blocked` clears the count.
