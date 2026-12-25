@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.136.3 (2026-12-25)
+
+### Other
+- Merge pull request #457 from SSmale/qa/close-e
+- check tickets FA-033 to FA-124 on main
+- FA-125 and FA-129 checked
+- FA-125..129 checked on the Windows node
+
 ## 0.136.2 (2026-12-25)
 
 ### Other
