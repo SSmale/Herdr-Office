@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.142.1 (2026-12-25)
+
+### Other
+- Merge pull request #476 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158, UX-159, UX-154 decided and ready; UX-153 superseded; roadmap
+- FA-133 local-merge manager can run its merge command
+
 ## 0.142.0 (2026-12-25)
 
 ### Features
