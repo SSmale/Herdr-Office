@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.134.14 (2026-12-25)
+
+### Fixes
+- FA-127 discover tolerates Windows line endings; test Windows paths in add
+
+### Other
+- Merge pull request #451 from SSmale/feat/fa-127-windows-discover
+- FA-127 discover and add checked against the Windows node
+- Merge branch 'main' into feat/fa-127-windows-discover
+
 ## 0.134.13 (2026-12-25)
 
 ### Other
