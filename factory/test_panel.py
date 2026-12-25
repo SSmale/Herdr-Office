@@ -419,7 +419,11 @@ class Buttons(unittest.TestCase):
         self.assertNotIn("🗄", view)
         self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
         self.assertIn("lit(button(", view)
-        self.assertIn("if (cmd.close) { this.leaveScreens(); cx.notify(); return; }", panel)  # close repaints
+        self.assertIn("if (cmd.close) { this.leaveScreens(); this.closePeek(); cx.notify(); return; }", panel)  # close repaints
+        # the agent terminal popup is a host overlay: close shuts it with overlay.close, only if the panel opened it
+        self.assertIn('run("overlay.close", {})', panel)
+        self.assertIn('if (action[0] === "terminal.peek") this.peeking = true;', panel)
+        self.assertIn("this.peeking = true; run(...terminalAction(", panel)
         self.assertIn('open: i, note: ""', view)  # a status line does not follow into another screen
         self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
         for n in range(4):
