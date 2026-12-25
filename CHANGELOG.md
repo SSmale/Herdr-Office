@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.141.0 (2026-12-25)
+
+### Features
+- UX-093 a click outside the answer dialog closes it, typed text kept; e2e test
+
+### Other
+- Merge pull request #470 from SSmale/feat/ux-093-click-off
+- Merge branch 'main' into feat/ux-093-click-off
+- UX-093 checked, done
+
 ## 0.140.3 (2026-12-25)
 
 ### Other
