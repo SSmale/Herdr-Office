@@ -22,3 +22,26 @@ in an admin PowerShell; undo with `Remove-ItemProperty -Path HKLM:\SOFTWARE\Open
 
 State on 2026-12-25: `hc machine ls` already shows `win1` connected over
 `ssh -o BatchMode=yes <user>@<host>` (hc 0.1.23); what changed on the machine to allow it is not recorded.
+
+## A second machine and an EC2 instance as remote floors (FA-078, steps not yet run)
+
+Both are proven with a throwaway demo floor (the three-node demo's `alpha`, `beta` or `gamma`, see `demo/nodes-demo/README.md`):
+no real project, token or secret goes to either machine. Write `<user>@<host>`, never the real ones into a file.
+
+Steps, the same for a physical machine and for EC2:
+
+1. On the machine: install `hc`, `git`, `python3` and the agent CLI the demo floor uses; log the agent in once.
+2. Put your public ssh key in `~/.ssh/authorized_keys` there. Check: `ssh -o BatchMode=yes <user>@<host> "hc --version"`.
+3. On your Mac: `hc machine add <name> <user>@<host>`, then `python3 -I factory/remote.py discover <name>`.
+4. Add the floor the discovery lists, then run the checks in `demo/nodes-demo/README.md` against it
+   (`scripts/test-remote.sh` and the others it lists).
+5. Done when the floor shows in the panel with its machine and the checks pass. Undo: `hc machine rm <name>`.
+
+EC2 only, and only after the human says yes (it spends money on their AWS account):
+
+- Size and life: the smallest size that runs the demo (a `t3.small` class, 2 vCPU, 2 GiB), a 20 GiB disk, stopped
+  and deleted the same day. Estimate, on-demand prices as last known (check the AWS pricing page, they change):
+  about 0.02 USD an hour, so 8 hours is about 0.20 USD, plus the disk and a few cents of traffic. The ceiling is 1 USD.
+- Security group: ssh (port 22) from your own address only, nothing else open.
+- Tear down: terminate the instance and delete its disk and key pair when the checks end; confirm in the console that
+  nothing is left running, since a forgotten instance is the only way this costs more.
