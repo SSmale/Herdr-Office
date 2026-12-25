@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.127.0 (2026-12-25)
+
+### Features
+- the manager parks the human's checkout on wip/<date> and returns it to main (FA-036)
+
+### Other
+- Merge pull request #427 from SSmale/feat/fa-036-checkout-parking
+- merge origin/main into feat/fa-036-checkout-parking
+
 ## 0.126.0 (2026-12-25)
 
 ### Features
