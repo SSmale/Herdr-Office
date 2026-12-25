@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.133.2 (2026-12-25)
+
+### Other
+- Merge pull request #436 from SSmale/docs/fa-060-check-main
+- FA-060 already covered by prune_branches, ready to check
+
 ## 0.133.1 (2026-12-25)
 
 ### Other
