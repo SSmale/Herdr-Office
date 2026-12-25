@@ -183,3 +183,17 @@ class TicketFiles(unittest.TestCase):
         with mock.patch.object(board, "FACTORY", Path(self.dir.name)), mock.patch.object(board, "own_tickets", return_value=[]):
             board.write_ticket_list([])
         self.assertFalse((self.state / "tickets-old.json").exists())
+
+
+class Startable(unittest.TestCase):
+    def test_top_three_ready_or_doing_by_priority_then_order(self):
+        its = [{"id": f"X-{n}", "title": f"t{n}", "status": s, "priority": p, **({"order": o} if o else {})}
+               for n, s, p, o in [(1, "ready", "5", None), (2, "doing", "2", None), (3, "ready", "2", "1"), (4, "ready", "9", None),
+                                  (5, "ready", "1", None), (6, "human", "1", None), (7, "refine", "1", None), (8, "later", "1", None),
+                                  (9, "review", "1", None), (10, "check", "1", None), (11, "blocked", "1", None), (12, "idea", "1", None)]]
+        got = board.startable(its)
+        self.assertEqual([i["id"] for i in got], ["X-5", "X-3", "X-2"])
+        self.assertEqual(got[0], {"id": "X-5", "title": "t5"})
+
+    def test_nothing_startable(self):
+        self.assertEqual(board.startable(items(m1="review", m2="done", m3="check")), [])
