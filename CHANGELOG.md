@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.136.1 (2026-12-25)
+
+### Other
+- Merge pull request #454 from SSmale/mgr/roadmap-ux033
+- Merge branch 'main' into mgr/roadmap-ux033
+- dev role never reads tokens
+- roadmap lists UX-033 as done
+
 ## 0.136.0 (2026-12-25)
 
 ### Features
