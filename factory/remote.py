@@ -103,6 +103,7 @@ def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
         name = name.strip()
         if re.fullmatch(r"[\w.-]+\.md", name) and ".." not in name and not (inbox / name).exists():
             put(inbox / name, text)  # a message the node's agent wrote; one already here is never replaced
+    pull_history(floor, run, local)  # FA-122: History is read when it is opened, not only on the timer
     seen = {"at": now, "ok": ok, "copy": now if ok else seen.get("copy", seen.get("at", 0))}
     put(mark, json.dumps(seen))
     return seen
@@ -117,6 +118,14 @@ def live_line(seen, now):
     return f"node unreachable, showing the copy from {int(now - seen.get('copy', 0))} s ago"
 
 
+def pull_history(floor, run, local=FACTORY):
+    """The managers' history days of a node floor, so the panel's History view lists its reports like a local floor's."""
+    state_dir = f"{node_factory(floor)}/state/{floor['id']}"
+    folder = Path(local) / "state" / floor["id"]
+    for name, text in fetch(floor, run, state_dir, "history/*.md", r"history/\d{4}-\d\d-\d\d\.md"):
+        put(folder / name, text)
+
+
 def pull(floor, run, local=FACTORY):
     """Copies the floor's open questions, to-dos and notes from the node into state/<floor>/, so the panel lists them as a local floor's.
     One way: the node's file wins. A file that cannot be read is left as it was."""
@@ -126,10 +135,8 @@ def pull(floor, run, local=FACTORY):
         if out is not None:
             folder.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(out)
-    # the managers' history, so the panel's History view lists a node floor's reports like a local floor's
+    pull_history(floor, run, local)
     state_dir = f"{node_factory(floor)}/state/{floor['id']}"
-    for name, text in fetch(floor, run, state_dir, "history/*.md", r"history/\d{4}-\d\d-\d\d\.md"):
-        put(folder / name, text)
     # meetings: meetings.py reads state/<floor>/meetings/, so the Meetings view and the meeting room need nothing more
     for name, text in fetch(floor, run, state_dir, "meetings/*.md", r"meetings/[\w.-]+\.md"):
         put(folder / name, text)

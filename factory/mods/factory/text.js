@@ -74,6 +74,8 @@ export function parseCommand(text) {
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
+  const ol = text.match(/^office-layout(?: (copy)| (\S+) (x|y|scale|flip) (\S+))?$/); // UX-157: the office's layout mode; `copy` copies it; `<sprite> <field> <value>` edits it
+  if (ol) return { officeLayout: ol[1] ? { copy: true } : ol[2] ? { key: ol[2], field: ol[3], value: ol[4] } : {} };
   if (text === "typing") return { typing: true }; // UX-097: how many desks type now (clipboard)
   if (text === "refresh-time") return { refreshTime: true }; // FA-108: one refresh, timed (ms on the clipboard)
   const fs = text.match(/^floor-state (\S+)$/); // FA-105: the reason line on a floor's card (empty when there is none)
@@ -183,6 +185,12 @@ export function parseCommand(text) {
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
+  const pw = text.match(/^panel-width (off|\d+)$/); // UX-162: draw the panel that many px wide (a small window), off = the window
+  if (pw) return { panelWidth: pw[1] };
+  if (text === "panel-width") return { usage: text };
+  const sc = text.match(/^scroll-(building|page|inbox) (top|bottom)$/); // UX-162: scroll a pane of the stacked layout, no mouse needed
+  if (sc) return { scrollPane: sc[1], scrollTo: sc[2] };
+  if (/^scroll-(building|page|inbox)$/.test(text) || text === "scroll") return { usage: "scroll" };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below
@@ -532,6 +540,31 @@ export const startTarget = (picked, floorIds) => (floorIds.includes(picked) ? pi
 // Editions come newest first; an edition is offered once, so Minimise keeps it folded until the human opens it.
 export const nextEdition = (editions, offered) => editions.find((e) => !e.read && !offered.has(e.id)) || null;
 
+// The gazette page's four columns (UX-161): lines of {floor?, text}; the floor is named only when more than one floor has lines anywhere.
+export function pageColumns(pg, nameOf = (f) => f) {
+  const coming = pg.coming ?? {};
+  const cols = {
+    waiting: pg.needs.map((n) => ({ floor: n.floor, text: n.text })),
+    shipped: pg.floors.flatMap((b) => b.shipped.map((t) => ({ floor: b.floor, text: t }))),
+    doing: pg.floors.flatMap((b) => [...b.doing.map((t) => ({ floor: b.floor, text: t })), ...(b.blocked ? [{ floor: b.floor, text: `Blocked: ${b.blocked}` }] : [])]),
+    coming: Object.entries(coming).flatMap(([f, list]) => list.slice(0, 3).map((t) => ({ floor: f, text: t }))),
+  };
+  const many = new Set([...cols.shipped, ...cols.doing, ...cols.coming].map((l) => l.floor)).size > 1;
+  const out = {};
+  for (const [k, list] of Object.entries(cols)) out[k] = list.map((l) => ({ ...l, floor: k === "waiting" || many ? nameOf(l.floor) : "" }));
+  return out;
+}
+
+// The small paper on the building view (UX-161): how many wait for the human and one line per floor with something to say.
+export function paperSummary(e, nameOf = (f) => f) {
+  const pg = e.page;
+  const lines = (pg?.floors ?? []).map((b) => {
+    const bits = [b.shipped.length ? `shipped ${b.shipped.length}` : "", b.blocked ? "blocked 1" : ""].filter(Boolean);
+    return bits.length ? `${nameOf(b.floor)}: ${bits.join(", ")}` : "";
+  }).filter(Boolean);
+  return { waiting: pg ? pg.needs.length : (e.waiting ?? 0), lines };
+}
+
 // Editions as just read from the file, with any the human marked read since still shown read. An id is forgotten
 // once the file agrees, so a refresh that began before the press cannot bring the paper back.
 export function withRead(editions, ids) {
@@ -763,3 +796,42 @@ export const TYPING_FRAMES = 15, TYPING_MS = 100;
 export const typingSeats = (seats) => seats.map((s) => s.role === "DEV" && !!s.staffed && s.status === "working");
 // `seat` shifts each desk a few frames so the developers do not type in step
 export const typingFrame = (now, n = TYPING_FRAMES, ms = TYPING_MS, seat = 0) => (Math.floor(now / ms) + seat * 4) % n;
+
+// UX-157: the office layout mode. `layout` is { key: { x, y, scale, flip } }. A value "+5" / "-5" moves by that much, a plain
+// number sets it, "toggle" turns flip over. Scale stays at 0.1 or more; a key that is not there changes nothing.
+export function layoutEdit(layout, key, field, value) {
+  const cur = layout[key];
+  if (!cur) return layout;
+  const next = { ...cur };
+  if (field === "flip") next.flip = value === "toggle" ? !cur.flip : value === "true";
+  else {
+    const n = Number(value);
+    if (Number.isNaN(n)) return layout;
+    const v = /^[+-]/.test(value) ? cur[field] + n : n;
+    next[field] = Math.round((field === "scale" ? Math.max(0.1, v) : v) * 100) / 100;
+  }
+  return { ...layout, [key]: next };
+}
+// the plain JS object "Copy layout" puts on the clipboard, one line a sprite
+export const layoutText = (layout) => `{\n${Object.entries(layout).map(([k, v]) => `  ${k}: { x: ${v.x}, y: ${v.y}, scale: ${v.scale}, flip: ${v.flip} },`).join("\n")}\n}`;
+
+// UX-157 step 2: the office as the human laid it out (copied from the layout mode). Boss desk mirrored.
+export const OFFICE_LAYOUT = {
+  room: { x: 0, y: 24, scale: 1, flip: false },
+  boss: { x: 253, y: 282, scale: 1.05, flip: true },
+  care: { x: 299, y: 162, scale: 1, flip: false },
+  desk: { x: 403, y: 223, scale: 1, flip: false },
+  bank: { x: 504, y: 289, scale: 1, flip: false },
+};
+// a sprite's box (left, top, w, h) once a layout entry has placed and scaled it
+export const layoutBox = (box, v) => ({ left: v.x, top: v.y, w: box.w * v.scale, h: box.h * v.scale });
+
+// UX-162: below NARROW_W px the panel stacks its building, floor and inbox in one column that scrolls, and the header wraps.
+// A pure function of the window width (one place decides, so every part agrees).
+export const NARROW_W = 900;
+export const isNarrow = (width) => Number(width) > 0 && Number(width) < NARROW_W;
+
+// UX-162: the building drawing's scale. Wide: fitted to the pane's width and height. Narrow (scroll): fitted to the width only, so
+// every floor card stays readable and the pane scrolls (never below a readable 0.6).
+export const buildingScale = (w, h, width, total, scroll) =>
+  scroll ? Math.max(0.6, Math.min(1.1, (w - 8) / width)) : Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
