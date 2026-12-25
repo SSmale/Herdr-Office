@@ -497,7 +497,6 @@ export default class Factory extends View {
     } catch (e) {
       error = `No live status: ${e.message ?? e}`;
     }
-    try { this.shuffle = JSON.parse(await readTextFile(`${this.root}/factory/my/budget.json`)).desks?.shuffle === true; } catch { this.shuffle = false; }
     this.busy = false;
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
@@ -1437,15 +1436,14 @@ export default class Factory extends View {
   }
 
   // Who sits where: rows and columns like a real office. n desks go in ceil(n/4) rows with the same columns in each, spread
-  // over the whole room. Shuffled only when Settings says so (UX-061, default off: seat i keeps place i, so an agent keeps its desk
-  // across reloads); a shuffle is chosen once per panel start and kept, so desks do not jump about on a redraw.
+  // over the whole room, then shuffled. Chosen once per panel start and kept, so desks do not jump about on a redraw.
   // Returns one [u, v] place per desk (steps along the walls; 4 across and 3 deep is the most a floor holds).
   slotsFor(id, n) {
     this.slotCache ??= {};
-    const key = `${id}:${n}:${this.shuffle ? "s" : "k"}`;
+    const key = `${id}:${n}`;
     if (!this.slotCache[key]) {
       const places = slotPlaces(n);
-      for (let i = places.length - 1; this.shuffle && i > 0; i--) {
+      for (let i = places.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [places[i], places[j]] = [places[j], places[i]];
       }
@@ -2075,9 +2073,6 @@ export default class Factory extends View {
           .child(row(until ? `Weekly limit ignored until ${until}` : d.week.ignore === true ? "Weekly limit ignored" : "Ignore the weekly limit",
             button("week-ignore", d.week.ignore ? "Stop ignoring" : "Ignore until reset", set("week.ignore", d.week.ignore ? "off" : "on"))))
           .child(label("The hourly limit keeps applying. The ignore clears itself at the weekly reset.", 11, C.muted))
-          .child(label("Office", 12, C.muted).font_semibold())
-          .child(row(d.shuffle ? "Shuffle desks: on (agents change desks)" : "Shuffle desks: off (agents keep their desk)",
-            button("shuffle-desks", d.shuffle ? "Turn off" : "Turn on", set("desks.shuffle", d.shuffle ? "off" : "on"))))
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
