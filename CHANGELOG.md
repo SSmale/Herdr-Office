@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.132.1 (2026-12-25)
+
+### Other
+- Merge pull request #433 from SSmale/docs/dev-panel-source
+- dev role says where the panel source lives
+
 ## 0.132.0 (2026-12-25)
 
 ### Features
