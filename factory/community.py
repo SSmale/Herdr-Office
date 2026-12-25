@@ -326,8 +326,10 @@ def main(argv):
         print(json.dumps(drafts(FACTORY / "state" / argv[1])))
         return 0
     if len(argv) == 2 and argv[0] == "check":
+        import ghtoken
         ok, msg = check(lambda: app_token(argv[1]))
         print(msg)
+        print(ghtoken.status(argv[1]))
         return 0 if ok else 1
     if len(argv) in (3, 4) and argv[0] == "send":
         ok, msg = send(FACTORY / "state" / argv[1], argv[2], lambda: app_token(argv[1]), seen=argv[3] if len(argv) == 4 else None)
