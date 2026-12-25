@@ -2,6 +2,10 @@
 # The gate for this repository: run before saying a change works.
 set -e
 cd "$(dirname "$0")/.."
+# node path begin: /usr/local/bin/node can be v10 in agent shells; the panel tests need 18+
+nvm_bin=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)
+if [ -n "$nvm_bin" ]; then PATH="$nvm_bin:$PATH"; export PATH; fi
+# node path end
 for f in factory/*.sh; do sh -n "$f"; done
 for f in factory/examples/*.json factory/mods/factory/mod.json; do python3 -m json.tool "$f" >/dev/null; done
 # no token-shaped string in anything committed (the tests build theirs in pieces)
