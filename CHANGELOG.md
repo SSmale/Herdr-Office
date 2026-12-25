@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.134.13 (2026-12-25)
+
+### Other
+- Merge pull request #450 from SSmale/docs/fa-126-windows-node-list
+- Merge branch 'main' into docs/fa-126-windows-node-list
+- FA-126 what does not work on a Windows node
+
+## 0.134.12 (2026-12-25)
+
+### Other
+- Merge pull request #449 from SSmale/fix/fa-125-windows-hc-missing
+- Merge branch 'main' into fix/fa-125-windows-hc-missing
+- FA-125 why hc reports hc_missing on a Windows node (cmd.exe has no command -v)
+
 ## 0.134.11 (2026-12-25)
 
 ### Other
