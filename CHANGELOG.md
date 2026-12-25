@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.143.6 (2026-12-25)
+
+### Other
+- Merge pull request #484 from SSmale/ba/remote-gitea-workflow
+- origin/main into ba/remote-gitea-workflow; FA-134 in Now
+- roadmap lists FA-134
+- FA-134 landing commit without Claude attribution
+- FA-078 steps and EC2 cost estimate, assumptions recorded
+
 ## 0.143.5 (2026-12-25)
 
 ### Other
