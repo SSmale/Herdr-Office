@@ -115,6 +115,17 @@ class Settings(unittest.TestCase):
         self.assertEqual((v["five"], v["week_used"], v["reset"]), (20, 40, 9000))
         self.assertEqual((v["week"]["max"], v["week"]["head_start"]), (95, 10))
 
+    def test_shuffle_desks_is_off_by_default_and_toggles(self):
+        self.assertIs(settings.view(BASE, {}, 1000)["shuffle"], False)
+        self.assertTrue(self.put("desks.shuffle", "on"))
+        self.assertEqual(self.read()["desks"], {"shuffle": True})
+        self.assertIs(settings.view(self.read(), {}, 1000)["shuffle"], True)
+        self.assertFalse(self.put("desks.shuffle", "on"))
+        self.assertTrue(self.put("desks.shuffle", "off"))
+        self.assertEqual(self.read()["desks"], {"shuffle": False})
+        with self.assertRaises(settings.Refused):
+            self.put("desks.shuffle", "maybe")
+
 
 if __name__ == "__main__":
     unittest.main()
