@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.134.1 (2026-12-25)
+
+### Other
+- Merge pull request #438 from SSmale/docs/ba-statuses-fa-118
+- ticket statuses brought in line with main, roadmap Now state
+- merge main
+- FA-118 rewritten from the human's answer, ready
+- FA-025 answers 3 to 5 recorded
+- FA-025 answers 1 and 2 recorded
+- FA-131 guard refuses reading the app token file
+- FA-130 host idea, ignore-detection label for the attach shell
+- FA-125 to FA-128 use the Windows node facts
+- FA-125 to FA-129 Windows test node
+- FA-124 herdr accepts alpha pull requests before merge
+
 ## 0.134.0 (2026-12-25)
 
 ### Features
