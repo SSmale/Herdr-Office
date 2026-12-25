@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.134.9 (2026-12-25)
+
+### Other
+- Merge pull request #446 from SSmale/qa/close-e
+- Merge branch 'main' into qa/close-e
+- Merge branch 'main' into qa/close-e
+- epic E checked, rest
+- epic E checked
+
 ## 0.134.8 (2026-12-25)
 
 ### Other
