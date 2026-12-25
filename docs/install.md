@@ -20,7 +20,7 @@ Check each one. A check that prints nothing or exits non-zero means missing. (`\
 | `gh` or `glab` | `command -v gh \|\| command -v glab` | prints a path | Only needed for floors with a remote. Install `gh` (GitHub) or `glab` (GitLab) |
 | `sips` | `command -v sips` | prints `/usr/bin/sips` | Part of macOS; used for the pictures. If missing the OS is damaged: ask the human |
 
-`factory/setup.sh` (step 3) checks most of these again and prints `missing: <tool>` for each.
+`factory/setup.sh` (step 3) checks most of these again and prints `missing: <tool>` for each. It also runs `factory/toolcheck.py`, which reads `factory/tools.json` (the tools and skills the role texts rely on, such as the `impeccable` skill) and prints each missing one with how to get it; so does `factory/start-all.sh`. A missing one is a warning, never a stop: the steps that use it are skipped. Nothing is installed for you; install it yourself or ask the human. Run it again any time: `python3 factory/toolcheck.py`.
 
 ## 2. Accounts and logins
 Logging in is the human's: tell them what to run, and do not guess a password or token.

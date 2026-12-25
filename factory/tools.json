@@ -1,0 +1,8 @@
+{"tools": [
+  {"name": "impeccable", "used_by": ["ux-designer"], "skill": "impeccable",
+   "install": "install the impeccable skill for Claude Code (the UX role runs /impeccable audit); without it the audit step is skipped"},
+  {"name": "gh or glab", "used_by": ["manager", "dev", "qa"], "command": ["gh", "glab"],
+   "install": "brew install gh (GitHub) or brew install glab (GitLab); only floors with a remote need it"},
+  {"name": "tea", "used_by": ["manager", "dev", "qa"], "command": "tea",
+   "install": "brew install tea; only floors on a Gitea remote need it"}
+]}
