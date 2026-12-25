@@ -134,6 +134,10 @@ export function parseCommand(text) {
   if (rt) return { readTodo: Number(rt[1]) };
   const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1
   if (om) return { openMessage: Number(om[1]) };
+  const esc = text.match(/^escalate-(ask|todo|message)-(\d+)$/); // UX-095: escalate the nth card of NEEDS YOU, YOUR TO-DO or YOUR MESSAGES
+  if (esc) return { escalate: { kind: esc[1], n: Number(esc[2]) } };
+  const cm = text.match(/^close-message-(\d+)$/); // UX-095: Close the nth message of YOUR MESSAGES
+  if (cm) return { closeMessage: Number(cm[1]) };
   const now = text.match(/^send-now-(\d+)$/); // the nth held message in YOUR MESSAGES, counting from 1
   if (now) return { release: Number(now[1]) };
   const ch = text.match(/^cancel-held-(\d+)$/); // cancel the nth held message in YOUR MESSAGES (UX-068)

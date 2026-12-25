@@ -295,6 +295,41 @@ def note(factory, floor, text, now):
     return file
 
 
+def escalated(factory):
+    """The ids of what the human has already escalated (UX-095)."""
+    file = factory / "state" / "escalated.json"
+    return json.loads(file.read_text()) if file.is_file() else []
+
+
+def escalate(factory, floors, item, tell, now, again=False):
+    """Sends a question, to-do or message of the human to its floor's manager and the building manager, with where it came from.
+    Marks it escalated; it stays open. A second time needs `again`. Returns (ok, what to say)."""
+    found = next((x for x in questions(factory, floors) if x["id"] == item), None)
+    kind = "question"
+    if not found:
+        found, kind = next((x for x in todos(factory, floors) if x["id"] == item), None), "to-do"
+    if found:
+        text, who, age = found.get("question") or found["text"], found["from"], None
+    else:
+        found, kind = next((x for x in replies.listing(factory, floors, now) if x["id"] == item), None), "message"
+        if not found:
+            return False, "no open item with that id"
+        text, who, age = found["text"], found["to"], int((now - found["at"]) // 60) if "at" in found else None
+    if item in escalated(factory) and not again:
+        return False, "already escalated: press again to send it once more"
+    where = f"{kind} on floor {found['floor']}, with {who}" + (f", {age} min old" if age is not None else "")
+    if kind == "message":
+        where = f"message the human sent to {who} on floor {found['floor']}" + (f", {age} min without a reply" if age is not None and not found["reply"] else "")
+    message = f"ESCALATE from the human: {where}. It stays open for whoever it was meant for. Text: {' '.join(text.split())[:1500]}"
+    names = list(dict.fromkeys([f"{found['floor']}-manager", "building-manager"] if found["floor"] != "building" else ["building-manager"]))
+    reached = [n for n in names if tell(n, message)]
+    if not reached:
+        return False, "not sent: nobody could be told"
+    (factory / "state").mkdir(parents=True, exist_ok=True)
+    (factory / "state" / "escalated.json").write_text(json.dumps(sorted(set(escalated(factory)) | {item})))
+    return True, "escalated to " + " and ".join(reached)
+
+
 def asked(factory, ids):
     """Remembers what is in the front desk's box."""
     path = factory / "state" / "asked.json"
@@ -435,6 +470,7 @@ def main(args):
         print(json.dumps({"questions": [{**q, "at": at[q["id"]]} for q in ranked],
                           "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
                           "sent": replies.listing(FACTORY, ids),
+                          "escalated": escalated(FACTORY),
                           "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
@@ -456,6 +492,16 @@ def main(args):
     if args[:1] == ["seen-all"]:
         replies.seen_all(FACTORY, ids)
         return 0
+    if args[:1] == ["close"]:
+        replies.close(FACTORY, (args[1:2] or [""])[0])
+        return 0
+    if args[:1] == ["escalate"]:
+        if not permit.human_may(permit.terminal(), ids):
+            print("only the human escalates")
+            return 1
+        ok, why = escalate(FACTORY, ids, (args[1:2] or [""])[0], tell, time.time(), again="--again" in args)
+        print(why)
+        return 0 if ok else 1
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])
         return 0
