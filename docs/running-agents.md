@@ -205,3 +205,8 @@ The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH 
 
 **From your phone or browser:** manager sessions start with Remote Control and appear in the Claude app (Code)
 under their agent name. The Mac must be awake: closing the lid puts it to sleep.
+
+## What the timer chases (FA-055)
+- A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.
+- An agent that is `blocked` with no open ask or to-do on its floor: the floor manager gets one `TRIAGE` message naming the agent, once per 15 minutes, at most twice per blocked spell. Leaving `blocked` clears the count.
+- Only names are sent, never text from outside. A floor held by the budget gets nothing.

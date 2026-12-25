@@ -124,6 +124,9 @@ def refreshed(histories, end, now):
     return over
 
 
+BLOCKED_CHASES = 2
+
+
 def read(name):
     try:
         return json.loads((FACTORY / "state" / name).read_text())
@@ -141,8 +144,8 @@ def team(found, lead):
     return found or ([lead] if lead else [])
 
 
-def states(floor):
-    """(the team's states, the manager's state or "idle")"""
+def states(floor, by_name=None):
+    """(the team's states, the manager's state or "idle"); by_name, if given, is filled with {terminal: state}"""
     found, lead = [], None
     for terminal in hc("ls").get("terminals", []):
         if (terminal.get("name") or "").startswith(f"{floor}-"):
@@ -151,6 +154,8 @@ def states(floor):
                 state = "starting"  # a message sent this early is lost
             else:
                 state = (got.get("status") or {}).get("state") or got.get("labels", {}).get("status") or "idle"
+            if by_name is not None:
+                by_name[terminal["name"]] = state
             if terminal["name"] == f"{floor}-manager":
                 lead = state
             else:
@@ -179,6 +184,32 @@ def send(name, message):
 def open_questions(floor):
     path = FACTORY / "state" / floor / "questions.md"
     return sum(line.startswith("- [ ]") for line in path.read_text().splitlines()) if path.exists() else 0
+
+
+def chase_blocked(floor, agents, opens, history, now, send, held):
+    """FA-055: an agent `blocked` with no open ask or to-do gets its manager one message per WAIT, at most BLOCKED_CHASES per
+    spell; leaving `blocked` clears the count. agents: {name: state}; opens: names with an open item. Only names are sent."""
+    spells = history.setdefault("_blocked", {})
+    for name, state in agents.items():
+        if state != "blocked":
+            spells.pop(name, None)
+            continue
+        spell = spells.setdefault(name, {"n": 0, "at": 0})
+        if held or name in opens or spell["n"] >= BLOCKED_CHASES or (spell["n"] and now - spell["at"] < replies.WAIT):
+            continue
+        if send(f"{floor}-manager", f"TRIAGE {name} reports blocked with nothing open for the human; find why and get it asked."):
+            spell["n"] += 1
+            spell["at"] = now
+
+
+def open_names(floor):
+    """Agents with an open ask or to-do on this floor."""
+    names = set()
+    for kind in ("questions", "todos"):
+        file = FACTORY / "state" / floor / f"{kind}.md"
+        if file.is_file():
+            names |= {f"{floor}-{line[6:].partition(':')[0]}" for line in file.read_text().splitlines() if line.startswith("- [ ] ")}
+    return names
 
 
 def on_stall(floor):
@@ -284,8 +315,10 @@ def tick(histories):
         if not pace or not pace["nudge_minutes"]:
             continue
         budget = subprocess.run([sys.executable, "-I", str(FACTORY / "budget.py"), floor], capture_output=True, text=True)
-        team, lead = states(floor)
+        agents = {}
+        team, lead = states(floor, agents)
         history = histories.setdefault(floor, {})
+        chase_blocked(floor, agents, open_names(floor), history, time.time(), send, budget.returncode != 0)
         if budget.returncode == 0:
             revive(floor, history, time.time())
         if fixing and floor not in red:

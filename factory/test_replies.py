@@ -30,16 +30,33 @@ class Replies(unittest.TestCase):
     def listed(self):
         return replies.listing(self.factory, ["lamp", "shop"])
 
-    def test_a_waiting_message_is_chased_once(self):
+    def test_a_waiting_message_is_chased_after_wait(self):
         self.post(now=1000)
         said = []
         send = lambda name, message: said.append((name, message)) or True
         replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT - 1)
         self.assertEqual(said, [])
         replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
-        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
         self.assertEqual([name for name, _ in said], ["lamp-manager"])
         self.assertIn("--re", said[0][1])
+
+    def test_a_waiting_message_is_chased_again_after_another_wait_twice_at_most(self):
+        self.post(now=1000)
+        said = []
+        send = lambda name, message: said.append((name, message)) or True
+        w = replies.WAIT
+        for at in (w, w + 1, w * 2 - 1, w * 2, w * 9):
+            replies.chase(self.factory, ["lamp"], send, now=1000 + at)
+        self.assertEqual(len(said), 2)
+
+    def test_a_message_replied_to_between_chases_is_not_chased_again(self):
+        stem = self.post(now=1000).rpartition("/")[2][:-3]
+        said = []
+        send = lambda name, message: said.append(name) or True
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
+        replies.reply(self.factory, "lamp", [stem], "manager", "done")
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
+        self.assertEqual(len(said), 1)
 
     def test_a_waiting_message_to_another_agent_goes_to_the_manager(self):
         file = self.factory / "state" / "lamp" / "sent"
