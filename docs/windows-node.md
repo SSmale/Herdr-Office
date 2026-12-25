@@ -1,0 +1,23 @@
+# What does not work on a Windows node
+
+A snapshot of a Windows 11 machine reached over ssh, to cut later tickets to fit (epic `windows-node`: FA-125 to FA-129). Each ticket that fixes a row updates it. [Back to the README](../README.md).
+
+Known on the test machine: the default ssh shell is cmd.exe; `git` is on the PATH; `python` is only the Microsoft Store stub (no real Python); `claude` and `node` are not installed; there is no work folder yet. Status is one of **works**, **does not work**, **untested** (no probe has been run; the cause says what is missing).
+
+| Part | Status | Cause | Fix |
+|---|---|---|---|
+| ssh login and `hc exec` reaching the machine | works | ssh answers; the command runs in cmd.exe | none needed |
+| `git` | works | on the PATH | none needed |
+| Python 3 (`python3 -I factory/*.py`) | does not work | `python` is only the Store stub, `python3` is absent; every factory script is Python | FA-128 |
+| The sh scripts (`factory/*.sh`: `gateway-env.sh`, `on-stop.sh`, `check.sh`, `setup.sh`) | does not work | no `sh` on the default PATH; the scripts use POSIX tools (`sed`, `shasum`, `find`) | not planned (a node runs agents through its own Python launcher, FA-128) |
+| `hc` finding itself on the node | does not work | `remote.py` checks with `command -v`, which cmd.exe lacks, so `hc` is reported `hc_missing` | FA-125 (cause written up in `docs/operations.md`) |
+| `remote.py` calls (`exec --on ... sh -c "cat ...; true"`, `2>/dev/null`, `$HOME`, `find -newermt`, `sha256sum`) | does not work | every call wraps a POSIX one-liner in `sh -c`; cmd.exe has no `sh`, `cat`, `/dev/null` or `$HOME` | FA-127 (discover, add), FA-128 (state, ready) |
+| `hc exec` quoting under cmd | does not work | arguments are quoted with `shlex.quote` (single quotes); cmd.exe treats `'` as a plain character and splits on `"` | FA-127 |
+| Paths and separators | does not work | `~/.local/bin/hc`, `/state/<floor>/...`, `--cwd /` and `os.path.expanduser("~")` assume `/` and a POSIX home; a Windows home is `C:\Users\...` | FA-128 |
+| `guard.py` and the hooks (`claude-hooks.json`) | does not work | hooks run `python3 -I .../guard.py`, and there is no Python; without a guard the node must not run agents | FA-128 (needs the human's OK: it touches the guard) |
+| `claude` agents (`node_agents`) | does not work | `claude` is not installed, and its `--settings` and gateway scripts are sh | FA-128 |
+| `node` / the gpui panel on the node | does not work | `node` is not installed; the panel runs on the Mac only, a node needs none | not planned |
+| `git` for floors (log, branch, `rev-parse`, `2>/dev/null`) | untested | `git` itself works; the `sh -c` wrapper around it does not, and no repository is cloned there yet | FA-129 |
+| `tea` (Gitea) | untested | not probed; Gitea history is read from the Mac in the other nodes' flow | FA-129 |
+| The panel's node cards (machine, `state/remote/<floor>.json`) | untested | the cards read what `remote.py state` writes, and that cannot run until FA-128; the card code itself has no Windows part | FA-128 |
+| Work folder, `my/floors.json` entry | does not work | no work folder yet | FA-127 |
