@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.140.1 (2026-12-25)
+
+### Other
+- Merge pull request #467 from SSmale/ba/remote-gitea-workflow
+- roadmap drops FA-131, done
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158 and UX-159 decided
+- UX-158 answers 1-4 recorded
+- UX-094 decided, ready
+- UX-093 decided, ready
+- UX-160 decided drop only, no paste
+
 ## 0.140.0 (2026-12-25)
 
 ### Features
