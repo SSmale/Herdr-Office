@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.144.0 (2026-12-25)
+
+### Features
+- UX-158 the store room is a basement of filing cabinets (cabinets.py, panel screen, commands)
+
+### Fixes
+- UX-158 basement art, cabinet sprites, light buttons, plural, status cleared per screen
+- UX-158 sample cabinets literal had real newlines
+
+### Other
+- Merge pull request #485 from SSmale/mgr/ux-158-done
+- UX-158 checked, done
+
 ## 0.143.6 (2026-12-25)
 
 ### Other
