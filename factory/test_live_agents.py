@@ -3,6 +3,8 @@ import json
 import shutil
 import subprocess
 import unittest
+
+import nodever
 from pathlib import Path
 
 SOURCE = Path(__file__).parent / "mods" / "factory" / "text.js"
@@ -27,7 +29,7 @@ def live(floor):
     return json.loads(out.stdout)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class MachineFloor(unittest.TestCase):
     def test_a_machine_floor_is_read_through_its_via(self):
         got = live({"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]})
@@ -66,7 +68,7 @@ def action_for(address, floors, shells):
     return json.loads(out.stdout)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class NoLeakedShells(unittest.TestCase):  # FA-107
     floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}]
 
@@ -88,7 +90,7 @@ class NoLeakedShells(unittest.TestCase):  # FA-107
                 self.assertIn("attach=", got[1]["argv"][2])
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class Peek(unittest.TestCase):
     floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}, {"id": "beta"}]
 
@@ -121,7 +123,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class MachineSeatRole(unittest.TestCase):
     def role(self, terminal, floor="alpha"):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(agentRole({json.dumps(terminal)}, {json.dumps(floor)})));"
@@ -142,7 +144,7 @@ class MachineSeatRole(unittest.TestCase):
         self.assertEqual(self.role({"address": "node1/t4"}), "AGENT")
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class EveryAgentSeated(unittest.TestCase):
     def roles(self, listed, agents, floor="alpha"):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(seatRoles({json.dumps(listed)}, {json.dumps(agents)}, {json.dumps(floor)})));"
@@ -178,7 +180,7 @@ def problem(address, floors, live):
     return json.loads(out.stdout)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class PeekFailsAloud(unittest.TestCase):
     """FA-097: the panel's `run` gives no answer, so a Terminal press that opens nothing looked like a dead button."""
     floors = [{"id": "alpha", "machine": "node1", "via": ["ssh", "hub"]}]
@@ -202,7 +204,7 @@ class PeekFailsAloud(unittest.TestCase):
         self.assertIn("pressTerminal", (SOURCE.parent / "text.js").read_text())
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class MachineOff(unittest.TestCase):
     """FA-105: an agent on a machine that is not added or not connected: Terminal and the chat say why."""
     floors = [{"id": "a", "machine": "node1"}, {"id": "b"}]

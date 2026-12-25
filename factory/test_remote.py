@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+
+import nodever
 from pathlib import Path
 
 import remote
@@ -248,7 +250,7 @@ class ThreeDevs(unittest.TestCase):
     def test_panel_gives_each_dev_its_own_desk(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
         body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]

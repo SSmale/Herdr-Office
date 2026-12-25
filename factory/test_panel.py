@@ -6,6 +6,8 @@ import sys
 import subprocess
 import tempfile
 import unittest
+
+import nodever
 from pathlib import Path
 
 SOURCE = Path(__file__).parent / "mods" / "factory" / "text.js"
@@ -441,7 +443,7 @@ class Buttons(unittest.TestCase):
     def test_expire_marks_only_a_job_working_for_30_seconds(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
@@ -453,7 +455,7 @@ console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output
     def test_a_buttons_look_can_be_asked_for_by_command(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
@@ -508,7 +510,7 @@ class TerminalLast(unittest.TestCase):
         self.assertNotIn('"now-terminal"', panel)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class Enter(unittest.TestCase):
     """Enter sends what the box held, without the break the text area may answer it with."""
 
@@ -1366,7 +1368,7 @@ class SelfReloadTest(unittest.TestCase):
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class NoteLine(unittest.TestCase):
     def run_js(self, body):
         script = SOURCE.read_text().replace("export ", "") + body
