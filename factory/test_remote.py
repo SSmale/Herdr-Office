@@ -38,6 +38,43 @@ class Remote(unittest.TestCase):
             floors = json.loads((root / "my" / "floors.json").read_text())["floors"]
             self.assertEqual(floors[0]["checkout"], "C:\\work\\alpha")
 
+    WIN = {"id": "alpha", "machine": "winbox", "checkout": "C:\\work\\alpha", "node_agents": True}
+
+    def test_windows_floor_is_found_by_drive_path_or_os(self):
+        self.assertTrue(remote.is_windows(self.WIN))
+        self.assertTrue(remote.is_windows({"id": "a", "machine": "m", "os": "windows"}))
+        self.assertFalse(remote.is_windows({"id": "a", "machine": "m", "checkout": "/w/a"}))
+
+    def test_windows_state_runs_git_without_sh(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return "abc1234 fix: x\r\n" if "log" in argv else "main\r\n"
+        out = remote.state(self.WIN, {"terminals": []}, run)
+        self.assertEqual((out["commit"], out["branch"]), ("abc1234 fix: x", "main"))
+        self.assertTrue(all("sh" not in c for c in calls))
+
+    def test_windows_ready_names_missing_tools_and_the_store_stub(self):
+        have = {"hc", "git", "python"}
+
+        def run(argv):
+            if argv[-3:] == ["cmd", "/c", "echo"] or argv[-1] == "ok":
+                return "ok\r\n"
+            cli = argv[-1]
+            return "C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe\r\n" if cli == "python" else (f"C:\\bin\\{cli}.exe\r\n" if cli in have else None)
+        why = remote.ready(self.WIN, run)
+        self.assertIn("python, claude not installed", why)
+
+    def test_windows_ready_is_never_ready_and_says_why(self):
+        run = lambda argv: "C:\\bin\\x.exe\r\n"
+        why = remote.ready(self.WIN, run)
+        self.assertIn("agents cannot start", why)
+        self.assertIn("windows-node.md", why)
+
+    def test_windows_ready_unreachable(self):
+        self.assertIn("unreachable", remote.ready(self.WIN, lambda argv: None))
+
     def test_add_writes_a_machine_floor_without_a_path_and_no_agents(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)
