@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.141.0 (2026-12-25)
+
+### Features
+- UX-093 a click outside the answer dialog closes it, typed text kept; e2e test
+
+### Other
+- Merge pull request #470 from SSmale/feat/ux-093-click-off
+- Merge branch 'main' into feat/ux-093-click-off
+- UX-093 checked, done
+
+## 0.140.3 (2026-12-25)
+
+### Other
+- Merge pull request #469 from SSmale/qa/check-113
+- Merge branch 'main' into qa/check-113
+- FA-119 pop-up accepted, upstream mute request drafted
+
+## 0.140.2 (2026-12-25)
+
+### Other
+- Merge pull request #468 from SSmale/qa/check-113
+- FA-113 checked live, FA-115 FA-119 retested
+
+## 0.140.1 (2026-12-25)
+
+### Other
+- Merge pull request #467 from SSmale/ba/remote-gitea-workflow
+- roadmap drops FA-131, done
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158 and UX-159 decided
+- UX-158 answers 1-4 recorded
+- UX-094 decided, ready
+- UX-093 decided, ready
+- UX-160 decided drop only, no paste
+
 ## 0.140.0 (2026-12-25)
 
 ### Features
