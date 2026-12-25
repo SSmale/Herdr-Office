@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.125.0 (2026-12-25)
+
+### Features
+- tickets open with the verbatim ask, claims are cited, merges run the gate themselves (FA-117)
+
+### Other
+- Merge pull request #420 from SSmale/feat/fa-117-verbatim-asks
+
 ## 0.124.0 (2026-12-25)
 
 ### Features
