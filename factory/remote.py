@@ -45,9 +45,10 @@ def on(machine, address):
 def discover(listing, machine, known=()):
     found = {}
     for t in listing.get("terminals", []):
-        floor = prefix(t.get("name") or "")
+        name = (t.get("name") or "").strip()  # a Windows node can leave a \r behind
+        floor = prefix(name)
         if floor and on(machine, t["address"]) and floor not in known:
-            found.setdefault(floor, []).append(t["name"])
+            found.setdefault(floor, []).append(name)
     return found
 
 
@@ -88,19 +89,21 @@ def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
         return seen
     ok = True
     for name in MIRRORED:
-        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
+        out = node_read(floor, run, node_factory(floor) + "/state/" + floor["id"] + "/" + name)
         if out is None:
             ok = False
         else:
             put(folder / name, out)
     inbox = Path(local) / "inbox" / floor["id"]
     base = f"{node_factory(floor)}/inbox/{floor['id']}"
-    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cd {shlex.quote(base)} 2>/dev/null; for f in *.md; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
-    if out is None:
-        ok = False
-    for part in (out or "").split("=====FILE ")[1:]:
-        name, _, text = part.partition("\n")
-        name = name.strip()
+    if is_windows(floor):
+        mails = node_files(floor, run, base, "*.md", r"[\w.-]+\.md")
+    else:
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cd {shlex.quote(base)} 2>/dev/null; for f in *.md; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
+        if out is None:
+            ok = False
+        mails = [(p.partition("\n")[0].strip(), p.partition("\n")[2]) for p in (out or "").split("=====FILE ")[1:]]
+    for name, text in mails:
         if re.fullmatch(r"[\w.-]+\.md", name) and ".." not in name and not (inbox / name).exists():
             put(inbox / name, text)  # a message the node's agent wrote; one already here is never replaced
     pull_history(floor, run, local)  # FA-122: History is read when it is opened, not only on the timer
@@ -118,6 +121,36 @@ def live_line(seen, now):
     return f"node unreachable, showing the copy from {int(now - seen.get('copy', 0))} s ago"
 
 
+def winpath(path):
+    return path.replace("/", "\\")
+
+
+def node_read(floor, run, path):
+    """The text of one file on the node ("" when it is not there), None when the node cannot be asked. On a Windows node
+    no sh or cat exists: cmd.exe types the file, and a missing one is no error. Line endings come back as \n (FA-129)."""
+    if is_windows(floor):
+        p = winpath(path)
+        out = run(["exec", "--on", floor["machine"], "cmd", "/c", f'if exist "{p}" type "{p}"'])
+    else:
+        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(path)} 2>/dev/null; true"])
+    return out.replace("\r\n", "\n") if out is not None else None
+
+
+def node_files(floor, run, base, pattern, name_ok):
+    """[(name, text)] of the files named by pattern (a file name glob) directly in base on a Windows node: one dir call,
+    then one type per file, no sh. A name not matching name_ok is dropped."""
+    where = winpath(base.rstrip("/\\"))
+    out = run(["exec", "--on", floor["machine"], "cmd", "/c", f'if exist "{where}" dir /b "{where}\\{pattern}" 2>nul & exit /b 0'])
+    found = []
+    for name in (out or "").replace("\r\n", "\n").split("\n"):
+        name = name.strip()
+        if name and re.fullmatch(name_ok, name) and ".." not in name:
+            text = node_read(floor, run, f"{base.rstrip('/')}/{name}")
+            if text is not None:
+                found.append((name, text))
+    return found
+
+
 def pull_history(floor, run, local=FACTORY):
     """The managers' history days of a node floor, so the panel's History view lists its reports like a local floor's."""
     state_dir = f"{node_factory(floor)}/state/{floor['id']}"
@@ -131,7 +164,7 @@ def pull(floor, run, local=FACTORY):
     One way: the node's file wins. A file that cannot be read is left as it was."""
     folder = Path(local) / "state" / floor["id"]
     for name in MIRRORED:
-        out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/' + floor['id'] + '/' + name)} 2>/dev/null; true"])
+        out = node_read(floor, run, node_factory(floor) + "/state/" + floor["id"] + "/" + name)
         if out is not None:
             folder.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(out)
@@ -154,7 +187,7 @@ def pull(floor, run, local=FACTORY):
         for name, text in issues:  # on a Gitea floor the issue is the ticket: it wins over a file of the same id
             put(folder / "mirror" / tickets / name, text)
     # today's tokens of this floor on the node, so the budget counts its spend
-    out = run(["exec", "--on", floor["machine"], "sh", "-c", f"cat {shlex.quote(node_factory(floor) + '/state/tokens.json')} 2>/dev/null; true"])
+    out = node_read(floor, run, node_factory(floor) + "/state/tokens.json")
     try:
         mine = json.loads(out)["floors"][floor["id"]] if out else None
         if mine:
@@ -176,6 +209,8 @@ def count_logs(floor, run, today=None):
     base = {"date": today.isoformat()}
     if not floor.get("checkout"):
         return None  # no checkout to find the logs by: tokens.py shows it as unknown
+    if is_windows(floor):  # the session logs are read with find and grep: no sh there, so the spend is shown as unknown
+        return {**base, "unknown": "token counting from session logs is not available on a Windows node"}
     pre = re.sub(r"[^A-Za-z0-9]", "-", floor["checkout"].rstrip("/") + "/.claude/worktrees/factory-")
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
                f"cd \"$HOME/.claude/projects\" 2>/dev/null || {{ echo =====NOLOGS; exit 0; }}; "
@@ -209,6 +244,8 @@ def fetch_main(floor, run, base, dirs, name_ok):
     """(short sha, [(relative name, text)]) of the .md files directly in the dirs on the node repository's main, one hc call,
     read with git so a work branch or an uncommitted edit never shows. main is the branch named main, else the repository's
     default branch (origin/HEAD). Nothing when there is neither, or the node cannot be read."""
+    if is_windows(floor):
+        return fetch_main_windows(floor, run, base, dirs, name_ok)
     paths = " ".join(shlex.quote(d) for d in dirs if d)
     root = "git ls-tree --name-only $r" if "" in dirs else ""
     lists = f"git ls-tree --name-only $r -- {paths}" if paths else ""
@@ -232,9 +269,41 @@ def fetch_main(floor, run, base, dirs, name_ok):
     return sha, found
 
 
+def fetch_main_windows(floor, run, base, dirs, name_ok):
+    """fetch_main without sh: git runs directly on the node, one call for the ref, one for the listing, one per file."""
+    def git(*args):
+        out = run(["exec", "--on", floor["machine"], "--cwd", base, "git", *args])
+        return out.replace("\r\n", "\n") if out is not None else None
+    ref = ""
+    for name in ("main", "origin/HEAD"):
+        ref = (git("rev-parse", "-q", "--verify", f"{name}^{{commit}}") or "").strip()
+        if ref:
+            break
+    if not ref:
+        return "", []
+    sha = (git("rev-parse", "--short", ref) or "").strip()
+    paths = [d for d in dirs if d]
+    listing = git("ls-tree", "--name-only", ref, *(["--", *paths] if paths else [])) or ""
+    if "" in dirs:
+        listing += "\n" + (git("ls-tree", "--name-only", ref) or "")
+    found = []
+    for name in dict.fromkeys(n.strip() for n in listing.split("\n")):
+        if name.endswith(".md") and re.fullmatch(name_ok, name) and ".." not in name and not name.startswith("/"):
+            text = git("show", f"{ref}:{name}")
+            if text is not None:
+                found.append((name, text))
+    return sha, found
+
+
 def fetch(floor, run, base, globs, name_ok):
     """[(relative name, text)] of the node's files matching the globs under base, one hc call; a name not matching
     name_ok, or climbing out of base, is dropped. Nothing when the node cannot be read."""
+    if is_windows(floor):
+        found = []
+        for glob in globs.split():
+            folder, _, pattern = glob.rpartition("/")
+            found += [(f"{folder}/{n}" if folder else n, t) for n, t in node_files(floor, run, f"{base}/{folder}" if folder else base, pattern, r"[^/\\]+")]
+        return [(n, t) for n, t in found if re.fullmatch(name_ok, n) and ".." not in n]
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
                f"cd {shlex.quote(base)} 2>/dev/null && for f in {globs}; do [ -f \"$f\" ] && {{ echo \"=====FILE $f\"; cat \"$f\"; }}; done; true"])
     found = []
@@ -246,20 +315,31 @@ def fetch(floor, run, base, globs, name_ok):
     return found
 
 
+def is_windows(floor):
+    """A floor on a Windows node: `os` says so, or its checkout is a drive path (C:\\... or C:/...). Its ssh shell is cmd.exe (FA-128)."""
+    return floor.get("os") == "windows" or bool(re.match(r"[A-Za-z]:[\\/]", floor.get("checkout") or ""))
+
+
 def state(floor, listing, run):
     machine = floor["machine"]
     terminals = [{"name": t["name"], "agent": t.get("agent", ""), "state": t.get("state", ""), "status": t.get("status", "")}
                  for t in listing.get("terminals", []) if on(machine, t["address"]) and (t.get("name") or "").startswith(floor["id"] + "-")]
-    out = run(["exec", "--on", machine, "--cwd", floor.get("checkout") or "/",
-               "sh", "-c", "git log -1 --format='%h %s' 2>/dev/null; git rev-parse --abbrev-ref HEAD 2>/dev/null"])
-    lines = (out or "").strip().split("\n") if out else []
+    if is_windows(floor):  # no sh on the node: hc exec runs git itself, one call each
+        cwd = ["--cwd", floor.get("checkout") or "C:\\"]
+        log = (run(["exec", "--on", machine, *cwd, "git", "log", "-1", "--format=%h %s"]) or "").strip()
+        branch = (run(["exec", "--on", machine, *cwd, "git", "rev-parse", "--abbrev-ref", "HEAD"]) or "").strip()
+        lines = [log, branch] if log and branch else []
+    else:
+        out = run(["exec", "--on", machine, "--cwd", floor.get("checkout") or "/",
+                   "sh", "-c", "git log -1 --format='%h %s' 2>/dev/null; git rev-parse --abbrev-ref HEAD 2>/dev/null"])
+        lines = (out or "").strip().split("\n") if out else []
     return {"machine": machine, "terminals": terminals, "commit": lines[0] if len(lines) > 1 else "", "branch": lines[1] if len(lines) > 1 else ""}
 
 
 def needed_clis(floor):
     """The CLIs this floor's agents use on the node: hc, git, python3 and the agent's own CLI, and its forge's, if any.
     Gitea floors use the bundle's own client, so they need neither gh nor glab; a floor that merges locally needs none."""
-    clis = ["hc", "git", "python3", "codex" if floor.get("agent") == "codex" else "claude"]
+    clis = ["hc", "git", "python" if is_windows(floor) else "python3", "codex" if floor.get("agent") == "codex" else "claude"]
     if floor.get("gitea") is True or floor.get("local") is True:
         return clis
     if floor.get("gitlab") is True:
@@ -283,8 +363,10 @@ def ready(floor, run, local=FACTORY, clis=None):
         return f"{floor['id']} is not a machine floor"
     if floor.get("node_agents") is not True:
         return f"{floor['id']}: node_agents is off, the floor stays read-only"
-    base = node_factory(floor)
     asked = clis if clis is not None else needed_clis(floor)
+    if is_windows(floor):
+        return ready_windows(floor, run, asked)
+    base = node_factory(floor)
     out = run(["exec", "--on", floor["machine"], "sh", "-c",
                f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
                f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
@@ -303,6 +385,22 @@ def ready(floor, run, local=FACTORY, clis=None):
     if not lines or not lines[-1].strip().isdigit() or int(lines[-1]) < 1:
         return f"{floor['id']}: {base}/claude-hooks.json on {floor['machine']} does not call its guard.py"
     return ""
+
+
+def ready_windows(floor, run, asked):
+    """A Windows node (cmd.exe, no sh): look for each CLI with where.exe, and never call it ready. Its guard hooks run `python3 -I guard.py`
+    and its agents start through gateway-env.sh (sh), so the guard cannot be proven the same as ours; docs/windows-node.md has the rows (FA-128)."""
+    machine, fid = floor["machine"], floor["id"]
+    if run(["exec", "--on", machine, "cmd", "/c", "echo", "ok"]) is None:
+        return f"{fid}: {machine} is unreachable; check `hc machine ls`, then that it is on and connected"
+    missing = []
+    for cli in asked:
+        found = run(["exec", "--on", machine, "where.exe", cli])
+        if not found or (cli.startswith("python") and "WindowsApps" in found):  # the Microsoft Store stub is not a Python
+            missing.append(cli)
+    if missing:
+        return f"{fid}: {', '.join(missing)} not installed on {machine}; install {'it' if len(missing) == 1 else 'them'} there"
+    return f"{fid}: agents cannot start on {machine} yet: Windows has no sh, so the guard hooks and gateway-env.sh do not run (docs/windows-node.md)"
 
 
 def ci(floor, run):

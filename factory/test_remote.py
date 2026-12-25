@@ -23,6 +23,107 @@ class Remote(unittest.TestCase):
         found = remote.discover(LISTING, "node1", known=["alpha"])
         self.assertEqual(list(found), ["other"])
 
+    def test_discover_reads_windows_style_listing(self):
+        win = {"terminals": [
+            {"address": "winbox/t1", "name": "alpha-manager\r", "agent": "claude-code", "state": "live", "cwd": "C:\\work\\alpha"},
+            {"address": "winbox/t2", "name": "alpha-dev\r\n", "agent": "claude-code", "state": "live", "cwd": "C:\\work\\alpha"}]}
+        self.assertEqual(remote.discover(win, "winbox"), {"alpha": ["alpha-manager", "alpha-dev"]})
+
+    def test_add_keeps_a_windows_checkout_path_whole(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root / "my").mkdir()
+            (root / "my" / "floors.json").write_text(json.dumps({"floors": []}))
+            remote.add(root, "winbox", "alpha", cwd="C:\\work\\alpha")
+            floors = json.loads((root / "my" / "floors.json").read_text())["floors"]
+            self.assertEqual(floors[0]["checkout"], "C:\\work\\alpha")
+
+    WIN = {"id": "alpha", "machine": "winbox", "checkout": "C:\\work\\alpha", "node_agents": True}
+
+    def test_windows_floor_is_found_by_drive_path_or_os(self):
+        self.assertTrue(remote.is_windows(self.WIN))
+        self.assertTrue(remote.is_windows({"id": "a", "machine": "m", "os": "windows"}))
+        self.assertFalse(remote.is_windows({"id": "a", "machine": "m", "checkout": "/w/a"}))
+
+    def test_windows_state_runs_git_without_sh(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return "abc1234 fix: x\r\n" if "log" in argv else "main\r\n"
+        out = remote.state(self.WIN, {"terminals": []}, run)
+        self.assertEqual((out["commit"], out["branch"]), ("abc1234 fix: x", "main"))
+        self.assertTrue(all("sh" not in c for c in calls))
+
+    def test_windows_pull_reads_files_without_sh_and_strips_line_endings(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            if argv[-1].startswith('if exist') and "type" in argv[-1]:
+                return "- [ ] ask\r\n" if "questions.md" in argv[-1] else ""
+            if argv[3:5] == ["cmd", "/c"] and " dir " in argv[-1]:
+                return "2026-12-24.md\r\n" if "history" in argv[-1] else ""
+            if "git" in argv:
+                return {"rev-parse": "abc1234\r\n"}.get(argv[argv.index("git") + 1], "")
+            return ""
+        with tempfile.TemporaryDirectory() as d:
+            remote.pull(self.WIN, run, d)
+            self.assertEqual((Path(d) / "state" / "alpha" / "questions.md").read_text(), "- [ ] ask\n")
+            self.assertTrue((Path(d) / "state" / "alpha" / "history" / "2026-12-24.md").exists())
+        self.assertTrue(all("sh" not in c[:5] for c in calls))
+        self.assertTrue(any("tea" not in c and "git" in c for c in calls))
+
+    def test_windows_floor_main_is_read_with_git_directly(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            sub = argv[argv.index("git") + 1]
+            if sub == "rev-parse":
+                return "abc1234\r\n"
+            if sub == "ls-tree":
+                return "docs/tickets/A-1.md\r\nREADME.txt\r\n"
+            return "title: x\r\nbody\r\n"
+        sha, found = remote.fetch_main(self.WIN, run, "C:\\work\\alpha", ["docs/tickets/"], r"[\w./-]+\.md")
+        self.assertEqual((sha, found), ("abc1234", [("docs/tickets/A-1.md", "title: x\nbody\n")]))
+        self.assertTrue(all(c[3] == "--cwd" for c in calls))
+
+    def test_windows_ci_and_gitea_use_tea_directly(self):
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return "[]\r\n"
+        floor = {**self.WIN, "gitea": True, "repo": "o/r"}
+        self.assertFalse(remote.ci(floor, run)["red"])
+        self.assertEqual(remote.gitea_issues(floor, run, "docs/tickets"), [])
+        self.assertTrue(calls and all("sh" not in c for c in calls))
+
+    def test_windows_token_count_is_unknown_not_a_shell_call(self):
+        out = remote.count_logs(self.WIN, lambda a: self.fail("no call"))
+        self.assertIn("unknown", out)
+
+    def test_windows_ready_names_missing_tools_and_the_store_stub(self):
+        have = {"hc", "git", "python"}
+
+        def run(argv):
+            if argv[-3:] == ["cmd", "/c", "echo"] or argv[-1] == "ok":
+                return "ok\r\n"
+            cli = argv[-1]
+            return "C:\\Users\\x\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe\r\n" if cli == "python" else (f"C:\\bin\\{cli}.exe\r\n" if cli in have else None)
+        why = remote.ready(self.WIN, run)
+        self.assertIn("python, claude not installed", why)
+
+    def test_windows_ready_is_never_ready_and_says_why(self):
+        run = lambda argv: "C:\\bin\\x.exe\r\n"
+        why = remote.ready(self.WIN, run)
+        self.assertIn("agents cannot start", why)
+        self.assertIn("windows-node.md", why)
+
+    def test_windows_ready_unreachable(self):
+        self.assertIn("unreachable", remote.ready(self.WIN, lambda argv: None))
+
     def test_add_writes_a_machine_floor_without_a_path_and_no_agents(self):
         with tempfile.TemporaryDirectory() as t:
             root = Path(t)

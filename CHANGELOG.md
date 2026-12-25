@@ -1,5 +1,167 @@
 # Changelog
 
+## 0.136.4 (2026-12-25)
+
+### Other
+- Merge pull request #458 from SSmale/mgr/fa-131-check
+- Merge branch 'main' into mgr/fa-131-check
+- FA-131 merged, now check
+
+## 0.136.3 (2026-12-25)
+
+### Other
+- Merge pull request #457 from SSmale/qa/close-e
+- check tickets FA-033 to FA-124 on main
+- FA-125 and FA-129 checked
+- FA-125..129 checked on the Windows node
+
+## 0.136.2 (2026-12-25)
+
+### Other
+- Merge pull request #456 from SSmale/mgr/fa-129-roadmap
+- FA-129 in review on the roadmap
+
+## 0.136.1 (2026-12-25)
+
+### Other
+- Merge pull request #454 from SSmale/mgr/roadmap-ux033
+- Merge branch 'main' into mgr/roadmap-ux033
+- dev role never reads tokens
+- roadmap lists UX-033 as done
+
+## 0.136.0 (2026-12-25)
+
+### Features
+- FA-129 Windows node pull, live, git and History without sh
+
+### Other
+- Merge pull request #453 from SSmale/feat/fa-129-windows-git-gitea-history
+- Merge branch 'main' into feat/fa-129-windows-git-gitea-history
+
+## 0.135.0 (2026-12-25)
+
+### Features
+- FA-128 Windows node state and ready without sh, with the reason on the card
+
+### Other
+- Merge pull request #452 from SSmale/feat/fa-128-windows-state-ready
+- Merge branch 'main' into feat/fa-128-windows-state-ready
+
+## 0.134.14 (2026-12-25)
+
+### Fixes
+- FA-127 discover tolerates Windows line endings; test Windows paths in add
+
+### Other
+- Merge pull request #451 from SSmale/feat/fa-127-windows-discover
+- FA-127 discover and add checked against the Windows node
+- Merge branch 'main' into feat/fa-127-windows-discover
+
+## 0.134.13 (2026-12-25)
+
+### Other
+- Merge pull request #450 from SSmale/docs/fa-126-windows-node-list
+- Merge branch 'main' into docs/fa-126-windows-node-list
+- FA-126 what does not work on a Windows node
+
+## 0.134.12 (2026-12-25)
+
+### Other
+- Merge pull request #449 from SSmale/fix/fa-125-windows-hc-missing
+- Merge branch 'main' into fix/fa-125-windows-hc-missing
+- FA-125 why hc reports hc_missing on a Windows node (cmd.exe has no command -v)
+
+## 0.134.11 (2026-12-25)
+
+### Other
+- Merge pull request #448 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap links FA-125 to FA-129, options lists FA-130
+
+## 0.134.10 (2026-12-25)
+
+### Other
+- Merge pull request #447 from SSmale/mgr/qa-no-tokens
+- Merge branch 'main' into mgr/qa-no-tokens
+- qa role never reads tokens
+
+## 0.134.9 (2026-12-25)
+
+### Other
+- Merge pull request #446 from SSmale/qa/close-e
+- Merge branch 'main' into qa/close-e
+- Merge branch 'main' into qa/close-e
+- epic E checked, rest
+- epic E checked
+
+## 0.134.8 (2026-12-25)
+
+### Other
+- Merge pull request #445 from SSmale/qa/close-d
+- Merge branch 'main' into qa/close-d
+- Merge branch 'main' into qa/close-d
+- epic D checked
+
+## 0.134.7 (2026-12-25)
+
+### Other
+- Merge pull request #444 from SSmale/qa/close-c
+- Merge branch 'main' into qa/close-c
+- UX-102 checked note corrected
+- epic C checked: FA-111, UX-102, UX-161, UX-082 done
+
+## 0.134.6 (2026-12-25)
+
+### Other
+- Merge pull request #443 from SSmale/qa/close-b
+- Merge branch 'main' into qa/close-b
+- epic B checked: FA-110, FA-012 done
+
+## 0.134.5 (2026-12-25)
+
+### Other
+- Merge pull request #442 from SSmale/qa/close-a
+- Merge branch 'main' into qa/close-a
+- epic A checked: UX-150 done; UX-151, UX-097 partly human
+
+## 0.134.4 (2026-12-25)
+
+### Other
+- Merge pull request #441 from SSmale/mgr/ux-033-done
+- Merge branch 'main' into mgr/ux-033-done
+- UX-033 done, checked by QA and ticked by the human
+
+## 0.134.3 (2026-12-25)
+
+### Other
+- Merge pull request #440 from SSmale/mgr/fa-118-done
+- FA-118 done, live presses checked
+- FA-118 three live presses per node checked
+- FA-118 checked without ssh; live presses human-gated
+
+## 0.134.2 (2026-12-25)
+
+### Fixes
+- FA-118 a remote Terminal press checks the attach opened, retries once and says why (FA-118)
+
+### Other
+- Merge pull request #439 from SSmale/fix/fa-118-remote-terminal
+
+## 0.134.1 (2026-12-25)
+
+### Other
+- Merge pull request #438 from SSmale/docs/ba-statuses-fa-118
+- ticket statuses brought in line with main, roadmap Now state
+- merge main
+- FA-118 rewritten from the human's answer, ready
+- FA-025 answers 3 to 5 recorded
+- FA-025 answers 1 and 2 recorded
+- FA-131 guard refuses reading the app token file
+- FA-130 host idea, ignore-detection label for the attach shell
+- FA-125 to FA-128 use the Windows node facts
+- FA-125 to FA-129 Windows test node
+- FA-124 herdr accepts alpha pull requests before merge
+
 ## 0.134.0 (2026-12-25)
 
 ### Features

@@ -94,5 +94,6 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/backlog.md`, `factory/handover.md` | A pointer to the tickets in `docs/tickets/`, and notes for the building manager |
 | `factory/ideas.md` | Notes behind the ideas |
 | `factory/share/RECIPE.md` | The brief for the shareable layout; `export.py` puts it in `herdr-layout/` of the public copy with the layout (demo props), the mod and `preview.png`, the folder herdr.dev/layouts lists by the repo topic `herdr-layout` |
+| `docs/windows-node.md` | A snapshot of what does and does not work on a Windows node, row by row, for the `windows-node` epic (FA-125 to FA-129) |
 | `factory/land.py` | lands a Herdr floor branch: fast-forwards the public repo's main to it, pulls it here, gates, reloads the panel, commits |
 | `private/` | Not committed |
