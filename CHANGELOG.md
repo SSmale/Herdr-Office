@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.120.0 (2026-12-25)
+
+### Features
+- node first-run screens pre-answered, theme included (FA-114)
+
+### Other
+- Merge pull request #415 from SSmale/feat/fa-114-first-run
+- Merge branch 'main' into feat/fa-114-first-run
+
 ## 0.119.2 (2026-12-25)
 
 ### Other
