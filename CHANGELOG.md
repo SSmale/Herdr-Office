@@ -1,5 +1,82 @@
 # Changelog
 
+## 0.120.0 (2026-12-25)
+
+### Features
+- node first-run screens pre-answered, theme included (FA-114)
+
+### Other
+- Merge pull request #415 from SSmale/feat/fa-114-first-run
+- Merge branch 'main' into feat/fa-114-first-run
+
+## 0.119.2 (2026-12-25)
+
+### Other
+- Merge pull request #398 from SSmale/mgr/ux-156
+- merge main
+- Merge branch 'main' into mgr/ux-156
+- UX-155 on the roadmap
+
+## 0.119.1 (2026-12-24)
+
+### Other
+- Merge pull request #414 from SSmale/qa/ux-162-findings
+- UX-162 done, checked evidence
+- Merge branch 'main' into qa/ux-162-findings
+- UX-162 retest 6 passes
+- UX-162 retest 5 findings
+- UX-162 retest 4 findings
+- UX-162 retest 3 findings
+- UX-162 retest findings
+- UX-162 QA findings
+- note the ok reply proves nothing
+- why the UX-162 live checks were blocked
+
+## 0.119.0 (2026-12-24)
+
+### Features
+- the panel stacks and wraps below 900 px wide (UX-162)
+
+### Fixes
+- scroll-building bottom reveals a last child, so it moves the pane (UX-162)
+- the narrow building drawing keeps its full height so the pane scrolls (UX-162)
+- the stacked inbox is one scrolling list; scroll-<pane> command (UX-162)
+- floor cards stay readable in the narrow building pane, which scrolls (UX-162)
+- ux: the stacked building pane is tall enough to read the floor cards (UX-162)
+
+### Other
+- Merge pull request #413 from SSmale/ux/162-audit
+- Merge branch 'fix/ux-162-cards' into mgr/ux-162
+- Merge branch 'main' into ux/162-audit
+
+## 0.118.0 (2026-12-24)
+
+### Features
+- the health check flags a manager who says work waits on the owner with nothing open for them
+
+### Other
+- Merge pull request #412 from SSmale/feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- FA-123 item 3 dropped
+
+## 0.117.5 (2026-12-24)
+
+### Fixes
+- History on a node floor is read from the node when it opens
+
+### Other
+- Merge pull request #409 from SSmale/fix/fa-122-remote-history
+- Merge branch 'main' into fix/fa-122-remote-history
+- merge main into fix/fa-122-remote-history
+
+## 0.117.4 (2026-12-24)
+
+### Other
+- Merge pull request #411 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-163 a blocked agent shows it was flagged and who acts
+
 ## 0.117.3 (2026-12-24)
 
 ### Other
