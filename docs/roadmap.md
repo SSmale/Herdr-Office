@@ -102,7 +102,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
 - [UX-095](tickets/UX-095.md): an Escalate button on questions, to-dos and messages; a WAITING message gets Escalate and Close (ui, ready, priority 6)
-- [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md): clicking off a dialog opens what you clicked; New and Updated marks on NEEDS YOU and to-dos (ui, refine, priority 8, 12; not refined, nothing asked)
 - [FA-035](tickets/FA-035.md): The community manager's app token is minted at Send time (ready, priority 15)
 - [FA-038](tickets/FA-038.md): The my folder ignores itself, so a private backup tracks it without -f (flow, ready, priority 3; decided)
 - [FA-039](tickets/FA-039.md): Docs that do not assume one provider, and a page on what is Claude-specific (docs, merged, in check, priority 6)
