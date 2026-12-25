@@ -493,9 +493,14 @@ class SendButtons(unittest.TestCase):
 
 
 class TodoReading(unittest.TestCase):
-    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+    def test_a_todo_row_opens_the_dialog_and_has_no_read_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        body = panel[panel.index("  todo() {"):][:3000]
+        self.assertNotIn("todo-read-", body)
+        self.assertNotIn("this.reading", body)
+        self.assertIn("this.readTodo(t, cx)", body[:body.index("todo-done-")])
+        for b in ("todo-done-", "todo-say-", "todo-copy-", "todo-link-"):
+            self.assertIn(f"button(`{b}", body)
         self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
 
 
@@ -733,7 +738,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
-        self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
+        self.assertEqual(self.parse("button-state-todo-done-2"), {"buttonState": "todo-done-2"})
         self.assertEqual(self.parse("test-slow-35000"), {"testButton": {"id": "test-slow", "ms": 35000}})
         self.assertEqual(self.parse("test-fail"), {"testButton": {"id": "test-fail", "fail": True}})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
