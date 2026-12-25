@@ -27,7 +27,12 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
 ## Done: a clearer inbox (2026-12-25)
-Built and merged: [FA-133](tickets/FA-133.md) a local-merge floor's manager runs its one merge command without asking, [FA-132](tickets/FA-132.md) a floor's own ticket statuses win over the role text's list.
+Built and merged: [UX-093](tickets/UX-093.md) clicking off a dialog, [UX-094](tickets/UX-094.md) NEW and UPDATED marks, [FA-133](tickets/FA-133.md) a local-merge floor's manager runs its one merge command without asking, [FA-132](tickets/FA-132.md) a floor's own ticket statuses win over the role text's list.
+
+## Now: a clean landing commit
+Try it: land a Herdr version and read the commit message: no `Co-Authored-By` line.
+Not in it: rewriting past commits.
+- [FA-134](tickets/FA-134.md) the landing commit carries no Claude attribution line (fix, priority 2; one line in `factory/land.py`, small)
 
 ## Done: flow fixes (2026-12-25)
 [FA-052](tickets/FA-052.md), [FA-053](tickets/FA-053.md), [FA-061](tickets/FA-061.md): one-click merge allow, the timer tells an idle floor's manager what to start, near-duplicate asks refused.
