@@ -379,8 +379,8 @@ class Buttons(unittest.TestCase):
         read = panel[panel.index("  async readArchive() {"):panel.index("  storeCommand(cmd, cx) {")]
         self.assertNotIn("setTimeout", read)
         self.assertIn('"timeout"', read)
-        self.assertIn('"archive.py", ["show"], ARCHIVE_TIMEOUT', read)
-        self.assertIn("The archive could not be read:", panel)
+        self.assertIn('"cabinets.py", ["list"], ARCHIVE_TIMEOUT', read)
+        self.assertIn("The cabinets could not be read:", panel)
         self.assertIn("`unreadable: ${this.archiveWhy}`", panel)
 
     def test_no_timer_global_the_shell_lacks_is_used_outside_the_one_default(self):  # UX-149
@@ -409,17 +409,24 @@ class Buttons(unittest.TestCase):
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
-        self.assertIn('this.py("archive.py", ["show"], ARCHIVE_TIMEOUT)', panel)
-        for button in ("storeroom-back", "storeroom-close", "archive-show-"):
+        self.assertIn('this.py("cabinets.py", ["list"], ARCHIVE_TIMEOUT)', panel)
+        for button in ("storeroom-back", "storeroom-close", "cabinet-show-", "cabinet-new", "cabinet-start"):
             self.assertIn(button, panel)
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
-        self.assertIn("Nothing stored", view)
+        self.assertIn("No cabinets", view)
+        self.assertIn("cabinet-${", view)  # UX-158: the human's filing cabinet sprite, not an emoji
+        self.assertNotIn("🗄", view)
+        self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
+        self.assertIn("lit(button(", view)
+        self.assertIn('open: i, note: ""', view)  # a status line does not follow into another screen
+        self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
+        for n in range(4):
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"cabinet-{n}.png").exists())
         self.assertIn("room-storage.png", view)
         self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
         self.assertIn(".items_start()", view)  # the content sits at the top, not centred
         self.assertIn(".flex_1().h_full()", view)
-        self.assertIn("the archive was read and is empty", view)
         self.assertIn("Not read", view)
         self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.png").exists())
         png = (SOURCE.parent / "assets" / "cut17" / "room-storage.png").read_bytes()
@@ -870,6 +877,9 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("press-store-room-door")'), {"storeroom": "open"})
         self.assertEqual(self.js('parseCommand("storeroom-show-1")'), {"storeroom": "show", "n": 1})
         self.assertEqual(self.js('parseCommand("storeroom-back")'), {"storeroom": "back"})
+        self.assertEqual(self.js('parseCommand("storeroom-start")'), {"storeroom": "start"})  # UX-158
+        self.assertEqual(self.js('parseCommand("storeroom-new-home-lights")'), {"storeroom": "new", "name": "home lights"})
+        self.assertEqual(self.js('parseCommand("storeroom-new")'), {"storeroom": "new", "name": ""})
         self.assertEqual(self.js('parseCommand("storeroom-count")'), {"storeroom": "count"})
         self.assertEqual(self.js('parseCommand("star-report-3")'), {"breakroom": "pin", "kind": "report", "n": 3})
         self.assertEqual(self.js('parseCommand("settings")'), {"settings": "open"})

@@ -164,6 +164,9 @@ export function parseCommand(text) {
   if (text === "rail-breakroom" || text === "press-break-room-door") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
   if (text === "rail-storeroom" || text === "press-store-room-door" || text === "storeroom") return { storeroom: "open" }; // the iron door / the store room (UX-149)
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
+  if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
+  const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)
+  if (sn) return { storeroom: "new", name: sn[1] ? sn[1].replace(/-/g, " ") : "" };
   const sr = text.match(/^storeroom-show-(\d+)$/);
   if (sr) return { storeroom: "show", n: Number(sr[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)

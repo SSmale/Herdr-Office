@@ -142,6 +142,21 @@ def cut_room(folder, out, source, name):
     print(name, x1 - x0 + 1, y1 - y0 + 1)
 
 
+def cut_cabinets(folder, out):
+    """UX-158: props-filing-cabinets.jpeg is 4 x 4 cabinets on magenta (wood, grey, green, cream rows); the first of each row is saved as cabinet-0..3.png."""
+    img = pixels(folder / "props-filing-cabinets.jpeg")
+    h, w = len(img), len(img[0])
+    keep = {(x, y) for y in range(h) for x in range(w) if not pink(img[y][x], 130)}
+    for _ in range(2):
+        keep -= {(x, y) for x, y in keep if pink(img[y][x], 50)
+                 and any(p not in keep for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))}
+    for row in range(4):
+        mine = [(x, y) for x, y in keep if y * 4 // h == row and x < w // 4 + w // 8]  # the row's first cabinet (the left of its four)
+        x0, x1, y0, y1 = min(x for x, _ in mine), max(x for x, _ in mine), min(y for _, y in mine), max(y for _, y in mine)
+        png(out / f"cabinet-{row}.png", [[(*img[y][x], 255) if (x, y) in keep and (x, y) in set(mine) else (0, 0, 0, 0) for x in range(x0, x1 + 1)] for y in range(y0, y1 + 1)])
+        print(f"cabinet-{row}", x1 - x0 + 1, y1 - y0 + 1)
+
+
 CAPTION_TOP = 650  # rows from here down hold the captions
 
 
@@ -157,6 +172,8 @@ if __name__ == "__main__":
         cut_remote(folder, out)
     if (folder / "room-storage-large.jpeg").exists():
         cut_room(folder, out, "room-storage-large.jpeg", "room-storage")
+    if (folder / "props-filing-cabinets.jpeg").exists():
+        cut_cabinets(folder, out)
     for where in (folder, folder / "breakroom"):  # UX-150: the break room mockup sits in the break room folder
         if (where / "breakroom-mockup.jpeg").exists():
             cut_room(where, out, "breakroom-mockup.jpeg", "room-break")

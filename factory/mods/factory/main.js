@@ -76,7 +76,7 @@ const ART = { PKG: "RES", CM: "COMM" }; // roles drawn with another role's pictu
 const LATER_NOTE = "Will be held in the mailbox, not delivered now";
 const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20", text: "Yes, ship it on Friday.", at: 2 }, { id: "b", kind: "report", floor: "lamp", when: "2026-12-19 10:00", text: "Basket remembered across visits.", at: 1 }];
 const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
-const SAMPLE_ARCHIVE = [{ floor: "lamp", when: "2026-11-30", text: "Closed floor: the basket report, whole.", at: 2 }, { floor: "lamp", when: "2026-11-01", text: "An old message.", at: 1 }];
+const SAMPLE_CABINETS = [{ id: "home-automation", label: "home-automation", archive: false, notes: [{ name: "lights.md", text: "Hallway bulbs are on the second hub." }], memory: "# Home automation\n\nThe hub is reset in the spring.", transcript: "You: which hub runs the hallway?\nAgent: the second one." }, { id: "archive", label: "Archive", archive: true, notes: [{ name: "lamp 2026-11-30", text: "Closed floor: the basket report, whole." }], memory: "Old reports and messages of closed floors.", transcript: "" }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
 const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
@@ -286,6 +286,7 @@ export default class Factory extends View {
     this.pins = []; // starred answers and reports (pins.py), shown in the break room
     this.storeroom = null; // the store room screen: { open: the archive index shown whole or -1, note }
     this.archive = [];
+    this.cabinetInput = InputState.new({ placeholder: "Name a new cabinet" });
     this.archiveWhy = "";
     this.breakroom = null; // the break room screen: { open: the pin index shown whole or -1, note }
     this.notesPage = null; // the full manager notes page (UX-026): { floor, notes: [{ text, star }], note }
@@ -2802,24 +2803,25 @@ export default class Factory extends View {
     if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
   }
 
-  // Store room (UX-149): the read-only archive of old reports and messages (archive.py); nothing here writes or deletes
+  // Store room (UX-158): a basement of filing cabinets, each a subject that is not a repo (cabinets.py); the panel only makes one and starts its agent
   openStoreroom(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
-    this.storeroom = { open: -1, note: "" };
+    this.storeroom = { open: -1, note: "", started: {} };
     cx.notify();
+    for (const ms of [250, 1000]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
     return tracked(cx, async (cx) => {
       this.archive = await this.readArchive();
-      if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The archive could not be read: ${this.archiveWhy}` };
+      if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The cabinets could not be read: ${this.archiveWhy}` };
       cx.notify();
     });
   }
 
-  // UX-151: reads the archive with a limit, whatever the script does (missing, failing, hanging); never throws, sets this.archiveWhy
+  // UX-151: reads the cabinets with a limit, whatever the script does (missing, failing, hanging); never throws, sets this.archiveWhy
   async readArchive() {
-    if (this.demo) { this.archiveWhy = ""; return SAMPLE_ARCHIVE; }
+    if (this.demo) { this.archiveWhy = ""; return this.archive.length ? this.archive : SAMPLE_CABINETS; }
     const t0 = Date.now();
     try { // the runtime has no timers: exec's own timeout kills the script; a kill (no output, no error text, the full wait) reads as "timeout"
-      const out = await this.py("archive.py", ["show"], ARCHIVE_TIMEOUT);
+      const out = await this.py("cabinets.py", ["list"], ARCHIVE_TIMEOUT);
       const list = JSON.parse(out);
       if (!Array.isArray(list)) throw new Error("not a list");
       this.archiveWhy = ""; return list;
@@ -2831,40 +2833,82 @@ export default class Factory extends View {
 
   storeCommand(cmd, cx) {
     if (cmd.storeroom === "open") return this.openStoreroom(cx);
-    if (cmd.storeroom === "count") { // reads the archive itself if the screen is not open; "unreadable: <reason>" when it cannot
+    if (cmd.storeroom === "count") { // reads the cabinets itself if the screen is not open; "unreadable: <reason>" when it cannot
       return tracked(cx, async (cx) => { if (!this.storeroom) this.archive = await this.readArchive(); this.copy(this.archiveWhy ? `unreadable: ${this.archiveWhy}` : `${this.archive.length}`, cx); });
     }
     if (!this.storeroom) return;
-    if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1 }; cx.notify(); return; }
-    if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1 }; cx.notify(); return; }
+    if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1, note: "" }; cx.notify(); return; }
+    if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1, note: "" }; cx.notify(); return; }
+    if (cmd.storeroom === "new") return this.newCabinet(cmd.name || this.cabinetInput.value(), cx);
+    if (cmd.storeroom === "start") return this.startCabinet(cx);
+  }
+
+  // New cabinet: makes the folder and its memory.md (demo and sandbox: a sample one in memory, never a real folder)
+  newCabinet(name, cx) {
+    return tracked(cx, async (cx) => {
+      try {
+        if (this.demo) {
+          const id = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          if (!id || this.archive.some((c) => c.id === id)) throw new Error(id ? `There is already a cabinet called ${id}` : "Give the cabinet a name");
+          this.archive = [{ id, label: id, notes: [], memory: `# ${name.trim()}\n\nWhat is worth remembering about this subject.\n`, transcript: "", archive: false }, ...this.archive];
+        } else { await this.py("cabinets.py", ["new", name], 20000); this.archive = await this.readArchive(); }
+        this.cabinetInput.set_value("");
+        this.storeroom = { ...this.storeroom, note: `Made the cabinet ${name.trim()}` };
+      } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+      cx.notify();
+    });
+  }
+
+  // Start agent: one agent in the open cabinet's folder; demo and sandbox only mark it started, nothing runs
+  startCabinet(cx) {
+    const c = this.archive[this.storeroom.open];
+    if (!c || c.archive) return;
+    return tracked(cx, async (cx) => {
+      try {
+        if (!this.demo) await this.py("cabinets.py", ["start", c.id], 60000);
+        this.storeroom = { ...this.storeroom, started: { ...this.storeroom.started, [c.id]: true }, note: `Started the agent in ${c.label}` };
+      } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+      cx.notify();
+    });
   }
 
   storeroomView() {
-    const s = this.storeroom, a = this.archive[s.open];
-    const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
-    const head = (x) => `${name(x.floor)}  ·  ${x.when}`;
-    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the art sits beside the list, never under its text (UX-149)
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).items_start().rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // items_start: the content sits at the top, not centred
+    const s = this.storeroom, c = this.archive[s.open];
+    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the basement: the art sits beside the cabinets, never under their text
+      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(16).items_start().rounded(10).overflow_hidden().bg("#2A2D33").border(2).border_color(C.ink) // the basement: a dark concrete floor; items_start: the content sits at the top, not centred
         .child(v_flex().flex_1().h_full().min_h(0).min_w(0).gap(8).children(kids))
-        .when(!a, (e) => e.child(image(`${CUT}/room-storage.png`).w(260).h(208).flex_none())));
-    if (a) return room(
-      h_flex().flex_none().gap(6).items_center().child(label(head(a), 13, C.muted).font_semibold().flex_1().min_w(0))
-        .child(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))),
-      div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
-        .child(TextView.markdown(`archive-${s.open}`, a.text.replace(/\n/g, "  \n")).raw_html(false).selectable().scrollable()
-          .on_link_click((url, cx) => this.followLink(url, cx))));
+        .when(!c, (e) => e.child(image(`${CUT}/room-storage.png`).w(520).h(416).flex_none()))); // the sprites' storage room fills the right side
+    const lit = (b) => div().flex_none().rounded(6).bg(C.cream).child(b); // light buttons: the plain button is ink on nothing, near invisible on the dark floor
+    const note = s.note ? [label(s.note, 12, C.white).font_semibold().w_full().min_w(0).whitespace_normal()] : [];
+    const box = (id, title, text) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
+      .child(label(title, 11, C.muted).font_semibold())
+      .child(div().id(id).max_h(180).overflow_y_scrollbar().child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    if (c) return room(
+      h_flex().flex_none().gap(6).items_center().child(label(`Cabinet: ${c.label}`, 14, C.white).font_semibold().flex_1().min_w(0))
+        .when(!c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
+        .child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx)))),
+      label("Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent.", 12, C.white).w_full().min_w(0).whitespace_normal(),
+      ...note,
+      v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+        .child(box("cabinet-memory", "Memory", c.memory))
+        .child(box("cabinet-transcript", "Chat Transcript", c.transcript))
+        .child(label(`Notes (${c.notes.length})`, 12, C.white).font_semibold())
+        .children(c.notes.map((n, i) => box(`cabinet-note-${i}`, n.name, n.text))));
     return room(
-      h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.ink).font_semibold()).child(div().flex_1())
-        .child(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); })),
-      label("What is no longer live, read-only, newest first. Nothing is moved or deleted here and no tokens are spent.", 12, C.muted).w_full().min_w(0).whitespace_normal(),
-      ...(s.note ? [label(s.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()] : []),
+      h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.white).font_semibold()).child(div().flex_1())
+        .child(lit(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); }))),
+      label("The basement: filing cabinets, one per subject that is not a repo. Shut ones cost nothing.", 12, C.white).w_full().min_w(0).whitespace_normal(),
+      h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
+        .child(lit(button("cabinet-new", "New cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx)))),
+      ...note,
       v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
-        .child(label(`Stored (${this.archive.length})`, 12, C.muted).font_semibold())
-        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "Nothing stored: the archive was read and is empty (no files in factory/state/archive)", 12, C.muted).w_full().min_w(0).whitespace_normal()))
-        .children(this.archive.map((x, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
-          .child(h_flex().gap(6).items_center().child(label(head(x), 11, C.muted).font_semibold().flex_1().min_w(0))
-            .child(button(`archive-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i }; cx.notify(); })))
-          .child(label(preview(x.text), 13, C.ink).w_full().min_w(0).whitespace_normal()))));
+        .child(label(`Cabinets (${this.archive.length})`, 12, C.white).font_semibold())
+        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
+        .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.ink)
+          .child(image(`${CUT}/cabinet-${x.archive ? 2 : i % 2 ? 1 : 0}.png`).w(30).h(60).flex_none()) // the human's filing cabinet sprite: wood, grey, green for the Archive
+          .child(label(x.label, 14, C.ink).font_semibold().flex_1().min_w(0))
+          .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
+          .child(button(`cabinet-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); })))));
   }
 
   // the command's way to open a reference file; a click goes through the link helper
