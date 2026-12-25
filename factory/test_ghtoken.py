@@ -1,5 +1,6 @@
 import subprocess
 import unittest
+from pathlib import Path
 
 import ghtoken
 
@@ -144,6 +145,74 @@ class MintTest(unittest.TestCase):
             token, warn = ghtoken.app_token("a", path, runner(PEM))
             self.assertEqual(token, "")
             self.assertIn("app_id", warn)
+
+
+class CacheTest(unittest.TestCase):
+    def setUp(self):
+        import json
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = f"{self.tmp.name}/floors.json"
+        self.cache = Path(self.tmp.name) / "state"
+        json.dump({"floors": [{"id": "a", "app_id": "1", "app_installation": "2", "app_key": "keychain:k"},
+                              {"id": "b", "app_token": "keychain:t"}]}, open(self.path, "w"))
+        self.calls = 0
+
+    def fetch(self, url, jwt):
+        self.calls += 1
+        return f"ghs_T{self.calls}", ""
+
+    def get(self, floor, now):
+        return ghtoken.app_token(floor, self.path, runner(PEM), lambda p, d: b"sig", self.fetch,
+                                 cache_dir=self.cache, now=now)
+
+    def test_reuses_under_fifty_minutes_and_mints_again_after(self):
+        self.assertEqual(self.get("a", 1000), ("ghs_T1", ""))
+        self.assertEqual(self.get("a", 1000 + 49 * 60), ("ghs_T1", ""))
+        self.assertEqual(self.calls, 1)
+        self.assertEqual(self.get("a", 1000 + 50 * 60), ("ghs_T2", ""))
+        self.assertEqual(self.calls, 2)
+
+    def test_cache_file_is_private_and_outside_the_repository(self):
+        self.get("a", 1000)
+        files = list(self.cache.iterdir())
+        self.assertEqual(len(files), 1)
+        self.assertEqual(files[0].stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("AAAA", files[0].read_text())
+
+    def test_the_pasted_app_token_is_not_cached(self):
+        self.assertEqual(ghtoken.app_token("b", self.path, runner("pasted"), cache_dir=self.cache, now=1), ("pasted", ""))
+        self.assertFalse(self.cache.exists() and list(self.cache.iterdir()))
+
+    def test_a_changed_installation_drops_the_cache(self):
+        import json
+        self.get("a", 1000)
+        json.dump({"floors": [{"id": "a", "app_id": "1", "app_installation": "3", "app_key": "keychain:k"}]},
+                  open(self.path, "w"))
+        self.assertEqual(self.get("a", 1001), ("ghs_T2", ""))
+
+    def test_a_broken_cache_is_ignored(self):
+        self.get("a", 1000)
+        for f in self.cache.iterdir():
+            f.write_text("not json")
+        self.assertEqual(self.get("a", 1001), ("ghs_T2", ""))
+
+    def test_status_names_what_is_missing_and_the_expiry_never_the_key(self):
+        st = ghtoken.status("a", self.path, cache_dir=self.cache, now=1000)
+        self.assertIn("app_id 1", st)
+        self.assertIn("installation 2", st)
+        self.assertIn("no cached token", st)
+        self.get("a", 1000)
+        self.assertIn("cached token expires in 50 minutes", ghtoken.status("a", self.path, cache_dir=self.cache, now=1000))
+        self.assertNotIn("keychain:k", st)
+        import json
+        json.dump({"floors": [{"id": "a", "app_key": "keychain:k"}]}, open(self.path, "w"))
+        st = ghtoken.status("a", self.path, cache_dir=self.cache, now=1000)
+        self.assertIn("missing: app_id, app_installation", st)
+
+    def test_the_request_asks_only_for_issue_and_pull_request_rights(self):
+        self.assertEqual(ghtoken.RIGHTS, {"issues": "write", "pull_requests": "write"})
 
 
 if __name__ == "__main__":

@@ -104,12 +104,12 @@ is not a vault.
    Then clear the clipboard: `pbcopy < /dev/null`.
 4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
    **No expiry to chase (recommended):** instead of pasting a token, store the app's private key once and let the
-   factory mint a fresh one-hour token each time it posts or checks. Store the `.pem` from the clipboard
+   factory mint the one-hour token itself when it posts or checks (kept 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, outside the repository, then made again; the token asks only for issues and pull requests write), so nothing expires unattended. Store the `.pem` from the clipboard
    (`security add-generic-password -U -s herdr-appkey-<floor> -a "$USER" -w "$(pbpaste)"`, then clear the clipboard),
    and in step 4 give the floor `"app_id": "<app id>"`, `"app_installation": "<installation id>"` and
    `"app_key": "keychain:herdr-appkey-<floor>"` (or `op://`) in place of `app_token`. Needs `openssl` (on macOS already);
-   the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
-5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
+   the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used; without it `app_token` still works. A key stored with `-w` must be 128 characters or more, hence `-w "$(pbpaste)"` (FA-034).
+5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches, which of `app_id`, `app_installation` and `app_key` is missing, and when the cached token ends (never the key), and posts nothing.
 6. Labels (FA-059): the community manager sets labels itself, with the same app token, through three commands only:
    `python3 -I factory/community.py list-labels <floor>`, `label <floor> <number> add|remove <label>` (the label must already exist)
    and `create-label <floor> <label> [color]`. They act on the floor's own `gh_repo`, never on a repository named on the command
