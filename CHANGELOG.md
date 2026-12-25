@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.137.0 (2026-12-25)
+
+### Features
+- FA-052 a merge that needs the human is one permit question
+
+### Other
+- Merge pull request #460 from SSmale/feat/fa-052-one-click-merge
+- Merge branch 'main' into feat/fa-052-one-click-merge
+
 ## 0.136.5 (2026-12-25)
 
 ### Other
