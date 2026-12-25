@@ -119,6 +119,10 @@ export function parseCommand(text) {
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "reload-state") return { reloadState: true }; // `banner: visible|hidden, covered: yes|no` on the clipboard
+  const mk = text.match(/^marks-(state|reword|open-first|restart|forget)$/); // UX-094: the NEW/UPDATED marks: counts on the clipboard, reword the first sample question, open the first marked one
+  if (mk) return { marks: mk[1] };
+  const dg = text.match(/^dialog-(state|clickoff|type(?: (.*))?)$/); // UX-093: the answer dialog: its state on the clipboard, a click outside it, text typed in its box
+  if (dg) return { dialog: { op: dg[1].split(" ")[0], text: dg[2] ?? "" } };
   if (text === "stack-prev") return { stack: -1 }; // press Previous in the answer stack
   if (text === "stack-next") return { stack: 1 }; // press Next in the answer stack
   if (text === "remote-fine" || text === "remote-broken") return { remoteDemo: text.slice(7) }; // UX-132: a sample remote floor, reachable or not, in the building view
@@ -855,3 +859,34 @@ export const isNarrow = (width) => Number(width) > 0 && Number(width) < NARROW_W
 // every floor card stays readable and the pane scrolls (never below a readable 0.6).
 export const buildingScale = (w, h, width, total, scroll) =>
   scroll ? Math.max(0.6, Math.min(1.1, (w - 8) / width)) : Math.max(0.2, Math.min(1.1, (w - 8) / width, (h - 8) / total));
+
+// UX-094: what is new or changed since you last opened it. `seen` maps an item's id to a hash of the text you last saw.
+export function textHash(s) {
+  let h = 5381;
+  for (const c of String(s)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+
+// items: [{ id, text }] -> Map id -> "new" (never opened) | "updated" (opened, text since changed); seen unread (null): none marked
+export function marksOf(items, seen) {
+  const out = new Map();
+  if (!seen) return out;
+  for (const { id, text } of items) {
+    if (!id) continue;
+    if (!(id in seen)) out.set(id, "new");
+    else if (seen[id] !== textHash(text)) out.set(id, "updated");
+  }
+  return out;
+}
+
+export function seenAfter(seen, id, text) {
+  return { ...(seen ?? {}), [id]: textHash(text) };
+}
+
+export function seenText(seen) {
+  return JSON.stringify(Object.fromEntries(Object.entries(seen ?? {}).slice(-500)));
+}
+
+export function seenParse(text) {
+  try { const s = JSON.parse(text); return s && typeof s === "object" && !Array.isArray(s) ? s : {}; } catch { return {}; }
+}
