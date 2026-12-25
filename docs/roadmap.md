@@ -29,19 +29,19 @@ Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in t
 ## Done: a clearer inbox (2026-12-25)
 Built and merged: [UX-093](tickets/UX-093.md) clicking off a dialog, [UX-094](tickets/UX-094.md) NEW and UPDATED marks, [FA-133](tickets/FA-133.md) a local-merge floor's manager runs its one merge command without asking, [FA-132](tickets/FA-132.md) a floor's own ticket statuses win over the role text's list.
 
-## Now: a clean landing commit
-Try it: land a Herdr version and read the commit message: no `Co-Authored-By` line.
-Not in it: rewriting past commits.
-- [FA-134](tickets/FA-134.md) the landing commit carries no Claude attribution line (fix, priority 2; one line in `factory/land.py`, small)
+## Done: a clean landing commit (2026-12-25)
+Built and merged: [FA-134](tickets/FA-134.md) the landing commit carries no Claude attribution line.
 
 ## Done: flow fixes (2026-12-25)
 [FA-052](tickets/FA-052.md), [FA-053](tickets/FA-053.md), [FA-061](tickets/FA-061.md): one-click merge allow, the timer tells an idle floor's manager what to start, near-duplicate asks refused.
 
-## Now: the store room and break room (the human, 2026-12-25)
-Try it: the store room is a basement of cabinets, and the break room has its own door and room in the building view.
-Not in it: anything under "Next" below.
-- [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (UX-153 is superseded by it)
-- [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room; findings in the [audit](audit-asks.md)
+## Done: the store room and break room (2026-12-25)
+Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (UX-153 superseded), [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room.
+
+## Now: a new instance checks its tools (the manager, 2026-12-25)
+Try it: run `python3 factory/toolcheck.py` on a machine: it lists each tool the role texts expect as present or missing, with how to get it.
+Not in it: installing anything, version checks. UX-096 and UX-102 are already done; UX-113 and UX-114 are built and wait for the human to try (Next), so they are not dev work.
+- [UX-101](tickets/UX-101.md) the new-instance tool check (flow, ready, about 1 day)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
