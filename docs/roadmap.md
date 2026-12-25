@@ -38,8 +38,10 @@ Built and merged: [FA-134](tickets/FA-134.md) the landing commit carries no Clau
 ## Done: the store room and break room (2026-12-25)
 Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (UX-153 superseded), [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room.
 
-## Now: nothing picked
-Every ticket that was ready is built. The human picks the next increment from Next (see the report for the choices).
+## Now: a new instance checks its tools (the manager, 2026-12-25)
+Try it: run `python3 factory/toolcheck.py` on a machine: it lists each tool the role texts expect as present or missing, with how to get it.
+Not in it: installing anything, version checks. UX-096 and UX-102 are already done; UX-113 and UX-114 are built and wait for the human to try (Next), so they are not dev work.
+- [UX-101](tickets/UX-101.md) the new-instance tool check (flow, ready, about 1 day)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
