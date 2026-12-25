@@ -365,6 +365,20 @@ export function terminalAction(address, floors, shells = []) {
   return ["terminal.peek", { terminal: shells[0].address }];
 }
 
+// FA-118: opens a machine floor's attach shell and checks one appeared (`shells()` lists the host's attach shells for the
+// address). None within `tries` polls: open again once; still none: say so, so a press never fails silently.
+export const pause = (ms) => new Promise((r) => timerAfter(ms, r));
+export async function openAttach(open, shells, wait, tries = 6) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await open();
+    for (let i = 0; i < tries; i++) {
+      await wait();
+      if ((await shells()).length) return { ok: true, why: "" };
+    }
+  }
+  return { ok: false, why: "Terminal: the attach did not open after two tries; check the machine is connected (hc machine ls) and try again" };
+}
+
 // FA-105: why a machine floor's agent cannot be reached at all (its machine is not added or not connected), or "". `state` is
 // status.js's floorState; only the lines that begin "machine " count, a node that is merely not ready can still be attached to.
 export function machineReason(address, floors, state) {

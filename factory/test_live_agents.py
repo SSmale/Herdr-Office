@@ -229,3 +229,34 @@ class MachineOff(unittest.TestCase):
         self.assertIn("cmd.floorState", main)
         self.assertIn("machineReason(agent.address", main)
         self.assertIn("floor-state", SOURCE.read_text())
+
+
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
+class AttachOpensOrSaysWhy(unittest.TestCase):
+    """FA-118: a remote Terminal press opens once, is retried once when no attach shell appears, and says why when it still fails."""
+
+    def go(self, appears):
+        # `appears`: the polls (0-based) from which the attach shell exists; None never
+        script = SOURCE.read_text().replace("export ", "") + f"""
+let opens = 0, polls = 0;
+const appears = {json.dumps(appears)};
+openAttach(async () => {{ opens++; }}, async () => (appears !== null && polls++ >= appears ? [{{ address: "t9" }}] : (polls++, [])), async () => {{}}, 2)
+  .then((r) => console.log(JSON.stringify({{ opens, r }})));"""
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr[-500:]
+        return json.loads(out.stdout)
+
+    def test_a_shell_that_appears_is_one_open(self):
+        got = self.go(0)
+        self.assertEqual((got["opens"], got["r"]["ok"]), (1, True))
+
+    def test_a_missing_shell_is_retried_once(self):
+        got = self.go(None)
+        self.assertEqual(got["opens"], 2)
+        self.assertFalse(got["r"]["ok"])
+        self.assertIn("did not open", got["r"]["why"])
+
+    def test_the_press_uses_it_and_frees_the_guard(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("openAttach(", main)
+        self.assertIn("this.attaching.delete", main)
