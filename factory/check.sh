@@ -2,9 +2,14 @@
 # The gate for this repository: run before saying a change works.
 set -e
 cd "$(dirname "$0")/.."
+# node path begin: /usr/local/bin/node can be v10 in agent shells; the panel tests need 18+
+nvm_bin=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)
+if [ -n "$nvm_bin" ]; then PATH="$nvm_bin:$PATH"; export PATH; fi
+# node path end
 for f in factory/*.sh; do sh -n "$f"; done
 for f in factory/examples/*.json factory/mods/factory/mod.json; do python3 -m json.tool "$f" >/dev/null; done
 # no token-shaped string in anything committed (the tests build theirs in pieces)
+python3 -I factory/myfolder.py # writes factory/my/.gitignore if missing; fails on tracked my/ files in a public clone
 if [ -n "$(git ls-files factory/state)" ]; then echo "factory/state/ holds private chat and logs: it must not be committed"; exit 1; fi
 if git ls-files -z | xargs -0 grep -nE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIV''ATE KEY' 2>/dev/null; then echo "a GitHub token or private key is committed"; exit 1; fi
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q factory

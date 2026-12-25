@@ -30,6 +30,13 @@ interviewer), starts through `factory/gh-env.sh`, which runs in the agent's own 
 `GITHUB_TOKEN`, `GITLAB_TOKEN`, `GITLAB_ACCESS_TOKEN` or `GLAB_TOKEN` is removed. A floor with no token has no access to
 its forge until you give it one; `start-floor.sh` and `health.py` say so. Your own `gh auth status` in your terminal is unchanged.
 
+**Every floor credential is made one way.** Run `factory/make-token.sh <gitlab|cloudflare|github> <floor>` from your own
+shell (never an agent session): it opens the provider's prefilled token page, takes the token on a hidden prompt, and stores
+it in the keychain and in 1Password as `herdr-<service>-<floor>`, printing only the names. Agents read the keychain copy
+and never touch 1Password; `health.py` warns for a keychain token in `floors.json` with no 1Password item (existence only).
+The interface `<service> <floor>` is fixed so Terraform can later create the token in its place with no caller change.
+It replaces the old `glab-tokens.sh` and `glab-to-1password.sh` (they lived only in the running checkout).
+
 **A GitHub token per floor.** Give a floor
 `"gh_token": "keychain:<service>"` (the default; read with `security find-generic-password -w -s <service>`) or
 `"gh_token": "op://vault/item/field"` (read with `op read`, which may need Touch ID and so can fail on an unattended
@@ -97,12 +104,12 @@ is not a vault.
    Then clear the clipboard: `pbcopy < /dev/null`.
 4. In `factory/my/floors.json` give the floor `"app_token": "keychain:herdr-app-<floor>"` (or `op://vault/item/field`).
    **No expiry to chase (recommended):** instead of pasting a token, store the app's private key once and let the
-   factory mint a fresh one-hour token each time it posts or checks. Store the `.pem` from the clipboard
+   factory mint the one-hour token itself when it posts or checks (kept 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, outside the repository, then made again; the token asks only for issues and pull requests write), so nothing expires unattended. Store the `.pem` from the clipboard
    (`security add-generic-password -U -s herdr-appkey-<floor> -a "$USER" -w "$(pbpaste)"`, then clear the clipboard),
    and in step 4 give the floor `"app_id": "<app id>"`, `"app_installation": "<installation id>"` and
    `"app_key": "keychain:herdr-appkey-<floor>"` (or `op://`) in place of `app_token`. Needs `openssl` (on macOS already);
-   the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used.
-5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches and posts nothing.
+   the key goes through a pipe, never a file. With `app_key` set, `app_token` is not used; without it `app_token` still works. A key stored with `-w` must be 128 characters or more, hence `-w "$(pbpaste)"` (FA-034).
+5. Check: `python3 -I factory/community.py check <floor>` says which repositories the token reaches, which of `app_id`, `app_installation` and `app_key` is missing, and when the cached token ends (never the key), and posts nothing.
 6. Labels (FA-059): the community manager sets labels itself, with the same app token, through three commands only:
    `python3 -I factory/community.py list-labels <floor>`, `label <floor> <number> add|remove <label>` (the label must already exist)
    and `create-label <floor> <label> [color]`. They act on the floor's own `gh_repo`, never on a repository named on the command
@@ -205,3 +212,8 @@ The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH 
 
 **From your phone or browser:** manager sessions start with Remote Control and appear in the Claude app (Code)
 under their agent name. The Mac must be awake: closing the lid puts it to sleep.
+
+## What the timer chases (FA-055)
+- A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.
+- An agent that is `blocked` with no open ask or to-do on its floor: the floor manager gets one `TRIAGE` message naming the agent, once per 15 minutes, at most twice per blocked spell. Leaving `blocked` clears the count.
+- Only names are sent, never text from outside. A floor held by the budget gets nothing.

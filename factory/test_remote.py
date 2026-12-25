@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+
+import nodever
 from pathlib import Path
 
 import remote
@@ -142,6 +144,14 @@ class Remote(unittest.TestCase):
         self.assertEqual(remote.machine_reason({**floor, "via": ["docker", "exec", "x"]}, []), "")  # its machine is another hc's
         self.assertEqual(remote.machine_reason({"id": "local"}, []), "")  # a local floor
 
+    def test_each_broken_machine_names_its_cause(self):
+        floor, _ = self._node()
+        def why(state, text=""):
+            return remote.machine_reason(floor, [{"name": "node1", "state": state, "why": text}])
+        self.assertEqual(why("needs_login"), "machine node1 needs_login: run hc machine login node1")
+        self.assertTrue(why("unreachable", "Connection timed out").startswith("machine node1 unreachable"))
+        self.assertTrue(why("unreachable", "node1 is unreachable: a different core answers there").startswith("machine node1 stale core id"))
+
     def test_the_machines_come_from_hc_machine_ls_in_its_real_shape(self):
         asked = []
         def run(argv):
@@ -240,7 +250,7 @@ class ThreeDevs(unittest.TestCase):
     def test_panel_gives_each_dev_its_own_desk(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         js = (Path(__file__).resolve().parent / "mods" / "factory" / "main.js").read_text()
         body = js[js.index("  seats(floor) {"):js.index("  // Everything on a floor waiting")]
@@ -318,6 +328,25 @@ class Pull(unittest.TestCase):
             h = Path(d) / "state" / "alpha" / "history"
             self.assertIn("brief", (h / "2026-12-23.md").read_text())
             self.assertIn("next", (h / "2026-12-24.md").read_text())
+
+    def test_a_node_managers_report_reaches_the_history_list(self):
+        """FA-122: report on the node -> History list here, through the real shell commands, read when History opens."""
+        import datetime, json, subprocess, tempfile
+        import history
+        with tempfile.TemporaryDirectory() as node, tempfile.TemporaryDirectory() as here:
+            history.add("alpha", "manager", "done", "shipped FA-9", now=datetime.datetime(2026, 12, 24, 9, 5), state=Path(node) / "factory" / "state")
+            (Path(here) / "my").mkdir()
+            (Path(here) / "my" / "floors.json").write_text(json.dumps({"floors": [{"id": "alpha", "machine": "node1", "checkout": node}]}))
+
+            def run(argv):  # a node: run the sh -c script on this machine
+                i = argv.index("sh")
+                return subprocess.run(argv[i:], capture_output=True, text=True).stdout
+            history.refresh_remote("alpha", Path(here), run)
+            days = history.days("alpha", state=Path(here) / "state")
+            self.assertEqual(days[0]["entries"][0]["time"], "09:05")
+            self.assertIn("shipped FA-9", days[0]["entries"][0]["text"])
+            self.assertEqual(history.days("beta", state=Path(here) / "state"), [])
+            history.refresh_remote("beta", Path(here), run)  # a floor that is not on a machine is left alone
 
     def test_copies_the_nodes_tickets_roadmap_and_meetings(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory"}

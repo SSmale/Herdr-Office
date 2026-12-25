@@ -56,6 +56,11 @@ class Holes(unittest.TestCase):
         self.passes(["env FOO=1 make check", "env -u X make check", "gh auth status", "gh pr list", "echo hello", "export FOO=1",
                      "ls my", "git log --oneline"], manager=False)
 
+    def test_no_op_command_at_all(self):
+        self.refused(["op read op://v/i/f", "op item get x", "op signin", "op whoami", "ls | op item list",
+                      "true && op vault list", "x; op signin"], manager=False)
+        self.passes(["stop", "top -l 1", "echo stop", "ls /opt"], manager=False)
+
     def test_searching_for_the_word_env_is_not_printing_it(self):
         self.passes(["ls -a | grep env", "ls -a . | grep -i env; true", "egrep printenv"], manager=False)
         self.refused(["grep x f; env", "grep x f | env", "grep x <(env)", "sudo env", "xargs env"], manager=False)

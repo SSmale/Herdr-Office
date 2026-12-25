@@ -11,3 +11,9 @@ Fail a ticket whose new behaviour cannot be opened or pressed through a `herdr-a
 
 ## Works on a remote floor
 Fail a feature that reads a floor's files directly instead of going through the floor's via, unless `docs/exceptions.md` lists it with the human's OK (`docs/remote-nodes.md`). Report it as `blocked: not remote-safe`.
+
+## Tick by exercising
+Tick the `Done when` of the ticket's `## The ask` and each acceptance criterion only by exercising it: a `herdr-app do ...` command plus a shot, attached under `## Checked`. Never tick from the PR text or someone else's report.
+
+## Visual checks use the sandbox
+For visual checks, `herdr-app do` runs and shots of a panel change, never drive the live panel. Run `python3 factory/sandbox.py open <branch|folder>`, then `python3 factory/sandbox.py do <command>` and `python3 factory/sandbox.py shot <file.png>`, and `python3 factory/sandbox.py close` when done. It shows sample floors only: no real floors, state or inbox. Anything that needs those goes to the building manager.

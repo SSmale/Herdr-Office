@@ -4,6 +4,8 @@ import re
 import shutil
 import subprocess
 import unittest
+
+import nodever
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -16,7 +18,7 @@ def run(body):
     return json.loads(out.stdout)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class HungFloor(unittest.TestCase):
     def test_one_hung_floor_does_not_hold_back_the_others(self):
         got = run("""

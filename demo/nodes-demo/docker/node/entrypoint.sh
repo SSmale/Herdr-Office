@@ -11,6 +11,10 @@ for u in ${OBSERVE:-}; do
   printf 'command="/usr/local/bin/herdr-observe-only",restrict,pty %s\n' "$(cat "/keys/$u.pub")" >> /home/herdr/.ssh/authorized_keys
 done
 # ND-020: the human's own key (DEMO_HUMAN_KEY, key text; empty = none): full control, reachable only through the host's 127.0.0.1 ssh port.
+# FA-116: a given key is kept in the humankey volume (root only) and read back when a rebuild gives none; `down -v` forgets it.
+if [ -n "${HUMAN_KEY:-}" ]; then
+  [ -d /humankey ] && { umask 077; printf '%s\n' "$HUMAN_KEY" > /humankey/key; }
+elif [ -s /humankey/key ]; then HUMAN_KEY=$(cat /humankey/key); fi
 [ -n "${HUMAN_KEY:-}" ] && printf '%s\n' "$HUMAN_KEY" >> /home/herdr/.ssh/authorized_keys
 chown herdr:herdr /home/herdr/.ssh/authorized_keys; chmod 600 /home/herdr/.ssh/authorized_keys
 ssh-keygen -A >/dev/null
@@ -68,8 +72,9 @@ if [ -n "${FLOOR:-}" ]; then
   done
   # ND-019: publish the floor's facts as labels on <floor>-manager (read by the web view with one `hc get`).
   su herdr -c "nohup publish-facts $FLOOR >/home/herdr/publish-facts.log 2>&1 &"
-  # Poller: Gitea PR comments -> manager terminal (only with a key; otherwise there is no agent to talk to).
-  if [ -s /home/herdr/.anthropic-key ]; then
+  # FA-115: poller: new Gitea issues, pull requests and comments -> manager/qa/dev terminals (number and link only). It needs the
+  # Gitea read token, not a model key: it runs with the Claude token (FA-113) alone, and spends no tokens when idle.
+  if [ -s /etc/herdr-tokens/read ]; then
     install -d -o herdr -g herdr /home/herdr/.poller
     FLOOR=$FLOOR REPO="$REPO_PATH" ALLOWED="${COMMENTERS:-root}" GITEA_TOKEN_FILE=/etc/herdr-tokens/read nohup poller >/var/log/poller.log 2>&1 &
   fi

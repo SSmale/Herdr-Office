@@ -1,5 +1,394 @@
 # Changelog
 
+## 0.134.0 (2026-12-25)
+
+### Features
+- guard refuses agents reading a floor's app token file (FA-131)
+
+### Other
+- Merge pull request #437 from SSmale/feat/fa-131-app-token-guard
+- FA-131 guard refuses reading the app token file
+
+## 0.133.2 (2026-12-25)
+
+### Other
+- Merge pull request #436 from SSmale/docs/fa-060-check-main
+- FA-060 already covered by prune_branches, ready to check
+
+## 0.133.1 (2026-12-25)
+
+### Other
+- Merge pull request #435 from SSmale/docs/fa-111-check
+- Merge branch 'main' into docs/fa-111-check
+- FA-111 built, ready to check
+- dev, QA and UX use the design sandbox for visual checks (FA-111)
+
+## 0.133.0 (2026-12-25)
+
+### Features
+- chat messages show sender and time (UX-019)
+
+### Fixes
+- chat sender and time in the live panel, not the public copy (UX-019)
+
+### Other
+- Merge pull request #434 from SSmale/feat/ux-019-chat-sender
+- Merge branch 'main' into feat/ux-019-chat-sender
+- UX-019 in review
+
+## 0.132.1 (2026-12-25)
+
+### Other
+- Merge pull request #433 from SSmale/docs/dev-panel-source
+- dev role says where the panel source lives
+
+## 0.132.0 (2026-12-25)
+
+### Features
+- Shuffle desks setting, off by default so agents keep their desk (UX-061)
+
+### Fixes
+- Shuffle desks setting in the live panel, not the public copy (UX-061)
+
+### Other
+- Merge pull request #432 from SSmale/feat/ux-061-shuffle-desks
+- Merge branch 'main' into feat/ux-061-shuffle-desks
+- allow the panel to read its own budget.json (UX-061)
+
+## 0.131.0 (2026-12-25)
+
+### Features
+- Escalate on questions, to-dos and messages, and Close on a waiting message (UX-095)
+
+### Other
+- Merge pull request #431 from SSmale/feat/ux-095-escalate
+- Merge branch 'main' into feat/ux-095-escalate
+
+## 0.130.0 (2026-12-25)
+
+### Features
+- a to-do is one title line and a click opens it in the dialog (UX-096)
+
+### Other
+- Merge pull request #430 from SSmale/feat/ux-096-todo-click
+
+## 0.129.0 (2026-12-25)
+
+### Features
+- one script makes every floor credential in the keychain and 1Password; agents may not run op (FA-063)
+
+### Other
+- Merge pull request #429 from SSmale/feat/fa-063-make-token
+- Merge branch 'main' into feat/fa-063-make-token
+
+## 0.128.0 (2026-12-25)
+
+### Features
+- the community app token is cached 50 minutes and minted with only the rights the post needs (FA-035)
+
+### Other
+- Merge pull request #428 from SSmale/feat/fa-035-app-token-cache
+- Merge branch 'main' into feat/fa-035-app-token-cache
+
+## 0.127.0 (2026-12-25)
+
+### Features
+- the manager parks the human's checkout on wip/<date> and returns it to main (FA-036)
+
+### Other
+- Merge pull request #427 from SSmale/feat/fa-036-checkout-parking
+- merge origin/main into feat/fa-036-checkout-parking
+
+## 0.126.0 (2026-12-25)
+
+### Features
+- factory/my/ ignores itself; the gate fails on tracked my/ files in a public clone (FA-038)
+
+### Fixes
+- the clip ignore test makes my/ the way the factory does (FA-038)
+
+### Other
+- Merge pull request #426 from SSmale/feat/fa-038-my-self-ignores
+- Merge branch 'main' into feat/fa-038-my-self-ignores
+
+## 0.125.5 (2026-12-25)
+
+### Other
+- Merge pull request #425 from SSmale/docs/fa-057-done
+- Merge branch 'main' into docs/fa-057-done
+- FA-057 built by the building manager: status check
+
+## 0.125.4 (2026-12-25)
+
+### Other
+- Merge pull request #424 from SSmale/docs/status-fa-119-121
+- FA-119, FA-120, FA-121 are built and merged: status check
+
+## 0.125.3 (2026-12-25)
+
+### Other
+- Merge pull request #423 from SSmale/docs/drift-fa-124
+- Merge branch 'main' into docs/drift-fa-124
+- list FA-124 on the roadmap
+
+## 0.125.2 (2026-12-25)
+
+### Fixes
+- keep the REPORT blocked bullet whole, push rule bullet after it (FA-120)
+- a dev whose push is refused reports done, the manager never tells it to push and tells it when unblocked (FA-120)
+
+### Other
+- Merge pull request #422 from SSmale/fix/fa-119-attach-popup
+- Merge branch 'main' into fix/fa-119-attach-popup
+- a message to a remote floor's manager is listed; findings (FA-121)
+- findings for the attach shell pop-up, host detection reads the mirrored screen (FA-119)
+
+## 0.125.1 (2026-12-25)
+
+### Fixes
+- the gate puts the newest nvm node first and skips node tests below 18 (FA-124)
+
+### Other
+- Merge pull request #421 from SSmale/fix/fa-124-gate-node
+- Merge branch 'main' into fix/fa-124-gate-node
+
+## 0.125.0 (2026-12-25)
+
+### Features
+- tickets open with the verbatim ask, claims are cited, merges run the gate themselves (FA-117)
+
+### Other
+- Merge pull request #420 from SSmale/feat/fa-117-verbatim-asks
+
+## 0.124.0 (2026-12-25)
+
+### Features
+- a blocked agent's desk says whether it was flagged and who is acting (UX-163)
+
+### Fixes
+- ux: the flagged line has sample data for shots and a short form in the bubble (UX-163)
+
+### Other
+- Merge pull request #419 from SSmale/ux/163-audit
+- Merge branch 'main' into ux/163-audit
+
+## 0.123.0 (2026-12-25)
+
+### Features
+- the timer chases a blocked agent with nothing open, and an unanswered message twice (FA-055)
+
+### Other
+- Merge pull request #418 from SSmale/feat/fa-055-chase-blocked
+- Merge branch 'main' into feat/fa-055-chase-blocked
+
+## 0.122.0 (2026-12-25)
+
+### Features
+- a rebuilt demo node keeps the human's key; readd-machines.sh and per-cause machine reasons (FA-116)
+
+### Other
+- Merge pull request #417 from SSmale/feat/fa-116-rebuild-keeps
+
+## 0.121.0 (2026-12-25)
+
+### Features
+- demo floors' poller announces new issues, pull requests and comments by number and link (FA-115)
+
+### Other
+- Merge pull request #416 from SSmale/feat/fa-114-first-run
+- Merge branch 'main' into feat/fa-114-first-run
+
+## 0.120.0 (2026-12-25)
+
+### Features
+- node first-run screens pre-answered, theme included (FA-114)
+
+### Other
+- Merge pull request #415 from SSmale/feat/fa-114-first-run
+- Merge branch 'main' into feat/fa-114-first-run
+
+## 0.119.2 (2026-12-25)
+
+### Other
+- Merge pull request #398 from SSmale/mgr/ux-156
+- merge main
+- Merge branch 'main' into mgr/ux-156
+- UX-155 on the roadmap
+
+## 0.119.1 (2026-12-24)
+
+### Other
+- Merge pull request #414 from SSmale/qa/ux-162-findings
+- UX-162 done, checked evidence
+- Merge branch 'main' into qa/ux-162-findings
+- UX-162 retest 6 passes
+- UX-162 retest 5 findings
+- UX-162 retest 4 findings
+- UX-162 retest 3 findings
+- UX-162 retest findings
+- UX-162 QA findings
+- note the ok reply proves nothing
+- why the UX-162 live checks were blocked
+
+## 0.119.0 (2026-12-24)
+
+### Features
+- the panel stacks and wraps below 900 px wide (UX-162)
+
+### Fixes
+- scroll-building bottom reveals a last child, so it moves the pane (UX-162)
+- the narrow building drawing keeps its full height so the pane scrolls (UX-162)
+- the stacked inbox is one scrolling list; scroll-<pane> command (UX-162)
+- floor cards stay readable in the narrow building pane, which scrolls (UX-162)
+- ux: the stacked building pane is tall enough to read the floor cards (UX-162)
+
+### Other
+- Merge pull request #413 from SSmale/ux/162-audit
+- Merge branch 'fix/ux-162-cards' into mgr/ux-162
+- Merge branch 'main' into ux/162-audit
+
+## 0.118.0 (2026-12-24)
+
+### Features
+- the health check flags a manager who says work waits on the owner with nothing open for them
+
+### Other
+- Merge pull request #412 from SSmale/feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- Merge branch 'main' into feat/fa-123-waits-unseen
+- FA-123 item 3 dropped
+
+## 0.117.5 (2026-12-24)
+
+### Fixes
+- History on a node floor is read from the node when it opens
+
+### Other
+- Merge pull request #409 from SSmale/fix/fa-122-remote-history
+- Merge branch 'main' into fix/fa-122-remote-history
+- merge main into fix/fa-122-remote-history
+
+## 0.117.4 (2026-12-24)
+
+### Other
+- Merge pull request #411 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-163 a blocked agent shows it was flagged and who acts
+
+## 0.117.3 (2026-12-24)
+
+### Other
+- Merge pull request #410 from SSmale/docs/gitea-floor-brief
+- brief for a floor manager on a Gitea floor
+
+## 0.117.2 (2026-12-24)
+
+### Other
+- Merge pull request #408 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-123 work never waits on the owner unseen
+
+## 0.117.1 (2026-12-24)
+
+### Other
+- Merge pull request #407 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-122 history works on a remote floor
+- UX-162 the panel works in a small window
+
+## 0.117.0 (2026-12-24)
+
+### Features
+- ux: gazette page as three columns plus Waiting For You, small paper summary (UX-161)
+
+### Fixes
+- ux: gazette column headings on one line, small paper card sized to its text (UX-161)
+
+### Other
+- Merge pull request #406 from SSmale/feat/ux-161-gazette-columns
+- Merge branch 'main' into feat/ux-161-gazette-columns
+- sprites test fix
+- UX-161 gazette columns
+
+## 0.116.3 (2026-12-24)
+
+### Fixes
+- the desk-draw test accepts the artOf draw with one or two closing parens
+
+### Other
+- Merge pull request #405 from SSmale/fix/sprites-desk-regex
+
+## 0.116.2 (2026-12-24)
+
+### Fixes
+- sprites desk test follows the office desks drawn via artOf
+
+### Other
+- Merge pull request #404 from SSmale/fix/sprites-desk-test
+- Merge branch 'main' into fix/sprites-desk-test
+
+## 0.116.1 (2026-12-24)
+
+### Other
+- Merge pull request #403 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-161 the picked gazette layout, mockup kept in docs, block notes
+- FA-121 direct messages to a remote manager show in the messages pane
+- FA-120 dev that cannot push reports done; FA-119 and FA-120 in Now
+- UX-160 drop or paste images into the chat bar and inbox
+- FA-119 no finished pop-up for the attach shell
+- audit of terminal, store room and break room asks; fix tickets FA-118, UX-158, UX-159; hold UX-153 and UX-154
+- FA-117 order 5, top of Now with FA-114 to FA-116
+- Merge remote-tracking branch 'origin/main' into ba/remote-gitea-workflow
+- Merge branch 'ba/fa-node-first-run' into ba/remote-gitea-workflow
+- FA-117 fewer made-up features
+- FA-115 and FA-116 remote demo floors watch Gitea and survive a rebuild
+- FA-114 wording, the fix by hand was the building manager's
+
+## 0.116.0 (2026-12-24)
+
+### Features
+- ux: the office at the human's fixed layout, boss desk mirrored, layout mode kept (UX-157)
+
+### Fixes
+- ux: office layout mode no longer crashes (no structuredClone in the shell); the Layout button and treasurer label read (UX-157)
+
+### Other
+- Merge pull request #402 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+
+## 0.115.0 (2026-12-24)
+
+### Features
+- ux: layout mode for the manager's office sprites, entry button and docs (UX-157)
+- ux: layout mode for the manager's office sprites (UX-157, wip)
+
+### Fixes
+- ux: office-layout opens the building manager's office itself (UX-157)
+- ux: Title Case on the layout mode's labels, its panel scrolls (UX-157)
+
+### Other
+- Merge pull request #401 from SSmale/feat/ux-157-office-layout
+- Merge branch 'main' into feat/ux-157-office-layout
+- Merge branch 'ux/157-audit' into feat/ux-157-office-layout
+
+## 0.114.9 (2026-12-24)
+
+### Fixes
+- the desk-draw test counts the office branch as 3 draws, with no floor minimum
+
+### Other
+- Merge pull request #400 from SSmale/fix/ci-desk-draw-test
+
+## 0.114.8 (2026-12-24)
+
+### Fixes
+- the desk-size test follows the office's deskBox definition (UX-155)
+
+### Other
+- Merge pull request #399 from SSmale/fix/ux-155-test-hit
+- Merge branch 'main' into fix/ux-155-test-hit
+
 ## 0.114.7 (2026-12-24)
 
 ### Fixes

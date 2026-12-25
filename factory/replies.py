@@ -12,6 +12,7 @@ import history
 import holding
 
 WAIT = 15 * 60  # seconds without a reply before an item shows as waiting
+CHASES = 2  # FA-055: the most times one unanswered message is chased
 
 
 BARE = {"", "done", "ok", "okay", "noted", "thanks", "thank you", "got it", "understood", "acknowledged", "ack", "yes", "no"}
@@ -25,7 +26,7 @@ def says_nothing_new(reply):
 
 def is_listed(item):
     """Whether the Messages list shows it: your own answer (`question → answer`) leaves once its reply says nothing new."""
-    return not (" → " in item["text"] and item["reply"] and says_nothing_new(item["reply"]))
+    return not item.get("closed") and not (" → " in item["text"] and item["reply"] and says_nothing_new(item["reply"]))
 
 
 def path(factory, floor, name):
@@ -126,10 +127,15 @@ def listing(factory, floors, now=None):
 
 
 def chase(factory, floors, send, now=None):
-    """Asks the floor manager to review each message that has had no reply for WAIT, once. send(name, message) says if it arrived."""
+    """Asks the floor manager to review each message that has had no reply for WAIT, again after another WAIT, at most CHASES
+    times in all (an old `chased: true` counts as 1). send(name, message) says if it arrived."""
     for item in listing(factory, floors, now):
         floor, _, stem = item["id"].partition("/")
-        if not item["waiting"] or item.get("chased"):
+        count = item.get("chases", 1 if item.get("chased") else 0)
+        if not item["waiting"] or count >= CHASES:
+            continue
+        now_ = time.time() if now is None else now
+        if count and now_ - item.get("chased_at", item.get("at", 0)) < WAIT:
             continue
         report = f"python3 -I {factory}/report.py done \"<your answer>\" --re {stem}.md"
         who = f" to {item['to']}" if item["to"] != "manager" else ""
@@ -138,7 +144,7 @@ def chase(factory, floors, send, now=None):
                 f"answer it yourself, or tell the agent it was sent to. If nothing more is needed, close it: {report} "
                 "(say 'no answer needed' and why)."):
             file = path(factory, floor, stem)
-            save(file, {**json.loads(file.read_text()), "chased": True})
+            save(file, {**json.loads(file.read_text()), "chases": count + 1, "chased_at": now_})
 
 
 def stop(factory, item):
@@ -147,6 +153,16 @@ def stop(factory, item):
     if any(x["id"] == item for x in listing(factory, [floor])):
         file = path(factory, floor, stem)
         save(file, {**json.loads(file.read_text()), "quiet": True})
+
+
+def close(factory, item):
+    """Close (UX-095): stop waiting and leave the list. History keeps the message; the inbox file stays."""
+    floor, _, stem = item.partition("/")
+    if any(x["id"] == item for x in listing(factory, [floor])):
+        file = path(factory, floor, stem)
+        saved = json.loads(file.read_text())
+        save(file, {**saved, "quiet": True, "closed": True})
+        history.add(floor, "human", "closed", saved["text"], state=factory / "state")
 
 
 def seen(factory, item):

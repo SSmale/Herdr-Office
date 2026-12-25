@@ -12,6 +12,7 @@ The token is never written to a file or log, and never put in a warning.
 """
 import base64
 import json
+import os
 import re
 import subprocess
 import time
@@ -78,9 +79,14 @@ def _sign(pem, data):
     return done.stdout
 
 
+RIGHTS = {"issues": "write", "pull_requests": "write"}  # all the community manager's post needs
+CACHE_SECONDS = 50 * 60
+
+
 def _fetch(url, jwt):
-    req = urllib.request.Request(url, data=b"", method="POST", headers={
-        "Authorization": f"Bearer {jwt}", "Accept": "application/vnd.github+json", "User-Agent": "factory"})
+    req = urllib.request.Request(url, data=json.dumps({"permissions": RIGHTS}).encode(), method="POST", headers={
+        "Authorization": f"Bearer {jwt}", "Accept": "application/vnd.github+json", "User-Agent": "factory",
+        "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.load(resp)
@@ -108,19 +114,72 @@ def mint(app_id, installation, pem, signer=_sign, fetch=_fetch, now=None):
     return (token, "") if token else ("", warn or "GitHub gave no token")
 
 
-def app_token(floor, path=None, run=_run, signer=_sign, fetch=_fetch):
+def _cache_file(floor, cache_dir):
+    return Path(cache_dir or FACTORY / "state") / f"app-token-{floor}.json"
+
+
+def _cached(floor, inst, cache_dir, now):
+    """(token, expires at) from a cache file made by this installation and under 50 minutes old, else ("", 0)."""
+    try:
+        d = json.load(open(_cache_file(floor, cache_dir)))
+        token, born = d["token"], int(d["minted"])
+        if d["installation"] == str(inst) and isinstance(token, str) and token and 0 <= now - born < CACHE_SECONDS:
+            return token, born + CACHE_SECONDS
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return "", 0
+
+
+def _store(floor, inst, token, cache_dir, now):
+    """Mode 600 from the first byte, under state/, never in the repository. A failure just means no cache."""
+    path = _cache_file(floor, cache_dir)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump({"token": token, "minted": int(now), "installation": str(inst)}, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def app_token(floor, path=None, run=_run, signer=_sign, fetch=_fetch, cache_dir=None, now=None):
     """The floor's GitHub App token. With `app_key` (a keychain/op reference to the app's .pem) plus `app_id` and
-    `app_installation` in floors.json a fresh one is minted each call; else the pasted `app_token` reference."""
+    `app_installation` in floors.json one is minted and kept for 50 minutes (mode 600, under state/); else the
+    pasted `app_token` reference."""
     key_ref = reference(floor, path, key="app_key")
     if not key_ref:
         return resolve(reference(floor, path, key="app_token"), run)
     app_id, inst = reference(floor, path, key="app_id"), reference(floor, path, key="app_installation")
     if not app_id or not inst:
         return "", "app_key needs app_id and app_installation too"
+    now = int(time.time() if now is None else now)
+    if re.fullmatch(r"[\w.-]+", floor):
+        token, _ = _cached(floor, inst, cache_dir, now)
+        if token:
+            return token, ""
     pem, warn = read_key(key_ref, run)
     if not pem:
         return "", warn
-    return mint(app_id, inst, pem, signer, fetch)
+    token, warn = mint(app_id, inst, pem, signer, fetch, now)
+    if token and re.fullmatch(r"[\w.-]+", floor):
+        _store(floor, inst, token, cache_dir, now)
+    return token, warn
+
+
+def status(floor, path=None, cache_dir=None, now=None):
+    """One line for `community.py check`: what is set, what is missing, when the cached token ends. Never the key."""
+    if not reference(floor, path, key="app_key"):
+        return "app_key not set; using app_token" if reference(floor, path, key="app_token") else "no app_key or app_token set"
+    ids = {k: reference(floor, path, key=k) for k in ("app_id", "app_installation")}
+    gone = [k for k, v in ids.items() if not v]
+    if gone:
+        return "missing: " + ", ".join(gone)
+    now = int(time.time() if now is None else now)
+    token, end = _cached(floor, ids["app_installation"], cache_dir, now) if re.fullmatch(r"[\w.-]+", floor) else ("", 0)
+    cache = f"cached token expires in {max(0, (end - now) // 60)} minutes" if token else "no cached token (one is made on use)"
+    return f"app_id {ids['app_id']}, installation {ids['app_installation']}, key set; {cache}"
 
 
 def reference(floor, path=None, key="gh_token"):

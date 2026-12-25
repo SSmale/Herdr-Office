@@ -75,6 +75,8 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
   # FA-085: pre-answer Claude's trust and autocompact prompts for the checkout and the building copy, so the first start has no prompt
   # FA-109: that file lives in the node's claude volume (CLAUDE_CONFIG_DIR), next to the login
   d sh -c 'python3 -I - "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.claude.json" /home/herdr/work/'"$floor"' /home/herdr/factory-src' < "$(dirname "$0")/claude-trust.py"
+  # FA-114: Claude reads ~/.claude.json when CLAUDE_CONFIG_DIR is not in an agent's environment, so answer there too (same keys, merged, safe to repeat)
+  d sh -c 'python3 -I - /home/herdr/.claude.json /home/herdr/work/'"$floor"' /home/herdr/factory-src' < "$(dirname "$0")/claude-trust.py"
 
   # two extra permissions for node managers: message the building manager, use the agent-* helpers
   printf '%s' '{"permissions":{"allow":["Bash(hc send building-manager *)","Bash(agent-*)"]}}' | d sh -c 'mkdir -p ~/.claude && cat > ~/.claude/settings.json'

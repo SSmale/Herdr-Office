@@ -5,6 +5,7 @@ set -eu
 factory=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$factory")
 mkdir -p "$factory/my" "$factory/layouts" "$factory/state" "$factory/inbox"
+python3 -I "$factory/myfolder.py" || true # my/ ignores itself (a private instance's marker stops it)
 for f in floors.json budget.json; do
   [ -e "$factory/my/$f" ] || cp "$factory/examples/$f" "$factory/my/$f"
 done

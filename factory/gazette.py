@@ -56,13 +56,46 @@ def _window(folder, since, now):
 DONE = ("done", "merged", "closed")
 
 
-def _shipped(state, since, now, floors=None):
-    """{floor: ["ID title", ...]}: tickets whose status line became done in a commit between `since` and `now`."""
+def _floors(state, floors=None):
     if floors is None:
         try:
             floors = json.loads((Path(state).parent / "my" / "floors.json").read_text())["floors"]
         except (OSError, ValueError, KeyError):
             floors = []
+    return floors
+
+
+COMING = 3  # ready tickets a floor adds to Coming Up
+
+
+def _coming(state, floors=None):
+    """{floor: ["ID title", ...]}: each floor's `ready` tickets by `order` (then `priority`), at most COMING."""
+    found = {}
+    for f in _floors(state, floors):
+        root = f.get("path")
+        if not root:
+            continue
+        rows = []
+        for path in sorted((Path(root) / f.get("tickets", "docs/tickets")).glob("*.md")):
+            try:
+                text = path.read_text()
+            except OSError:
+                continue
+            head = text.split("\n---", 1)[0]
+            field = lambda k: (re.search(rf"^{k}:\s*(.+)$", head, re.M) or [None, ""])[1].strip()
+            if field("status").split(" ")[0].strip(":,;").lower() != "ready":
+                continue
+            num = lambda k: float(field(k)) if re.fullmatch(r"-?\d+(\.\d+)?", field(k)) else 1e9
+            ident = field("id") or path.stem
+            rows.append((num("order"), num("priority"), ident, plain(f"{ident} {field('title')}".strip(), 100)))
+        if rows:
+            found[f["id"]] = [r[3] for r in sorted(rows)[:COMING]]
+    return found
+
+
+def _shipped(state, since, now, floors=None):
+    """{floor: ["ID title", ...]}: tickets whose status line became done in a commit between `since` and `now`."""
+    floors = _floors(state, floors)
     found = {}
     for f in floors:
         root = f.get("path")
@@ -159,7 +192,7 @@ def page(now, since, state=STATE, nxt="", repos=None):
     building = list(dict.fromkeys(fixes + [plain(str(x), 100) for x in _load(state, "health.json").get("found", [])]))
     red = sum(1 for got in ci.values() if got.get("red"))
     return {"finished": sum(len(v) for v in shipped.values()), "day": f"{now:%Y-%m-%d}", "at": f"{now:%H:%M}", "since": f"{since:%Y-%m-%d %H:%M}",
-            "spend": _spend(state), "needs": _needs(state), "floors": rows, "building": building[:BUILDING],
+            "spend": _spend(state), "needs": _needs(state), "floors": rows, "coming": _coming(state, repos), "building": building[:BUILDING],
             "footer": (f"Next edition {nxt} · " if nxt else "") + ("timer: nothing stalled" if not red else f"timer: {red} red build{'s' * (red != 1)} first")}
 
 

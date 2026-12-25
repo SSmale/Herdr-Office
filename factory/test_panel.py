@@ -6,6 +6,8 @@ import sys
 import subprocess
 import tempfile
 import unittest
+
+import nodever
 from pathlib import Path
 
 SOURCE = Path(__file__).parent / "mods" / "factory" / "text.js"
@@ -44,6 +46,19 @@ class OneFloorPicker(unittest.TestCase):
         for prefix in ("tickets-floor-", "history-", "notes-floor-"):
             self.assertIn(f'floorPicker("{prefix}"', js)
             self.assertNotIn(f"button(`{prefix}${{", js)
+
+
+class ShuffleDesks(unittest.TestCase):
+    def test_desks_are_shuffled_only_when_the_setting_is_on(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertIn("this.shuffle && i > 0", js)
+        self.assertIn("desks?.shuffle === true", js)
+        self.assertIn('set("desks.shuffle"', js)
+        script = "const places = [1, 2, 3, 4, 5]; const o = { shuffle: false };\n" \
+            "for (let i = places.length - 1; o.shuffle && i > 0; i--) { const j = 0; [places[i], places[j]] = [places[j], places[i]]; }\n" \
+            "console.log(places.join());"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(out, "1,2,3,4,5")
 
 
 class StoreyPlan(unittest.TestCase):
@@ -441,7 +456,7 @@ class Buttons(unittest.TestCase):
     def test_expire_marks_only_a_job_working_for_30_seconds(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         code = panel[panel.index("const NO_REPLY_AFTER"):panel.index("// What pressing a button does")].replace("const jobs", "var jobs")
@@ -453,7 +468,7 @@ console.log(JSON.stringify([a.failed, b.failed, c.failed]));"""], capture_output
     def test_a_buttons_look_can_be_asked_for_by_command(self):
         import shutil
         import subprocess
-        if not shutil.which("node"):
+        if not nodever.usable():
             self.skipTest("no node")
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("lookOf(jobs.get(cmd.buttonState))", panel)
@@ -491,9 +506,14 @@ class SendButtons(unittest.TestCase):
 
 
 class TodoReading(unittest.TestCase):
-    def test_a_todo_has_a_read_button_and_its_own_text_id(self):
+    def test_a_todo_row_opens_the_dialog_and_has_no_read_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
-        self.assertIn('button(`todo-read-${i}`, "Read"', panel)
+        body = panel[panel.index("  todo() {"):][:3000]
+        self.assertNotIn("todo-read-", body)
+        self.assertNotIn("this.reading", body)
+        self.assertIn("this.readTodo(t, cx)", body[:body.index("todo-done-")])
+        for b in ("todo-done-", "todo-say-", "todo-copy-", "todo-link-"):
+            self.assertIn(f"button(`{b}", body)
         self.assertIn('${todo ? "todo" : "message"}-${m.id}', panel)
 
 
@@ -508,7 +528,7 @@ class TerminalLast(unittest.TestCase):
         self.assertNotIn('"now-terminal"', panel)
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class Enter(unittest.TestCase):
     """Enter sends what the box held, without the break the text area may answer it with."""
 
@@ -557,6 +577,41 @@ class WeekBanner(unittest.TestCase):
         main = (SOURCE.parent / "main.js").read_text()
         self.assertIn("weekBanner(true", main)
         self.assertIn("cmd.weekFullDemo", main)
+
+
+class NarrowPanel(unittest.TestCase):
+    def test_narrow_width_rule(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([NARROW_W, [0, 705, 899, 900, 1200, 1280].map(isNarrow)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [900, [False, True, True, False, False, False]])
+
+    def test_building_scale_readable_when_narrow(self):
+        script = SOURCE.read_text().replace("export ", "") + "console.log(JSON.stringify([buildingScale(669, 308, 650, 1500, false), buildingScale(669, 308, 650, 1500, true), buildingScale(300, 308, 650, 1500, true)]));"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        wide, narrow, tiny = json.loads(out.stdout)
+        self.assertLess(wide, 0.25)  # fitted to the height: unreadable cards
+        self.assertGreater(narrow, 0.95)  # fitted to the width: the pane scrolls
+        self.assertEqual(tiny, 0.6)
+        self.assertGreater(narrow * 1500, 308)  # the drawing is taller than the pane, so the pane has something to scroll to
+        main = (SOURCE.parent / "main.js").read_text()
+        # the scrolling drawing must not shrink to the pane (QA: content measured as the view, offset stuck at 0)
+        self.assertIn('id("building-scroll")', main)
+        self.assertRegex(main, r'id\("building-scroll"\)[^\n]*child\(scene\.flex_none\(\)\)\.child\(div\(\)\.id\("building-end"\)')
+        # scroll_to_item(kids - 1) is the bottom only when the pane has a last child other than the first
+        self.assertRegex(main, r"building: 2, page: 3")
+
+    def test_panel_width_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify([parseCommand("panel-width 705"), parseCommand("panel-width off"), parseCommand("panel-width")]));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(out.stdout), [{"panelWidth": "705"}, {"panelWidth": "off"}, {"usage": "panel-width"}])
+
+    def test_scroll_pane_command(self):
+        script = SOURCE.read_text().replace("export ", "") + 'console.log(JSON.stringify(["scroll-inbox bottom", "scroll-building top", "scroll-page bottom", "scroll-inbox", "scroll-floor top"].map(parseCommand)));'
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+        got = json.loads(out.stdout)
+        self.assertEqual(got[:3], [{"scrollPane": "inbox", "scrollTo": "bottom"}, {"scrollPane": "building", "scrollTo": "top"}, {"scrollPane": "page", "scrollTo": "bottom"}])
+        self.assertEqual(got[3], {"usage": "scroll"})
+        self.assertIsNone(got[4])
 
 
 class Commands(unittest.TestCase):
@@ -637,6 +692,9 @@ class Commands(unittest.TestCase):
 
     def test_open_a_message(self):
         self.assertEqual(self.parse("open-message-2"), {"openMessage": 2})
+        self.assertEqual(self.parse("escalate-ask-1"), {"escalate": {"kind": "ask", "n": 1}})
+        self.assertEqual(self.parse("escalate-message-3"), {"escalate": {"kind": "message", "n": 3}})
+        self.assertEqual(self.parse("close-message-2"), {"closeMessage": 2})
 
     def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """
@@ -696,7 +754,7 @@ console.log(JSON.stringify([afterOpening(sent, sent[0]), afterOpening(sent, sent
         self.assertEqual(self.parse("chat-new"), {"chatScroll": "new"})
         self.assertEqual(self.parse("chat-earlier"), {"chatEarlier": True})
         self.assertEqual(self.parse("button-state-send"), {"buttonState": "send"})
-        self.assertEqual(self.parse("button-state-todo-read-2"), {"buttonState": "todo-read-2"})
+        self.assertEqual(self.parse("button-state-todo-done-2"), {"buttonState": "todo-done-2"})
         self.assertEqual(self.parse("test-slow-35000"), {"testButton": {"id": "test-slow", "ms": 35000}})
         self.assertEqual(self.parse("test-fail"), {"testButton": {"id": "test-fail", "fail": True}})
         self.assertEqual(self.parse("chat-all"), {"chatScroll": "all"})
@@ -858,6 +916,17 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js(eds + "foldOf(e)"), {"edition": {"id": "c", "read": False}, "older": 1})
         self.assertIsNone(self.js('foldOf([{ id: "a", read: true }])'))
 
+    def test_the_page_columns_and_the_small_paper(self):
+        pg = '{"needs": [{"floor": "a", "text": "Q?"}], "floors": [{"floor": "a", "shipped": ["A-1 x"], "doing": ["A-2 y"], "blocked": ""}, {"floor": "b", "shipped": [], "doing": [], "blocked": "CI red"}], "coming": {"a": ["A-3 z", "A-4 w", "A-5 v", "A-6 u"]}}'
+        cols = self.js(f"pageColumns({pg})")
+        self.assertEqual(cols["waiting"], [{"floor": "a", "text": "Q?"}])
+        self.assertEqual([c["text"] for c in cols["coming"]], ["A-3 z", "A-4 w", "A-5 v"])  # 3 at most
+        self.assertEqual(cols["doing"][1], {"floor": "b", "text": "Blocked: CI red"})
+        one = '{"needs": [], "floors": [{"floor": "a", "shipped": ["A-1 x"], "doing": [], "blocked": ""}], "coming": {}}'
+        self.assertEqual(self.js(f"pageColumns({one})")["shipped"], [{"floor": "", "text": "A-1 x"}])  # one floor: not named
+        self.assertEqual(self.js(f"paperSummary({{page: {pg}}})"), {"waiting": 1, "lines": ["a: shipped 1", "b: blocked 1"]})
+        self.assertEqual(self.js('paperSummary({waiting: 2})'), {"waiting": 2, "lines": []})
+
     def test_the_edition_line(self):
         e = '{ number: 2, day: "2026-12-10", at: "16:00", since: "2026-12-10 06:00" }'
         self.assertEqual(self.js(f'editionLine({e}, "2026-12-10")'), "Edition 2 of today · covers 06:00 to 16:00")
@@ -872,6 +941,13 @@ class ChatPlace(unittest.TestCase):
         main = (SOURCE.parent / "main.js").read_text()
         for name in ("setTimeout", "top_item", "set_offset"):
             self.assertNotIn(name, main)
+
+    def test_chat_shows_sender_and_time(self):
+        # UX-019: an entry's `from` replaces "You", and its `at` is shown as a time
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("function chatTime(at", main)
+        self.assertIn("e.from ?", main)
+        self.assertIn("chatTime(e.at)", main)
 
     def test_chat_add_draws_with_a_kind_the_chat_view_knows(self):
         # `said[e.kind][1]` crashed the render when chat-add added a kind the chat view has no look for
@@ -1320,7 +1396,7 @@ class SelfReloadTest(unittest.TestCase):
         self.assertIn("by ? { by }", (SOURCE.parent / "main.js").read_text())
 
 
-@unittest.skipUnless(shutil.which("node"), "node is not installed")
+@unittest.skipUnless(nodever.usable(), nodever.REASON)
 class NoteLine(unittest.TestCase):
     def run_js(self, body):
         script = SOURCE.read_text().replace("export ", "") + body
@@ -1432,3 +1508,56 @@ class TypingDev(unittest.TestCase):
 
     def test_desks_are_out_of_step_by_their_place(self):
         self.assertNotEqual(self.call("typingFrame(0, 15, 100, 0)"), self.call("typingFrame(0, 15, 100, 1)"))
+
+
+class OfficeLayout(unittest.TestCase):
+    """UX-157: the temporary layout mode of the building manager's office."""
+
+    def js(self, body):
+        pre, _, expr = body.rpartition(";")
+        script = SOURCE.read_text().replace("export ", "") + f"\n{pre};console.log(JSON.stringify({expr or body}));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_commands(self):
+        self.assertEqual(self.js('parseCommand("office-layout")'), {"officeLayout": {}})
+        self.assertEqual(self.js('parseCommand("office-layout care x +10")'), {"officeLayout": {"key": "care", "field": "x", "value": "+10"}})
+        self.assertEqual(self.js('parseCommand("office-layout copy")'), {"officeLayout": {"copy": True}})
+
+    def test_edit_moves_scales_and_flips(self):
+        out = self.js('let l = {boss: {x: 10, y: 20, scale: 1, flip: false}}; l = layoutEdit(l, "boss", "x", "+5"); l = layoutEdit(l, "boss", "y", "-1"); l = layoutEdit(l, "boss", "scale", "+0.25"); l = layoutEdit(l, "boss", "flip", "toggle"); l.boss')
+        self.assertEqual(out, {"x": 15, "y": 19, "scale": 1.25, "flip": True})
+        out = self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "a", "x", "40").a.x')
+        self.assertEqual(out, 40)
+
+    def test_scale_never_reaches_zero_and_unknown_keys_change_nothing(self):
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 0.1, flip: false}}, "a", "scale", "-5").a.scale'), 0.1)
+        self.assertEqual(self.js('layoutEdit({a: {x: 1, y: 1, scale: 1, flip: false}}, "b", "x", "5")'), {"a": {"x": 1, "y": 1, "scale": 1, "flip": False}})
+
+    def test_copy_text_is_a_plain_js_object_with_every_sprite(self):
+        out = self.js('layoutText({boss: {x: 1, y: 2, scale: 1, flip: false}, care: {x: 3, y: 4, scale: 0.5, flip: true}})')
+        self.assertEqual(out, "{\n  boss: { x: 1, y: 2, scale: 1, flip: false },\n  care: { x: 3, y: 4, scale: 0.5, flip: true },\n}")
+
+    def test_mode_is_wired_into_the_office(self):
+        main = (SOURCE.parent / "main.js").read_text()
+        body = main.split("officeLayoutCmd(a, cx) {")[1].split("officeLayoutPanel")[0]
+        self.assertIn("this.view = BUILDING.id", body)  # the command selects the Building floor itself
+        self.assertLess(body.index("this.view = BUILDING.id"), body.index("this.layoutMode = true"))
+        for needle in ("cmd.officeLayout", "layoutText(", "OFFICE_SPRITES", "office-layout-copy"):
+            self.assertIn(needle, main)
+
+
+    def test_fixed_layout_is_the_humans_and_the_boxes_follow_it(self):  # UX-157 step 2
+        out = self.js('OFFICE_LAYOUT')
+        self.assertEqual(out["boss"], {"x": 253, "y": 282, "scale": 1.05, "flip": True})
+        self.assertEqual(out["room"], {"x": 0, "y": 24, "scale": 1, "flip": False})
+        self.assertEqual(list(out), ["room", "boss", "care", "desk", "bank"])
+        box = self.js('layoutBox({left: 0, top: 0, w: 200, h: 100}, {x: 10, y: 20, scale: 1.5, flip: false})')
+        self.assertEqual(box, {"left": 10, "top": 20, "w": 300, "h": 150})
+
+    def test_flipped_art_is_a_real_mirror_file(self):
+        cut = SOURCE.parent / "assets" / "cut17"
+        for st in ("idle", "working", "needs", "blocked"):
+            a, b = (cut / f"BOSS-{st}.png").read_bytes(), (cut / f"BOSS-{st}-flip.png").read_bytes()
+            self.assertEqual(a[16:24], b[16:24])
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("OFFICE_LAYOUT", main)

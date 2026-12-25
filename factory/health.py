@@ -61,6 +61,34 @@ def findings(floors, running, questions, since, red, paces, now, refused=()):
     return found
 
 
+WAITS = re.compile(r"\b(?:waits?|waiting)\s+(?:on|for)\b[^.\n]*\b(?:owner|human)\b|\b(?:owner|human)\b[^.\n]*\b(?:waits?|waiting)\b", re.I)
+
+
+def waits_unseen(floor, report, open_items):
+    """FA-123: the floor manager's latest report says work waits on the owner or human, but nothing is open for them
+    (no to-do, no question): the human cannot see it and the floor sits idle. Plain word matching, no model."""
+    if open_items or not report or not WAITS.search(report):
+        return []
+    return [f"{floor}: waits unseen: the manager's report says work waits on the owner, with no to-do or question open for them"]
+
+
+def latest_manager_report(state, floor):
+    """The text of the floor manager's newest history entry, or ''."""
+    import history
+    days = history.days(floor, limit=1, state=state)
+    mine = [e for d in days for e in d["entries"] if e["who"] == "manager"]
+    return mine[0]["text"] if mine else ""
+
+
+def open_for_human(state, floor):
+    """How many open to-dos and questions the floor has."""
+    count = 0
+    for name in ("todos.md", "questions.md"):
+        path = state / floor / name
+        count += len(re.findall(r"^- \[ \] ", path.read_text(), re.M)) if path.exists() else 0
+    return count
+
+
 def unwrapped(terminals):
     """Agents (terminals running claude) whose launch command does not go through gh-env.sh. Their launch command is all
     that is read: a process environment (ps -E) could print a token, so it is not looked at."""
@@ -83,6 +111,26 @@ def no_token(floors, forge_of=_forge_of):
         if not floor.get(key):
             found.append(f"{floor['id']}: no {key}, so its agents have no access to the forge (see docs/running-agents.md)")
     return found
+
+
+def _op(argv):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=30).returncode
+
+
+def no_1password(floors, op=_op):
+    """A line per keychain credential named in floors.json with no 1Password item (existence only, no value read).
+    1Password missing or locked is one "cannot check" line."""
+    names = sorted({v[len("keychain:"):] for f in floors for k, v in f.items()
+                    if k.endswith("_token") and isinstance(v, str) and v.startswith("keychain:") and len(v) > len("keychain:")})
+    if not names:
+        return []
+    try:
+        if op(["op", "whoami"]) != 0:
+            return ["1Password: cannot check (locked or signed out)"]
+        return [f"{n}: in the keychain but not in 1Password (run factory/make-token.sh, see docs/running-agents.md)"
+                for n in names if op(["op", "item", "get", n, "--fields", "title"]) != 0]
+    except (OSError, subprocess.SubprocessError):
+        return ["1Password: cannot check (op is not installed)"]
 
 
 def request_state(floor, repo_word, number):
@@ -137,7 +185,9 @@ def main():
     running = {t.get("name") for t in json.loads(out.stdout).get("terminals", [])}
     terminals = json.loads(out.stdout).get("terminals", [])
     found = findings(list(floors.values()), running, questions, since, red, paces, now, permit.refusals(FACTORY))
-    found += unwrapped(terminals) + no_token(list(floors.values()))
+    found += unwrapped(terminals) + no_token(list(floors.values())) + no_1password(list(floors.values()))
+    for name in floors:
+        found += waits_unseen(name, latest_manager_report(state, name), open_for_human(state, name))
     new = [line for line in found if line not in saved.get("found", [])]
     state.mkdir(exist_ok=True)
     report = state / "health.md"

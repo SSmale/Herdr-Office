@@ -30,16 +30,33 @@ class Replies(unittest.TestCase):
     def listed(self):
         return replies.listing(self.factory, ["lamp", "shop"])
 
-    def test_a_waiting_message_is_chased_once(self):
+    def test_a_waiting_message_is_chased_after_wait(self):
         self.post(now=1000)
         said = []
         send = lambda name, message: said.append((name, message)) or True
         replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT - 1)
         self.assertEqual(said, [])
         replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
-        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
         self.assertEqual([name for name, _ in said], ["lamp-manager"])
         self.assertIn("--re", said[0][1])
+
+    def test_a_waiting_message_is_chased_again_after_another_wait_twice_at_most(self):
+        self.post(now=1000)
+        said = []
+        send = lambda name, message: said.append((name, message)) or True
+        w = replies.WAIT
+        for at in (w, w + 1, w * 2 - 1, w * 2, w * 9):
+            replies.chase(self.factory, ["lamp"], send, now=1000 + at)
+        self.assertEqual(len(said), 2)
+
+    def test_a_message_replied_to_between_chases_is_not_chased_again(self):
+        stem = self.post(now=1000).rpartition("/")[2][:-3]
+        said = []
+        send = lambda name, message: said.append(name) or True
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT)
+        replies.reply(self.factory, "lamp", [stem], "manager", "done")
+        replies.chase(self.factory, ["lamp"], send, now=1000 + replies.WAIT * 3)
+        self.assertEqual(len(said), 1)
 
     def test_a_waiting_message_to_another_agent_goes_to_the_manager(self):
         file = self.factory / "state" / "lamp" / "sent"
@@ -74,6 +91,12 @@ class Replies(unittest.TestCase):
         self.post(heard=False)  # kept even when the manager could not be told
         [item] = self.listed()
         self.assertEqual((item["floor"], item["to"], item["text"], item["reply"]), ("lamp", "manager", "build the thing", ""))
+
+    def test_a_message_to_a_remote_floors_manager_is_listed_queued_by_default(self):  # FA-121
+        for hold in (False, True):
+            desk.post(self.factory, "beta", f"testing the flow {hold}", lambda name, message: True, 1000 + hold, running=["lamp"], hold=hold)
+        rows = [(i["floor"], i["to"], i["held"]) for i in replies.listing(self.factory, ["lamp", "beta"])]
+        self.assertEqual(rows, [("beta", "manager", True)] * 2)  # queued for the timer by default (UX-076), and listed
 
     def test_a_message_about_a_to_do_is_listed_so_its_reply_shows(self):
         todo = {"id": "cd34", "floor": "lamp", "from": "manager", "line": "- [ ] manager: tidy the checkout | it is behind"}
@@ -187,6 +210,54 @@ class Replies(unittest.TestCase):
         self.assertEqual(self.waiting(9999), [False])
         replies.reply(self.factory, "lamp", [file], "manager", "ok")
         self.assertEqual((self.waiting(9999), self.listed()[0]["reply"]), ([False], "manager: ok"))
+
+    def test_close_removes_a_message_from_the_list_and_history_keeps_it(self):
+        self.post(now=1000)
+        item = self.listed()[0]["id"]
+        replies.close(self.factory, item)
+        self.assertEqual([x["id"] for x in self.listed() if x["listed"]], [])
+        self.assertTrue((self.factory / "state" / "lamp" / "sent").glob("*.json"))
+        self.assertIn("build the thing", "".join(f.read_text() for f in (self.factory / "state" / "lamp" / "history").glob("*.md")))
+        replies.close(self.factory, "lamp/gone")  # an unknown one does nothing
+
+    def test_escalate_tells_the_floor_and_the_building_manager_and_marks_it(self):
+        self.post(now=1000)
+        item = self.listed()[0]["id"]
+        said = []
+        tell = lambda name, message: said.append((name, message)) or True
+        ok, why = desk.escalate(self.factory, ["lamp"], item, tell, 1000 + 3600)
+        self.assertTrue(ok)
+        self.assertEqual([n for n, _ in said], ["lamp-manager", "building-manager"])
+        self.assertIn("build the thing", said[0][1])
+        self.assertIn("lamp", said[0][1])
+        self.assertIn(item, desk.escalated(self.factory))
+        self.assertEqual(self.listed()[0]["reply"], "")  # still open
+
+    def test_a_second_escalate_is_refused_unless_asked_again(self):
+        self.post(now=1000)
+        item = self.listed()[0]["id"]
+        said = []
+        tell = lambda name, message: said.append(name) or True
+        desk.escalate(self.factory, ["lamp"], item, tell, 2000)
+        ok, why = desk.escalate(self.factory, ["lamp"], item, tell, 2001)
+        self.assertFalse(ok)
+        self.assertEqual(len(said), 2)
+        self.assertTrue(desk.escalate(self.factory, ["lamp"], item, tell, 2002, again=True)[0])
+        self.assertEqual(len(said), 4)
+
+    def test_escalating_on_the_building_floor_has_one_recipient(self):
+        desk.post(self.factory, "building", "hello", lambda n, m: True, 1000)
+        item = replies.listing(self.factory, ["building"])[0]["id"]
+        said = []
+        desk.escalate(self.factory, ["building"], item, lambda n, m: said.append(n) or True, 2000)
+        self.assertEqual(said, ["building-manager"])
+
+    def test_nobody_reached_marks_nothing(self):
+        self.post(now=1000)
+        item = self.listed()[0]["id"]
+        self.assertFalse(desk.escalate(self.factory, ["lamp"], item, lambda n, m: False, 2000)[0])
+        self.assertNotIn(item, desk.escalated(self.factory))
+        self.assertFalse(desk.escalate(self.factory, ["lamp"], "nope", lambda n, m: True, 2000)[0])
 
     def test_stopping_an_unknown_item_does_nothing(self):
         replies.stop(self.factory, "lamp/gone")

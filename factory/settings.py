@@ -4,7 +4,7 @@
   settings.py show                  the limits, paces and weights as JSON, for the panel
   settings.py set <key> <value>     change one setting in my/budget.json; a bad value is refused (exit 1, the reason on stderr)
 
-Keys: floor.<id>.pace, floor.<id>.weight, week.max, week.head_start, week.ignore (on|off), notes.cap (1 to 1000, the manager notes the notes page lists). Nothing else is editable here:
+Keys: floor.<id>.pace, floor.<id>.weight, week.max, week.head_start, week.ignore (on|off), notes.cap (1 to 1000, the manager notes the notes page lists), desks.shuffle (on|off, default off: desks keep their places). Nothing else is editable here:
 safety limits, guard rules and permissions are not in budget.json's editable keys. `week.ignore on` ignores the weekly
 limit until the weekly reset, which is stored as the reset's time; after it passes the setting clears itself.
 """
@@ -54,6 +54,7 @@ def view(budget, limits, now):
     seven = limits.get("seven_day") or {}
     return {"paces": list(budget.get("paces", {})), "five": five, "week_used": seven.get("used_percentage"),
             "reset": seven.get("resets_at"), "week": week, "notes_cap": budget.get("notes", {}).get("cap", 100),
+            "shuffle": budget.get("desks", {}).get("shuffle") is True,
             "floors": [{"id": f, "pace": v.get("pace", "off"), "weight": v.get("weight", 1)} for f, v in budget.get("floors", {}).items()]}
 
 
@@ -101,6 +102,12 @@ def change(path, key, value, now, reset, state=history.STATE):
         if new != int(new):
             raise Refused("notes.cap must be a whole number")
         old = holder.get(name, 100)
+    elif key == "desks.shuffle":
+        if value not in ("on", "off"):
+            raise Refused("desks.shuffle must be on or off")
+        holder, name = budget.setdefault("desks", {}), "shuffle"
+        new = value == "on"
+        old = holder.get(name) is True
     else:
         raise Refused(f"{key!r} is not a setting that can be changed here")
     if old == new:

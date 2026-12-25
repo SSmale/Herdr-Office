@@ -2,6 +2,8 @@
 
 One file per ticket (`FA-nnn.md`, `UX-nnn.md`), status in its front matter only. Only a `ready` ticket is built.
 
+A ticket opens with `## The ask`: the human's words quoted verbatim with their date and source, then `Done when:` one sentence a person can check. The dev builds only that; anything the BA adds is marked `assumed:` and built only if the ask needs it. `source:` names a file that exists. One idea per ticket. Older tickets are not rewritten until next touched.
+
 | Ticket | Title | Status |
 |---|---|---|
 | [FA-001](FA-001.md) | Resolve a floor's GitHub token from a reference | done |

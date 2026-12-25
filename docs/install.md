@@ -34,7 +34,7 @@ Logging in is the human's: tell them what to run, and do not guess a password or
 git clone <the repository's address> factory-office && cd factory-office
 factory/setup.sh
 ```
-Good looks like: exit code 0 and no `missing:` lines. It prints `Ready. ...` even when a tool is missing, so read the lines above it: a `missing:` line means go back to step 1 for that tool. The generated files and `factory/my/` are git-ignored, so `git status` stays clean.
+Good looks like: exit code 0 and no `missing:` lines. It prints `Ready. ...` even when a tool is missing, so read the lines above it: a `missing:` line means go back to step 1 for that tool. The generated files are git-ignored, and `factory/my/` ignores itself (`setup.sh` writes `factory/my/.gitignore` holding `*`), so `git status` stays clean.
 
 What `setup.sh` does, and writes:
 - makes `factory/my/`, `factory/layouts/`, `factory/state/` and `factory/inbox/`;
@@ -126,8 +126,8 @@ Check these with whoever runs the machine before you install.
 Today:
 - **Package, shared:** everything else under `factory/`, `docs/`, `herdr-layout/`.
 - **Personal, this machine:** `factory/my/`, `factory/state/`, `factory/inbox/` and `private/`. `state/` and `inbox/` are never tracked anywhere; the gate fails if `state/` is.
-- **Private instance repository against the public copy:** an instance may keep its own private repository that tracks `factory/my/` as a backup *(changes with the instance-files decision, [options K](options.md))*. The public copy leaves `my/` and `private/` out, and has no names, addresses or home paths.
-- **The human's checkout** of a floor's project is theirs; `factory/checkouts.py` only fast-forwards it when that loses nothing; when work is in the way it asks the human *(changes with FA-036, [FA-036](tickets/FA-036.md): the floor manager will keep it clean)*.
+- **Private instance repository against the public copy:** an instance may keep its own private repository that tracks `factory/my/` as a backup (decided, [options K](options.md)): delete the untracked `factory/my/.gitignore`, create the empty marker `factory/my/private-repo` (it stops the helper writing the ignore file back and lets the gate pass), then run `git add factory/my` once for new files, no `-f` needed. Public-repo users do nothing: the next `setup.sh` or gate run writes the ignore file, and the gate fails if a `my/` file is tracked in a clone whose origin is a public host without the marker. The public copy leaves `my/` and `private/` out, and has no names, addresses or home paths.
+- **The human's checkout** of a floor's project is theirs; `factory/checkouts.py` only fast-forwards it when that loses nothing; when work is in the way it tells the floor's manager, who parks it on a branch `wip/<date>` with `factory/park.py` and keeps the checkout on an up-to-date main. Only a real conflict becomes a to-do for the human.
 
 ## What an installer script would do
 Not written. It would: check step 1 and print the install command for what is missing, run `setup.sh`, make the two links of step 5, and offer `add_floor.py`. The logins and tokens would stay manual.
