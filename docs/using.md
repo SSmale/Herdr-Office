@@ -9,7 +9,7 @@ choices. The first time, the page is seeded as a draft from the floor's answered
 `herdr-app do factory.product-<floor>` always starts the interview (to update the page). Every answer you give in the panel is also appended to
 `factory/my/briefs/<floor>.decisions.md`. The manager and BA read both (`proxy.py show <floor>`) and answer from them
 what the page already settles; `report.py` refuses an `--ask` that repeats an open or answered question or logged decision
-(`proxy.py similar`), unless it carries `--reword-of "<words>"` or drops the old one. Money, security, privacy and
+(`proxy.py similar`), unless it carries `--reword-of "<words>"` or drops the old one. `report.py` also refuses an `--ask` or `--todo` whose first six words (lowercase, no punctuation) match an item still open on the human's list on any floor: `already asked: <item> (<floor>)`; carry on without it, or use `--reword-of`/`--drop`. A worker's (dev, qa, ux, docs, ba, res, sec, pkg, infra, sup, told by the agent part of its `<floor>-<agent>` name) ask or to-do is sent to its manager as `QUESTION ...` and never listed; only a manager's reaches the human. Money, security, privacy and
 anything hard to undo still always go to you (`proxy.py gate`). Both files are personal and never committed.
 
 ## Your profile
