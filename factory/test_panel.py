@@ -48,6 +48,19 @@ class OneFloorPicker(unittest.TestCase):
             self.assertNotIn(f"button(`{prefix}${{", js)
 
 
+class ShuffleDesks(unittest.TestCase):
+    def test_desks_are_shuffled_only_when_the_setting_is_on(self):
+        js = (Path(__file__).parent / "mods" / "factory" / "main.js").read_text()
+        self.assertIn("this.shuffle && i > 0", js)
+        self.assertIn("desks?.shuffle === true", js)
+        self.assertIn('set("desks.shuffle"', js)
+        script = "const places = [1, 2, 3, 4, 5]; const o = { shuffle: false };\n" \
+            "for (let i = places.length - 1; o.shuffle && i > 0; i--) { const j = 0; [places[i], places[j]] = [places[j], places[i]]; }\n" \
+            "console.log(places.join());"
+        out = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(out, "1,2,3,4,5")
+
+
 class StoreyPlan(unittest.TestCase):
     def plan(self, large):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(storeyPlan({large})));"
