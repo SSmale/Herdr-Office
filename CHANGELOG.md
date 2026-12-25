@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.134.0 (2026-12-25)
+
+### Features
+- guard refuses agents reading a floor's app token file (FA-131)
+
+### Other
+- Merge pull request #437 from SSmale/feat/fa-131-app-token-guard
+- FA-131 guard refuses reading the app token file
+
 ## 0.133.2 (2026-12-25)
 
 ### Other
