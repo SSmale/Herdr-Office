@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.125.1 (2026-12-25)
+
+### Fixes
+- the gate puts the newest nvm node first and skips node tests below 18 (FA-124)
+
+### Other
+- Merge pull request #421 from SSmale/fix/fa-124-gate-node
+- Merge branch 'main' into fix/fa-124-gate-node
+
 ## 0.125.0 (2026-12-25)
 
 ### Features
