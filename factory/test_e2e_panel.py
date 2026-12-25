@@ -48,6 +48,9 @@ class NewAndUpdatedMarks(unittest.TestCase):  # UX-094
 
     do = DialogClickOff.do
 
+    def setUp(self):
+        self.do("marks-forget")  # nothing seen yet, as on a first start
+
     def marks(self):
         self.do("marks-state")
         return subprocess.run(["pbpaste"], capture_output=True, text=True).stdout

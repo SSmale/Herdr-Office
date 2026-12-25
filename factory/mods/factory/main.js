@@ -1215,6 +1215,7 @@ export default class Factory extends View {
     const marks = this.marks();
     if (op === "state") { const v = [...marks.values()]; this.copy(`new: ${v.filter((x) => x === "new").length}; updated: ${v.filter((x) => x === "updated").length}`, cx); return; }
     if (op === "reword") { const q = this.order?.questions?.[0]; if (q) { const old = q.text; q.text = `${old} (reworded)`; this.state = { ...this.state, [q.floor]: { ...(this.state[q.floor] ?? {}), questions: this.state[q.floor].questions.map((x) => x.text === old ? { ...x, text: q.text } : x) } }; cx.notify(); } return; }
+    if (op === "forget") { this.seen = {}; cx.notify(); return; }
     if (op === "restart") { this.restartSeen(cx); return; }
     const first = this.markItems().find((r) => marks.has(r.id));
     if (first) this.see(first.id, cx);
