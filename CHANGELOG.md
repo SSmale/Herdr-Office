@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.146.1 (2026-12-25)
+
+### Other
+- Merge pull request #490 from SSmale/ba/roadmap-now-done
+- roadmap Now is UX-101
+- roadmap moves FA-134, UX-154, UX-158, UX-159 to Done; Now is empty
+
 ## 0.146.0 (2026-12-25)
 
 ### Features
