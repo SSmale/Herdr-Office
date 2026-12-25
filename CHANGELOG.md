@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.143.2 (2026-12-25)
+
+### Other
+- Merge pull request #481 from SSmale/qa/ux-094
+- FA-132 and FA-133 status done
+- FA-132 and FA-133 checked, done
+
 ## 0.143.1 (2026-12-25)
 
 ### Other
