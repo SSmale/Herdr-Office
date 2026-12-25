@@ -1176,6 +1176,15 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // `marks-restart`: forget what is in memory and read the seen state back as a panel start does (from the file; in the demo, from what it would have written)
+  async restartSeen(cx) {
+    const text = seenText(this.seen);
+    this.seen = null;
+    if (this.demo || checking() || !this.root) this.seen = seenParse(text);
+    else await this.loadSeen(cx);
+    cx.notify();
+  }
+
   markItems() {
     return [...(this.order?.questions ?? []), ...(this.order?.todos ?? [])].filter((r) => !this.held(r.id));
   }
@@ -1206,6 +1215,7 @@ export default class Factory extends View {
     const marks = this.marks();
     if (op === "state") { const v = [...marks.values()]; this.copy(`new: ${v.filter((x) => x === "new").length}; updated: ${v.filter((x) => x === "updated").length}`, cx); return; }
     if (op === "reword") { const q = this.order?.questions?.[0]; if (q) { const old = q.text; q.text = `${old} (reworded)`; this.state = { ...this.state, [q.floor]: { ...(this.state[q.floor] ?? {}), questions: this.state[q.floor].questions.map((x) => x.text === old ? { ...x, text: q.text } : x) } }; cx.notify(); } return; }
+    if (op === "restart") { this.restartSeen(cx); return; }
     const first = this.markItems().find((r) => marks.has(r.id));
     if (first) this.see(first.id, cx);
   }

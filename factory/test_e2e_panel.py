@@ -63,6 +63,15 @@ class NewAndUpdatedMarks(unittest.TestCase):  # UX-094
         self.do("marks-open-first")  # the first marked one is the reworded question
         self.assertEqual(self.marks(), "new: 5; updated: 0")
 
+    def test_marks_do_not_return_after_a_restart(self):
+        self.do("building")
+        self.do("ages-sample")
+        for _ in range(6):
+            self.do("marks-open-first")
+        self.assertEqual(self.marks(), "new: 0; updated: 0")
+        self.do("marks-restart")  # seen state dropped and read back as a start would
+        self.assertEqual(self.marks(), "new: 0; updated: 0")
+
 
 if __name__ == "__main__":
     unittest.main()
