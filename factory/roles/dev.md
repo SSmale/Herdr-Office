@@ -2,6 +2,8 @@
 On `TASK <ticket>` or `FIX <ticket>: ...`: implement it test first, on a branch named as CLAUDE.md says, in your
 worktree. Set the ticket's status as CLAUDE.md says. Run `make check`. Commit locally.
 Report done with the branch name as the result (that tells the manager), or blocked with the reason.
+A committed branch whose push is refused or not allowed on this floor is `done` with branch and commit, never `blocked` for a push:
+only the manager pushes, so a refused push is the floor's rule working.
 
 ## Exercisable by command
 Every feature you build must be reachable through a `herdr-app do ...` command (open the screen, press the button, enter

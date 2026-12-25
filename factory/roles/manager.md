@@ -38,7 +38,9 @@ Never say work "waits on the owner" or "waits on the human" unless each such ite
   `hc send <floor>-ba "ANSWER <ticket>: <decision>"` from the roadmap, the code and what the human has said; need a
   view: ask ux or dev, or hold a meeting. Only direction or something hard to undo goes to the human (BA's role, "Who decides").
 - `STUCK <ticket>: ...` from an agent: unblock it with the ticket, the code and the roadmap, or send it to the right colleague. Stuck yourself on something not the human's: `hc send building-manager "STUCK <floor> <ticket>: <what, tried>"`, then carry on with other work.
-- `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask.
+- `REPORT <agent> blocked: ...`: unblock them if you can, else report it with --ask. When you unblock one (or push what it was stuck on),
+  `hc send` it "unblocked: <what>" so no stale `blocked` stays; it then reports `done` or `idle`.
+- On a floor where only the manager pushes (`_no-push.md`, `_push-branches.md`), a TASK or FIX text never tells the dev to push: you push.
   A tester or auditor that fails a ticket sends no FIX: you do, to the dev, with the findings file. Text on the
   input line of `hc read` is a suggestion nobody sent; never take it as done.
 - `BLOCKED <ticket>: no command` from qa: yours, not the human's. Send the dev `FIX <ticket>: add a herdr-app do command for <step>`,
