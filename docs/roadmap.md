@@ -26,18 +26,20 @@ Accepted by you on 2026-12-23: [BL-166](tickets/BL-166.md), with the weekly limi
 ## Done: the larger floor and the gazette page
 Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in the building view and [FA-046](tickets/FA-046.md) the gazette edition as one fixed page, filled by gazette.build.
 
-## Now: flow fixes (the human, 2026-12-25)
-Picked by the human: the manager's flow gets less clicking and less idling. Order is each ticket's `order:`.
-Try it: allow a merge with one Needs you click; leave a floor idle with startable work and the timer tells its manager what to start; two floors ask the same thing and the second is refused.
-Not in it: safety and setup (FA-027, UX-101) and panel polish; the rest of the old Now block is Next below.
-- [FA-052](tickets/FA-052.md) allowing a merge takes one needs-you click, not two (order 1)
-- [FA-053](tickets/FA-053.md) the timer tells an idle floor's manager what to start, or has the BA find work (order 2)
-- [FA-061](tickets/FA-061.md) report.py refuses a near-duplicate to-do or question, on any floor (order 3)
+## Now: a clearer inbox (the manager, standing order, 2026-12-25)
+Picked while the human is away: the NEEDS YOU stack gets less clicking and shows what changed. Order is each ticket's `order:`.
+Try it: open `N for you`, click a floor name and it opens in one click; reword a question and it shows UPDATED, with a count on the NEEDS YOU button.
+Not in it: sounds or phone push, Escape and number keys, marks on messages or tickets.
+- [UX-093](tickets/UX-093.md) clicking off a dialog closes it and opens what you clicked (order 54)
+- [UX-094](tickets/UX-094.md) NEW and UPDATED marks on questions and to-dos, with a count (order 55)
+Each has an end-to-end test (`herdr-app do` commands). Assumptions are written in the tickets; the human may change them.
+
+## Done: flow fixes (2026-12-25)
+[FA-052](tickets/FA-052.md), [FA-053](tickets/FA-053.md), [FA-061](tickets/FA-061.md): one-click merge allow, the timer tells an idle floor's manager what to start, near-duplicate asks refused.
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Moved from Now on 2026-12-25 when the flow fixes were picked; not refined further until Now is accepted. Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
 - **Held (2026-12-24): the human says the store room and break room were built wrong.** No dev work until they answer: [UX-158](tickets/UX-158.md), [UX-159](tickets/UX-159.md), [UX-153](tickets/UX-153.md), [UX-154](tickets/UX-154.md) (refine). Findings: [audit](audit-asks.md).
-- **Refine, small:** [UX-093](tickets/UX-093.md), [UX-094](tickets/UX-094.md).
 - **Built, waiting for the tester (not dev work):** [FA-113](tickets/FA-113.md), [FA-115](tickets/FA-115.md), [FA-119](tickets/FA-119.md).
 - **With the human to try or decide:** [FA-017](tickets/FA-017.md), [FA-035](tickets/FA-035.md), [FA-036](tickets/FA-036.md), [FA-086](tickets/FA-086.md), [FA-116](tickets/FA-116.md), [FA-121](tickets/FA-121.md), [FA-122](tickets/FA-122.md), [FA-123](tickets/FA-123.md), [FA-129](tickets/FA-129.md), [UX-070](tickets/UX-070.md), [UX-077](tickets/UX-077.md), [UX-095](tickets/UX-095.md), [UX-097](tickets/UX-097.md), [UX-113](tickets/UX-113.md), [UX-114](tickets/UX-114.md), [UX-151](tickets/UX-151.md), [UX-155](tickets/UX-155.md), [UX-157](tickets/UX-157.md), [UX-163](tickets/UX-163.md).
 - **Ideas and later:** [FA-025](tickets/FA-025.md), [UX-073](tickets/UX-073.md), [FA-014](tickets/FA-014.md).
