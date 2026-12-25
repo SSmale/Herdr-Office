@@ -68,8 +68,9 @@ if [ -n "${FLOOR:-}" ]; then
   done
   # ND-019: publish the floor's facts as labels on <floor>-manager (read by the web view with one `hc get`).
   su herdr -c "nohup publish-facts $FLOOR >/home/herdr/publish-facts.log 2>&1 &"
-  # Poller: Gitea PR comments -> manager terminal (only with a key; otherwise there is no agent to talk to).
-  if [ -s /home/herdr/.anthropic-key ]; then
+  # FA-115: poller: new Gitea issues, pull requests and comments -> manager/qa/dev terminals (number and link only). It needs the
+  # Gitea read token, not a model key: it runs with the Claude token (FA-113) alone, and spends no tokens when idle.
+  if [ -s /etc/herdr-tokens/read ]; then
     install -d -o herdr -g herdr /home/herdr/.poller
     FLOOR=$FLOOR REPO="$REPO_PATH" ALLOWED="${COMMENTERS:-root}" GITEA_TOKEN_FILE=/etc/herdr-tokens/read nohup poller >/var/log/poller.log 2>&1 &
   fi

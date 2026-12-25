@@ -20,6 +20,13 @@ Instead of `/login` in each node, the demo nodes can use a long-lived Claude tok
 4. The local building's `factory/my/gateway.env` is never written, and `provision-agents.sh` does not copy the token anywhere else.
 The token is in the compose environment, so `docker inspect` on a node shows it: use this on your own machine only.
 
+## The demo floors react to Gitea (FA-115)
+The node's poller (`demo/nodes-demo/poller`) runs whenever the Gitea read token exists, with or without a model key, and uses no tokens when idle. Every 30 s (`INTERVAL`) it looks at the floor's own repo only and types one line, a number and a link and never Gitea's text, into a terminal:
+- a new issue: `ISSUE #<n> <link>` to `<floor>-manager`; a new pull request: `REVIEW PR #<n> <link>` to `<floor>-qa`;
+- a comment from an allowed commenter (`DEMO_COMMENTERS_<FLOOR>`, default `root`): `COMMENT PR #<n> <link>` to `<floor>-dev`, `COMMENT ISSUE #<n> <link>` to the manager. Comments starting `[agent]` and agent users are skipped.
+- a role the floor does not have gets its message at the manager. What it announced is remembered in `/home/herdr/.poller`, so a restart repeats nothing.
+Try it: open an issue and a pull request with a comment as `root` / `toor` at http://localhost:3000, then look at the three terminals. Prove the restart: `scripts/test-restart.sh` (agents back in `/home/herdr/work/<floor>`, origin right, poller running).
+
 ## What is demo-only, what is yours
 | Demo only (never use elsewhere) | Yours |
 |---|---|
