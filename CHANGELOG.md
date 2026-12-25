@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.134.6 (2026-12-25)
+
+### Other
+- Merge pull request #443 from SSmale/qa/close-b
+- Merge branch 'main' into qa/close-b
+- epic B checked: FA-110, FA-012 done
+
 ## 0.134.5 (2026-12-25)
 
 ### Other
