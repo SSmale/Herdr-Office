@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-24
+Updated 2026-12-25
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -100,6 +100,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
+- [FA-130](tickets/FA-130.md): a host-side "ignore detection" label so an attach shell raises no finished pop-up; FA-119 stays parked (flow, later, priority 20)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
 - [UX-096](tickets/UX-096.md): a to-do is one title line, a click opens it, no Read button (ui, ready, priority 4)
