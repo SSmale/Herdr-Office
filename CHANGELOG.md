@@ -1,5 +1,59 @@
 # Changelog
 
+## 0.143.0 (2026-12-25)
+
+### Features
+- FA-133 a local-merge floor's manager runs its one merge command without asking
+
+### Other
+- Merge pull request #479 from SSmale/feat/fa-133-local-merge
+- Merge remote-tracking branch 'origin/main' into HEAD
+
+## 0.142.4 (2026-12-25)
+
+### Other
+- Merge pull request #478 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap lists FA-132
+
+## 0.142.3 (2026-12-25)
+
+### Other
+- Merge pull request #477 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- FA-133 ready and in Now
+
+## 0.142.2 (2026-12-25)
+
+### Other
+- Merge pull request #475 from SSmale/qa/ux-094
+- Merge branch 'main' into qa/ux-094
+- merge main into qa/ux-094
+- UX-094 checked, done
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+- UX-094 marks-restart command and e2e: marks do not return after a restart
+
+## 0.142.1 (2026-12-25)
+
+### Other
+- Merge pull request #476 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- UX-158, UX-159, UX-154 decided and ready; UX-153 superseded; roadmap
+- FA-133 local-merge manager can run its merge command
+
+## 0.142.0 (2026-12-25)
+
+### Features
+- UX-094 NEW and UPDATED marks on NEEDS YOU questions and to-dos, count on the header button; e2e test
+
+### Fixes
+- UX-094 allow seen.json in the remote-access check; document the marks
+- FA-115 poller no longer dies under qemu on arm64 (GC off, restart loop)
+
+### Other
+- Merge pull request #471 from SSmale/feat/ux-094-new-marks
+- Merge branch 'main' into feat/ux-094-new-marks
+
 ## 0.141.1 (2026-12-25)
 
 ### Other

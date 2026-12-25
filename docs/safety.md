@@ -68,7 +68,7 @@ pushed or posted. With `"push": "branches"` the manager may push branches, pull 
 never main or master, forced or deleting. Pull requests, comments and merges stay yours.
 
 **Local floors** (`"local": true`) have no remote. Branches stay on this Mac and you merge them, unless the floor also has
-`"merge": true`: then its manager merges reviewed, tested branches into main itself (`roles/_local-merge.md`). A `brief` is
+`"merge": true`: then its manager merges reviewed, tested branches into main itself (`roles/_local-merge.md`). The one command it runs unasked is `git -C <the floor's own checkout> merge --no-edit <branch name>`: `start-floor.sh` pre-approves it only for that manager, and `guard.py` refuses any other `git -C ... merge` on the floor (other path, flags, a non-manager). A `brief` is
 a private file the floor reads but must not copy into its repository.
 
 **Gitea and GitLab floors** (`"gitea": true` or `"gitlab": true`, with `"push": "branches"`; off by default): agents

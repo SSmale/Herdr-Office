@@ -38,5 +38,43 @@ class DialogClickOff(unittest.TestCase):
         self.assertIn("reply: half an answer", self.state())
 
 
+@unittest.skipUnless(shutil.which("herdr-app") and shutil.which("pbpaste") and not sandbox.running(), "needs herdr-app on a Mac with no sandbox open")
+class NewAndUpdatedMarks(unittest.TestCase):  # UX-094
+    @classmethod
+    def setUpClass(cls):
+        if sandbox.open_sandbox(str(REPO)):
+            raise unittest.SkipTest("the sandbox window did not open")
+        cls.addClassCleanup(sandbox.close)
+
+    do = DialogClickOff.do
+
+    def setUp(self):
+        self.do("marks-forget")  # nothing seen yet, as on a first start
+
+    def marks(self):
+        self.do("marks-state")
+        return subprocess.run(["pbpaste"], capture_output=True, text=True).stdout
+
+    def test_new_then_updated_then_cleared_by_opening(self):
+        self.do("building")
+        self.do("ages-sample")  # 3 questions and 3 to-dos, all new
+        self.assertEqual(self.marks(), "new: 6; updated: 0")
+        self.do("marks-open-first")
+        self.assertEqual(self.marks(), "new: 5; updated: 0")
+        self.do("marks-reword")  # the seen question's text changes
+        self.assertEqual(self.marks(), "new: 5; updated: 1")
+        self.do("marks-open-first")  # the first marked one is the reworded question
+        self.assertEqual(self.marks(), "new: 5; updated: 0")
+
+    def test_marks_do_not_return_after_a_restart(self):
+        self.do("building")
+        self.do("ages-sample")
+        for _ in range(6):
+            self.do("marks-open-first")
+        self.assertEqual(self.marks(), "new: 0; updated: 0")
+        self.do("marks-restart")  # seen state dropped and read back as a start would
+        self.assertEqual(self.marks(), "new: 0; updated: 0")
+
+
 if __name__ == "__main__":
     unittest.main()

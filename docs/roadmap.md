@@ -30,7 +30,8 @@ Accepted by you on 2026-12-23: [UX-107](tickets/UX-107.md) the larger floor in t
 Picked while the human is away: the NEEDS YOU stack gets less clicking and shows what changed. Order is each ticket's `order:`.
 Try it: open `N for you`, click a floor name and it opens in one click; reword a question and it shows UPDATED, with a count on the NEEDS YOU button.
 Not in it: sounds or phone push, Escape and number keys, marks on messages or tickets.
-- [UX-094](tickets/UX-094.md) NEW and UPDATED marks on questions and to-dos, with a count (order 55)
+- [FA-133](tickets/FA-133.md) a local-merge floor's manager can run its one merge command without asking (fix, priority 2; the human OK'd the guard change, narrow form only)
+- [FA-132](tickets/FA-132.md) a floor's own ticket statuses win over the role text's list (fix, priority 2; text only, small, stops invalid statuses failing a floor's CI)
 Each has an end-to-end test (`herdr-app do` commands). Assumptions are written in the tickets; the human may change them.
 
 ## Done: flow fixes (2026-12-25)
@@ -38,7 +39,7 @@ Each has an end-to-end test (`herdr-app do` commands). Assumptions are written i
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Moved from Now on 2026-12-25 when the flow fixes were picked; not refined further until Now is accepted. Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
-- **Held (2026-12-24): the human says the store room and break room were built wrong.** No dev work until they answer: [UX-158](tickets/UX-158.md), [UX-159](tickets/UX-159.md), [UX-153](tickets/UX-153.md), [UX-154](tickets/UX-154.md) (refine). Findings: [audit](audit-asks.md).
+- **Ready (the human answered 2026-12-25):** [UX-158](tickets/UX-158.md) the store room as a basement of cabinets, [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room. UX-153 is superseded by UX-158. Not started until Now is accepted; findings in the [audit](audit-asks.md).
 - **Built, waiting for the tester (not dev work):** [FA-115](tickets/FA-115.md), [FA-119](tickets/FA-119.md).
 - **With the human to try or decide:** [FA-017](tickets/FA-017.md), [FA-035](tickets/FA-035.md), [FA-036](tickets/FA-036.md), [FA-086](tickets/FA-086.md), [FA-116](tickets/FA-116.md), [FA-121](tickets/FA-121.md), [FA-122](tickets/FA-122.md), [FA-123](tickets/FA-123.md), [FA-129](tickets/FA-129.md), [UX-070](tickets/UX-070.md), [UX-077](tickets/UX-077.md), [UX-095](tickets/UX-095.md), [UX-097](tickets/UX-097.md), [UX-113](tickets/UX-113.md), [UX-114](tickets/UX-114.md), [UX-151](tickets/UX-151.md), [UX-155](tickets/UX-155.md), [UX-157](tickets/UX-157.md), [UX-163](tickets/UX-163.md).
 - **Ideas and later:** [FA-025](tickets/FA-025.md), [UX-073](tickets/UX-073.md), [FA-014](tickets/FA-014.md).
