@@ -164,3 +164,6 @@ Each remote is a project; a team member may have read, write or no access, set b
 
 ## V. Change a node floor's tickets from the panel (idea; not refined)
 [FA-080](tickets/FA-080.md): Up, Down, Park and Comment on a remote node floor's ticket change a copy that the next copy overwrites. Waits on FA-074 (parity) and FA-075 (tickets held in Gitea), which may settle it.
+
+## W. Host idea: an "ignore detection" label for the attach shell (later; not refined)
+[FA-130](tickets/FA-130.md): the host app shows a "finished" pop-up for the shell the Terminal button opens, and has no way to mark a terminal as not an agent. Needs a host change (a label such as `detect=ignore`); FA-119 stays parked until then.
