@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.124.0 (2026-12-25)
+
+### Features
+- a blocked agent's desk says whether it was flagged and who is acting (UX-163)
+
+### Fixes
+- ux: the flagged line has sample data for shots and a short form in the bubble (UX-163)
+
+### Other
+- Merge pull request #419 from SSmale/ux/163-audit
+- Merge branch 'main' into ux/163-audit
+
 ## 0.123.0 (2026-12-25)
 
 ### Features
