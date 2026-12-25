@@ -8,6 +8,13 @@ import { DESK, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js
 import { withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, parseCommand, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, preselected, resolveFile } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
+// a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
+function chatTime(at, now = new Date()) {
+  const d = new Date(at);
+  if (!at || isNaN(d)) return "";
+  const p = (n) => String(n).padStart(2, "0"), hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return d.toDateString() === now.toDateString() ? hm : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${hm}`;
+}
 const UNDO_MS = 10000; // how long Dismiss and Done can be undone
 const BORDER = { working: "#3E7A47", needs: "#E3A72E", blocked: "#B44532", idle: "#77766C" };
 const ROLES = ["MGR", "BA", "DEV", "QA", "UX", "DOCS", "SUP", "INFRA", "RES", "SEC"];
@@ -848,8 +855,9 @@ export default class Factory extends View {
       }
       const i = it.i, e = c.entries[i], paths = e.paths ?? [];
       if (e.kind === "session") return h_flex().id(`chat-${i}`).w_full().min_w(0).justify_center().child(label(`New session${e.since ? ` · ${e.since.replace("T", " ").slice(0, 16)}` : ""}`, 11, C.muted));
-      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(said[e.kind][1]).border(1).border_color(C.navy)
-        .child(label(said[e.kind][0], 11, C.muted).font_semibold())
+      const who = e.from ? `${e.from}` : said[e.kind][0], when = chatTime(e.at);
+      return v_flex().id(`chat-${i}`).w_full().min_w(0).gap(2).p(8).rounded(7).bg(e.from ? C.mint : said[e.kind][1]).border(1).border_color(C.navy)
+        .child(label(when ? `${who} · ${when}` : who, 11, C.muted).font_semibold())
         .child(text(`chat-m-${i}`, chatMarkdown(e.cut ? `${e.text}\n… (cut: the rest is in the terminal)` : e.text, paths), 13, paths));
     }), ...unseen];
     rows.unshift(...earlier);
