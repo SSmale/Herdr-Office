@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.119.2 (2026-12-25)
+
+### Other
+- Merge pull request #398 from SSmale/mgr/ux-156
+- merge main
+- Merge branch 'main' into mgr/ux-156
+- UX-155 on the roadmap
+
 ## 0.119.1 (2026-12-24)
 
 ### Other
