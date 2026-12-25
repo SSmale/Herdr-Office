@@ -6,7 +6,7 @@ RULES = {
     "factory/roles/business-analyst.md": ["The ask", "two ideas", "not found"],
     "factory/roles/dev.md": ["The ask", "factory/check.sh", "never `blocked` for a push"],
     "factory/roles/qa.md": ["The ask", "## Checked", "shot"],
-    "factory/roles/manager.md": ["factory/check.sh", "claim in the PR text", "unblocked: <what>", "never tells the dev to push"],
+    "factory/roles/manager.md": ["factory/check.sh", "claim in the PR text", "unblocked: <what>", "never tells the dev to push", "one permit question and nothing else"],
     "factory/roles/codex-reviewer.md": ["claim in the PR text"],
     "factory/roles/_floor-rules.md": ["not found", "`source:`"],
     "factory/roles/_tickets.md": ["The ask", "Done when"],
@@ -23,6 +23,11 @@ class RoleRules(unittest.TestCase):  # FA-117
             text = (ROOT / f).read_text()
             for w in words:
                 self.assertIn(w, text, f"{f} lost: {w}")
+
+    def test_manager_merge_is_one_permit_question(self):  # FA-052
+        text = (ROOT / "factory/roles/manager.md").read_text()
+        self.assertIn("never also raise a `--todo`", text)
+        self.assertIn("never also raise", text.split("## Asking to run a blocked command once")[1].split("\n## ")[0])
 
 
 if __name__ == "__main__":

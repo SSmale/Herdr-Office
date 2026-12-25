@@ -57,7 +57,7 @@ a question showing the whole command and the reason, with **Allow once** and **N
 it, from the panel or from your own tap in the Claude app (read by a hook from the question box, not from what the
 front desk says). The manager may then run that exact command once, within 24 hours; `factory/state/permits.log` keeps
 every request, decision and use. Anything blocked can be asked for, deploys and deletions included, so read it before
-you allow it. Auto mode may still refuse the command, and the permission is spent either way. Like the rest of the
+you allow it. Auto mode may still refuse the command, and the permission is spent either way. For a merge, that one answer is the whole approval: the manager raises no second item for it and runs the merge itself after "Allow once". Like the rest of the
 guard, this stops mistakes and shortcuts, not a determined script.
 
 **Rewriting branches:** with `"force_push": true` the manager may `git push --force-with-lease` a work branch to fix
