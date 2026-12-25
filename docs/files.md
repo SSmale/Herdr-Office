@@ -40,6 +40,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/gateway-codex.sh`, `codex_outbox.py`, `roles/codex-*.md`, `roles/_codex.md` | The optional Codex agents (`CXR`, `CXS`, `CXT`): the launcher (gateway, sandbox, own Codex home) and the watcher that runs `report.py` for an agent that cannot run `hc`; see [models](models.md) |
 | `factory/update.py`, `test_update.py`, `my/auto-update`, `state/update.json` | Opt-in update from `upstream`: check, tell, apply on a click, undo; mode file and state |
 | `factory/guard.py`, `budget.py`, `my/budget.json`, `limits.py`, `watch.py`, `timer.py`, `hourly.py` | Safety rules, budget, merge watching, the timer and its hourly log entry |
+| `factory/flags.py` | UX-163: the timer writes `state/<floor>/flagged.json`; a blocked agent's desk reads "flagged to <manager> at <time>", "manager is on it" or "not flagged yet" (red). Check: `herdr-app do factory.flag-line <agent>` |
 | `factory/archive.py` | The store room's archive: reads old reports and messages from `factory/state/archive/<floor>/*.md`, newest first, as JSON; read-only |
 | `factory/pins.py` | The break room's starred answers and reports, kept in `factory/state/pins.json` (this machine only; `check.sh` fails if it is committed) |
 | `factory/role_names.json` | The one list of full role names the panel shows (codes stay short in files and commands) |
