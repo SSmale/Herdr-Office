@@ -119,7 +119,7 @@ export function parseCommand(text) {
   if (text === "reload-now") return { reloadNow: true }; // press the Reload button
   if (text === "reload-not-now") return { reloadNotNow: true }; // press Not now in its popup
   if (text === "reload-state") return { reloadState: true }; // `banner: visible|hidden, covered: yes|no` on the clipboard
-  const mk = text.match(/^marks-(state|reword|open-first)$/); // UX-094: the NEW/UPDATED marks: counts on the clipboard, reword the first sample question, open the first marked one
+  const mk = text.match(/^marks-(state|reword|open-first|restart|forget)$/); // UX-094: the NEW/UPDATED marks: counts on the clipboard, reword the first sample question, open the first marked one
   if (mk) return { marks: mk[1] };
   const dg = text.match(/^dialog-(state|clickoff|type(?: (.*))?)$/); // UX-093: the answer dialog: its state on the clipboard, a click outside it, text typed in its box
   if (dg) return { dialog: { op: dg[1].split(" ")[0], text: dg[2] ?? "" } };
