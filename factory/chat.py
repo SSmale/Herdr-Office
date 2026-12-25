@@ -35,6 +35,7 @@ PATH = re.compile(r"(?<![\w/.:~-])(/?(?:[\w.@-]+/)*[\w.@-]+\.[A-Za-z0-9]{1,8})(?
 INJECTED = re.compile(r"^\s*(<(system-reminder|local-command|command-|user-prompt-submit-hook|task-notification)|Caveat:)", re.I)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 HC_TAG = re.compile(r'<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
+HC_LEAD = re.compile(r'\A<hc from="(?:\S+ )?([^"]*?)">(.*?)</hc>', re.S)
 KEYS = ("command", "file_path", "path", "pattern", "description", "url", "query", "prompt")
 HC = os.path.expanduser("~/.local/bin/hc")
 STATE = Path(__file__).resolve().parent / "state"  # gitignored: the kept chat never leaves this machine
@@ -117,11 +118,22 @@ def entries(lines):
                 continue
             btype = block.get("type")
             if btype == "text" and isinstance(block.get("text"), str):
-                text = HC_TAG.sub(lambda m: f"From {m.group(1).split()[-1] if m.group(1).split() else 'agent'}: {m.group(2).strip()}", REMINDER.sub("", block["text"])).strip()
+                text = REMINDER.sub("", block["text"]).strip()
+                sender = ""
+                lead = HC_LEAD.match(text) if kind == "user" else None
+                if lead:  # an `hc` message is a user turn that starts with the header: it is from that agent, not the human
+                    sender = lead.group(1).split()[-1] if lead.group(1).split() else "agent"
+                    text = lead.group(2).strip() + text[lead.end():]
+                text = HC_TAG.sub(lambda m: f"From {m.group(1).split()[-1] if m.group(1).split() else 'agent'}: {m.group(2).strip()}", text).strip()
                 if not text or INJECTED.match(text):
                     continue
                 text, was_cut = cut(text)
-                out.append({"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut, "paths": paths(text, cwd)})
+                entry = {"kind": "said" if kind == "user" else "wrote", "text": text, "cut": was_cut, "paths": paths(text, cwd)}
+                if sender:
+                    entry["from"] = sender
+                if isinstance(row.get("timestamp"), str):
+                    entry["at"] = row["timestamp"]
+                out.append(entry)
             elif btype == "tool_use" and kind == "assistant":
                 text = f"{block.get('name', 'tool')} {subject(block.get('input'), CALL)}".strip()
                 entry = {"kind": "tool", "text": text, "failed": False, "paths": paths(text, cwd)}
