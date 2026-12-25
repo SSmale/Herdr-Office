@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.132.0 (2026-12-25)
+
+### Features
+- Shuffle desks setting, off by default so agents keep their desk (UX-061)
+
+### Fixes
+- Shuffle desks setting in the live panel, not the public copy (UX-061)
+
+### Other
+- Merge pull request #432 from SSmale/feat/ux-061-shuffle-desks
+- Merge branch 'main' into feat/ux-061-shuffle-desks
+- allow the panel to read its own budget.json (UX-061)
+
 ## 0.131.0 (2026-12-25)
 
 ### Features
