@@ -97,4 +97,4 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `docs/windows-node.md` | A snapshot of what does and does not work on a Windows node, row by row, for the `windows-node` epic (FA-125 to FA-129) |
 | `factory/land.py` | lands a Herdr floor branch: fast-forwards the public repo's main to it, pulls it here, gates, reloads the panel, commits |
 | `private/` | Not committed |
-| `factory/test_e2e_panel.py` | End-to-end checks: opens the design sandbox (`factory/sandbox.py`) and drives the real panel with `herdr-app do`; skipped with no `herdr-app`. UX-093: `factory.dialog-state` (clipboard), `dialog-type <text>`, `dialog-clickoff` for the answer dialog's click-outside close. |
+| `factory/test_e2e_panel.py` | End-to-end checks: opens the design sandbox (`factory/sandbox.py`) and drives the real panel with `herdr-app do`; skipped with no `herdr-app`. UX-093: `factory.dialog-state` (clipboard), `dialog-type <text>`, `dialog-clickoff` for the answer dialog's click-outside close. UX-094: `factory.marks-state` (clipboard `new: n; updated: n`), `marks-reword`, `marks-open-first` for the NEW/UPDATED marks. |
