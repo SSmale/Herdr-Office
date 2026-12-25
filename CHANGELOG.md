@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.142.0 (2026-12-25)
+
+### Features
+- UX-094 NEW and UPDATED marks on NEEDS YOU questions and to-dos, count on the header button; e2e test
+
+### Fixes
+- UX-094 allow seen.json in the remote-access check; document the marks
+- FA-115 poller no longer dies under qemu on arm64 (GC off, restart loop)
+
+### Other
+- Merge pull request #471 from SSmale/feat/ux-094-new-marks
+- Merge branch 'main' into feat/ux-094-new-marks
+
 ## 0.141.1 (2026-12-25)
 
 ### Other
