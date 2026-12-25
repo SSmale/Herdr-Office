@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.140.0 (2026-12-25)
+
+### Features
+- FA-056 Stop hook makes an agent continue once with a message unanswered or blocked with nothing asked
+
+### Other
+- Merge pull request #466 from SSmale/feat/fa-056-stop-check
+
+## 0.139.3 (2026-12-25)
+
+### Other
+- Merge pull request #465 from SSmale/qa/close-fa-052
+- FA-052 FA-053 FA-131 checked on main
+
+## 0.139.2 (2026-12-25)
+
+### Other
+- Merge pull request #464 from SSmale/ba/remote-gitea-workflow
+- Merge branch 'main' into ba/remote-gitea-workflow
+- roadmap Next lists only unfinished tickets
+
+## 0.139.1 (2026-12-25)
+
+### Other
+- Merge pull request #463 from SSmale/qa/close-fa-061
+- Merge branch 'main' into qa/close-fa-061
+- FA-061 checked on main
+
 ## 0.139.0 (2026-12-25)
 
 ### Features

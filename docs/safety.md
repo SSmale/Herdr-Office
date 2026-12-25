@@ -123,6 +123,9 @@ text only, so keep a `main` ruleset that requires a pull request.
 **Merges:** the manager hands each merge or pull request (`glab`, or `gh` for GitHub) to `factory/watch.py`, which tells it when the pipeline ends, and
 adds a note and a Mac notification when it merges.
 
+## The Stop hook
+`factory/stop-check.py` (FA-056, human's OK 2026-12-22) keeps an agent working once when it stops with a human message unanswered or blocked with nothing asked. It never blocks twice in a row, never a manager, and fails open: any error lets the agent stop. See [running agents](running-agents.md).
+
 ## The proxy product owner
 A floor's product page (`factory/my/briefs/<floor>.md`) and decisions log let the manager and BA settle a question the
 human already answered. They never settle one that touches money, security, privacy or anything hard to undo: `proxy.py gate`
