@@ -14,9 +14,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import archive
-
 FACTORY = Path(__file__).resolve().parent
+sys.path.insert(0, str(FACTORY))  # the panel runs `python3 -I`, which leaves the script's folder off the path
+import archive  # noqa: E402
 TEXT = (".md", ".txt")
 MEMORY = "memory.md"
 TRANSCRIPT = "transcript.md"

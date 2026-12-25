@@ -419,6 +419,7 @@ class Buttons(unittest.TestCase):
         self.assertNotIn("🗄", view)
         self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
         self.assertIn("lit(button(", view)
+        self.assertIn("if (cmd.close) { this.leaveScreens(); cx.notify(); return; }", panel)  # close repaints
         self.assertIn('open: i, note: ""', view)  # a status line does not follow into another screen
         self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
         for n in range(4):
