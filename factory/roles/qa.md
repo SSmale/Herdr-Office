@@ -17,3 +17,6 @@ Tick the `Done when` of the ticket's `## The ask` and each acceptance criterion 
 
 ## Visual checks use the sandbox
 For visual checks, `herdr-app do` runs and shots of a panel change, never drive the live panel. Run `python3 factory/sandbox.py open <branch|folder>`, then `python3 factory/sandbox.py do <command>` and `python3 factory/sandbox.py shot <file.png>`, and `python3 factory/sandbox.py close` when done. It shows sample floors only: no real floors, state or inbox. Anything that needs those goes to the building manager.
+
+## Never read tokens
+You never need the GitHub token or an app token: `gh` is already wired for you. Do not read, print or look for one; a missing scope is a `blocked` report.
