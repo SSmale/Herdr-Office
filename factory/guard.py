@@ -322,7 +322,30 @@ def pipeline_green(number, cwd, repo=None, none_ok=False):
     return passed(json.loads(out.stdout), none_ok)
 
 
-def git(args, manager, may_force=False):
+def local_checkouts(floor):
+    """The floor's own repositories, when its manager has the standing permission to merge locally."""
+    if floor.get("merge") is not True or floor.get("local") is not True or not floor.get("path"):
+        return ()
+    root = os.path.realpath(os.path.expanduser(floor["path"]))
+    return tuple(os.path.join(root, r) for r in floor.get("repos") or ()) or (root,)
+
+
+def local_merge_form(args, manager, checkouts):
+    """On a local-merge floor the manager's one merge: git -C <the floor's checkout> merge --no-edit <branch>. Any other `git -C ... merge` is refused."""
+    if not checkouts or "merge" not in args or "-C" not in args:
+        return None
+    if not manager:
+        return "only the floor manager merges, and only with git -C <the floor's checkout> merge --no-edit <branch>"
+    if (len(args) == 5 and args[0] == "-C" and args[2:4] == ["merge", "--no-edit"] and os.path.realpath(os.path.expanduser(args[1])) in checkouts
+            and re.fullmatch(r"[A-Za-z0-9_][\w./-]*", args[4]) and ".." not in args[4]):
+        return None
+    return "merge with exactly: git -C <the floor's own checkout> merge --no-edit <branch name>"
+
+
+def git(args, manager, may_force=False, checkouts=()):
+    why = local_merge_form(args, manager, checkouts)
+    if why:
+        return why
     while args and args[0].startswith("-"):
         if args[0] == "--config-env" or args[0].startswith("--config-env=") or args[0] == "-c" and args[1:2] and args[1].startswith("alias."):
             return "no aliases or config from the environment"
@@ -485,7 +508,7 @@ def cm_edits_issue(agent, name, args):
 
 
 def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_merge=True, caretaker=False, may_push=True, merge_repos=(), merge_tested=(), tester=False,
-            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr="", agent=""):
+            signed=signed_off, retryable=job_retryable, may_force=False, retry_jobs=(), gh_merge="", mergeable=own_pr, open_pr="", open_mr="", agent="", local_merge=()):
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
@@ -501,7 +524,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     text, inner = pieces(command)
     for sub in inner:
         why = refusal(sub, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr, open_mr=open_mr, agent=agent)
+                      merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, open_pr=open_pr, open_mr=open_mr, agent=agent, local_merge=local_merge)
         if why:
             return why
     try:
@@ -534,7 +557,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                     and not (open_mr and manager and opens_mr(name, words[i + 1:], open_mr)):  # forge() holds it to one form
                 why = "this project is public: nothing is pushed or posted without the human. Commit locally and --ask"
             elif name == "git":
-                why = git(words[i + 1:], manager, may_force)
+                why = git(words[i + 1:], manager, may_force, local_merge)
             elif name == "glab" and moved and without_repo(words[i + 1:])[:2] in (["mr", "merge"], ["mr", "accept"]) and without_repo(words[i + 1:]) == words[i + 1:]:
                 why = "after cd, name the repository: glab mr merge <number> -R <group/project>"
             elif name in ("glab", "gh"):
@@ -543,7 +566,7 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
                 for inner in words[i + 1:]:
                     if " " in inner:
                         why = why or refusal(inner, manager, cwd, green, support, may_merge, may_push=may_push, merge_repos=merge_repos,
-                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, agent=agent)
+                                         merge_tested=merge_tested, tester=tester, signed=signed, retryable=retryable, may_force=may_force, retry_jobs=retry_jobs, gh_merge=gh_merge, mergeable=mergeable, agent=agent, local_merge=local_merge)
             if why:
                 return why
     return None
@@ -643,7 +666,8 @@ def run():
                   merge_repos=tuple(floor.get("merge_repos", ())),
                   merge_tested=tuple(floor.get("merge_tested", ())), retry_jobs=tuple(floor.get("retry_jobs", ())), tester=name.endswith("-qa"),
                   may_force=floor.get("force_push") is True,
-                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""), open_mr=floor.get("open_mr", ""), agent=name)
+                  gh_merge=floor.get("gh_repo", "") if floor.get("merge_token") else "", open_pr=floor.get("open_pr", ""), open_mr=floor.get("open_mr", ""), agent=name,
+                  local_merge=local_checkouts(floor))
     kept = None if why else held_send(command, name, permit.FACTORY, time.time())
     if kept:
         print(kept, file=sys.stderr)
