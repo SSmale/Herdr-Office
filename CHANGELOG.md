@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.136.0 (2026-12-25)
+
+### Features
+- FA-129 Windows node pull, live, git and History without sh
+
+### Other
+- Merge pull request #453 from SSmale/feat/fa-129-windows-git-gitea-history
+- Merge branch 'main' into feat/fa-129-windows-git-gitea-history
+
 ## 0.135.0 (2026-12-25)
 
 ### Features
