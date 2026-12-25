@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.143.5 (2026-12-25)
+
+### Other
+- Merge pull request #483 from SSmale/mgr/fa-134
+- FA-134 landing commit without Claude attribution
+
 ## 0.143.4 (2026-12-25)
 
 ### Other
