@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.143.3 (2026-12-25)
+
+### Other
+- Merge pull request #473 from SSmale/mgr/drift-roadmap
+- roadmap Now is done, Next moves up
+- Merge branch 'main' into mgr/drift-roadmap
+- roadmap drops UX-094, done
+- roadmap drops UX-093 and FA-113, both done
+
 ## 0.143.2 (2026-12-25)
 
 ### Other
