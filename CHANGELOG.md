@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.143.0 (2026-12-25)
+
+### Features
+- FA-133 a local-merge floor's manager runs its one merge command without asking
+
+### Other
+- Merge pull request #479 from SSmale/feat/fa-133-local-merge
+- Merge remote-tracking branch 'origin/main' into HEAD
+
 ## 0.142.4 (2026-12-25)
 
 ### Other
