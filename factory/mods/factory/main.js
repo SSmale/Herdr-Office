@@ -411,6 +411,12 @@ export default class Factory extends View {
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
+    if (cmd.dialog) { // UX-093: `dialog-state` (clipboard), `dialog-type <text>`, `dialog-clickoff`
+      if (cmd.dialog.op === "state") this.copy(`open: ${this.answering ? "yes" : "no"}; stack: ${this.stack ? "yes" : "no"}; reply: ${this.reply}`, cx);
+      else if (cmd.dialog.op === "type" && this.answering && !this.answering.done) { this.reply = cmd.dialog.text; this.putReply(this.reply); this.keep(); }
+      else if (cmd.dialog.op === "clickoff") this.clickOff(cx);
+      return;
+    }
     if (cmd.gazetteUnread) { this.copy(this.gazette.some((e) => !e.read) ? "1" : "0", cx); return; }
     if (cmd.gazette) { this.pressPaper(cmd.gazette, cx); return; }
     if (cmd.pressTerminal) { this.peek(cmd.pressTerminal === true ? this.chat : { address: cmd.pressTerminal }); cx.notify(); return; } // `terminal-press [address]`; the Terminal button's action // peek-allowed: do command
@@ -1159,6 +1165,14 @@ export default class Factory extends View {
 
   draftKey({ f, q, todo }) {
     return todo ? `todo ${todo}` : JSON.stringify([f.id, q.from, q.text]);
+  }
+
+  // UX-093: a press outside the answer dialog's card closes it; what is typed stays as a draft (keep) for the next open
+  clickOff(cx) {
+    if (!this.answering) return;
+    this.keep();
+    this.answering = null; this.stack = null;
+    cx.notify();
   }
 
   // opens the answer dialog on a question or a to-do, with what was last typed and ticked there
@@ -3150,7 +3164,8 @@ export default class Factory extends View {
       cx.notify();
     };
     return div().id("answer").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
-      .child(v_flex().w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+      .child(v_flex().id("answer-card").w(520).max_h(Math.max(300, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+        .on_mouse_down_out((_e, cx) => this.clickOff(cx))
         .child(h_flex().w_full().gap(8).items_center()
           .child(div().flex_1().min_w(0).child(label(todo ? `Message ${f.name} · ${roleName(q.from)} about your to-do` : `${f.name} · ${roleName(q.from)} ${done ? "was asked" : "asks"}`, 13, C.muted).font_semibold()))
           .when(!!stack, (e) => e.child(label(`${stack.n + 1} of ${stack.items.length}`, 13, C.ink).font_semibold())))
