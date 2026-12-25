@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.125.5 (2026-12-25)
+
+### Other
+- Merge pull request #425 from SSmale/docs/fa-057-done
+- Merge branch 'main' into docs/fa-057-done
+- FA-057 built by the building manager: status check
+
 ## 0.125.4 (2026-12-25)
 
 ### Other
