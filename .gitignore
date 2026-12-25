@@ -12,4 +12,3 @@ factory/claude-hooks.json
 factory/front-desk-hooks.json
 factory/layouts/factory.json
 factory/mods/*/gpui-kit.d.ts
-factory/my/
