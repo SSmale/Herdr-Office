@@ -4,6 +4,7 @@
 Exit 2 blocks the command and shows the agent why. A guard rail, not a sandbox: it reads the command text, so a
 script that hides a push gets past it. Protect `main` on the server as well.
 """
+import fnmatch
 import json
 import os
 import re
@@ -108,9 +109,27 @@ LOGIN_NAME = re.compile(r"\b(gh:github\.com|glab(-cli)?\b)")
 LOGIN_READERS = {"vim", "vi", "nvim", "nano", "emacs", "pbcopy", "source", ".", "open", "code", "view", "ls", "tar", "zip", "ditto", "rsync", "find", "stat", "file", "base64", "diff", "head", "scp"}
 
 
+APP_TOKEN_WHY = "a floor's app token is not read by agents"
+APP_TOKEN_SAMPLE = "app-token-x.json"  # what state/app-token-<floor>.json looks like, for glob matching
+APP_TOKEN_READERS = (READERS | LOGIN_READERS) - {"ls", "stat", "file", "find"}  # these list names, they do not show contents
+
+
+def names_app_token(arg):
+    """True when this word names state/app-token-<floor>.json, or is a glob that would match it."""
+    a = re.sub(r"[\\'\"]", "", str(arg)).lstrip("<>")
+    if "app-token" in a:
+        return True
+    base = os.path.basename(a.rstrip("/"))
+    if re.search(r"[*?\[{]", base):
+        return any(fnmatch.fnmatchcase(APP_TOKEN_SAMPLE, b) for b in [base] + [b for b in re.split(r"[{},]", base) if b])
+    return False
+
+
 def read_refusal(path):
-    """Why the Read tool may not open this file (the human's gh or glab login), or None."""
+    """Why the Read tool may not open this file (the human's gh or glab login, a floor's app token), or None."""
     p = os.path.expanduser(str(path))
+    if re.search(r"(^|/)app-token-[^/]*\.json$", os.path.normpath(p)) or names_app_token(p) and "/" in p:
+        return APP_TOKEN_WHY
     return "the human's gh and glab login is not read by agents" if LOGIN_DIR.search(p) or re.search(r"\.config/(gh|glab-cli)/?$|Application Support/glab-cli/?$", p) else None
 
 
@@ -156,6 +175,9 @@ def reads_secret(words, i):
         return "the Keychain is not read by agents"
     if name == "op":
         return "1Password is not run by agents"
+    if (name in APP_TOKEN_READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any(
+            names_app_token(a) for a in args):
+        return APP_TOKEN_WHY
     if (name in READERS or name in ("python", "python3", "perl", "ruby", "node") and any(a in ("-c", "-e") for a in args)) and any("floors.json" in a for a in args):
         return "floors.json holds every floor's token reference and is not read by agents"
     return None

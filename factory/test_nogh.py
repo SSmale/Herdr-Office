@@ -197,3 +197,30 @@ class GuardLoginMore(unittest.TestCase):
         for path in ["README.md", "/Users/a/.config/other/x", "/Users/a/ghosts.yml"]:
             with self.subTest(path=path):
                 self.assertIsNone(guard.read_refusal(path))
+
+
+class GuardAppToken(unittest.TestCase):
+    """FA-131: a floor's minted app token is not read by agents."""
+
+    def test_commands_on_the_token_file_are_refused(self):
+        for command in ["cat state/app-token-herdr.json", "cat ~/x/factory/state/app-token-a.json", "cat ../state/app-token-a.json",
+                        "jq . state/app-token-a.json", "grep tok state/app-token-a.json", "cp state/app-token-a.json /tmp/x",
+                        "base64 state/app-token-a.json", "source state/app-token-a.json", "cat < state/app-token-a.json",
+                        "cat state/app-token-*", "cat state/app-*", "cat state/*.json", "head -c 9 state/app-t?ken-*",
+                        "python3 -c \"print(open('state/app-token-a.json').read())\""]:
+            with self.subTest(command=command):
+                self.assertIsNotNone(why(command))
+
+    def test_other_state_files_and_the_minting_script_pass(self):
+        for command in ["cat state/herdr/todos.md", "cat state/settings-a.json", "ls state/app-token-a.json", "python3 -I factory/ghtoken.py herdr",
+                        "python3 -I factory/community.py token herdr"]:
+            with self.subTest(command=command):
+                self.assertIsNone(why(command))
+
+    def test_read_tool(self):
+        for path in ["state/app-token-a.json", "/x/factory/state/app-token-herdr.json", "~/f/state/../state/app-token-a.json"]:
+            with self.subTest(path=path):
+                self.assertEqual(guard.APP_TOKEN_WHY, guard.read_refusal(path))
+        for path in ["state/herdr/todos.md", "state/settings-a.json", "docs/tickets/FA-034.md"]:
+            with self.subTest(path=path):
+                self.assertIsNone(guard.read_refusal(path))

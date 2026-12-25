@@ -40,7 +40,7 @@ needs your OK). Not done: Claude's `--disallowedTools Read(~/.config/gh/**)` and
 (a permission change, needs your OK), so until then Read of those files is held back only by the guard hook; and any program
 that reads the files by a path the guard cannot spell out (a script, an interpreter) still reaches them.
 
-**Community app token (FA-035):** with `app_key`, `app_id` and `app_installation` set, `factory/community.py` makes its own one-hour installation token (issues and pull requests write only) and keeps it up to 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, gitignored like the rest of `state/`. The key is read from the Keychain or 1Password only by the Send, check and label steps, goes to `openssl` through a pipe, and appears in no output, argv or file; the token's redaction is the one above.
+**Community app token (FA-035):** with `app_key`, `app_id` and `app_installation` set, `factory/community.py` makes its own one-hour installation token (issues and pull requests write only) and keeps it up to 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, gitignored like the rest of `state/`. The guard refuses agents reading that file (the Read tool, `cat`, `jq`, `grep`, `cp`, `base64`, `source`, `< file`, and globs that match it; FA-131). The key is read from the Keychain or 1Password only by the Send, check and label steps, goes to `openssl` through a pipe, and appears in no output, argv or file; the token's redaction is the one above.
 
 **GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
 `echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
