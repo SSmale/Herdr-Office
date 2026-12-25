@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.131.0 (2026-12-25)
+
+### Features
+- Escalate on questions, to-dos and messages, and Close on a waiting message (UX-095)
+
+### Other
+- Merge pull request #431 from SSmale/feat/ux-095-escalate
+- Merge branch 'main' into feat/ux-095-escalate
+
 ## 0.130.0 (2026-12-25)
 
 ### Features
