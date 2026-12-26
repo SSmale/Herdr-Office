@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.150.2 (2026-12-26)
+
+### Other
+- Merge pull request #505 from SSmale/qa/fa-137
+- FA-137 checked, done
+
 ## 0.150.1 (2026-12-26)
 
 ### Fixes
