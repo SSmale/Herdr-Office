@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.150.11 (2026-12-26)
+
+### Other
+- Merge pull request #515 from SSmale/ba/fa143-answers
+- FA-143 ready with the manager's answers
+
 ## 0.150.10 (2026-12-26)
 
 ### Other
