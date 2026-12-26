@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.150.1 (2026-12-26)
+
+### Fixes
+- list every file path and link in a question, to-do and reading window (UX-165)
+
+### Other
+- Merge pull request #504 from SSmale/qa/ux-165
+- Merge branch 'main' into qa/ux-165
+- UX-165 checked, done
+
 ## 0.150.0 (2026-12-26)
 
 ### Features
