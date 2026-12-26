@@ -67,7 +67,10 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 - [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, ready, priority 3)
 
 ## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
-Not refined into tickets yet. Order: Gitea proof first, then GitLab parity.
+Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
+- [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, refine, priority 1)
+- [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, refine, priority 1; guard and hooks need the human's OK)
+- [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
 - assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
