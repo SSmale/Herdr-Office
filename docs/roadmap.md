@@ -48,6 +48,7 @@ On hold: the human wants a mockup per room accepted before any of this is built 
 - [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
 - [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
 - [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
+- [FA-137](tickets/FA-137.md) a read-only permissions report for each role and floor, for the human's check tonight (safety, ready, priority 1)
 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
