@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.148.3 (2026-12-26)
+
+### Other
+- Merge pull request #495 from SSmale/ba/roadmap-now-done
+- FA-135 is ready
+- roadmap Now is fixes and safety (FA-027, FA-135)
+- FA-135 narrow the guard's desk script GRANTS pattern
+- roadmap moves UX-101 to Done; Now is empty
+- UX-073 assumptions from the manager's answer
+
 ## 0.148.2 (2026-12-26)
 
 ### Other
