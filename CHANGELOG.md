@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.151.2 (2026-12-26)
+
+### Other
+- Merge pull request #516 from SSmale/ba/front-desk-escalate
+- remove conflict markers from the roadmap
+- merge main
+- retrigger CI
+- FA-146 front-desk box escalate
+
 ## 0.151.1 (2026-12-26)
 
 ### Other
