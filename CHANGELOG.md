@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.150.0 (2026-12-26)
+
+### Features
+- a read-only permissions report per floor and role (FA-137)
+
+### Other
+- Merge pull request #503 from SSmale/dev/fa-137
+
 ## 0.149.5 (2026-12-26)
 
 ### Other
