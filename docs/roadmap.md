@@ -57,6 +57,11 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
+## Next: the way to v1.0.0 (the human, 2026-12-26)
+Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
+- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, ready, priority 1)
+- [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
+
 ## Next: see and check how floors are set (the human, 2026-12-26)
 - [UX-166](tickets/UX-166.md) a read-only table of every floor's rules and tools in Settings (ui, ready, priority 3)
 - [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, ready, priority 3)
