@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.150.3 (2026-12-26)
+
+### Other
+- Merge pull request #506 from SSmale/ba/ux-168-send-later
+- Merge branch 'main' into ba/ux-168-send-later
+- UX-168 send later icon button
+- FA-140 to FA-142 Gitea and GitLab increment drafted
+- roadmap records the forge comment and proof rules
+- roadmap records the forge approval rule
+- FA-138 README tidy and FA-139 v1.0.0 checklist
+
 ## 0.150.2 (2026-12-26)
 
 ### Other
