@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.150.8 (2026-12-26)
+
+### Other
+- Merge pull request #511 from SSmale/ba/fa-144-gitea-accounts
+- Merge branch 'main' into ba/fa-144-gitea-accounts
+- FA-145 demo restart steps
+- FA-144 ready, agreed by the human
+- FA-144 account names are floor-role
+- FA-144 per-agent Gitea accounts
+
 ## 0.150.7 (2026-12-26)
 
 ### Other
