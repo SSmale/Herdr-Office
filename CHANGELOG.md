@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.149.0 (2026-12-26)
+
+### Features
+- floors keep moving when the human cannot answer (FA-027)
+
+### Other
+- Merge pull request #497 from SSmale/dev/fa-027
+
+## 0.148.4 (2026-12-26)
+
+### Fixes
+- the guard refuses the desk script's subcommands only when the script is run (FA-135)
+
+### Other
+- Merge pull request #496 from SSmale/dev/fa-135
+- Merge branch 'main' into dev/fa-135
+- FA-135 plan
+- FA-135 in review
+- desk.py subcommands are refused only when the script is run (FA-135)
+
+## 0.148.3 (2026-12-26)
+
+### Other
+- Merge pull request #495 from SSmale/ba/roadmap-now-done
+- FA-135 is ready
+- roadmap Now is fixes and safety (FA-027, FA-135)
+- FA-135 narrow the guard's desk script GRANTS pattern
+- roadmap moves UX-101 to Done; Now is empty
+- UX-073 assumptions from the manager's answer
+
 ## 0.148.2 (2026-12-26)
 
 ### Other
