@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.149.0 (2026-12-26)
+
+### Features
+- floors keep moving when the human cannot answer (FA-027)
+
+### Other
+- Merge pull request #497 from SSmale/dev/fa-027
+
 ## 0.148.4 (2026-12-26)
 
 ### Fixes
