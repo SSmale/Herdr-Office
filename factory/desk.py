@@ -19,6 +19,8 @@
   desk.py cancel <floor/name>     cancels a held message: kept as a record, never delivered (UX-068)
   desk.py uncancel <floor/name>   Undo of cancel: held again
   desk.py followup <floor> <agent> "<earlier>" "<its reply>" "<text>"   the reading dialog's Send reply
+  desk.py plan-open <ticket id>   FA-050: where that ticket's plan is, as JSON {floor, file, text}
+  desk.py plan <ticket id> approve|changes [--again] ["<comments>"]   the plan review's button: sets the plan, tells the floor's manager
   desk.py seen <id>               a reply was opened, so that item leaves the sent list
   desk.py seen-all                 the same for every item with a reply
 
@@ -43,6 +45,8 @@ import fresh  # noqa: E402
 import holding  # noqa: E402
 import permit  # noqa: E402
 import proxy  # noqa: E402
+import board  # noqa: E402
+import plan  # noqa: E402
 import question as asking  # noqa: E402
 import replies  # noqa: E402
 import todo  # noqa: E402
@@ -405,6 +409,16 @@ RELEASE_SAYS = {
 }
 
 
+def plan_of(ticket, floors, factory=FACTORY):
+    """FA-050: (floor id, plan file) of the first floor whose tickets folder holds <ticket>.plan.md, else (None, None)."""
+    for f in floors:
+        root = board.root_of(f) or (factory.parent if f["id"] == "building" else None)  # a node floor's copy, never its files
+        file = root / f.get("tickets", "docs/tickets") / f"{ticket}.plan.md" if root else None
+        if file and file.is_file():
+            return f["id"], file
+    return None, None
+
+
 def tell_why(name):
     """Why `tell` could not deliver: a prompt is open, or the agent is not running."""
     try:
@@ -525,6 +539,22 @@ def main(args):
                 print("Open on this floor. If the message answers or finishes any, close it in that report with --drop \"<words from it>\":")
                 print("\n".join(f"- {item}" for item in open_items if item))
         return 0
+    if args[:1] in (["plan-open"], ["plan"]):
+        floors = json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]
+        floor, file = plan_of((args[1:2] or [""])[0], floors)
+        if not file:
+            print("no plan file for that ticket")
+            return 1
+        if args[0] == "plan-open":
+            print(json.dumps({"floor": floor, "file": str(file), "text": file.read_text()}))
+            return 0
+        ok, message = plan.review(file, (args[2:3] or [""])[0], " ".join(a for a in args[3:] if a != "--again"), "--again" in args)
+        if not ok:
+            print(message)
+            return 1
+        sent = post(FACTORY, floor, message, tell, time.time(), running_floors(), "manager", hold)
+        print("sent" if sent else f"saved, but {floor}-manager was not told: it is not running or is showing a prompt")
+        return 0 if sent else 1
     if args[:1] in (["post"], ["post-ba"]):
         role = "ba" if args[0] == "post-ba" else "manager"
         floor, text = (args[1:2] or [""])[0], " ".join(args[2:]).strip()

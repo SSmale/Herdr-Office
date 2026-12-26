@@ -5,6 +5,9 @@ Report done with the branch name as the result (that tells the manager), or bloc
 A committed branch whose push is refused or not allowed on this floor is `done` with branch and commit, never `blocked` for a push:
 only the manager pushes, so a refused push is the floor's rule working.
 
+## A plan first
+A ticket that changes behaviour (category not `docs` or `chore`) has `docs/tickets/<ID>.plan.md` (one screen: `## Outcome`, `## Steps`, `## Exercise`, `## Not done`; front matter `plan_for: <ID>` and `status: planned|approved`). Do not start before its status is `approved`: the human approves it in the panel and the manager tells you. If it has no plan, write the draft (status `planned`), report `needs-you` to the manager with `PLAN <ticket>`, and wait. `factory/check.sh` fails a behaviour ticket in doing/review/check with no plan or no `## Exercise`; `plan: none` in the ticket exempts work that began before plans.
+
 ## Exercisable by command
 Every feature you build must be reachable through a `herdr-app do ...` command (open the screen, press the button, enter
 text) so the building manager and QA can see it working without a click. Add the command in the same change; a feature that

@@ -470,6 +470,9 @@ export default class Factory extends View {
       else if (row?.q) this.dismiss(row.f, row.q, cx);
       return;
     }
+    if (cmd.planOpen) { this.planOpen(cmd.planOpen, cx); return; }
+    if (cmd.planComment !== undefined) { if (this.opened?.plan) { this.followText = cmd.planComment; this.putFollow(cmd.planComment); this.followUps.set(this.opened.id, cmd.planComment); cx.notify(); } return; }
+    if (cmd.planPress) { if (this.opened?.plan) pressed(`plan-${cmd.planPress}`, (_e, cx2) => this.planPress(cmd.planPress, cx2), null, cx); return; }
     if (cmd.readTodo) { const t = nth(this.order?.todos ?? [], cmd.readTodo, (x) => this.held(x.id)); if (t) this.readTodo(t, cx); return; }
     if (cmd.escalate) { // `escalate-ask|todo|message-<n>`: press Escalate on that item
       const { kind, n } = cmd.escalate;
@@ -1598,6 +1601,34 @@ export default class Factory extends View {
     cx.notify();
   }
 
+  // FA-050: a plan opens in the same reading window, with the comment box and Approve / Changes. desk.py finds the file and sends the message
+  planOpen(id, cx) {
+    if (this.demo || checking() || !this.root) { this.opened = { todo: true, plan: true, id, floor: "demo", to: "manager", text: `---\nplan_for: ${id}\nstatus: planned\n---\n## Outcome\nA sample plan.\n## Exercise\n\`herdr-app do factory.plan-${id}\`` }; cx.notify(); return; }
+    return tracked(cx, async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "plan-open", id], { cwd: this.root, timeout: 30000 });
+      if (out.code !== 0) { this.fail((out.stdout || out.stderr).trim()); cx.notify(); return; }
+      const got = JSON.parse(out.stdout);
+      const text = got.text.replace(/^---\n([\s\S]*?)\n---\n/, (_m, head) => `${head.split("\n").map((l) => `- ${l}\n`).join("")}\n`);
+      this.opened = { todo: true, plan: true, id, floor: got.floor, to: "manager", text };
+      this.followNote = "";
+      cx.notify();
+    });
+  }
+
+  planPress(way, cx) {
+    const m = this.opened, text = (this.followText ?? "").trim();
+    if (!m?.plan || this.demo || checking()) return;
+    return tracked(cx, async (cx) => {
+      const out = await exec("python3", ["-I", `${this.root}/factory/desk.py`, "plan", m.id, way, ...(text ? [text] : [])], { cwd: this.root, timeout: 30000 });
+      if (out.code !== 0) { this.followNote = (out.stdout || out.stderr).trim() || "not sent"; cx.notify(); throw new Error(this.followNote); }
+      this.followUps.delete(m.id); this.followText = ""; this.putFollow("");
+      this.opened = null;
+      this.done(way === "approve" ? "Plan approved" : "Changes sent");
+      await this.refresh(cx);
+      cx.notify();
+    });
+  }
+
   // Escalate (UX-095): the item goes to its floor's manager and the building manager; it stays open.
   // Already escalated: the first press asks ("Send again?"), the second sends.
   escalate(id, cx) {
@@ -2185,7 +2216,7 @@ export default class Factory extends View {
 
   // one message and its reply, whole
   reader() {
-    const todo = !!this.opened.todo;
+    const todo = !!this.opened.todo, plan = !!this.opened.plan;
     const m = todo ? { ...this.opened, reply: "" } : this.order?.sent?.find((x) => x.id === this.opened.id) ?? this.opened;
     const name = [...this.floors, BUILDING].find((f) => f.id === m.floor)?.name ?? m.floor;
     // TextView scrolls, selects and copies, and lays out lists; a single newline needs two spaces to stay one
@@ -2195,17 +2226,18 @@ export default class Factory extends View {
       : `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
       .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
-        .child(label(todo ? `${name} · ${roleName(m.to)} · to-do` : `${name} · ${roleName(m.to)}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
+        .child(label(plan ? `${name} · plan ${m.id}` : todo ? `${name} · ${roleName(m.to)} · to-do` : `${name} · ${roleName(m.to)}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => this.followLink(url, cx))))
-        .when(!todo && !!m.reply, (e) => e.child(boxed(Textarea.new(this.followInput)).text_size(13)))
-        .when(!todo && !!m.reply && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
+        .when((!todo && !!m.reply) || plan, (e) => e.child(boxed(Textarea.new(this.followInput)).text_size(13)))
+        .when(((!todo && !!m.reply) || plan) && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
         .child(h_flex().flex_none().gap(6).justify_end()
           .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
           .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
+          .when(plan, (row) => row.child(button("plan-changes", "Changes", (_e, cx) => this.planPress("changes", cx))).child(button("plan-approve", "Approve", (_e, cx) => this.planPress("approve", cx))))
           .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text, m.reply)))
-          .child(this.escalateButton("reader-escalate", m.id))
+          .when(!plan, (row) => row.child(this.escalateButton("reader-escalate", m.id)))
           .when(!!m.waiting, (row) => row.child(button("reader-stop", "Close", (_e, cx) => this.closeMessage(m, cx))))
           .child(button("reader-close", todo || !m.waiting ? "Close" : "Back", (_e, cx) => { this.opened = null; cx.notify(); }))));
   }
