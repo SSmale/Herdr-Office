@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.149.4 (2026-12-26)
+
+### Other
+- Merge pull request #501 from SSmale/mgr/ba-tickets-fa137
+- Merge branch 'main' into mgr/ba-tickets-fa137
+- FA-137 permissions report, ready
+
 ## 0.149.3 (2026-12-26)
 
 ### Other
