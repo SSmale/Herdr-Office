@@ -462,7 +462,7 @@ def forge(tool, args, manager, cwd, green, support, may_merge, merge_repos=(), m
 
 ASK = re.compile(rf"python3 -I {re.escape(str(permit.SCRIPT))} ask '[^'\n]*' '[^'\n]*'")
 # what would let an agent allow itself
-GRANTS = re.compile(r"permits\.(json|lock|log)|\bpermit\.py[\"']?\s+(ask|answered|check)\b|\bimport\b[^\n]*\bpermit\b|desk\.py[\"']?\s+(give|answer|dismiss)\b"
+GRANTS = re.compile(r"permits\.(json|lock|log)|\bpermit\.py[\"']?\s+(ask|answered|check)\b|\bimport\b[^\n]*\bpermit\b|(^|[;&|(\n]\s*|\b(python3?|sh|bash|zsh|env|exec|xargs)\s+(-\S+\s+)*)[^\s;&|]*desk\.py[\"']?\s+(give|answer|dismiss)\b"
                     r"|HC_TERMINAL_ID=|(\bunset|\s-u)\s+HC_TERMINAL_ID|\bimport\b[^\n]*\bsignoff\b")
 def may_write(path):
     """Whether an agent may change this file: of the running factory only notes under state/<floor>/ and inbox/."""
