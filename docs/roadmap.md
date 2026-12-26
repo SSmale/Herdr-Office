@@ -47,6 +47,13 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
+## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
+Not refined into tickets yet. Order: Gitea proof first, then GitLab parity.
+- assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
+- assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
+- assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
+- assumed: merge default on a Gitea or GitLab floor is human approval plus green CI, other agents advise only (from product page)
+
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
 - **Built, waiting for the tester (not dev work):** [FA-115](tickets/FA-115.md), [FA-119](tickets/FA-119.md).
