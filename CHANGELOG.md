@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.150.5 (2026-12-26)
+
+### Other
+- Merge pull request #508 from SSmale/ba/ux-170-open-in-forge
+- Merge branch 'main' into ba/ux-170-open-in-forge
+- UX-170 open a ticket in its forge
+
 ## 0.150.4 (2026-12-26)
 
 ### Other
