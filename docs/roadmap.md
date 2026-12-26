@@ -41,11 +41,24 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 ## Done: a new instance checks its tools (2026-12-26)
 Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lists each tool the role texts expect as present or missing, with how to get it.
 
-## Now: fixes and safety (the human, 2026-12-26)
+## Now: reopened fix: the store room and break room do not match (the human, 2026-12-26)
+Try it: open the store room (basement of filing cabinets) and the break room (door between the right edge and the plant, empty sprite room built from furniture sprites) and compare with their original words in each ticket's ask.
+Not in it: anything beyond those three tickets; the exact differences come from the UX audit.
+- [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
+- [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
+
+## Next: fixes and safety (the human, 2026-12-26)
 Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-058, FA-062 and FA-054 are already done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
+
+## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
+Not refined into tickets yet. Order: Gitea proof first, then GitLab parity.
+- assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
+- assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
+- assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
+- assumed: merge default on a Gitea or GitLab floor is human approval plus green CI, other agents advise only (from product page)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
