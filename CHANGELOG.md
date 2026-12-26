@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.150.9 (2026-12-26)
+
+### Other
+- Merge pull request #512 from SSmale/ba/alpha-findings
+- Merge branch 'main' into ba/alpha-findings
+- alpha findings folded into FA-140 and FA-144
+
 ## 0.150.8 (2026-12-26)
 
 ### Other
