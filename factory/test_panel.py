@@ -686,6 +686,13 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("answer-link"), {"answerCopy": "link"})
         self.assertIsNone(self.parse("done-x"))
 
+    def test_plan_commands(self):
+        self.assertEqual(self.parse("plan-fa-050"), {"planOpen": "FA-050"})
+        self.assertEqual(self.parse("plan-comment cut step 2"), {"planComment": "cut step 2"})
+        self.assertEqual(self.parse("plan-approve"), {"planPress": "approve"})
+        self.assertEqual(self.parse("plan-changes"), {"planPress": "changes"})
+        self.assertIsNone(self.parse("plan-x"))
+
     def test_read_a_todo_in_the_reading_window(self):
         self.assertEqual(self.parse("read-todo-2"), {"readTodo": 2})
         self.assertIsNone(self.parse("read-todo-x"))

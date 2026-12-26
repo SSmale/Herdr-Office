@@ -12,6 +12,8 @@ for f in factory/examples/*.json factory/mods/factory/mod.json; do python3 -m js
 python3 -I factory/myfolder.py # writes factory/my/.gitignore if missing; fails on tracked my/ files in a public clone
 if [ -n "$(git ls-files factory/state)" ]; then echo "factory/state/ holds private chat and logs: it must not be committed"; exit 1; fi
 if git ls-files -z | xargs -0 grep -nE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIV''ATE KEY' 2>/dev/null; then echo "a GitHub token or private key is committed"; exit 1; fi
+# a behaviour ticket past ready has a plan with an Exercise (FA-050)
+python3 -I factory/plan.py check docs/tickets
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q factory
 # the demo's Go tests need no Docker (skipped where Go is missing)
 if command -v go >/dev/null 2>&1; then for d in demo/nodes-demo/poller demo/nodes-demo/web; do (cd "$d" && go test ./...); done; fi
