@@ -140,6 +140,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)
 - [UX-169](tickets/UX-169.md): a message box with Send and Escalate in the open to-do dialog (ui, ready, priority 7; after Now and UX-095)
+- [UX-170](tickets/UX-170.md): an Open in <forge> button on a ticket kept in Gitea, GitLab or GitHub (ui, ready, priority 8; the read-only list of foreign issues comes later)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
