@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.148.2 (2026-12-26)
+
+### Other
+- Merge pull request #494 from SSmale/qa/ux-101
+- origin/main into qa/ux-101
+- UX-101 checked, done
+- UX-101 checked, done
+
 ## 0.148.1 (2026-12-26)
 
 ### Other
