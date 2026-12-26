@@ -1459,6 +1459,29 @@ console.log(JSON.stringify([shown(f, 1e9), shown(d, 1000 + NOTE_LIFE - 1), shown
         self.assertIn('"note-close"', panel)
 
 
+class LinksIn(unittest.TestCase):
+    def of(self, text):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(linksIn({json.dumps(text)}, '/r')));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_every_path_and_address_in_order_without_repeats(self):
+        got = self.of("See /r/docs/a.md, /r/factory/b.txt and https://x.io/p?q=1. Again /r/docs/a.md | /r/design/c.png")
+        self.assertEqual([g["target"] for g in got], ["/r/docs/a.md", "/r/factory/b.txt", "https://x.io/p?q=1", "/r/design/c.png"])
+        self.assertEqual([g["kind"] for g in got], ["file", "file", "url", "file"])
+
+    def test_a_path_outside_the_allowed_folders_is_not_a_link(self):
+        self.assertEqual(self.of("/etc/docs/a.md /other/docs/b.md /r/docs/../x.md"), [])
+
+    def test_none_gives_nothing_and_a_path_in_an_address_is_part_of_it(self):
+        self.assertEqual(self.of("nothing here"), [])
+        self.assertEqual([g["target"] for g in self.of("https://x.io/r/docs/a.md")], ["https://x.io/r/docs/a.md"])
+
+    def test_dialog_and_reader_link_commands(self):
+        script = SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify([parseCommand('dialog-link-3'), parseCommand('reader-link-1')]));"
+        got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(got, [{"textLink": 3, "in": "dialog"}, {"textLink": 1, "in": "reader"}])
+
+
 class Commands(unittest.TestCase):
     def of(self, text):
         script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(commandsOf({json.dumps(text)})));"

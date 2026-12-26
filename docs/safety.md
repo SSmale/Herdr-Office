@@ -21,6 +21,14 @@ commands, and agents may write only their inbox and state folders inside the fac
 guard itself fails, the command is refused. The building manager runs without this guard, since it does the pushing
 and pull requests you ask for.
 
+**Permissions report (FA-137):** `python3 -I factory/permissions.py report` (add `--json` for the panel, `--factory <dir>` to read the
+running factory from a worktree) writes one table of floor-wide rules (push, force, merge, forge) and one table per floor with a row
+per role: tools allowed and denied, MCP, folders it may write, the guard's refusal texts, what waits for `Allow once`, hooks, and
+the budget ceiling. It only reads files and shows no token, `private/` or `factory/my/` content. Its first line says it is made from
+the files on disk, so restart an agent after a change. Each line under "Findings" names a file and what to compare: a missing or
+out-of-date `claude-hooks.json`, a hook not installed, a role the guard no longer has a rule for, or a setting that only some floors
+have (check that is meant). It never says what is right. The Settings page section follows in a second change.
+
 **Chat history:** the panel's chat is kept on this machine under `factory/state/<floor>/chat/` (gitignored; `factory/check.sh` fails if anything under `factory/state/` is committed), so it survives `/clear`. It holds what was said to and by the agent, which may be private: tool lines and results go through the token redaction, message text does not. Entries not written to for `CHAT_KEEP_DAYS` days (default 30) are removed. Do not copy `factory/state/` into a public repository.
 
 **Your gh and glab login (FA-058):** no agent can use it. Every agent starts with empty `GH_CONFIG_DIR` / `GLAB_CONFIG_DIR`
