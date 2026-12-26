@@ -59,6 +59,8 @@ export function parseCommand(text) {
   if (cp) return { chatCopy: Number(cp[1]) };
   const cc = text.match(/^copy-command-(\d+)$/); // UX-106: copy the nth command of the open question or to-do, counting from 1
   if (cc) return { copyCommand: Number(cc[1]) };
+  const tl = text.match(/^(dialog|reader)-link-(\d+)$/); // UX-165: press the nth link under the open question (dialog) or reading window (reader), counting from 1
+  if (tl) return { textLink: Number(tl[2]), in: tl[1] };
   const nth = text.match(/^chat-link-(\d+)$/); // press the nth file link in the open chat, counting from 1
   if (nth) return { chatLink: Number(nth[1]) };
   if (text === "chat-earlier") return { chatEarlier: true }; // press the chat's "Load earlier" button
@@ -651,6 +653,25 @@ export function resolveFile(text, root) {
   const path = found ? found[0] : null;
   if (!path || path.includes("..")) return null;
   return [`${root}/factory/`, `${root}/design/`, `${root}/docs/`].some((d) => path.startsWith(d)) ? path : null;
+}
+
+// UX-165: every web address and every openable file path in a text, in order, without repeats. A file is a full path
+// resolveFile allows; one outside the allowed folders is not returned.
+export function linksIn(text, root) {
+  const found = [];
+  const seen = new Set();
+  const re = /https?:\/\/[^\s|'")\]>]+|\/(?:[\w.-]+\/)*(?:factory|design|docs)\/[\w./-]+\.(?:md|txt|png|jpe?g)\b/g;
+  for (const m of String(text ?? "").matchAll(re)) {
+    const web = /^https?:/.test(m[0]);
+    const target = web ? m[0].replace(/[.,?:;!]+$/, "") : m[0];
+    if (!web && !resolveFile(target, root)) continue;
+    // a path inside a web address is part of the address
+    if (!web && found.some((f) => f.web && m.index < f.end && m.index >= f.start)) continue;
+    if (seen.has(target)) continue;
+    seen.add(target);
+    found.push({ kind: web ? "url" : "file", target, web, start: m.index, end: m.index + m[0].length });
+  }
+  return found.map(({ kind, target }) => ({ kind, target }));
 }
 
 // the text a break room item draws when opened: all of it, in a reading view that scrolls (UX-109)

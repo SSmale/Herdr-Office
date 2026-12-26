@@ -1,5 +1,104 @@
 # Changelog
 
+## 0.150.2 (2026-12-26)
+
+### Other
+- Merge pull request #505 from SSmale/qa/fa-137
+- FA-137 checked, done
+
+## 0.150.1 (2026-12-26)
+
+### Fixes
+- list every file path and link in a question, to-do and reading window (UX-165)
+
+### Other
+- Merge pull request #504 from SSmale/qa/ux-165
+- Merge branch 'main' into qa/ux-165
+- UX-165 checked, done
+
+## 0.150.0 (2026-12-26)
+
+### Features
+- a read-only permissions report per floor and role (FA-137)
+
+### Other
+- Merge pull request #503 from SSmale/dev/fa-137
+
+## 0.149.5 (2026-12-26)
+
+### Other
+- Merge pull request #502 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- roadmap and options list UX-165, UX-166, FA-136, UX-167
+
+## 0.149.4 (2026-12-26)
+
+### Other
+- Merge pull request #501 from SSmale/mgr/ba-tickets-fa137
+- Merge branch 'main' into mgr/ba-tickets-fa137
+- FA-137 permissions report, ready
+
+## 0.149.3 (2026-12-26)
+
+### Other
+- Merge pull request #500 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- UX-166 floor rules table, UX-167 editing it
+- roadmap drops FA-054, FA-058, FA-062, which are done
+- UX-165 every link in a question is clickable
+- FA-136 the UX role reads the UI foundation
+
+## 0.149.2 (2026-12-26)
+
+### Other
+- Merge pull request #499 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- set the held room tickets to refine
+- hold UX-154, UX-158, UX-159, UX-164 until the room mockups are accepted
+- UX-164 scrolling in the store room and break room
+
+## 0.149.1 (2026-12-26)
+
+### Other
+- Merge pull request #498 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- UX-154, UX-158, UX-159 follow the human's floor-with-sprites clarification
+- UX-154, UX-158, UX-159 fold in the UX audit and are ready
+- reopen UX-154, UX-158, UX-159 as a priority 1 fix in Now
+- roadmap Next holds the Gitea and GitLab increment's assumptions
+- UX-118 assumptions for source, viewer and size cap
+- UX-118 assumes a unified colored diff
+
+## 0.149.0 (2026-12-26)
+
+### Features
+- floors keep moving when the human cannot answer (FA-027)
+
+### Other
+- Merge pull request #497 from SSmale/dev/fa-027
+
+## 0.148.4 (2026-12-26)
+
+### Fixes
+- the guard refuses the desk script's subcommands only when the script is run (FA-135)
+
+### Other
+- Merge pull request #496 from SSmale/dev/fa-135
+- Merge branch 'main' into dev/fa-135
+- FA-135 plan
+- FA-135 in review
+- desk.py subcommands are refused only when the script is run (FA-135)
+
+## 0.148.3 (2026-12-26)
+
+### Other
+- Merge pull request #495 from SSmale/ba/roadmap-now-done
+- FA-135 is ready
+- roadmap Now is fixes and safety (FA-027, FA-135)
+- FA-135 narrow the guard's desk script GRANTS pattern
+- roadmap moves UX-101 to Done; Now is empty
+- UX-073 assumptions from the manager's answer
+
 ## 0.148.2 (2026-12-26)
 
 ### Other
