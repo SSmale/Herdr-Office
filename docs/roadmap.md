@@ -41,8 +41,11 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 ## Done: a new instance checks its tools (2026-12-26)
 Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lists each tool the role texts expect as present or missing, with how to get it.
 
-## Now: empty
-Nothing is ready to build. The next increment has to be picked from Next (the human).
+## Now: fixes and safety (the human, 2026-12-26)
+Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
+Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-058, FA-062 and FA-054 are already done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
+- [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
 Everything built and done was removed on 2026-12-25 (state against `main`); each ticket's `order:` is its place. The grouping is in [the epics audit](epics-audit.md).
