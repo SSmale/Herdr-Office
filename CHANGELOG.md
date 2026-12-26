@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.149.1 (2026-12-26)
+
+### Other
+- Merge pull request #498 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- UX-154, UX-158, UX-159 follow the human's floor-with-sprites clarification
+- UX-154, UX-158, UX-159 fold in the UX audit and are ready
+- reopen UX-154, UX-158, UX-159 as a priority 1 fix in Now
+- roadmap Next holds the Gitea and GitLab increment's assumptions
+- UX-118 assumptions for source, viewer and size cap
+- UX-118 assumes a unified colored diff
+
+## 0.149.0 (2026-12-26)
+
+### Features
+- floors keep moving when the human cannot answer (FA-027)
+
+### Other
+- Merge pull request #497 from SSmale/dev/fa-027
+
+## 0.148.4 (2026-12-26)
+
+### Fixes
+- the guard refuses the desk script's subcommands only when the script is run (FA-135)
+
+### Other
+- Merge pull request #496 from SSmale/dev/fa-135
+- Merge branch 'main' into dev/fa-135
+- FA-135 plan
+- FA-135 in review
+- desk.py subcommands are refused only when the script is run (FA-135)
+
+## 0.148.3 (2026-12-26)
+
+### Other
+- Merge pull request #495 from SSmale/ba/roadmap-now-done
+- FA-135 is ready
+- roadmap Now is fixes and safety (FA-027, FA-135)
+- FA-135 narrow the guard's desk script GRANTS pattern
+- roadmap moves UX-101 to Done; Now is empty
+- UX-073 assumptions from the manager's answer
+
 ## 0.148.2 (2026-12-26)
 
 ### Other

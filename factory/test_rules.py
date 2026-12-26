@@ -948,6 +948,15 @@ class Permit(unittest.TestCase):
                         "python3 -c 'import permit'"):
             self.assertIsNotNone(guard.refusal(command, True), command)
 
+    def test_desk_subcommands_are_refused_only_when_the_script_is_run(self):
+        for command in ("python3 -I factory/desk.py give x", "cd d && python3 desk.py answer x",
+                        'echo a; sh -c "desk.py dismiss"', "./desk.py give x", "echo a | desk.py answer x"):
+            self.assertIsNotNone(guard.refusal(command, False), command)
+        for command in ("grep -n 'desk.py give' factory/guard.py",
+                        "cat > f <<'EOF'\nusage: desk.py answer <id> <text>\nEOF",
+                        'git commit -m "docs: desk.py dismiss usage"'):
+            self.assertIsNone(guard.refusal(command, False), command)
+
 
 class TaskSend(unittest.TestCase):
     def test_a_task_message_is_matched_so_the_budget_can_refuse_it(self):
