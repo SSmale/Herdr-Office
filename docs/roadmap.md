@@ -71,6 +71,7 @@ Not refined into tickets yet. Order: Gitea proof first, then GitLab parity.
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
 - assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
+- assumed: other agents' approvals on a forge are a labelled bot comment `approved-by: <role>`, checked by the merge rule; no extra accounts (from the manager, 2026-12-26)
 - assumed: merge default on a Gitea or GitLab floor is human approval plus green CI, other agents advise only (from product page)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
