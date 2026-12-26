@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.151.0 (2026-12-26)
+
+### Features
+- the UX role reads the human's UI foundation file when it exists (FA-136)
+
+### Other
+- Merge pull request #514 from SSmale/dev/fa-136
+- Merge branch 'main' into dev/fa-136
+- FA-136 plan
+- FA-136 in review
+
 ## 0.150.11 (2026-12-26)
 
 ### Other
