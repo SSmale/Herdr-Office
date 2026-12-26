@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.149.2 (2026-12-26)
+
+### Other
+- Merge pull request #499 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- set the held room tickets to refine
+- hold UX-154, UX-158, UX-159, UX-164 until the room mockups are accepted
+- UX-164 scrolling in the store room and break room
+
 ## 0.149.1 (2026-12-26)
 
 ### Other
