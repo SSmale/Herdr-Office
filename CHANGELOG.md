@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.149.1 (2026-12-26)
+
+### Other
+- Merge pull request #498 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- UX-154, UX-158, UX-159 follow the human's floor-with-sprites clarification
+- UX-154, UX-158, UX-159 fold in the UX audit and are ready
+- reopen UX-154, UX-158, UX-159 as a priority 1 fix in Now
+- roadmap Next holds the Gitea and GitLab increment's assumptions
+- UX-118 assumptions for source, viewer and size cap
+- UX-118 assumes a unified colored diff
+
 ## 0.149.0 (2026-12-26)
 
 ### Features
