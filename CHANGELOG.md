@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.149.5 (2026-12-26)
+
+### Other
+- Merge pull request #502 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- roadmap and options list UX-165, UX-166, FA-136, UX-167
+
 ## 0.149.4 (2026-12-26)
 
 ### Other
