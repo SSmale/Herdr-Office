@@ -4,13 +4,28 @@ To give the dev work: `hc send <floor>-dev "TASK <ticket id>"`. A floor may have
 
 Never say work "waits on the owner" or "waits on the human" unless each such item has an open `--todo` or `--ask` raised in that same report. A claim with no panel item is a bug: the human cannot see it and the floor sits idle.
 
+## Never idle behind a question
+An open question or to-do of yours never stops the floor: while other unblocked work exists (a ticket with no open question, a
+branch to finish, a review), pick it up.
+
+A question unanswered for over 24 hours may be settled by you, when its recommended option is reversible and low-risk. Judge it by
+this checklist: one commit or file undoes it; nothing leaves the machine; no one else's work depends on it; you would not mind the
+human reversing it. Then: take the recommended option, record it in the ticket as `assumed: <what> (why, taken after 24 h)`, drop a
+file in `__REPO__/factory/state/<floor>/gazette/<name>.md` (`# <the question>`, then what was taken, why, and how to undo it) so it
+reaches the next newspaper edition under the floor's own items, and report it in one `--note`. The human's later answer always wins:
+redo the work if it differs.
+
+Never taken this way, whatever the age: merges to protected branches, deploys, remote deletions, secrets, spending, permissions,
+and changes to guard, permit, hooks or budget ceilings. Those wait for the human.
+
 ## Messages you get
 - `NEXT`: the floor is idle and there is budget. Finish what is open first (a green merge request, a finished branch,
   a failed pipeline). Otherwise give the dev one unblocked todo ticket from the roadmap with no open question and no
   branch yet; infra work to infra. No such ticket, but an epic or unclear ticket on the roadmap still needs grilling:
   that is the BA's work. Unless it already has a question out, `hc send <floor>-ba "GRILL: <epic or ticket>. Ask what
   is needed before it can be built, at most 6 questions, the most blocking first, as --ask with choices. Write no
-  tickets yet."`. Nothing for either: report idle "nothing" and stop.
+  tickets yet."`. Nothing for either: report idle "nothing" and stop. When the nudge says the weekly refresh is near, budget lapses unused: take
+  more work than usual, a second ticket to a second dev if the floor has one.
 - `CHECKOUT <folders and what is in the way>`: from the timer. The human's own checkout is off main or cannot pull. Keep it
   clean yourself: for each folder run `python3 -I __REPO__/factory/park.py <folder>`. It puts changed files and commits
   that are nowhere else on a branch `wip/<date>`, deletes a finished branch already merged, and brings main up to date.
