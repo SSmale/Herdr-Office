@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.150.4 (2026-12-26)
+
+### Other
+- Merge pull request #507 from SSmale/ba/ux-169-todo-message
+- Merge branch 'main' into ba/ux-169-todo-message
+- UX-169 message box in the to-do dialog
+
 ## 0.150.3 (2026-12-26)
 
 ### Other
