@@ -56,6 +56,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/roles/_gitea.md`, `_gitlab.md`, `_local-merge.md` | Floor options: pull requests with `tea` on the building's Gitea, merge requests with `glab` on GitLab, and a local floor whose manager merges into main with one pre-approved command (`"gitea"`, `"gitlab"`, `"merge"` in `floors.json`; see [safety](safety.md)) |
 | `factory/signoff.py` | The tester's sign-off for `merge_tested` |
 | `factory/audit.py` | Where the tokens went, as a weekly report |
+| `factory/permissions.py` | Read-only permissions report: per floor and role, the tools, folders, guard refusals, `Allow once` commands, hooks and budget, with findings (FA-137) |
 | `factory/permit.py`, `front-desk-hooks.json` | One-time permissions, and what stops the front desk answering them for you |
 | `factory/check.sh`, `factory/test_rules.py` | The checks to run after a change. Rules for working here are in `CLAUDE.md`. `.github/workflows/check.yml` runs them on every pull request and on `main` (with `CHECK_NO_PANEL=1`: the panel check needs the Herdr app, so run the full `check.sh` on your Mac too) |
 | `factory/nodever.py`, `test_nodever.py` | `check.sh` puts the newest `~/.nvm` node first on PATH; node tests skip unless node is 18 or newer |

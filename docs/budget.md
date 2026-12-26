@@ -37,6 +37,10 @@ again. A floor with only its manager running is nudged too. The timer starts wit
 whose status is `ready` or `doing` (`board.json` `startable`; `review` and `check` wait on others and are left out). With none, a bare `NEXT`
 goes only where the board cannot be read.
 
+**Near the weekly refresh (FA-027):** in the last 24 hours of the week window, with the week under its ceiling (`week.max`), the
+`NEXT` nudge adds that budget will lapse and the floor should take more work. Nothing changes at or over the ceiling, and no ceiling
+moves.
+
 **Nothing startable, no nudge:** when the board reads a floor's tickets and none can be started, the manager is not sent `NEXT`;
 the floor is treated as stalled, once, and its BA is told to refine `refine` or `idea` tickets first, else propose the next work,
 else report idle that nothing is left. A floor still quiet a full `nudge_minutes` later with the board unchanged gets one panel

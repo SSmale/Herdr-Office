@@ -220,3 +220,11 @@ under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 - A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.
 - An agent that is `blocked` with no open ask or to-do on its floor: the floor manager gets one `TRIAGE` message naming the agent, once per 15 minutes, at most twice per blocked spell. Leaving `blocked` clears the count.
 - Only names are sent, never text from outside. A floor held by the budget gets nothing.
+
+## Floors keep moving when the human is away (FA-027)
+A manager never idles behind an open question while other unblocked work exists. A question left unanswered for over 24 hours is
+settled by the manager when its recommended option is reversible and low-risk (a checklist in `factory/roles/manager.md`): the
+ticket records `assumed: <what> (why, taken after 24 h)`, one `--note` reports it, and a file in `state/<floor>/gazette/` puts it in
+the next newspaper edition with how to undo it. The human's later answer wins. Never taken this way: merges to protected branches,
+deploys, remote deletions, secrets, spending, permissions, and changes to guard, permit, hooks or budget ceilings. Near the weekly
+refresh the timer's `NEXT` nudge also asks for more work (see `docs/budget.md`).
