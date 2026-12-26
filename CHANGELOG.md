@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.150.6 (2026-12-26)
+
+### Other
+- Merge pull request #509 from SSmale/ba/ux-171-door-sprites
+- Merge branch 'main' into ba/ux-171-door-sprites
+- UX-171 new door sprites
+
 ## 0.150.5 (2026-12-26)
 
 ### Other
