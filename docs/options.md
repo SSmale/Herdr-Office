@@ -167,3 +167,6 @@ Each remote is a project; a team member may have read, write or no access, set b
 
 ## W. Host idea: an "ignore detection" label for the attach shell (later; not refined)
 [FA-130](tickets/FA-130.md): the host app shows a "finished" pop-up for the shell the Terminal button opens, and has no way to mark a terminal as not an agent. Needs a host change (a label such as `detect=ignore`); FA-119 stays parked until then.
+
+## X. Edit a floor's rules from the Settings table (idea; not refined)
+[UX-167](tickets/UX-167.md): after the read-only table (UX-166), cells become editable and the building manager applies the change. Editing who can push or merge changes what the guard allows, so it needs the human's OK; which cells are safe from the panel, and a before-and-after with a way back, are open.
