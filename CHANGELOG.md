@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.150.10 (2026-12-26)
+
+### Other
+- Merge pull request #513 from SSmale/ba/fa-143-baseline
+- Merge branch 'main' into ba/fa-143-baseline
+- roadmap line for FA-143
+- FA-143 rewritten as a host baseline and provision
+
 ## 0.150.9 (2026-12-26)
 
 ### Other
