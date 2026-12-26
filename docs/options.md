@@ -170,3 +170,6 @@ Each remote is a project; a team member may have read, write or no access, set b
 
 ## X. Edit a floor's rules from the Settings table (idea; not refined)
 [UX-167](tickets/UX-167.md): after the read-only table (UX-166), cells become editable and the building manager applies the change. Editing who can push or merge changes what the guard allows, so it needs the human's OK; which cells are safe from the panel, and a before-and-after with a way back, are open.
+
+## Y. A read-only list of a forge's own issues in the panel (idea; not refined)
+After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that have no ticket file, for a GitHub or GitLab floor without the Gitea mirroring of FA-075. Needs a read path per forge and a read-only token; which forges and how fresh are open.
