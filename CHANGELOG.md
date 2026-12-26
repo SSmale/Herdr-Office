@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.149.3 (2026-12-26)
+
+### Other
+- Merge pull request #500 from SSmale/ba/roadmap-now-done
+- Merge branch 'main' into ba/roadmap-now-done
+- UX-166 floor rules table, UX-167 editing it
+- roadmap drops FA-054, FA-058, FA-062, which are done
+- UX-165 every link in a question is clickable
+- FA-136 the UX role reads the UI foundation
+
 ## 0.149.2 (2026-12-26)
 
 ### Other
