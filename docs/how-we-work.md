@@ -46,6 +46,9 @@ the file is the factory's own or mirrored. `factory/test_floor_reads.py` does th
 floor's `path` or `checkout` fails with its file and line; use `board.root_of` or `hc exec --on`, or allow the file there with
 its reason. A new feature uses the access layer, or its ticket says why not.
 
+## Plan before building (FA-050)
+A ticket that changes behaviour (category not `docs` or `chore`) has a plan beside it, `docs/tickets/<ID>.plan.md`: one screen with `## Outcome`, `## Steps`, `## Exercise` (the `herdr-app do` command that shows it works) and `## Not done`; Mermaid is allowed. Front matter `plan_for: <ID>`, `status: planned|approved`. The human opens it in the panel (`herdr-app do factory.plan-<ID>`), comments once and presses **Approve** or **Changes**; one press sends `PLAN REVIEW <ID>: approve|changes` and the comments to the floor's manager. One round: the owner revises with `> changed:` marks, then the dev builds; a second round only if the human asks. The dev does not start before `approved`. `factory/check.sh` (`python3 -I factory/plan.py check`) fails a ticket in doing, review or check without a plan or without `## Exercise`; `plan: none` in the ticket exempts it.
+
 ## Definition of done
 - [ ] What was asked is met, and nothing more was added
 - [ ] The ticket's `## The ask` is quoted verbatim; QA ticked `Done when` by running it, with a shot under `## Checked`; the merger ran `factory/check.sh` on the head being merged, in that session

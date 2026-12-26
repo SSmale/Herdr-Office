@@ -134,6 +134,11 @@ export function parseCommand(text) {
   if (text === "top") return { top: true }; // the header's "for you" total: open the oldest question
   const act = text.match(/^(dismiss|done|outdated)-(\d+)$/); // the nth card of NEEDS YOU, or of YOUR TO-DO, counting from 1
   if (act) return { act: act[1], n: Number(act[2]) };
+  const pl = text.match(/^plan-([A-Za-z]+-\d+)$/); // FA-050: open that ticket's plan in the reading window
+  if (pl) return { planOpen: pl[1].toUpperCase() };
+  const pc = text.match(/^plan-comment(?: ([\s\S]+))?$/); // type the text in the open plan's comment box
+  if (pc) return { planComment: pc[1] || "" };
+  if (text === "plan-approve" || text === "plan-changes") return { planPress: text.slice(5) }; // press Approve or Changes
   const rt = text.match(/^read-todo-(\d+)$/); // open the nth to-do in the reading window, counting from 1
   if (rt) return { readTodo: Number(rt[1]) };
   const om = text.match(/^open-message-(\d+)$/); // open the nth message of YOUR MESSAGES in the reading window, counting from 1

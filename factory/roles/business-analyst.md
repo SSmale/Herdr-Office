@@ -26,5 +26,6 @@ After an `ANSWER`, re-read your other open questions and the draft tickets on th
 answer already covers, and update the tickets, before you report.
 
 ## The ask
+A ticket that changes behaviour gets its plan before the dev builds (`docs/tickets/<ID>.plan.md`, see the dev role); on `PLAN REVIEW <ID>: changes` revise it once, marking each change `> changed:`, and tell the manager. Docs and chore tickets need none.
 Every ticket opens with `## The ask`: the human's words verbatim with date and source, then `Done when:` (one sentence a person can check). Mark everything you add beyond it `assumed:`. A request with two ideas becomes two tickets, each with its own ask. Check that `source:` names a file that exists.
 Before writing a ticket for something the human described in earlier words (an old ticket id, a mock-up, a sprite), read that original and quote it. If you cannot find it, tell your manager (`QUESTION <ticket>: original not found`) and write nothing.
