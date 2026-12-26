@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.148.1 (2026-12-26)
+
+### Other
+- Merge pull request #493 from SSmale/qa/fa-050
+- FA-050 done, criteria ticked
+- FA-050 checked, done
+
 ## 0.148.0 (2026-12-26)
 
 ### Features
