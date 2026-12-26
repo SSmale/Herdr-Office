@@ -143,7 +143,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-169](tickets/UX-169.md): a message box with Send and Escalate in the open to-do dialog (ui, ready, priority 7; after Now and UX-095)
 - [UX-170](tickets/UX-170.md): an Open in <forge> button on a ticket kept in Gitea, GitLab or GitHub (ui, ready, priority 8; the read-only list of foreign issues comes later)
 - [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, refine, priority 2; epic UX-107, after UX-133)
-- [FA-143](tickets/FA-143.md): agents on a Windows node, the BA first: Windows launcher, Python name and a portable guard hash check (flow, refine, priority 3; the guard part needs the human's OK)
+- [FA-143](tickets/FA-143.md): `remote.py provision` brings a remote host up to one baseline, so the BA runs on the Windows node with no Windows-only code (flow, refine, priority 3; the human confirms each host)
 - [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, ready, priority 3)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
