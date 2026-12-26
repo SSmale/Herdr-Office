@@ -70,6 +70,7 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
 - [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, refine, priority 1)
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, refine, priority 1; guard and hooks need the human's OK)
+- [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, ready, priority 2; agreed by the human; guard or permission edits still need their OK)
 - [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
@@ -143,6 +144,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-170](tickets/UX-170.md): an Open in <forge> button on a ticket kept in Gitea, GitLab or GitHub (ui, ready, priority 8; the read-only list of foreign issues comes later)
 - [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, refine, priority 2; epic UX-107, after UX-133)
 - [FA-143](tickets/FA-143.md): agents on a Windows node, the BA first: Windows launcher, Python name and a portable guard hash check (flow, refine, priority 3; the guard part needs the human's OK)
+- [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, ready, priority 3)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
