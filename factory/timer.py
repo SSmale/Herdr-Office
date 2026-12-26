@@ -28,6 +28,7 @@ import gazette
 import history
 from history import add as history_add
 import holding
+import budget
 import hourly
 import notify_human
 import replies  # noqa: E402
@@ -103,13 +104,24 @@ def order(floors, red):
     return sorted(floors, key=lambda name: (name not in red, -floors[name].get("weight", 0)))
 
 
-def nudge(problems, startable=()):
+REFRESH = 86400  # FA-027: "near the weekly refresh" is the last 24 hours of the week window
+
+
+def near_refresh(config, limits, now):
+    """The week resets within 24 hours and its use is under the ceiling: budget is left that would otherwise lapse."""
+    week, reset = budget.used(limits.get("seven_day"), now)
+    return (week is not None and bool(reset) and 0 < reset - now <= REFRESH
+            and week < (config or {}).get("week", {}).get("max", 99))
+
+
+def nudge(problems, startable=(), refresh=False):
     if problems:
         return "CI " + "; ".join(problems) + ". Fix this before any new work."
+    more = " The weekly refresh is near and budget is left: take more work, and a second ticket if the floor can." if refresh else ""
     if not startable:
-        return "NEXT"
+        return "NEXT" + more
     first, rest = startable[0], ", ".join(i["id"] for i in startable[1:])
-    return f"NEXT: start {first['id']} {first['title']}" + (f"; then {rest}" if rest else "")
+    return f"NEXT: start {first['id']} {first['title']}" + (f"; then {rest}" if rest else "") + more
 
 
 def has_work(entry):
@@ -367,7 +379,8 @@ def tick(histories):
                 history["handled"] = True
                 new.append((floor, settings["pace"]))
         elif (sent := due(team, budget.returncode == 0, history, time.time(), pace["nudge_minutes"], lead, pace.get("gap", False))):
-            message = nudge(red.get(floor, []), (read("board.json").get(floor) or {}).get("startable", []))
+            message = nudge(red.get(floor, []), (read("board.json").get(floor) or {}).get("startable", []),
+                            near_refresh(config, read("limits.json"), time.time()))
             send(f"{floor}-manager", message)
             fixing = fixing or floor in red
             print(time.strftime("%H:%M"), floor, "nudged", message, flush=True)
