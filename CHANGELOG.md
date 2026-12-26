@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.151.4 (2026-12-26)
+
+### Other
+- Merge pull request #519 from SSmale/ba/script-repeats
+- FA-149 to FA-153 script the repeats
+
 ## 0.151.3 (2026-12-26)
 
 ### Other
