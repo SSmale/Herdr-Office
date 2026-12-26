@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.150.7 (2026-12-26)
+
+### Other
+- Merge pull request #510 from SSmale/ba/fa-143-windows-node
+- Merge branch 'main' into ba/fa-143-windows-node
+- FA-143 agents on a Windows node
+
 ## 0.150.6 (2026-12-26)
 
 ### Other
