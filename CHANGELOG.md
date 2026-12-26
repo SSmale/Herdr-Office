@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.148.4 (2026-12-26)
+
+### Fixes
+- the guard refuses the desk script's subcommands only when the script is run (FA-135)
+
+### Other
+- Merge pull request #496 from SSmale/dev/fa-135
+- Merge branch 'main' into dev/fa-135
+- FA-135 plan
+- FA-135 in review
+- desk.py subcommands are refused only when the script is run (FA-135)
+
 ## 0.148.3 (2026-12-26)
 
 ### Other
