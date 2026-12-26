@@ -18,6 +18,31 @@ class Nudge(unittest.TestCase):
         self.assertEqual(timer.nudge(["main"], S), "CI main. Fix this before any new work.")
 
 
+class NearRefresh(unittest.TestCase):
+    NOW = 1_000_000
+    CFG = {"week": {"max": 90}}
+
+    def lim(self, used, left):
+        return {"seven_day": {"used_percentage": used, "resets_at": self.NOW + left}}
+
+    def test_last_day_with_budget_left(self):
+        self.assertTrue(timer.near_refresh(self.CFG, self.lim(50, 3600), self.NOW))
+
+    def test_not_in_the_last_day(self):
+        self.assertFalse(timer.near_refresh(self.CFG, self.lim(50, 3 * 86400), self.NOW))
+
+    def test_not_at_the_ceiling(self):
+        self.assertFalse(timer.near_refresh(self.CFG, self.lim(90, 3600), self.NOW))
+
+    def test_not_when_the_week_is_unknown(self):
+        self.assertFalse(timer.near_refresh(self.CFG, {}, self.NOW))
+
+    def test_nudge_adds_the_more_work_line(self):
+        self.assertIn("refresh", timer.nudge([], S, True))
+        self.assertNotIn("refresh", timer.nudge([], S))
+        self.assertNotIn("refresh", timer.nudge(["main"], S, True))
+
+
 class HasWork(unittest.TestCase):
     def test_unreadable_board_is_nudged_as_before(self):
         self.assertTrue(timer.has_work(None))
