@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 // a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
@@ -133,7 +133,7 @@ const linkFiles = (text, root) => text.replace(/(^|[\s(])`?(\/(?:[\w.-]+\/)*(?:f
   (all, before, path) => (resolveFile(path, root) ? `${before}[${path.replace(`${root}/`, "")}](${path})` : all));
 
 // the first web address in a text, without the punctuation after it
-const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, "");
+const link = (text = "") => text.match(/https?:\/\/[^\s|'")]+/)?.[0].replace(/[.,?:;]+$/, ""); // Copy link copies this one; the rows list them all (linksIn)
 
 // a to-do as lines: what, why, one step to a line, and when it is done
 const lines = (text) => {
@@ -492,6 +492,12 @@ export default class Factory extends View {
       return;
     }
     if (cmd.later) { this.later[cmd.later] = !this.later[cmd.later]; cx.notify(); return; }
+    if (cmd.textLink) { // `dialog-link-<n>` / `reader-link-<n>`: press the nth link under the open question or reading window
+      const text = cmd.in === "dialog" ? this.answering?.q.text : this.opened ? `${this.opened.text}\n${(this.opened.reply ?? "").replace(/^([\w-]+): /, "")}` : "";
+      const l = this.linksOf(text)[cmd.textLink - 1];
+      if (l) { if (checking()) this.copy(l.target, cx); else this.pressLink(l, cx); }
+      return;
+    }
     if (cmd.answerCopy) { const a = this.answering; if (a && !a.todo) { const t = cmd.answerCopy === "link" ? link(a.q.text) : a.q.text.split(" | ").join("\n"); if (t) this.copy(t, cx); } return; }
     if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
@@ -2091,7 +2097,7 @@ export default class Factory extends View {
             .on_click((_e, cx) => { this.open(f.id, cx); this.show(f, q); cx.notify(); })))
         // anything else opens the agent's chat (its terminal only at a permission prompt)
         .when(!q, (e) => e.cursor_pointer().hover((st) => st.bg(C.white)).on_click((_e, cx) => { this.open(f.id, cx); this.openChat(s, cx, f); }))
-        .when(!!q && !!this.file(q.text), (e) => e.child(this.linkTo(`file-${i}`, q.text)))
+        .children(q ? this.linkRows(`file-${i}`, q.text) : [])
         .when(!!q, (e) => e.child(h_flex().gap(4).flex_wrap()
           .child(button(`park-${i}`, "To-Do", (_e, cx) => this.desk("park", this.idOf(f, q), "Moved to your to-do", cx)))
           .child(button(`dismiss-${i}`, "Dismiss", (_e, cx) => this.dismiss(f, q, cx)))
@@ -2117,7 +2123,7 @@ export default class Factory extends View {
         .child(div().id(`todo-text-${i}`).cursor_pointer()
           .on_click((_e, cx) => this.readTodo(t, cx))
           .child(label(preview(t.text.split(" | ")[0]), 12, C.ink)))
-        .when(!!this.file(t.text), (e) => e.child(this.linkTo(`todo-file-${i}`, t.text)))
+        .children(this.linkRows(`todo-file-${i}`, t.text))
         .child(h_flex().gap(4).flex_wrap()
           .child(button(`todo-done-${i}`, "Done", (_e, cx) => this.hold("done", t.id, "Done", cx)))
           .child(button(`todo-say-${i}`, "Message", (_e, cx) => this.message(t, cx)))
@@ -2230,6 +2236,7 @@ export default class Factory extends View {
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
           .on_link_click((url, cx) => this.followLink(url, cx))))
+        .children(this.linkRows("reader-link", `${m.text}\n${reply}`))
         .when((!todo && !!m.reply) || plan, (e) => e.child(boxed(Textarea.new(this.followInput)).text_size(13)))
         .when(((!todo && !!m.reply) || plan) && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
         .child(h_flex().flex_none().gap(6).justify_end()
@@ -2587,6 +2594,19 @@ export default class Factory extends View {
               .child(button(`drafts-send-${i + 1}`, sending === d.file ? "Sending…" : armed === d.file ? "Confirm send" : "Send", (_e, cx) => this.pressSend(d, cx))))
             .child(label(d.reply, 13, C.ink).w_full().min_w(0).whitespace_normal()))
             : [label("No drafts waiting for this floor", 12, C.muted)])));
+  }
+
+  // UX-165: every link a text holds (a file the panel may open, a web address), one row each, ids `<prefix>-<n>` from 1
+  linksOf(text) {
+    return linksIn(text, this.root);
+  }
+
+  linkRows(prefix, text) {
+    return this.linksOf(text).map((l, i) => fileLink(`${prefix}-${i + 1}`, l.kind === "file" ? l.target.replace(`${this.root}/`, "") : l.target, (_e, cx) => this.pressLink(l, cx)));
+  }
+
+  pressLink(l, cx) {
+    return this.followLink(l.target, cx);
   }
 
   // the link to the file a text names
@@ -3352,7 +3372,7 @@ export default class Factory extends View {
                 .when(choice.recommended, (r) => r.child(label("recommended ★", 12, C.green).font_semibold())))
               .when(!!choice.consequence, (e) => e.child(label(choice.consequence, 11, C.muted)));
           }))))
-        .when(!!this.file(q.text), (e) => e.child(this.linkTo("dialog-file", q.text)))
+        .children(this.linkRows("dialog-link", q.text))
         .children(commandsOf(q.text).map((c, i) => h_flex().id(`command-${i + 1}`).flex_none().w_full().gap(6).items_center().px(8).py(4).rounded(6).bg(C.white).border(1).border_color(C.navy)
           .child(div().flex_1().min_w(0).child(label(c, 12, C.ink).w_full().min_w(0).whitespace_normal()))
           .child(button(`copy-command-${i + 1}`, this.copied === `${this.draftKey(this.answering)}#${i + 1}` ? "Copied" : "Copy", (_e, cx) => this.copyCommand(i + 1, c, cx)))))
