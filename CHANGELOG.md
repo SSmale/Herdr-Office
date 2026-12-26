@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.151.1 (2026-12-26)
+
+### Other
+- Merge pull request #517 from SSmale/ba/on-stop-triage
+- FA-147 stop hook false triage
+
 ## 0.151.0 (2026-12-26)
 
 ### Features
