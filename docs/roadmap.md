@@ -44,8 +44,10 @@ Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lis
 ## Now: reopened fix: the store room and break room do not match (the human, 2026-12-26)
 Try it: open the store room (basement of filing cabinets) and the break room (door between the right edge and the plant, empty sprite room built from furniture sprites) and compare with their original words in each ticket's ask.
 Not in it: anything beyond those three tickets; the exact differences come from the UX audit.
+On hold: the human wants a mockup per room accepted before any of this is built (UX is making them); the tickets are `refine` until then.
 - [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
 - [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
+- [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
