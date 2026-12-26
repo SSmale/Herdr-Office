@@ -57,15 +57,26 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
+## Next: the way to v1.0.0 (the human, 2026-12-26)
+Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
+- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, ready, priority 1)
+- [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
+
 ## Next: see and check how floors are set (the human, 2026-12-26)
 - [UX-166](tickets/UX-166.md) a read-only table of every floor's rules and tools in Settings (ui, ready, priority 3)
 - [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, ready, priority 3)
 
 ## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
-Not refined into tickets yet. Order: Gitea proof first, then GitLab parity.
+Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
+- [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, refine, priority 1)
+- [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, refine, priority 1; guard and hooks need the human's OK)
+- [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
 - assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
+- assumed: other agents' approvals on a forge are a labelled bot comment `approved-by: <role>`, checked by the merge rule; no extra accounts (from the manager, 2026-12-26)
+- assumed: an agent acts only on comments that @-mention its role, plus review threads on its own merge request (from the manager, 2026-12-26)
+- assumed: proven means Gitea end to end in the demo; GitLab against a throwaway container if it fits this Mac, else fake-tested with a docs note (from the manager, 2026-12-26)
 - assumed: merge default on a Gitea or GitLab floor is human approval plus green CI, other agents advise only (from product page)
 
 ## Next: what is left of the previous block (the human, 2026-12-24)
@@ -127,6 +138,7 @@ Not in it: the Copy button and manager notes (Next).
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
+- [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
