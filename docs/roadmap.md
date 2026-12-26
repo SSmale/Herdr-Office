@@ -147,6 +147,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, ready, priority 3)
 - [FA-146](tickets/FA-146.md): the front-desk box can escalate a question, never lists an id twice, and can close a moot one (flow, ready, priority 4; needs the human's OK for any `permit.py` change)
 - [FA-147](tickets/FA-147.md): the manager's stop hook counts only the human's own messages (fix, ready, priority 3; needs the human's OK for the hook change)
+- [FA-148](tickets/FA-148.md): a pre-commit hook refuses conflict markers, on every floor (safety, ready, priority 1; the human OK'd the hook; the building manager runs the cross-floor install)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
