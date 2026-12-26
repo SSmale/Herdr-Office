@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.151.3 (2026-12-26)
+
+### Other
+- Merge pull request #518 from SSmale/ba/conflict-marker-hook
+- FA-148 conflict marker pre-commit hook
+
 ## 0.151.2 (2026-12-26)
 
 ### Other
