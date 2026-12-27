@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.2 (2026-12-27)
+
+### Other
+- Merge pull request #549 from SSmale/qa/fa-146
+- UX-174 and UX-176 checked by QA
+
 ## 0.158.1 (2026-12-27)
 
 ### Other
