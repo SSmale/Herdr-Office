@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.158.12 (2026-12-27)
+
+### Other
+- Merge pull request #559 from SSmale/ba/fa163-prio1
+- merge main into ba/fa163-prio1
+- FA-163 to priority 1
+
 ## 0.158.11 (2026-12-27)
 
 ### Other
