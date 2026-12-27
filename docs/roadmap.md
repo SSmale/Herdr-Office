@@ -50,10 +50,11 @@ On hold: the human wants a mockup per room accepted before any of this is built 
 - [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
 - [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
 - [UX-174](tickets/UX-174.md) the message reader button row: Back, then Mark As Read, Star, Escalate To Managers, Send Reply; End Message apart on a waiting message (ui, ready, priority 1; mockup accepted 2026-12-27)
+- [UX-176](tickets/UX-176.md) the escalate dialog uses the same buttons as the to-do section (ui, ready, priority 2)
 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
-Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-027, FA-054, FA-058 and FA-062 are done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
@@ -69,6 +70,7 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
 - [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, ready, priority 1)
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, ready, priority 1; guard and hooks need the human's OK)
+- [FA-157](tickets/FA-157.md) the Gitea demo's pull request page 404s and the agent's reply is not shown in Gitea (fix, ready, priority 1; found by the FA-140 demo)
 - [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, ready, priority 2; agreed by the human; guard or permission edits still need their OK)
 - [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
