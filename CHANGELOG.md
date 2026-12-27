@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.3 (2026-12-27)
+
+### Other
+- Merge pull request #550 from SSmale/ba/windows-guard
+- FA-160 guard and hooks on a Windows node
+
 ## 0.158.2 (2026-12-27)
 
 ### Other
