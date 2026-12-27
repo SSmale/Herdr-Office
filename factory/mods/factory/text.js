@@ -207,12 +207,13 @@ export function parseCommand(text) {
   if (typed) return { chatType: typed[1] };
   const ht = text.match(/^chat-height (min|off|\d+)$/); // shrink the panel to that many px high (min = the smallest, off = the window)
   if (ht) return { chatHeight: ht[1] };
+  if (text === "settings-state") return { settings: "state" }; // UX-166: puts `settings: open|closed rules-drawn: <n>` on the clipboard (fails if the page did not draw)
   const pw = text.match(/^panel-width (off|\d+)$/); // UX-162: draw the panel that many px wide (a small window), off = the window
   if (pw) return { panelWidth: pw[1] };
   if (text === "panel-width") return { usage: text };
-  const sc = text.match(/^scroll-(building|page|inbox) (top|bottom)$/); // UX-162: scroll a pane of the stacked layout, no mouse needed
+  const sc = text.match(/^scroll-(building|page|inbox|settings) (top|bottom)$/); // UX-162: scroll a pane of the stacked layout, no mouse needed
   if (sc) return { scrollPane: sc[1], scrollTo: sc[2] };
-  if (/^scroll-(building|page|inbox)$/.test(text) || text === "scroll") return { usage: "scroll" };
+  if (/^scroll-(building|page|inbox|settings)$/.test(text) || text === "scroll") return { usage: "scroll" };
   if (text === "chat-type" || text === "chat-height" || text === "follow-type") return { usage: text }; // the CLI dropped the argument: say how to give it
   if (text === "chat-add") return { chatAdd: true }; // a fake entry arrives as a refresh would bring it; the view before and after goes on the clipboard
   if (text === "chat-below") return { chatBelow: true }; // the open chat behaves as if a new message arrived below

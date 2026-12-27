@@ -343,6 +343,7 @@ export default class Factory extends View {
     this.chatNote = ""; // why the last send did not go
     this.breakScroll = ScrollHandle.new(); // the break room list keeps its place while an item is open
     this.inboxScroll = ScrollHandle.new(); this.pageScroll = ScrollHandle.new(); this.buildScroll = ScrollHandle.new(); // UX-162: the stacked layout's scrolling panes
+    this.settingsScroll = ScrollHandle.new(); this.rulesDrawn = -1; // -1: not drawn // UX-166: the Settings body's scrolling and how many floor rule rows the last draw made
     this.chatScroll = ScrollHandle.new(); // where the chat's list is: it opens at the newest message
     this.chatOpen = new Set(); // the tool results shown whole, by chat and entry
     this.chatTries = 0; // frames spent on the jump
@@ -527,7 +528,11 @@ export default class Factory extends View {
       else this.closeNotes(cx);
       return;
     }
-    if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else if (cmd.settings === "floor") this.openRulesFloor(cmd.floor, cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
+    if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else if (cmd.settings === "state") { // UX-166: draws the page once, here, so a throw is caught and named
+      let text = "settings: not open or not read yet";
+      if (this.settings?.data) { try { this.settingsView(); text = `settings: drawn rules-rows: ${this.rulesDrawn}`; } catch (e) { text = `settings: failed: ${e.message ?? e}`; } }
+      this.copy(text, cx);
+    } else if (cmd.settings === "floor") this.openRulesFloor(cmd.floor, cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
       else if (cmd.tickets === "backlog") this.showTickets(cx, { sub: "backlog" });
@@ -550,7 +555,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.scrollPane) { // `scroll-<building|page|inbox> <top|bottom>` (UX-162): the clipboard says where the pane was and, 1 s later, where it is
-      const h = { building: this.buildScroll, page: this.pageScroll, inbox: this.inboxScroll }[cmd.scrollPane], kids = { building: 2, page: 3, inbox: this.inboxKids || 1 }[cmd.scrollPane];
+      const h = { building: this.buildScroll, page: this.pageScroll, inbox: this.inboxScroll, settings: this.settingsScroll }[cmd.scrollPane], kids = { building: 2, page: 3, inbox: this.inboxKids || 1, settings: 15 + (this.settings?.data?.floors?.length ?? 0) }[cmd.scrollPane];
       const spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`;
       const before = spot();
       h.scroll_to_item(cmd.scrollTo === "top" ? 0 : kids - 1); cx.notify();
@@ -2733,7 +2738,7 @@ export default class Factory extends View {
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
   openSettings(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = null;
-    this.settings = { data: null, note: "" };
+    this.settings = { data: null, note: "" }; this.rulesDrawn = -1;
     return tracked(cx, async (cx) => { await this.loadSettings(cx); });
   }
 
@@ -2775,6 +2780,7 @@ export default class Factory extends View {
   // UX-166: one row per floor, one column per rule, read-only; a press opens the floor
   rulesTable(rules) {
     const cols = [["id", "Floor", 0], ["repo", "Repo", 0], ["tool", "Tool", 52], ["push", "Push", 0], ["merge", "Merges", 0], ["approval", "Human OK", 52], ["green", "Green Check", 56], ["cm", "Community", 70], ["pace", "Pace", 52]];
+    this.rulesDrawn = rules.length;
     const cell = (text, w, bold) => label(text, 12, text === "unknown" ? C.muted : C.ink).min_w(0).whitespace_normal().when(w > 0, (e) => e.w(w).flex_none()).when(w === 0, (e) => e.flex_1()).when(bold, (e) => e.font_semibold());
     return v_flex().id("rules-table").w_full().min_w(0).gap(2)
       .child(h_flex().gap(6).p(5).children(cols.map(([_k, t, w]) => cell(t, w, true))))
@@ -2803,7 +2809,7 @@ export default class Factory extends View {
         .child(label("Saved in factory/my/budget.json on this machine; the timer reads it on its next run. Safety limits, guard rules and permissions are not changed here.", 12, C.muted).w_full().min_w(0).whitespace_normal())
         .when(!!this.settings.note, (e) => e.child(label(this.settings.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
         .when(!d, (e) => e.child(label("Reading the settings…", 12, C.muted)))
-        .when(!!d, (e) => e.child(v_flex().id("settings-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+        .when(!!d, (e) => e.child(v_flex().id("settings-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.settingsScroll).overflow_y_scrollbar()
           .child(label(`Use now: 5 hours ${d.five === null ? "not seen yet" : `${Math.round(d.five)}%`}, week ${d.week_used === null ? "not seen yet" : `${Math.round(d.week_used)}%`}`, 13, C.ink))
           .child(label("Week", 12, C.muted).font_semibold())
           .child(row("Weekly ceiling (max, %)", step("week-max", "week.max", d.week.max, 5, 5, 100)))
@@ -2824,9 +2830,9 @@ export default class Factory extends View {
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
-            label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))
+            label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10))))
           .child(label("Floor Rules (read-only; worked out from each floor's setup; press a row to open the floor)", 12, C.muted).font_semibold())
-          .child(this.rulesTable(d.rules ?? []))))));
+          .child(this.rulesTable(d.rules ?? [])))));
   }
 
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files

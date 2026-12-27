@@ -78,3 +78,28 @@ class NewAndUpdatedMarks(unittest.TestCase):  # UX-094
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("herdr-app") and shutil.which("pbpaste") and not sandbox.running(), "needs herdr-app on a Mac with no sandbox open")
+class SettingsDraws(unittest.TestCase):  # UX-166: a Settings page that throws while drawing shows no rows
+    @classmethod
+    def setUpClass(cls):
+        if sandbox.open_sandbox(str(REPO)):
+            raise unittest.SkipTest("the sandbox window did not open")
+        cls.addClassCleanup(sandbox.close)
+
+    do = DialogClickOff.do
+
+    def paste(self):
+        return subprocess.run(["pbpaste"], capture_output=True, text=True).stdout
+
+    def test_settings_draws_the_floor_rules_and_scrolls_to_them(self):
+        self.do("building")
+        self.do("settings")
+        time.sleep(1.5)
+        self.do("settings-state")
+        out = self.paste()
+        self.assertRegex(out, r"^settings: drawn rules-rows: \d+$")  # "failed: ..." names what threw
+        self.do("scroll-settings bottom")
+        time.sleep(1.5)
+        self.assertIn("settings bottom | before:", self.paste())
