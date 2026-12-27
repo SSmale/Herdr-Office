@@ -31,6 +31,12 @@ class Settings(unittest.TestCase):
     def read(self):
         return json.loads(self.path.read_text())
 
+    def test_view_has_a_rules_row_per_floor(self):
+        v = settings.view(BASE, {}, 1000, {"floors": [{"id": "a", "local": True, "gh_token": "keychain:x"}]})
+        self.assertEqual([r["id"] for r in v["rules"]], ["a"])
+        self.assertNotIn("keychain", json.dumps(v))
+        self.assertEqual(settings.view(BASE, {}, 1000)["rules"], [])
+
     def test_a_change_touches_only_its_key(self):
         self.put("floor.a.pace", "fast")
         want = json.loads(json.dumps(BASE))
