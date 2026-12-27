@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.157.2 (2026-12-27)
+
+### Other
+- Merge pull request #544 from SSmale/mgr/fa-demo-404
+- FA-157 Gitea demo PR 404 and reply in Gitea
+
 ## 0.157.1 (2026-12-27)
 
 ### Other
