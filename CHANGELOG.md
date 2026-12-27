@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.157.1 (2026-12-27)
+
+### Other
+- Merge pull request #543 from SSmale/mgr/ux-176
+- UX-176 escalate dialog uses the to-do buttons
+
 ## 0.157.0 (2026-12-27)
 
 ### Features
