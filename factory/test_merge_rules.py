@@ -3,6 +3,28 @@ import unittest
 import merge_rules as m
 
 
+class FromGitea(unittest.TestCase):
+    def test_human_review_and_bot_comment(self):
+        revs = [{"state": "APPROVED", "user": {"login": "root"}}]
+        coms = [{"user": {"login": "bot"}, "body": "[agent] ok\napproved-by: qa"}]
+        self.assertEqual(m.approvals_from(revs, coms, {"bot"}, {"root"}), ["HUMAN", "QA"])
+
+    def test_others_are_advice(self):
+        revs = [{"state": "APPROVED", "user": {"login": "dev"}}, {"state": "APPROVED", "user": {"login": "root"}, "stale": True}]
+        coms = [{"user": {"login": "root"}, "body": "approved-by: QA"}]
+        self.assertEqual(m.approvals_from(revs, coms, {"bot"}, {"root"}), [])
+
+    def test_ci(self):
+        self.assertEqual(m.ci_state([]), "none")
+        self.assertEqual(m.ci_state([{"state": "success"}, {"state": "failure"}]), "red")
+        self.assertEqual(m.ci_state([{"state": "success"}, {"state": "pending"}]), "pending")
+        self.assertEqual(m.ci_state([{"state": "success"}]), "green")
+
+    def test_protection_cannot_tell(self):
+        self.assertIsNone(m.protection_known({"message": "not found"}))
+        self.assertTrue(m.protection_known({"branch_name": "main", "enable_push": False}))
+
+
 class Rules(unittest.TestCase):
     def test_default_floor_needs_human(self):
         self.assertEqual(m.missing({}, "fix", {"QA"}, "green"), ["the human's approval"])

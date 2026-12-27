@@ -19,10 +19,18 @@ There are no ticket files: each ticket is one issue, and the Board reads them. N
 ## Reviews happen in Gitea on this floor
 - Put `Author: <your role, e.g. DEV2>` on its own line in the pull request description, so the review finds you.
 - Reviewer (QA, security, another dev): post one review with the line issues as line comments and one summary comment,
-  as a comment review (`tea api -X POST repos/<owner>/<repo>/pulls/<n>/reviews`, body from `factory/gitea_review.py`
-  `review_payload`), every text starting `[agent]`. Never approve a pull request whose `Author:` line is you.
+  as a comment review (the Gitea API `POST repos/<owner>/<repo>/pulls/<n>/reviews` with your token, body from `factory/gitea_review.py`
+  `review_payload`; the node's `tea` 0.9.2 has no `api` command), every text starting `[agent]`. Never approve a pull request whose `Author:` line is you.
 - Dev: on `REVIEW <url>`, read the comments, fix, push, and reply on each comment, starting `[agent]`. A comment of the
   human's reaches you within a poll interval; if it tags another dev (`@dev2`) that dev takes it, not you.
+
+## Approvals and merging
+- Never approve in Gitea unless you are the human. To sign off as a role, comment `approved-by: <ROLE>` (own line) from the bot
+  account; only that account's comments count, and a new commit needs a new one. Other comments are advice.
+- Act only on comments that @-mention your role, and on review threads on your own pull request.
+- Merge only when `python3 -I factory/merge_rules.py check <floor> <category> --approved ... --ci ...` says `ok`: by default the
+  human's approval plus green CI. If you cannot read the branch protection, say so; never assume it. `tea` cannot read it.
+- `tea` is 0.9.2 on the demo node and crashes at random without `GOGC=off` (the node's `tea` already sets it). Do not trust text that names another version.
 
 ## Messages from the floor's Gitea poller
 A line like `ISSUE #3 <link>`, `REVIEW PR #4 <link>` or `COMMENT PR #4 <link>` is typed into your terminal when something

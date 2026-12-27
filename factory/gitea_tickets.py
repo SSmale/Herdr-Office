@@ -51,7 +51,7 @@ def from_issue(issue):
     lines, rest = fields_of(issue.get("body") or "")
     if not value(lines, "id"):
         title = issue.get("title", "")
-        lines = [f"id: I-{issue.get('index')}", f"title: {title}", "status: todo"]
+        lines = [f"id: I-{issue.get('index') or issue.get('number')}", f"title: {title}", "status: todo"]
         rest = (issue.get("body") or "").rstrip("\n") + "\n"
     for key, val in state.items():
         if any(l.startswith(f"{key}:") for l in lines):
