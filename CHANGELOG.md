@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.157.4 (2026-12-27)
+
+### Other
+- Merge pull request #546 from SSmale/ux/ux-164-scroll
+- Merge branch 'main' into ux/ux-164-scroll
+- UX-164 break room scroll report and how to reproduce
+
 ## 0.157.3 (2026-12-27)
 
 ### Other
