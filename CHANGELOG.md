@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.154.0 (2026-12-27)
+
+### Features
+- pre-commit hook refuses conflict markers, installed by setup.sh (FA-148)
+
+### Other
+- Merge pull request #532 from SSmale/dev/fa-148
+
 ## 0.153.2 (2026-12-27)
 
 ### Other
