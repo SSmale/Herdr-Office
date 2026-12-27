@@ -228,3 +228,18 @@ ticket records `assumed: <what> (why, taken after 24 h)`, one `--note` reports i
 the next newspaper edition with how to undo it. The human's later answer wins. Never taken this way: merges to protected branches,
 deploys, remote deletions, secrets, spending, permissions, and changes to guard, permit, hooks or budget ceilings. Near the weekly
 refresh the timer's `NEXT` nudge also asks for more work (see `docs/budget.md`).
+
+## Day to day: what looks after itself
+Moved from the README (FA-138).
+
+- **After a reboot:** agents stop; your files, worktrees and state stay. Open Herdr, then run `factory/start-all.sh` (floors, front desk, caretaker, timer, building manager). A floor that cannot start (Home Assistant has no path) is reported and skipped; the rest still start. Chats start fresh.
+- **Your checkouts:** every 15 minutes `factory/checkouts.py` (no tokens) fetches each floor's repositories in your own folders, fast-forwards main, and leaves a finished branch for main. It never discards or overwrites: when work is in the way it tells the floor's manager once, who parks it on a branch `wip/<date>` (`factory/park.py`) and puts the checkout back on main. You get a to-do only for a real conflict, and the wip branch stays for you to look at. Commits already pushed and waiting for a merge are left alone.
+- **Documents that drift:** every 30 minutes `factory/doccheck.py` (no tokens) reads the roadmap of each floor with increments: no "Updated" date, a Now that is finished or has no ticket, a Next ticket already done, a link to a missing ticket, or an open ticket on neither the roadmap nor `options.md`. The floor's manager is told once, and again only when it changes. It cannot tell whether an idea you sent made it onto a page.
+- **More than one dev:** a floor's `roles` may list `DEV`, `DEV2`, `DEV3`, ...: each starts its own agent (`<floor>-dev2`), desk, chat and budget line, with the dev role text; the manager gives each its own ticket.
+- **Hourly log:** on the hour the timer writes an entry to the building's history (floor `building`): per floor, what is working, and if idle, why; plus what the timer did to fix it (nudges, stalls, backups). The building manager adds its own fixes with `history.py add building building-manager fix "..."`.
+- **Issue triage:** a floor with `gh_repo` has its GitHub repository checked every morning with a read-only token (see "Watching a repository" above).
+- **What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; this machine only, see [install](install.md#where-each-kind-of-file-lives)). Each agent's chat is also saved under `factory/state/` (gitignored) so it survives `/clear`; see [safety](safety.md).
+- **Generated files:** `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from `factory/examples/`: change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.
+- **Weekly ceiling:** at the ceiling the factory stops completely: every message is held until the reset and the timer starts nothing ([budget](budget.md)).
+- **Screenshots:** the README's and [using.md](using.md)'s come from sample data (`"demo": true` in the layout's props): `python3 factory/shots.py --sandbox` retakes them in the design sandbox (`--list` names them; without `--sandbox` it uses the live panel).
+- **Shared layout:** the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
