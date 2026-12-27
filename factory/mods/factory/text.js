@@ -156,6 +156,7 @@ export function parseCommand(text) {
   const fh = text.match(/^follow-held-(\d+)$/); // follow up on the nth held message: opens the box with it quoted
   if (fh) return { followHeld: Number(fh[1]) };
   if (text === "undo-cancel") return { undoCancel: true }; // Undo of the last cancel
+  if (text === "reader-end") return { readerEnd: true }; // press End Message in the open waiting message (a second press ends it)
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
@@ -921,4 +922,16 @@ export function seenText(seen) {
 
 export function seenParse(text) {
   try { const s = JSON.parse(text); return s && typeof s === "object" && !Array.isArray(s) ? s : {}; } catch { return {}; }
+}
+
+// The reading window's button row (UX-174), left to right: Back, End Message (a waiting message only, apart), the quiet
+// message actions, then the one solid Send Reply. Plain data so the labels and the enabled state can be tested.
+export function readerButtons({ todo = false, plan = false, reply = false, waiting = false, typed = "", starred = false, escalated = false, escalateAsk = false, endAsk = false } = {}) {
+  const row = [{ id: "reader-close", label: "Back", kind: "leave" }];
+  if (!todo && !plan && waiting) row.push({ id: "reader-stop", label: endAsk ? "End It?" : "End Message", kind: "end", red: !!endAsk, apart: true });
+  if (!todo && !plan && reply) row.push({ id: "reader-seen", label: "Mark As Read", kind: "message" });
+  if (!todo) row.push({ id: "reader-star", label: starred ? "★ Starred" : "☆ Star", kind: "message" });
+  if (!plan) row.push({ id: "reader-escalate", label: escalateAsk ? "Send Again?" : escalated ? "Escalated" : "Escalate To Managers", kind: "alert" });
+  if (!todo && !plan && reply) row.push({ id: "reader-send", label: "Send Reply", kind: "primary", disabled: !String(typed).trim() });
+  return row;
 }

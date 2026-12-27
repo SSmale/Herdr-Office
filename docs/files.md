@@ -81,7 +81,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/claude-hooks.json`, `factory/on-stop.sh`, `factory/stop-check.py` | Hooks: fallback status, passing unreported stops to the manager, and one retry for an agent stopping with a message unanswered or blocked with nothing asked |
 | `factory/holding.py` | Messages held back: every panel message (`queue_panel` in `factory/my/budget.json`, default true), to a floor that is off, or sent while the 5-hour usage is at or over `hold_over` in `factory/my/budget.json` (default 75). The inbox file gets `status: held`; the timer releases it, one batched message per agent; `desk.py release <floor>/<name>` (Send now) delivers it at once |
 | `state/raised.json` | When each open question and to-do was first seen by `desk.py order`; the panel shows it as an age, amber after 24 hours |
-| `factory/desk.py followup` | Send reply in the reading dialog: the earlier message, the agent's reply and the new text go to the same agent (else the manager) as one inbox file |
+| `factory/desk.py followup` | Send Reply in the reading dialog: the earlier message, the agent's reply and the new text go to the same agent (else the manager) as one inbox file |
 | `factory/inbox/<floor>/` | Messages to agents (never committed, this machine only) |
 | `factory/state/<floor>/` | `questions.md` and `notes.md` shown on the panel; `sent/` your messages whose reply you have not marked as read, with when each was sent and whether you stopped waiting (`factory/replies.py`) |
 | `factory/mods/factory/` | The panel. `"demo": true` in the layout's props shows sample data |
