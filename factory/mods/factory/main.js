@@ -2238,7 +2238,7 @@ export default class Factory extends View {
     const body = todo ? linkFiles(text(lines(m.text).join("\n")), this.root)
       : `**You wrote**\n\n${text(m.text)}\n\n---\n\n**Reply**\n\n${linkFiles(text(reply || "No reply yet"), this.root)}`;
     return div().id("reader").flex_1().min_h(0).flex().items_center().justify_center().bg(C.navy)
-      .child(v_flex().w(640).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
+      .child(v_flex().w(Math.min(760, Math.max(480, this.size.width - 40))).h(Math.max(320, this.size.height - 80)).p(16).gap(10).rounded(10).bg(C.cream).border(2).border_color(C.navy)
         .child(label(plan ? `${name} · plan ${m.id}` : todo ? `${name} · ${roleName(m.to)} · to-do` : `${name} · ${roleName(m.to)}${m.waiting ? " · WAITING" : ""}`, 13, C.muted).font_semibold())
         .child(div().flex_1().min_h(0).p(12).rounded(8).bg(theme().surface).text_size(13).text_color(theme().foreground)
           .child(TextView.markdown(`${todo ? "todo" : "message"}-${m.id}`, body).raw_html(false).selectable().scrollable()
@@ -2284,7 +2284,7 @@ export default class Factory extends View {
     };
     const left = specs.filter((b) => b.kind === "leave" || b.kind === "end"), right = specs.filter((b) => b.kind !== "leave" && b.kind !== "end");
     return h_flex().flex_none().gap(6).items_center()
-      .child(h_flex().flex_none().gap(96).items_center().children(left.map(face))) // End Message sits a button width and more from Back
+      .child(h_flex().flex_none().gap(72).items_center().children(left.map(face))) // End Message sits a button width from Back
       .child(div().flex_1().min_w(0))
       .child(h_flex().flex_none().gap(6).items_center().children(right.map(face))
         .when(plan, (r) => r.child(button("plan-changes", "Changes", (_e, cx) => this.planPress("changes", cx))).child(button("plan-approve", "Approve", (_e, cx) => this.planPress("approve", cx)))));
