@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.155.0 (2026-12-27)
+
+### Features
+- front-desk box can escalate or close a moot question; next lists each id once (FA-146)
+
+### Other
+- Merge pull request #536 from SSmale/dev/fa-146
+- Merge branch 'main' into dev/fa-146
+- FA-146 plan and status
+
 ## 0.154.2 (2026-12-27)
 
 ### Other
