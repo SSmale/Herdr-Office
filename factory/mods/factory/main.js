@@ -78,7 +78,7 @@ const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20
 const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
 const SAMPLE_CABINETS = [{ id: "home-automation", label: "home-automation", archive: false, notes: [{ name: "lights.md", text: "Hallway bulbs are on the second hub." }], memory: "# Home automation\n\nThe hub is reset in the spring.", transcript: "You: which hub runs the hallway?\nAgent: the second one." }, { id: "archive", label: "Archive", archive: true, notes: [{ name: "lamp 2026-11-30", text: "Closed floor: the basket report, whole." }], memory: "Old reports and messages of closed floors.", transcript: "" }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
-const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, rules: [{ id: "dairy", repo: "GitHub", tool: "claude", push: "branches only", merge: "the human", approval: "yes", green: "n/a", cm: "no", pace: "steady" }, { id: "notes", repo: "local", tool: "claude", push: "nobody", merge: "manager", approval: "no", green: "no", cm: "no", pace: "steady" }, { id: "garden", repo: "GitLab", tool: "codex", push: "branches with force", merge: "manager", approval: "yes", green: "yes", cm: "yes", pace: "steady" }], floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
 const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
@@ -527,7 +527,7 @@ export default class Factory extends View {
       else this.closeNotes(cx);
       return;
     }
-    if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
+    if (cmd.settings) { if (cmd.settings === "open") this.openSettings(cx); else if (cmd.settings === "floor") this.openRulesFloor(cmd.floor, cx); else this.setSetting(cmd.key, cmd.value, cx); return; }
     if (cmd.tickets) { // `tickets` opens the all-floors list, `tickets-fold-<section>` presses a section's fold, `tickets-open-<id>` a number
       if (cmd.tickets === "open") this.showTickets(cx);
       else if (cmd.tickets === "backlog") this.showTickets(cx, { sub: "backlog" });
@@ -2770,6 +2770,20 @@ export default class Factory extends View {
     return out.stdout.trim();
   }
 
+  openRulesFloor(id, cx) { this.settings = null; this.open(id, cx); }
+
+  // UX-166: one row per floor, one column per rule, read-only; a press opens the floor
+  rulesTable(rules) {
+    const cols = [["id", "Floor", 90], ["repo", "Repo", 130], ["tool", "Tool", 60], ["push", "Push", 120], ["merge", "Merges", 80], ["approval", "Human OK", 70], ["green", "Green check", 80], ["cm", "Community", 80], ["pace", "Pace", 60]];
+    const cell = (text, w, bold) => label(text, 12, text === "unknown" ? C.muted : C.ink).w(w).flex_none().min_w(0).whitespace_normal().when(bold, (e) => e.font_semibold());
+    return v_flex().id("rules-table").w_full().min_w(0).gap(2)
+      .child(h_flex().gap(6).children(cols.map(([_k, t, w]) => cell(t, w, true))))
+      .children(rules.map((r) => h_flex().id(`rules-row-${r.id}`).gap(6).p(4).rounded(5).bg(C.white).border(1).border_color(C.navy).cursor_pointer()
+        .on_click((_e, cx) => this.openRulesFloor(r.id, cx))
+        .children(cols.map(([k, _t, w]) => cell(`${r[k] ?? "unknown"}`, w, k === "id")))))
+      .when(rules.length === 0, (e) => e.child(label("No floors read.", 12, C.muted)));
+  }
+
   settingsView() {
     const d = this.settings.data;
     const set = (key, value) => (_e, cx) => this.setSetting(key, value, cx);
@@ -2810,7 +2824,9 @@ export default class Factory extends View {
           .child(label("Floors", 12, C.muted).font_semibold())
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
-            label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))))));
+            label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))
+          .child(label("Floor rules (read-only; worked out from each floor's setup; press a row to open the floor)", 12, C.muted).font_semibold())
+          .child(this.rulesTable(d.rules ?? []))))));
   }
 
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files

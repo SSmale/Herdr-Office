@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # run with -I, which leaves it out
+import floor_rules  # noqa: E402
 import history  # noqa: E402
 
 FACTORY = Path(__file__).resolve().parent
@@ -46,7 +47,7 @@ def ignored(week, now):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and value > now
 
 
-def view(budget, limits, now):
+def view(budget, limits, now, floors=None):
     """What the page shows: floors with pace and weight, the week's limits, and the use so far."""
     week = dict(budget.get("week", {}))
     week["ignore"] = week.get("ignore", False) if ignored(week, now) else False
@@ -55,6 +56,7 @@ def view(budget, limits, now):
     return {"paces": list(budget.get("paces", {})), "five": five, "week_used": seven.get("used_percentage"),
             "reset": seven.get("resets_at"), "week": week, "notes_cap": budget.get("notes", {}).get("cap", 100),
             "shuffle": budget.get("desks", {}).get("shuffle") is True,
+            "rules": floor_rules.table(floors, budget),
             "floors": [{"id": f, "pace": v.get("pace", "off"), "weight": v.get("weight", 1)} for f, v in budget.get("floors", {}).items()]}
 
 
@@ -144,7 +146,7 @@ def main(argv):
     try:
         if argv[:1] == ["show"]:
             expire(path, now)
-            print(json.dumps(view(read(path), limits, now)))
+            print(json.dumps(view(read(path), limits, now, read(FACTORY / "my" / "floors.json"))))
         elif argv[:1] == ["set"] and len(argv) == 3:
             reset = (limits.get("seven_day") or {}).get("resets_at")
             if isinstance(reset, str):

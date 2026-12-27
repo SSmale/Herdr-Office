@@ -187,6 +187,8 @@ export function parseCommand(text) {
   if (nf) return { notes: "floor", floor: nf[1] };
   if (text === "notes-back") return { notes: "back" }; // press Back
   if (text === "settings") return { settings: "open" }; // the Settings screen (UX-041)
+  const sf = text.match(/^settings-floor ([\w-]+)$/); // UX-166: press a row of the floor rules table
+  if (sf) return { settings: "floor", floor: sf[1] };
   const set = text.match(/^settings-set (\S+) (\S+)$/); // change one setting, e.g. `settings-set floor.lamp.pace fast`; settings.py refuses a bad one
   if (set) return { settings: "set", key: set[1], value: set[2] };
   if (text === "add-floor") return { addFloor: "open" }; // open the Add floor form (UX-126)
