@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.156.0 (2026-12-27)
+
+### Features
+- message reader buttons: Back, quiet message actions, one solid Send Reply, End Message asks once (UX-174)
+
+### Fixes
+- reader is wider so the new button row fits on a waiting message (UX-174)
+
+### Other
+- Merge pull request #540 from SSmale/ux/ux-174-audit
+- Merge branch 'main' into ux/ux-174-audit
+- reader Back wording in using.md (UX-174)
+- reader says Back and Send Reply (UX-174)
+
 ## 0.155.3 (2026-12-27)
 
 ### Other
