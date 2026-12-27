@@ -164,6 +164,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-159](tickets/FA-159.md): the tool check says more, runs by itself and fixes what it safely can (flow, ready, priority 2; follow-up to UX-101)
 - [FA-160](tickets/FA-160.md): the guard and hooks run on a Windows node so a Windows floor can run agents (safety, ready, priority 2; the human OK'd the guard and hooks change 2026-12-27)
 - [FA-161](tickets/FA-161.md): the design sandbox opens without taking focus from the human (fix, ready, priority 1; follow-up to UX-135)
+- [UX-177](tickets/UX-177.md): the Needs you section of the side column can be folded (ui, ready, priority 2; like UX-049 and UX-052)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
