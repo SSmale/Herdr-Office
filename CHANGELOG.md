@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.153.2 (2026-12-27)
+
+### Other
+- Merge pull request #530 from SSmale/qa/fa-140
+- Merge branch 'main' into qa/fa-140
+- FA-140 done
+- FA-140 checked by QA
+
 ## 0.153.1 (2026-12-27)
 
 ### Other
