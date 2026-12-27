@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.152.5 (2026-12-27)
+
+### Other
+- Merge pull request #526 from SSmale/mgr/role-permissions
+- list role-permissions in files.md
+- role permissions page, linked from the README safety row
+
 ## 0.152.4 (2026-12-27)
 
 ### Other
