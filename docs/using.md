@@ -211,4 +211,4 @@ The iron door on the floor wall opens the store room: a basement of filing cabin
 
 Commands: `herdr-app do factory.storeroom` (open), `factory.storeroom-new-<name>` (make a cabinet), `factory.storeroom-show-<n>` (open the nth), `factory.storeroom-start` (Start agent), `factory.storeroom-back`, `factory.storeroom-count`.
 
-The reading dialog's buttons (UX-174), left to right: **Back** (leaves, changes nothing; a waiting message's **End Message** sits apart from it), then the quiet message actions **Mark As Read**, **Star** / **Starred**, **Escalate To Managers** (tinted; "Send Again?" on a second press), then **Send Reply**, the only solid button. The word Close is not used in the reader.
+The reading dialog's buttons (UX-174), left to right: **Back** (leaves, changes nothing; a waiting message's **End Message** sits apart from it), then the quiet message actions **Mark As Read**, **Star** / **Starred**, **Escalate to managers** (the panel's shared button: pale beside Send Reply, dark where there is no reply; "Send Again?" on a second press), then **Send Reply**, the only solid button. The word Close is not used in the reader.
