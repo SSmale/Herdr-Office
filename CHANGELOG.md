@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.7 (2026-12-27)
+
+### Other
+- Merge pull request #554 from SSmale/ba/boss-desk
+- UX-178 manager desk position
+
 ## 0.158.6 (2026-12-27)
 
 ### Other
