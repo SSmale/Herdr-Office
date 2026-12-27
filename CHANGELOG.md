@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.155.3 (2026-12-27)
+
+### Other
+- Merge pull request #539 from SSmale/ba/ux-174
+- UX-174 message reader buttons ready, in Now
+
 ## 0.155.2 (2026-12-27)
 
 ### Other
