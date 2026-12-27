@@ -13,6 +13,7 @@ escaped=$(printf '%s' "$repo" | sed 's/[&|\\]/\\&/g') # a path may hold characte
 for f in claude-hooks.json front-desk-hooks.json layouts/factory.json; do
   sed "s|__REPO__|$escaped|g" "$factory/examples/${f##*/}" >"$factory/$f"
 done
+sh "$factory/hooks/install.sh" "$repo" || true # FA-148: refuses conflict markers at commit, in every worktree
 for tool in herdr-app claude python3 git; do
   command -v "$tool" >/dev/null || echo "missing: $tool"
 done
