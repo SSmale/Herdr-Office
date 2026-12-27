@@ -27,7 +27,7 @@ Floors, budget and your profile are yours and stay in `factory/my/` (never commi
 |---|---|
 | [docs/using.md](docs/using.md) | The panel, your profile, tickets and the board, history, how agents report |
 | [docs/running-agents.md](docs/running-agents.md) | Starting floors, a GitHub token per floor, the caretaker, meetings, the phone |
-| [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions |
+| [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions; [role permissions](docs/role-permissions.md) |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
 | [docs/files.md](docs/files.md) | What every file is |
 | [docs/extending.md](docs/extending.md) | Changing a part; also [providers](docs/providers.md), [models](docs/models.md), [theming](docs/theming.md) |
