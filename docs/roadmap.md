@@ -168,7 +168,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-178](tickets/UX-178.md): the manager's desk moves to the human's new office layout position (ui, ready, priority 1; two numbers)
 - [UX-179](tickets/UX-179.md): the treasurer's budget list is shown in full, not cut off; UX proposes the layout first (ui, ready, priority 1)
 - [FA-162](tickets/FA-162.md): the panel never reloads without the 30-second banner except from the human's Reload button; land.py and shots.py are the paths found (fix, ready, priority 1)
-- [FA-163](tickets/FA-163.md): the community manager drafts a close (comment, then close) for issues and pull requests; the human approves it in the panel; autopost stays off (flow, ready, priority 2)
+- [FA-163](tickets/FA-163.md): the community manager drafts a close (comment, then close) for issues and pull requests; the human approves it in the panel; autopost stays off (flow, ready, priority 1)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
