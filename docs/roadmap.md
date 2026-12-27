@@ -54,7 +54,7 @@ On hold: the human wants a mockup per room accepted before any of this is built 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-058, FA-062 and FA-054 are already done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
-- [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, ready, opus)
+- [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, done, opus)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
@@ -64,7 +64,7 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 
 ## Next: see and check how floors are set (the human, 2026-12-26)
 - [UX-166](tickets/UX-166.md) a read-only table of every floor's rules and tools in Settings (ui, ready, priority 3)
-- [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, ready, priority 3)
+- [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, done, priority 3)
 
 ## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
@@ -149,7 +149,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-147](tickets/FA-147.md): the manager's stop hook counts only the human's own messages (fix, ready, priority 3; needs the human's OK for the hook change)
 - [FA-148](tickets/FA-148.md): a pre-commit hook refuses conflict markers, on every floor (safety, ready, priority 1; the human OK'd the hook; the building manager runs the cross-floor install)
 - [FA-149](tickets/FA-149.md): floor-info.py prints a floor's safe facts so agents stop asking for floors.json (fix, ready, priority 2)
-- [FA-150](tickets/FA-150.md): A floor-do.py script does the allowed push or merge form, or refuses in one line (flow, ready, priority 3)
+- [FA-150](tickets/FA-150.md): A floor-do.py script does the allowed push or merge form, or refuses in one line (flow, done, priority 3)
 - [FA-151](tickets/FA-151.md): Find what agents were refused when changing the factory's rules or records, and give them a script or path (fix, ready, priority 3)
 - [FA-152](tickets/FA-152.md): new-task-branch starts each task from a fresh branch off main, so no merged branch stays held (fix, ready, priority 3)
 - [FA-153](tickets/FA-153.md): The landing gate wrapper is in the package with a one-line result (flow, ready, priority 4)
@@ -189,7 +189,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-033](tickets/FA-033.md): A path that does not exist is plain text, not a link (fix, merged, in check)
 - [UX-089](tickets/UX-089.md): Investigate: sprite sizes look off (done)
 - [UX-090](tickets/UX-090.md): New floor manager, BA and developer desk sprites (done, delivered by UX-142)
-- [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, ready, priority 3)
+- [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, done, priority 3)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
 - [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
