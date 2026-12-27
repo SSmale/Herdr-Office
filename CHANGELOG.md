@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.152.1 (2026-12-27)
+
+### Other
+- Merge pull request #522 from SSmale/ba/roadmap-drift
+- roadmap drops done FA-027 and FA-137
+
 ## 0.152.0 (2026-12-27)
 
 ### Features
