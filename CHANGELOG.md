@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.157.3 (2026-12-27)
+
+### Other
+- Merge pull request #545 from SSmale/mgr/fa-157-notes
+- FA-157 findings from the demo Gitea
+
 ## 0.157.2 (2026-12-27)
 
 ### Other
