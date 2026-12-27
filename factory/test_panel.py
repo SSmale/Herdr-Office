@@ -768,6 +768,8 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("escalate-message-3"), {"escalate": {"kind": "message", "n": 3}})
         self.assertEqual(self.parse("close-message-2"), {"closeMessage": 2})
         self.assertEqual(self.parse("reader-end"), {"readerEnd": True})
+        self.assertEqual(self.parse("reader-back"), {"readerBack": True})
+        self.assertEqual(self.parse("reader-escalate"), {"readerEscalate": True})
 
     def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """

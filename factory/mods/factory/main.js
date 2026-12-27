@@ -505,6 +505,8 @@ export default class Factory extends View {
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerEnd) { if (this.opened?.waiting) this.endMessage(this.opened, cx); return; } // `reader-end`: press End Message (twice to end it)
+    if (cmd.readerBack) { if (this.opened) { this.opened = null; cx.notify(); } return; }
+    if (cmd.readerEscalate) { if (this.opened?.id) this.escalate(this.opened.id, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.followType !== undefined) { // `follow-type <text>`: fills the open message's reply box and keeps it, nothing is sent
