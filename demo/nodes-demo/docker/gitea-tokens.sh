@@ -21,4 +21,24 @@ for n in $NODES; do
     : > "/t/$node/write"; echo "no write token for $node (replies off)"
   fi
 done
+
+# FA-144: one account and token per agent, <floor>-<role> (same names as factory/gitea_roles.py). AGENTS = "node:floor ...": for each,
+# the users alpha-manager alpha-ba alpha-dev alpha-qa alpha-sec alpha-infra are created (throwaway password), added to factory/<floor>
+# with the role's permission (manager, dev: write; the rest: read) and given a token in the node's own volume, /t/<node>/<user>.
+# Only the manager's token may create repositories/organisations. Run after gitea-repos.sh so the repo exists. Tokens are never printed.
+ROLEPERM="manager:write dev:write ba:read qa:read sec:read infra:read"
+for a in $AGENTS; do
+  node=${a%%:*}; floor=${a#*:}
+  for rp in $ROLEPERM; do
+    role=${rp%%:*}; perm=${rp#*:}; user=$floor-$role
+    curl -s -o /dev/null -u root:toor -H Content-Type:application/json -d "{\"username\":\"$user\",\"email\":\"$user@demo.invalid\",\"password\":\"toor\",\"must_change_password\":false}" $API/admin/users
+    curl -s -o /dev/null -u root:toor -H Content-Type:application/json -X PUT -d "{\"permission\":\"$perm\"}" "$API/repos/factory/$floor/collaborators/$user"
+    case $role in
+      manager) sc='["read:repository","write:repository","read:issue","write:issue","read:user","write:organization"]' ;;
+      dev|qa|sec) sc='["read:repository","write:repository","read:issue","write:issue","read:user"]' ;;
+      *) sc='["read:repository","read:issue","write:issue","read:user"]' ;;
+    esac
+    mk "$node" "$user" "$user" "$sc"
+  done
+done
 exit 0

@@ -47,15 +47,20 @@ def reason(gaps):
 APPROVAL = re.compile(r"^\s*approved-by:\s*([A-Za-z][\w-]*)\s*$", re.I | re.M)
 
 
-def approvals_from(reviews, comments, bots, humans):
+def approvals_from(reviews, comments, bots, humans, role_accounts=None):
     """Who has approved a pull request, from Gitea data. `reviews` (state, user.login, stale/dismissed) of a human in `humans`
     with state APPROVED count as HUMAN; a comment by a bot account in `bots` with a line `approved-by: <role>` counts as that
-    role. Anyone else's words are advice, never an approval. A dismissed or stale review does not count."""
+    role. `role_accounts` (login -> role, FA-144) names the floor's per-role accounts: an APPROVED review by one counts as
+    that role. Anyone else's words are advice, never an approval. A dismissed or stale review does not count."""
     out = set()
+    roles = {k: v.upper() for k, v in (role_accounts or {}).items()}
     for r in reviews or []:
-        if (r.get("state") or "").upper() == "APPROVED" and not r.get("dismissed") and not r.get("stale") \
-                and (r.get("user") or {}).get("login") in humans:
-            out.add("HUMAN")
+        if (r.get("state") or "").upper() == "APPROVED" and not r.get("dismissed") and not r.get("stale"):
+            login = (r.get("user") or {}).get("login")
+            if login in humans:
+                out.add("HUMAN")
+            elif login in roles:
+                out.add(roles[login])
     for c in comments or []:
         if (c.get("user") or {}).get("login") in bots:
             out.update(m.group(1).upper() for m in APPROVAL.finditer(c.get("body") or ""))
