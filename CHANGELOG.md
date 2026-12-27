@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.158.0 (2026-12-27)
+
+### Features
+- do commands for the reader's Back and Escalate (UX-176)
+- the escalate dialog uses the to-do section's buttons (UX-176)
+
+### Other
+- Merge pull request #547 from SSmale/dev/ux-176
+- Merge branch 'main' into dev/ux-176
+- Merge branch 'ux/ux-176-audit' into dev/ux-176
+- UX-176 plan
+- using.md escalate button wording (UX-176)
+
 ## 0.157.4 (2026-12-27)
 
 ### Other
