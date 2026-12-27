@@ -791,18 +791,19 @@ export function paneOf(i, status) {
 // lowest storey's base bottom (690) is the foundation's slab bottom (393): same corner line, same width, no step.
 const ROOF_UP = 8; // UX-143: the roof sits this much higher than its rim tips on the storey tips, so no cornice shows under the rim
 const ROOF_NUDGE = 12, ROOF_SCALE = 1.03; // UX-147: the human's fit in the live Building (roof tuner): 12 more up, scaled 1.03 about the roof's centre
-const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690, BOSS_EDGE = 445, FLOOR_EDGE = 300; // UX-146: art rows of the ornate storey's lower edge and a floor's slab tip, at the body edge
+const STOREY_TIP = 298, ROOF_TIP = 329, STOREY_CORNER = 583, FOUND_CORNER = 563, FOUND_SLAB = 393, STOREY_BASE = 690, BOSS_EDGE = 523, BOSS_TIP = 298, BOSS_LEFT = 75, BOSS_BODY = 1001, FLOOR_EDGE = 300; // UX-146/UX-175: art rows of the manager storey's lower edge and a floor's slab tip, at the body edge; the manager picture's tip row, left tip and slab width
 export function towerPlan(n, X, top, boss = true) { // boss false (UX-131): no ornate Building storey; the roof sits on the top normal storey, storeys[0]
   const STEP = 71.25, BODY = 277.5, LEFT = 78; // storey: body left edge in its picture, wall height, body width
   const RF = BODY / 1181; // the roof (UX-131): its rim is 1181 wide (art), its centre at art x 655, picture 1345x736
   const y0 = top + ROOF_TIP * RF - STOREY_TIP * TK; // the top storey's y: its slab tips under the roof's rim tips
-  // the Building's own ornate storey (998x700 art, its body 740 wide like the storey's): one scale on both axes (UX-143, no stretch), its
-  // slab tip (art 222) on the storey's tip (298) under the roof
-  const BOSS_S = 740 / 998;
-  const bossBox = { x: -LEFT + 208 * TK + X, y: STOREY_TIP * TK - 222 * BOSS_S * TK, w: 998 * BOSS_S * TK, h: 700 * BOSS_S * TK };
+  // the Building's own storey (UX-175: storey-manager, 1152x864 art, slab 1001 wide from x 75): its slab as wide as a floor's (740), its height
+  // scaled up by 1/0.92 so the picture is squashed 8% in width (its roof edges rise 24 degrees, a floor's 27), its slab tip (art 298) on the
+  // storey's tip (298) under the roof
+  const BOSS_SQUASH = 0.92, BOSS_SX = 740 / BOSS_BODY, BOSS_SY = BOSS_SX / BOSS_SQUASH;
+  const bossBox = { x: -LEFT + (208 - BOSS_LEFT * BOSS_SX) * TK + X, y: (STOREY_TIP - BOSS_TIP * BOSS_SY) * TK, w: 1152 * BOSS_SX * TK, h: 864 * BOSS_SY * TK };
   // UX-146: the ornate storey's lower edge (art 445 at its body edge) is not a wall high, so the first floor sits up under it, its slab
   // tip (art 300 at the body edge) on that edge, and no sky shows between them; every floor after keeps one step. One constant, any count.
-  const drop = boss && n > 1 ? bossBox.y + BOSS_EDGE * BOSS_S * TK - FLOOR_EDGE * TK : STEP;
+  const drop = boss && n > 1 ? bossBox.y + BOSS_EDGE * BOSS_SY * TK - FLOOR_EDGE * TK : STEP;
   const storeys = Array.from({ length: n }, (_, j) => ({ x: X - LEFT, y: y0 + (j === 0 ? 0 : drop + STEP * (j - 1)) }));
   const base = (n ? storeys[n - 1].y : y0) + STOREY_BASE * TK; // the lowest base front corner (n 0: the top storey's spot)
   const pieces = {

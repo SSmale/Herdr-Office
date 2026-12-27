@@ -371,7 +371,7 @@ export default class Factory extends View {
     [this.replyInput, this.putReply] = textarea("Your answer", (text, cx) => { this.reply = text; this.keep(); cx.notify(); }, (cx) => this.sendAnswer(cx));
     cx.spawn(async (cx) => {
       try { // all the pictures, the window panes included (UX-119)
-        const need = ["storey-large", "storey-large-red", "storey-boss", "rooftop", "foundation", "remote-fine", "remote-broken", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
+        const need = ["storey-large", "storey-large-red", "storey-manager", "rooftop", "foundation", "remote-fine", "remote-broken", ...["red", "blue", "yellow", "green"].flatMap((c) => [`pane-${c}-l`, `pane-${c}-r`])];
         this.largeStorey = (await exec("test", need.flatMap((n, i) => [...(i ? ["-a"] : []), "-f", `${this.root}/factory/${CUT}/${n}.png`]))).code === 0;
       } catch { /* the original floor */ }
       try { this.version = (await readTextFile(`${this.root}/VERSION`)).trim(); } catch { /* no version shown */ }
@@ -1737,7 +1737,7 @@ export default class Factory extends View {
     for (let j = n - 1; j >= (large && BOSS_STOREY ? -1 : 0); j--) {
       const f = j < 0 ? BUILDING : top[j], y = oy(j); // large: the Building's own storey is drawn last of these, right under the roof
       if (large && j < 0) { // the Building's own storey: the ornate dark one with the balcony, no panes; its state is the lamp on its sign
-        const b = tower.boss; scene.child(img("storey-boss", b.x, y + b.y, b.w, b.h));
+        const b = tower.boss; scene.child(img("storey-manager", b.x, y + b.y, b.w, b.h));
         continue;
       }
       const slab = large && (f.tower === undefined ? f.machine : demo.remote && f.tower === 0) ? remoteSlabName(f.tower === undefined ? this.apps[`remote:${f.id}`] : { terminals: demo.remote === "fine" ? [{}] : [] }) : null; // UX-132
@@ -1777,7 +1777,7 @@ export default class Factory extends View {
       });
     }
     if (large) { const r = tower.pieces.roof; scene.child(img("rooftop", r.x, r.y, r.w, r.h)); }
-    else { scene.child(img("storey-boss", X + 3, bossY, 422, 296)); scene.child(img("roof", X - 4, bossY - 17, 436, 262)); }
+    else { scene.child(img("storey-manager", X - 29, bossY - 43, 486, 396)); scene.child(img("roof", X - 4, bossY - 17, 436, 262)); }
     if (lit && !large) {
       const [bx, by] = large ? [X + 132, bossY + 142] : [X + 204, bossY + 232]; // the door
       scene.child(div().absolute().left(q(bx)).top(q(by)).w(q(large ? 12 : 20)).h(q(large ? 22 : 30)).rounded(2).bg(lit[0])
