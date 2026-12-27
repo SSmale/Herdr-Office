@@ -151,6 +151,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-151](tickets/FA-151.md): Find what agents were refused when changing the factory's rules or records, and give them a script or path (fix, ready, priority 3)
 - [FA-152](tickets/FA-152.md): new-task-branch starts each task from a fresh branch off main, so no merged branch stays held (fix, ready, priority 3)
 - [FA-153](tickets/FA-153.md): The landing gate wrapper is in the package with a one-line result (flow, ready, priority 4)
+- [FA-154](tickets/FA-154.md): a gate run cannot fail because another run holds the panel test sandbox (fix, ready, priority 1)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
