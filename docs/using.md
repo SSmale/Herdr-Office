@@ -103,7 +103,7 @@ The panel is the whole window: building on the left, the selected floor in the m
   **Out of date** (in the answer box only; a Needs You card keeps Later, Dismiss and Terminal) says a question no longer applies. It waits out the same 10-second Undo ("Out of date. 10s"), then the question leaves NEEDS YOU and the floor's manager is sent `STALE <question>`, to update or withdraw it and report why it was still open. Each mark is logged in `factory/state/stale.jsonl` (time, floor, asker, question, age in seconds as the time since the floor's question list last changed). If the manager cannot be told the question stays open.
   Each question and to-do message keeps its own typed text and ticks if you close it, until you send or dismiss it (or restart the panel).
   Nothing is typed into an agent that is showing a prompt: the question stays open to send again.
-  The front desk's box is closed when a question in it is answered somewhere else.
+  The front desk's box is closed when a question in it is answered somewhere else. Each question in the box also offers **Escalate** (the human's choice runs the same escalate as the panel button: both managers are told, the question stays open); typing "Close: <why>" under Other closes a question nothing can act on any more (FA-146; `desk.py moot <id> "<why>"` does it too, for the human or the asker only) and records who and why in `factory/state/closed.jsonl`. `desk.py next` lists each question once.
 
 ## Tickets and board
 Floors keep one markdown file per ticket in `docs/tickets/` (front matter `id`, `title`, `status`) and a

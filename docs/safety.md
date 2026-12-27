@@ -63,7 +63,7 @@ its transcript.
 **One-time permissions:** a floor manager can ask to run one blocked command (`factory/permit.py ask`). It appears as
 a question showing the whole command and the reason, with **Allow once** and **No**. Only exactly "Allow once" allows
 it, from the panel or from your own tap in the Claude app (read by a hook from the question box, not from what the
-front desk says). The manager may then run that exact command once, within 24 hours; `factory/state/permits.log` keeps
+front desk says). The front desk never escalates or closes a question on its own: `desk.py escalate` and `moot` refuse an agent (moot also accepts the question's own asker), and the box's "Escalate" and "Close: <why>" run only as the human's answer. The manager may then run that exact command once, within 24 hours; `factory/state/permits.log` keeps
 every request, decision and use. Anything blocked can be asked for, deploys and deletions included, so read it before
 you allow it. Auto mode may still refuse the command, and the permission is spent either way. For a merge, that one answer is the whole approval: the manager raises no second item for it and runs the merge itself after "Allow once". Like the rest of the
 guard, this stops mistakes and shortcuts, not a determined script.
