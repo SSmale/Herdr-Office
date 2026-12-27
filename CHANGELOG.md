@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.152.6 (2026-12-27)
+
+### Other
+- Merge pull request #527 from SSmale/ba/fa140-141-ready
+- FA-140 and FA-141 ready with assumptions
+
 ## 0.152.5 (2026-12-27)
 
 ### Other
