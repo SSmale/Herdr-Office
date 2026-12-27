@@ -505,6 +505,8 @@ export default class Factory extends View {
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
     if (cmd.readerEnd) { if (this.opened?.waiting) this.endMessage(this.opened, cx); return; } // `reader-end`: press End Message (twice to end it)
+    if (cmd.readerBack) { if (this.opened) { this.opened = null; cx.notify(); } return; }
+    if (cmd.readerEscalate) { if (this.opened?.id) this.escalate(this.opened.id, cx); return; }
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.followType !== undefined) { // `follow-type <text>`: fills the open message's reply box and keeps it, nothing is sent
@@ -2271,7 +2273,14 @@ export default class Factory extends View {
       "reader-escalate": (_e, cx) => this.escalate(m.id, cx),
       "reader-send": (_e, cx) => this.sendFollow(cx),
     };
-    const face = (b) => {
+    // the same button the to-do section uses (UX-176); only End Message (red) and Send Reply (disabled until typed) keep their own look
+    const shared = (b) => {
+      const dark = b.id === "reader-escalate" && !specs.some((x) => x.id === "reader-send"); // Escalate is the main action where no reply is
+      return button(b.id, b.label, act[b.id], dark)
+        .when(b.id === "reader-escalate" && !dark, (e) => e.bg(C.pale))
+        .when(b.id === "reader-star" && b.label.startsWith("★"), (e) => e.bg(C.pale).border(2));
+    };
+    const own = (b) => {
       const solid = b.kind === "primary", plain = b.kind === "leave", off = !!b.disabled;
       const press = (e, cx) => { cx?.stop_propagation?.(); if (!off) pressed(b.id, act[b.id], e, cx); };
       return div().id(b.id).flex_none().px(solid ? 12 : 8).py(solid ? 5 : 1).rounded(solid ? 7 : 5).cursor_pointer().opacity(off ? 0.4 : 1)
@@ -2282,6 +2291,7 @@ export default class Factory extends View {
         .on_click(press)
         .child(label(b.label, solid ? 12 : 11, solid ? C.cream : b.red ? C.red : C.ink).truncate());
     };
+    const face = (b) => (b.kind === "end" || b.kind === "primary" ? own(b) : shared(b));
     const left = specs.filter((b) => b.kind === "leave" || b.kind === "end"), right = specs.filter((b) => b.kind !== "leave" && b.kind !== "end");
     return h_flex().flex_none().gap(6).items_center()
       .child(h_flex().flex_none().gap(72).items_center().children(left.map(face))) // End Message sits a button width from Back
