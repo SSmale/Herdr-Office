@@ -615,6 +615,16 @@ class RemoteCi(unittest.TestCase):
         self.assertEqual(got["problems"], ["alpha: PR #7 is failing"])
         self.assertTrue(all(c[:3] == ["exec", "--on", "node1"] for c in run.calls))
 
+    def test_the_node_is_asked_by_rest_not_tea_api(self):
+        run = self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "success", "total_count": 1}})
+        remote.ci(self.FLOOR, run)
+        for c in run.calls:
+            self.assertNotIn("tea", c)
+            self.assertEqual(c[3:6], ["--cwd", "/w/alpha", "sh"])
+            self.assertIn("git credential fill", c[7])
+            self.assertIn("api/v1", c[7])
+        self.assertTrue(run.calls[0][-1].startswith("repos/me/alpha/pulls"))
+
     def test_a_passing_check_is_not_red(self):
         got = remote.ci(self.FLOOR, self.fake([{"number": 7, "head": {"sha": "abc"}}], {"abc": {"state": "success", "total_count": 2}}))
         self.assertFalse(got["red"])

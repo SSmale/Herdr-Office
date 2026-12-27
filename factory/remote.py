@@ -403,6 +403,20 @@ def ready_windows(floor, run, asked):
     return f"{fid}: agents cannot start on {machine} yet: Windows has no sh, so the guard hooks and gateway-env.sh do not run (docs/windows-node.md)"
 
 
+# FA-140: the node's tea (0.9.2) has no `api`: ask Gitea's REST API from the node with the login git already has there
+# (git credential fill), so no token leaves the node. $1 is the API path; the repo's origin gives the server.
+API_SH = ('url=$(git remote get-url origin) || exit 1; base=${url%/*/*}; '
+          'c=$(printf "url=%s\\n\\n" "$url" | git credential fill) || exit 1; '
+          'u=$(printf %s "$c" | sed -n "s/^username=//p"); p=$(printf %s "$c" | sed -n "s/^password=//p"); '
+          'curl -fsS -u "$u:$p" "$base/api/v1/$1"')
+
+
+def api_argv(floor, path):
+    if is_windows(floor):  # no sh there; a Windows node's tea is the newer one
+        return ["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "api", path]
+    return ["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "sh", "-c", API_SH, "sh", path]
+
+
 def ci(floor, run):
     """The build state of a node floor's pull requests, asked through the node: {red, problems, unknown, note}.
     Only a Gitea floor has checks to ask; any other says "no CI". A node that cannot be asked is unknown, never red."""
@@ -411,7 +425,7 @@ def ci(floor, run):
         out["note"] = "no CI"
         return out
     def ask(path):
-        got = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "api", path])
+        got = run(api_argv(floor, path))
         return json.loads(got) if got else None
     try:
         pulls = ask(f"repos/{floor['repo']}/pulls?state=open")
@@ -636,6 +650,9 @@ def main(argv):
     elif argv[:1] == ["live"] and len(argv) == 2:
         floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
         print(json.dumps(live(floor, hc_runner(floor.get("via", ()), VIA_TIMEOUT))))
+    elif argv[:1] == ["ci"] and len(argv) == 2:  # FA-140: the pull requests' check state of one floor, asked now (the command that shows it)
+        floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
+        print(json.dumps(ci(floor, hc_runner(floor.get("via", ()), VIA_TIMEOUT))))
     elif argv == ["state"]:
         out = FACTORY / "state" / "remote"
         out.mkdir(parents=True, exist_ok=True)
