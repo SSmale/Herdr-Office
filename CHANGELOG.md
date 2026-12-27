@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.153.1 (2026-12-27)
+
+### Other
+- Merge pull request #529 from SSmale/ba/gate-sandbox
+- FA-154 gate sandbox clash
+
 ## 0.153.0 (2026-12-27)
 
 ### Features
