@@ -137,7 +137,8 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
         self.assertIn("(no second picture over it)", panel)
         self.assertIn("paneOf(i, s.staffed ? s.status : null)", panel)  # a CI-red floor never changes its panes
         self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: the red wall only
-        self.assertIn('img("storey-boss"', panel)  # the Building's own storey is the ornate one
+        self.assertIn('img("storey-manager"', panel)  # the Building's own storey is the manager's floor sprite (UX-175)
+        self.assertNotIn("storey-boss", panel + SOURCE.with_name("main.js").read_text())
         self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
 
@@ -198,31 +199,29 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-l"])
 
-    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
+    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):  # UX-175: the manager's floor sprite, squashed 8% in width
         t = self.tower(3)
         b, st = t["boss"], t["storeys"][0]
-        self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
-        self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
-        self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
-        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
-        sy = b["h"] / 700
-        self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
-        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+        sx, sy = b["w"] / (1152 * 0.375), b["h"] / (864 * 0.375)
+        self.assertAlmostEqual(sx / sy, 0.92, places=6)  # squashed 8%: its roof edges rise 24 degrees, a floor's 27
+        self.assertAlmostEqual(b["x"] + 75 * sx * 0.375, st["x"] + 208 * 0.375, places=2)  # its slab starts where a storey's does
+        self.assertAlmostEqual(1001 * sx, 740, places=6)  # and is as wide: the same body as a storey
+        self.assertAlmostEqual(b["y"] + 298 * sy * 0.375, 298 * 0.375, places=1)  # its slab tip on the storey's tip under the roof
 
     def test_the_first_floor_touches_the_ornate_storey_at_any_floor_count(self):  # UX-146
         for n in (2, 4, 8, 14):  # storeys: the Building's own plus 1, 3, 7, 13 floors
             t = self.tower(n)
             b, f = t["boss"], t["storeys"][1]
-            sy = b["h"] / 700
-            edge = t["storeys"][0]["y"] + b["y"] + 445 * sy  # the ornate storey's lower edge at its body edge
+            sy = b["h"] / (864 * 0.375)
+            edge = t["storeys"][0]["y"] + b["y"] + 523 * sy * 0.375  # the manager storey's lower edge at its body edge
             self.assertAlmostEqual(f["y"] + 300 * 0.375, edge, places=2)  # the floor's slab tip is on it: no sky between
             self.assertLess(f["y"] - t["storeys"][0]["y"], t["step"])
             self.assertGreater(f["y"] - t["storeys"][0]["y"], t["step"] - 20)  # a nudge, not a different layout
 
     def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
         t = self.tower(3)
-        self.assertAlmostEqual(t["boss"]["w"], 740 * 0.375, places=6)
-        self.assertAlmostEqual(1181 * t["pieces"]["roof"]["w"] / 1345 / 1.03, t["boss"]["w"], places=6)  # UX-147: the human's fit: the rim is 1.03 of the band
+        band = 740 * 0.375  # the manager storey's slab (UX-175), as wide as a floor's
+        self.assertAlmostEqual(1181 * t["pieces"]["roof"]["w"] / 1345 / 1.03, band, places=6)  # UX-147: the human's fit: the rim is 1.03 of the band
         self.assertEqual(t["pieces"]["roof"]["y"], -12)  # top 8 minus ROOF_UP 8 minus the 12 the human moved it up
 
     def test_the_roof_is_the_humans_fit_at_any_floor_count_and_the_demo_matches_live(self):  # UX-147
