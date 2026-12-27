@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.157.3 (2026-12-27)
+
+### Other
+- Merge pull request #545 from SSmale/mgr/fa-157-notes
+- FA-157 findings from the demo Gitea
+
+## 0.157.2 (2026-12-27)
+
+### Other
+- Merge pull request #544 from SSmale/mgr/fa-demo-404
+- FA-157 Gitea demo PR 404 and reply in Gitea
+
+## 0.157.1 (2026-12-27)
+
+### Other
+- Merge pull request #543 from SSmale/mgr/ux-176
+- UX-176 escalate dialog uses the to-do buttons
+
 ## 0.157.0 (2026-12-27)
 
 ### Features
