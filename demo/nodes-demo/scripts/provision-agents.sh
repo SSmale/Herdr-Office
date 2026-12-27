@@ -66,7 +66,9 @@ c["backups"] = []
 print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d sh -c 'cat > /home/herdr/factory-src/factory/my/budget.json'
 
   # Gitea: tea and git log in with the token on stdin
-  d sh -c 'cat > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea' < "$TEA_BIN"
+  d sh -c 'cat > /home/herdr/.local/bin/tea.bin && chmod 755 /home/herdr/.local/bin/tea.bin' < "$TEA_BIN"
+  # FA-140: tea 0.9.2 crashes at random under qemu without GOGC=off; the wrapper sets it for every caller
+  d sh -c 'printf "#!/bin/sh\nGOGC=off exec \"\$(dirname \"\$0\")/tea.bin\" \"\$@\"\n" > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea'
   d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$TF"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"
   root sh -c 'mkdir -p /home/herdr/work && chown herdr:herdr /home/herdr/work'
