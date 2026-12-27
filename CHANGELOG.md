@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.158.1 (2026-12-27)
+
+### Other
+- Merge pull request #548 from SSmale/mgr/drift-roadmap
+- remove merge markers from roadmap
+- Merge ba/toolcheck-auto
+- FA-159 tool check runs by itself and fixes what it safely can
+- Merge branch 'ba/demo-compose' into mgr/drift-roadmap
+- roadmap drops done tickets, lists FA-157 and UX-176
+- FA-158 demo nodes safe from compose runs
+
 ## 0.158.0 (2026-12-27)
 
 ### Features
