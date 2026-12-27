@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.156.1 (2026-12-27)
+
+### Other
+- Merge pull request #541 from SSmale/ba/sweep-sprite
+- UX-175 manager storey sprite
+
 ## 0.156.0 (2026-12-27)
 
 ### Features
