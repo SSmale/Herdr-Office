@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.5 (2026-12-27)
+
+### Other
+- Merge pull request #552 from SSmale/ba/sandbox-focus
+- FA-161 design sandbox opens without taking focus
+
 ## 0.158.4 (2026-12-27)
 
 ### Other
