@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.153.1 (2026-12-27)
+
+### Other
+- Merge pull request #529 from SSmale/ba/gate-sandbox
+- FA-154 gate sandbox clash
+
+## 0.153.0 (2026-12-27)
+
+### Features
+- Gitea floor loop end to end in the demo, approved-by rule, tea 0.9.2 findings (FA-140)
+
+### Fixes
+- panel PR check state asked by REST on the node, not tea api; remote.py ci command (FA-140)
+- panel PR check state asked by REST on the node, not tea api; remote.py ci command (FA-140)
+
+### Other
+- Merge pull request #528 from SSmale/dev/fa-140
+- FA-115 stays in check: the e2e script does not exercise the poller (FA-140)
+
 ## 0.152.6 (2026-12-27)
 
 ### Other
