@@ -932,7 +932,7 @@ export function readerButtons({ todo = false, plan = false, reply = false, waiti
   if (!todo && !plan && waiting) row.push({ id: "reader-stop", label: endAsk ? "End It?" : "End Message", kind: "end", red: !!endAsk, apart: true });
   if (!todo && !plan && reply) row.push({ id: "reader-seen", label: "Mark As Read", kind: "message" });
   if (!todo) row.push({ id: "reader-star", label: starred ? "★ Starred" : "☆ Star", kind: "message" });
-  if (!plan) row.push({ id: "reader-escalate", label: escalateAsk ? "Send Again?" : escalated ? "Escalated" : "Escalate To Managers", kind: "alert" });
+  if (!plan) row.push({ id: "reader-escalate", label: escalateAsk ? "Send Again?" : escalated ? "Escalated" : "Escalate to managers", kind: "alert" });
   if (!todo && !plan && reply) row.push({ id: "reader-send", label: "Send Reply", kind: "primary", disabled: !String(typed).trim() });
   return row;
 }

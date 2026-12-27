@@ -538,7 +538,7 @@ class ReaderButtons(unittest.TestCase):
 
     def test_an_ordinary_message_row_in_visual_order(self):
         got = self.row(reply=True, typed="")
-        self.assertEqual([b["label"] for b in got], ["Back", "Mark As Read", "☆ Star", "Escalate To Managers", "Send Reply"])
+        self.assertEqual([b["label"] for b in got], ["Back", "Mark As Read", "☆ Star", "Escalate to managers", "Send Reply"])
         self.assertEqual([b["kind"] for b in got], ["leave", "message", "message", "alert", "primary"])
 
     def test_only_send_reply_is_solid_and_it_needs_text(self):
@@ -550,7 +550,7 @@ class ReaderButtons(unittest.TestCase):
 
     def test_a_waiting_message_adds_end_message_apart_from_the_rest(self):
         got = self.row(reply=False, waiting=True)
-        self.assertEqual([b["label"] for b in got], ["Back", "End Message", "☆ Star", "Escalate To Managers"])
+        self.assertEqual([b["label"] for b in got], ["Back", "End Message", "☆ Star", "Escalate to managers"])
         self.assertTrue([b for b in got if b["id"] == "reader-stop"][0]["apart"])
 
     def test_end_message_and_escalate_confirm_steps(self):

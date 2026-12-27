@@ -2271,7 +2271,14 @@ export default class Factory extends View {
       "reader-escalate": (_e, cx) => this.escalate(m.id, cx),
       "reader-send": (_e, cx) => this.sendFollow(cx),
     };
-    const face = (b) => {
+    // the same button the to-do section uses (UX-176); only End Message (red) and Send Reply (disabled until typed) keep their own look
+    const shared = (b) => {
+      const dark = b.id === "reader-escalate" && !specs.some((x) => x.id === "reader-send"); // Escalate is the main action where no reply is
+      return button(b.id, b.label, act[b.id], dark)
+        .when(b.id === "reader-escalate" && !dark, (e) => e.bg(C.pale))
+        .when(b.id === "reader-star" && b.label.startsWith("★"), (e) => e.bg(C.pale).border(2));
+    };
+    const own = (b) => {
       const solid = b.kind === "primary", plain = b.kind === "leave", off = !!b.disabled;
       const press = (e, cx) => { cx?.stop_propagation?.(); if (!off) pressed(b.id, act[b.id], e, cx); };
       return div().id(b.id).flex_none().px(solid ? 12 : 8).py(solid ? 5 : 1).rounded(solid ? 7 : 5).cursor_pointer().opacity(off ? 0.4 : 1)
@@ -2282,6 +2289,7 @@ export default class Factory extends View {
         .on_click(press)
         .child(label(b.label, solid ? 12 : 11, solid ? C.cream : b.red ? C.red : C.ink).truncate());
     };
+    const face = (b) => (b.kind === "end" || b.kind === "primary" ? own(b) : shared(b));
     const left = specs.filter((b) => b.kind === "leave" || b.kind === "end"), right = specs.filter((b) => b.kind !== "leave" && b.kind !== "end");
     return h_flex().flex_none().gap(6).items_center()
       .child(h_flex().flex_none().gap(72).items_center().children(left.map(face))) // End Message sits a button width from Back
