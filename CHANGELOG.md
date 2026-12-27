@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.11 (2026-12-27)
+
+### Other
+- Merge pull request #558 from SSmale/ba/escalation-comment
+- UX-180 comment on escalate
+
 ## 0.158.10 (2026-12-27)
 
 ### Other
