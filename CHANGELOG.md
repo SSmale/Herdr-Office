@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.6 (2026-12-27)
+
+### Other
+- Merge pull request #553 from SSmale/ba/needs-you-collapse
+- UX-177 fold the Needs you section
+
 ## 0.158.5 (2026-12-27)
 
 ### Other
