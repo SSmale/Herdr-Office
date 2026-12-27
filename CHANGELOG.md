@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.152.2 (2026-12-27)
+
+### Fixes
+- Settings page drew nothing (one paren short in settingsView); render check and scroll-settings command (UX-166)
+
+### Other
+- Merge pull request #523 from SSmale/dev/ux-166-fix
+- Merge branch 'main' into dev/ux-166-fix
+
 ## 0.152.1 (2026-12-27)
 
 ### Other
