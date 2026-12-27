@@ -157,6 +157,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-156](tickets/FA-156.md): no Claude session link or attribution lands on a floor's commits and pull requests (safety, ready, priority 2; after FA-148; from BL-183)
 - [UX-172](tickets/UX-172.md): the question dialog shows the question's id with a copy button (ui, ready, priority 3)
 - [UX-173](tickets/UX-173.md): a full worktree path to any file or folder in a question is clickable (fix, ready, priority 2; UX-165 covers md, txt and images only)
+- [UX-175](tickets/UX-175.md): the tower's manager storey uses the new floor sprite, squashed to match the slope (ui, ready, priority 3)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
