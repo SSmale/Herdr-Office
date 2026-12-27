@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.152.4 (2026-12-27)
+
+### Other
+- Merge pull request #525 from SSmale/qa/fa-138
+- Merge branch 'main' into qa/fa-138
+- FA-138 checked, done
+
 ## 0.152.3 (2026-12-27)
 
 ### Other
