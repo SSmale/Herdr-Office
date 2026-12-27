@@ -2774,10 +2774,10 @@ export default class Factory extends View {
 
   // UX-166: one row per floor, one column per rule, read-only; a press opens the floor
   rulesTable(rules) {
-    const cols = [["id", "Floor", 90], ["repo", "Repo", 130], ["tool", "Tool", 60], ["push", "Push", 120], ["merge", "Merges", 80], ["approval", "Human OK", 70], ["green", "Green check", 80], ["cm", "Community", 80], ["pace", "Pace", 60]];
-    const cell = (text, w, bold) => label(text, 12, text === "unknown" ? C.muted : C.ink).w(w).flex_none().min_w(0).whitespace_normal().when(bold, (e) => e.font_semibold());
+    const cols = [["id", "Floor", 0], ["repo", "Repo", 0], ["tool", "Tool", 52], ["push", "Push", 0], ["merge", "Merges", 0], ["approval", "Human OK", 52], ["green", "Green Check", 56], ["cm", "Community", 70], ["pace", "Pace", 52]];
+    const cell = (text, w, bold) => label(text, 12, text === "unknown" ? C.muted : C.ink).min_w(0).whitespace_normal().when(w > 0, (e) => e.w(w).flex_none()).when(w === 0, (e) => e.flex_1()).when(bold, (e) => e.font_semibold());
     return v_flex().id("rules-table").w_full().min_w(0).gap(2)
-      .child(h_flex().gap(6).children(cols.map(([_k, t, w]) => cell(t, w, true))))
+      .child(h_flex().gap(6).p(5).children(cols.map(([_k, t, w]) => cell(t, w, true))))
       .children(rules.map((r) => h_flex().id(`rules-row-${r.id}`).gap(6).p(4).rounded(5).bg(C.white).border(1).border_color(C.navy).cursor_pointer()
         .on_click((_e, cx) => this.openRulesFloor(r.id, cx))
         .children(cols.map(([k, _t, w]) => cell(`${r[k] ?? "unknown"}`, w, k === "id")))))
@@ -2825,7 +2825,7 @@ export default class Factory extends View {
           .children(d.floors.map((f) => row(f.id,
             button(`pace-${f.id}`, `Pace: ${f.pace}`, set(`floor.${f.id}.pace`, d.paces[(d.paces.indexOf(f.pace) + 1) % d.paces.length])),
             label("weight", 11, C.muted), step(`weight-${f.id}`, `floor.${f.id}.weight`, f.weight, 1, 1, 10)))
-          .child(label("Floor rules (read-only; worked out from each floor's setup; press a row to open the floor)", 12, C.muted).font_semibold())
+          .child(label("Floor Rules (read-only; worked out from each floor's setup; press a row to open the floor)", 12, C.muted).font_semibold())
           .child(this.rulesTable(d.rules ?? []))))));
   }
 
