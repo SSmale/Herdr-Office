@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.152.0 (2026-12-27)
+
+### Features
+- Settings shows a read-only table of every floor's rules and tools (UX-166)
+
+### Fixes
+- floor rules table keeps its columns inside a narrow panel and lines up its header (UX-166)
+
+### Other
+- Merge pull request #521 from SSmale/mgr/ux-166
+
 ## 0.151.5 (2026-12-27)
 
 ### Other
