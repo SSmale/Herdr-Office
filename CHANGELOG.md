@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.9 (2026-12-27)
+
+### Other
+- Merge pull request #556 from SSmale/ba/reload-banner
+- FA-162 no panel reload without the banner
+
 ## 0.158.8 (2026-12-27)
 
 ### Other
