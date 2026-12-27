@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.8 (2026-12-27)
+
+### Other
+- Merge pull request #555 from SSmale/ba/treasurer-list
+- UX-179 treasurer budget list not truncated
+
 ## 0.158.7 (2026-12-27)
 
 ### Other
