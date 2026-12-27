@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-26
+Updated 2026-12-27
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -48,13 +48,11 @@ On hold: the human wants a mockup per room accepted before any of this is built 
 - [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
 - [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
 - [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
-- [FA-137](tickets/FA-137.md) a read-only permissions report for each role and floor, for the human's check tonight (safety, ready, priority 1)
 - [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
 
 ## Next: fixes and safety (the human, 2026-12-26)
-Try it: (1) FA-027: leave a question unanswered over 24 hours on a floor with other work: the manager takes the recommended reversible option, records `assumed: ... (taken after 24 h)` in the ticket and the item shows in the next newspaper edition with how to undo it. Near the weekly refresh with budget left, the timer nudges idle floors to take more work. (2) FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
-Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-058, FA-062 and FA-054 are already done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
-- [FA-027](tickets/FA-027.md) floors keep moving when the human cannot answer (flow, done, opus)
+Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
+Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. FA-027, FA-054, FA-058 and FA-062 are done. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
@@ -225,7 +223,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-051](tickets/UX-051.md): Leave your answers out of the message list
 - [UX-052](tickets/UX-052.md): Move tickets, notes and tokens out of the inbox
 - [UX-053](tickets/UX-053.md): Triage columns: needs you, to review, in flight
-- [FA-027](tickets/FA-027.md): Floors keep moving when the human cannot answer (ready, approved 2026-12-18; needs UX-082 for its review feed)
 - [UX-070](tickets/UX-070.md): Every button shows a pressed and working state (built, waits for you to try it)
 - [UX-077](tickets/UX-077.md): Undo inline (built, waits for you to try it)
 - [UX-082](tickets/UX-082.md): Floors feed a section into the newspaper (see options)
