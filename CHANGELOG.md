@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.13 (2026-12-27)
+
+### Other
+- Merge pull request #560 from SSmale/ba/epic-blocks
+- FA-164 and UX-181 epic blocks
+
 ## 0.158.12 (2026-12-27)
 
 ### Other
