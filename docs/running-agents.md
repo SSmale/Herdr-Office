@@ -243,3 +243,7 @@ Moved from the README (FA-138).
 - **Weekly ceiling:** at the ceiling the factory stops completely: every message is held until the reset and the timer starts nothing ([budget](budget.md)).
 - **Screenshots:** the README's and [using.md](using.md)'s come from sample data (`"demo": true` in the layout's props): `python3 factory/shots.py --sandbox` retakes them in the design sandbox (`--list` names them; without `--sandbox` it uses the live panel).
 - **Shared layout:** the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
+
+## Conflict-marker hook on another floor's repository (FA-148)
+Install it with one command (safe to repeat): `sh __REPO__/factory/hooks/install.sh /path/to/floor/repository`
+(use this repository's folder for `__REPO__`).

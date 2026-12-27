@@ -9,6 +9,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `docs/gitea-floor-brief.md` | Brief for a floor manager on a Gitea floor: flow, tokens, commands, traps, limits |
 | `docs/mockups/gazette/` | The picked gazette layout (UX-161): `layout-a.html` and its `style.css`, open in a browser |
 | `docs/exceptions.md` | Log of the human's exceptions to the remote-floor rule (date, feature, why, OK) |
+| `factory/hooks/pre-commit-markers.sh`, `install.sh`, `test_markers.sh` | FA-148: a git pre-commit hook that refuses added lines starting with a conflict marker; `install.sh [repo]` copies it into the repository's shared hooks folder (worktrees included; run by `setup.sh`); `check.sh` runs the test |
 | `factory/setup.sh`, `examples/` | First-time setup and the files it starts from |
 | `factory/start-interview.sh`, `my/profile.md` | The interview, and what it writes; with a floor id it interviews you for that floor's product page |
 | `factory/proxy.py`, `roles/_product-owner.md`, `my/briefs/<floor>.md`, `<floor>.decisions.md` | The proxy product owner: a floor's product page (under 60 lines) and the append-only log of your answers (written when you answer in the panel). `proxy.py show\|log\|seed\|gate\|similar\|path`. Personal: never committed. The shared role text is added to the BA and manager |

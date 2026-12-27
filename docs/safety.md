@@ -148,3 +148,10 @@ At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignor
   delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
 - The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
 - Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.
+
+## The conflict-marker hook (FA-148)
+A git pre-commit hook refuses a commit whose staged change adds a line starting with `<<<<<<< `, `>>>>>>> ` or exactly
+`=======`, and names the file and line. Files under `docs/` and test files (`factory/test_*`) may quote markers; a
+quoted marker that is indented or not at the line start passes anywhere. `factory/setup.sh` installs it into the
+repository's shared hooks folder, so every worktree has it. In an emergency a human may bypass it with
+`git commit --no-verify`; agents never do: resolve the conflict instead.
