@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.154.2 (2026-12-27)
+
+### Other
+- Merge pull request #535 from SSmale/ba/no-attribution
+- FA-156 no attribution lines
+
 ## 0.154.1 (2026-12-27)
 
 ### Other
