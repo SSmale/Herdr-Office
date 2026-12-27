@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.155.1 (2026-12-27)
+
+### Other
+- Merge pull request #537 from SSmale/ba/question-id
+- UX-172 question id, UX-173 more clickable paths
+
 ## 0.155.0 (2026-12-27)
 
 ### Features
