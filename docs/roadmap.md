@@ -49,6 +49,7 @@ On hold: the human wants a mockup per room accepted before any of this is built 
 - [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
 - [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
 - [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
+- [UX-174](tickets/UX-174.md) the message reader button row: Back, then Mark As Read, Star, Escalate To Managers, Send Reply; End Message apart on a waiting message (ui, ready, priority 1; mockup accepted 2026-12-27)
 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
