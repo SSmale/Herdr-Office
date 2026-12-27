@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.157.0 (2026-12-27)
+
+### Features
+- the tower's manager storey uses the manager's floor sprite, squashed 8% in width (UX-175)
+
+### Other
+- Merge pull request #542 from SSmale/dev/ux-175
+
 ## 0.156.1 (2026-12-27)
 
 ### Other
