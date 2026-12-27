@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.154.1 (2026-12-27)
+
+### Other
+- Merge pull request #533 from SSmale/ba/hook-on-floor-start
+- FA-155 hook installed on floor start
+
 ## 0.154.0 (2026-12-27)
 
 ### Features
