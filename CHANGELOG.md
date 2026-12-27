@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.152.3 (2026-12-27)
+
+### Other
+- Merge pull request #524 from SSmale/dev/fa-138
+- README shows the current screenshots only (FA-138)
+- README is one page, detail moved to running-agents, README check (FA-138)
+
 ## 0.152.2 (2026-12-27)
 
 ### Fixes
