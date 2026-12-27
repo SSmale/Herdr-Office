@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.158.4 (2026-12-27)
+
+### Other
+- Merge pull request #551 from SSmale/ba/windows-guard
+- Merge branch 'main' into ba/windows-guard
+- FA-160 ready, human OK for guard and hooks on Windows
+
 ## 0.158.3 (2026-12-27)
 
 ### Other
