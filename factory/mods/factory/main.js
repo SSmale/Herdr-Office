@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 // a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
@@ -331,6 +331,7 @@ export default class Factory extends View {
     this.ticketList = null; this.tix = null; // the ticket list on show: [{ name, tickets }]; `tix` is its screen: { floor, sub, doc }
     this.folded = new Set(["Done"]); // sections folded away
     this.picked = []; // the choices ticked in it
+    this.endAsk = null; // { id, until }: End Message pressed once, End It? shows for three seconds (UX-174)
     this.escalateAsk = null; // an already escalated item whose second press is waiting to be confirmed (UX-095)
     this.cancels = new Map(); // held messages just cancelled -> when their Undo ends (UX-068)
     this.pending = new Pending(UNDO_MS); // Dismiss and Done waiting out their undo window: "verb id" -> { verb, id, said, then, due }
@@ -503,6 +504,7 @@ export default class Factory extends View {
     if (cmd.answerOutdated) { const a = this.answering; if (a && !a.done && !a.todo) pressed("dialog-outdated", (_e, cx2) => this.outdated(a.f, a.q, cx2), null, cx); return; }
     if (cmd.answerSend) { if (this.answering) pressed("dialog-send", (_e, cx2) => this.sendAnswer(cx2), null, cx); return; }
     if (cmd.inboxSend !== undefined) { if (cmd.inboxSend) { this.draft = cmd.inboxSend; this.putDraft(cmd.inboxSend); } pressed("send", (_e, cx2) => this.send(cx2), null, cx); return; }
+    if (cmd.readerEnd) { if (this.opened?.waiting) this.endMessage(this.opened, cx); return; } // `reader-end`: press End Message (twice to end it)
     if (cmd.readerSeen) { if (this.opened?.reply) pressed("reader-seen", (_e, cx2) => { this.markSeen(this.opened); this.opened = null; cx2.notify(); }, null, cx); return; }
     if (cmd.followSend !== undefined) { if (this.opened?.reply) { if (cmd.followSend) { this.followText = cmd.followSend; this.putFollow(cmd.followSend); this.followUps.set(this.opened.id, cmd.followSend); } pressed("reader-send", (_e, cx2) => this.sendFollow(cx2), null, cx); } return; }
     if (cmd.followType !== undefined) { // `follow-type <text>`: fills the open message's reply box and keeps it, nothing is sent
@@ -2244,14 +2246,48 @@ export default class Factory extends View {
         .children(this.linkRows("reader-link", `${m.text}\n${reply}`))
         .when((!todo && !!m.reply) || plan, (e) => e.child(boxed(Textarea.new(this.followInput)).text_size(13)))
         .when(((!todo && !!m.reply) || plan) && !!this.followNote, (e) => e.child(label(this.followNote, 11, C.red)))
-        .child(h_flex().flex_none().gap(6).justify_end()
-          .when(!todo && !!m.reply, (row) => row.child(button("reader-send", "Send reply", (_e, cx) => this.sendFollow(cx))))
-          .when(!todo && !!m.reply, (row) => row.child(button("reader-seen", "Mark as read", (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); })))
-          .when(plan, (row) => row.child(button("plan-changes", "Changes", (_e, cx) => this.planPress("changes", cx))).child(button("plan-approve", "Approve", (_e, cx) => this.planPress("approve", cx))))
-          .when(!todo, (row) => row.child(this.starButton("reader-star", "answer", m.floor, `${m.id}`, m.text, m.reply)))
-          .when(!plan, (row) => row.child(this.escalateButton("reader-escalate", m.id)))
-          .when(!!m.waiting, (row) => row.child(button("reader-stop", "Close", (_e, cx) => this.closeMessage(m, cx))))
-          .child(button("reader-close", todo || !m.waiting ? "Close" : "Back", (_e, cx) => { this.opened = null; cx.notify(); }))));
+        .child(this.readerRow(m, { todo, plan })));
+  }
+
+  // End Message (UX-174): asks once, "End It?" for three seconds, then closes the waiting message (Undo still works)
+  endMessage(m, cx) {
+    if (this.endAsk?.id === m.id && Date.now() < this.endAsk.until) { this.endAsk = null; this.closeMessage(m, cx); return; }
+    this.endAsk = { id: m.id, until: Date.now() + 3000 };
+    cx.timer?.after?.(3020, (cx2) => { if (this.endAsk && Date.now() >= this.endAsk.until) { this.endAsk = null; cx2.notify(); } });
+    cx.notify();
+  }
+
+  // the reading window's button row: Back (and End Message, apart) at the left; the quiet message actions and the one
+  // solid Send Reply at the right (UX-174). What each says and when it is enabled is readerButtons in text.js
+  readerRow(m, { todo, plan }) {
+    const ending = this.endAsk?.id === m.id && Date.now() < this.endAsk.until;
+    const specs = readerButtons({ todo, plan, reply: !!m.reply, waiting: !!m.waiting, typed: this.followText,
+      starred: this.isStarred("answer", m.floor, `${m.id}`, m.text, m.reply), escalated: this.escalatedIds().includes(m.id), escalateAsk: this.escalateAsk === m.id, endAsk: ending });
+    const act = {
+      "reader-close": (_e, cx) => { this.opened = null; cx.notify(); },
+      "reader-stop": (_e, cx) => this.endMessage(m, cx),
+      "reader-seen": (_e, cx) => { this.markSeen(m); this.opened = null; cx.notify(); },
+      "reader-star": (_e, cx) => this.star("answer", m.floor, `${m.id}`, m.text, cx, m.reply),
+      "reader-escalate": (_e, cx) => this.escalate(m.id, cx),
+      "reader-send": (_e, cx) => this.sendFollow(cx),
+    };
+    const face = (b) => {
+      const solid = b.kind === "primary", plain = b.kind === "leave", off = !!b.disabled;
+      const press = (e, cx) => { cx?.stop_propagation?.(); if (!off) pressed(b.id, act[b.id], e, cx); };
+      return div().id(b.id).flex_none().px(solid ? 12 : 8).py(solid ? 5 : 1).rounded(solid ? 7 : 5).cursor_pointer().opacity(off ? 0.4 : 1)
+        .when(solid, (e) => e.bg(C.navy).hover((st) => st.bg(C.ink)))
+        .when(!solid && !plain, (e) => e.border(1).border_color(b.red ? C.red : C.navy).hover((st) => st.bg(C.white)))
+        .when(b.kind === "alert", (e) => e.bg(C.pale))
+        .when(b.id === "reader-star" && b.label.startsWith("★"), (e) => e.bg(C.pale).border(2))
+        .on_click(press)
+        .child(label(b.label, solid ? 12 : 11, solid ? C.cream : b.red ? C.red : C.ink).truncate());
+    };
+    const left = specs.filter((b) => b.kind === "leave" || b.kind === "end"), right = specs.filter((b) => b.kind !== "leave" && b.kind !== "end");
+    return h_flex().flex_none().gap(6).items_center()
+      .child(h_flex().flex_none().gap(96).items_center().children(left.map(face))) // End Message sits a button width and more from Back
+      .child(div().flex_1().min_w(0))
+      .child(h_flex().flex_none().gap(6).items_center().children(right.map(face))
+        .when(plan, (r) => r.child(button("plan-changes", "Changes", (_e, cx) => this.planPress("changes", cx))).child(button("plan-approve", "Approve", (_e, cx) => this.planPress("approve", cx)))));
   }
 
   // the answer dialog, for writing to whoever left a to-do; it stays on the list

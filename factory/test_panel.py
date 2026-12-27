@@ -531,6 +531,46 @@ class SendButtons(unittest.TestCase):
             self.assertIn("return this.desk(", body[:1500], call)
 
 
+class ReaderButtons(unittest.TestCase):
+    """UX-174: Back, End Message, then the message actions, then the one solid Send Reply"""
+    def row(self, **state):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(readerButtons({json.dumps(state)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_ordinary_message_row_in_visual_order(self):
+        got = self.row(reply=True, typed="")
+        self.assertEqual([b["label"] for b in got], ["Back", "Mark As Read", "☆ Star", "Escalate To Managers", "Send Reply"])
+        self.assertEqual([b["kind"] for b in got], ["leave", "message", "message", "alert", "primary"])
+
+    def test_only_send_reply_is_solid_and_it_needs_text(self):
+        self.assertEqual([b["kind"] for b in self.row(reply=True, typed="hi") if b["kind"] == "primary"], ["primary"])
+        send = lambda typed: [b for b in self.row(reply=True, typed=typed) if b["id"] == "reader-send"][0]
+        self.assertTrue(send("")["disabled"])
+        self.assertTrue(send("  \n ")["disabled"])
+        self.assertFalse(send("hi")["disabled"])
+
+    def test_a_waiting_message_adds_end_message_apart_from_the_rest(self):
+        got = self.row(reply=False, waiting=True)
+        self.assertEqual([b["label"] for b in got], ["Back", "End Message", "☆ Star", "Escalate To Managers"])
+        self.assertTrue([b for b in got if b["id"] == "reader-stop"][0]["apart"])
+
+    def test_end_message_and_escalate_confirm_steps(self):
+        end = [b for b in self.row(waiting=True, endAsk=True) if b["id"] == "reader-stop"][0]
+        self.assertEqual((end["label"], end["red"]), ("End It?", True))
+        esc = [b for b in self.row(waiting=True, escalateAsk=True) if b["id"] == "reader-escalate"][0]
+        self.assertEqual(esc["label"], "Send Again?")
+        done = [b for b in self.row(waiting=True, escalated=True) if b["id"] == "reader-escalate"][0]
+        self.assertEqual(done["label"], "Escalated")
+
+    def test_starred_label_and_no_word_close(self):
+        got = self.row(reply=True, starred=True, waiting=True, typed="x")
+        self.assertIn("★ Starred", [b["label"] for b in got])
+        self.assertFalse([b for b in got if "Close" in b["label"]])
+        panel = (SOURCE.parent / "main.js").read_text()
+        reader = panel[panel.index("  reader() {"):][:5000]
+        self.assertNotIn('"Close"', reader)
+
+
 class TodoReading(unittest.TestCase):
     def test_a_todo_row_opens_the_dialog_and_has_no_read_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -728,6 +768,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("escalate-ask-1"), {"escalate": {"kind": "ask", "n": 1}})
         self.assertEqual(self.parse("escalate-message-3"), {"escalate": {"kind": "message", "n": 3}})
         self.assertEqual(self.parse("close-message-2"), {"closeMessage": 2})
+        self.assertEqual(self.parse("reader-end"), {"readerEnd": True})
 
     def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """
