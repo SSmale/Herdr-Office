@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.158.10 (2026-12-27)
+
+### Other
+- Merge pull request #557 from SSmale/ba/draft-close
+- FA-163 draft close in the community manager
+
 ## 0.158.9 (2026-12-27)
 
 ### Other
