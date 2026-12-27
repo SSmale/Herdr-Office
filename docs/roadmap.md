@@ -162,7 +162,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-175](tickets/UX-175.md): the tower's manager storey uses the new floor sprite, squashed to match the slope (ui, ready, priority 3)
 - [FA-158](tickets/FA-158.md): a compose run from a worktree never recreates the human's demo nodes; the demo floors start with real DEV and QA agents (fix, ready, priority 1; from BL-184)
 - [FA-159](tickets/FA-159.md): the tool check says more, runs by itself and fixes what it safely can (flow, ready, priority 2; follow-up to UX-101)
-- [FA-160](tickets/FA-160.md): the guard and hooks run on a Windows node so a Windows floor can run agents (safety, refine, priority 2; needs the human's OK for guard and hooks)
+- [FA-160](tickets/FA-160.md): the guard and hooks run on a Windows node so a Windows floor can run agents (safety, ready, priority 2; the human OK'd the guard and hooks change 2026-12-27)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
