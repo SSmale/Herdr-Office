@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.160.0 (2026-12-28)
+
+### Features
+- forge comments wake a role only on an @-mention or in a review thread on its merge request (FA-141)
+
+### Other
+- Merge pull request #572 from SSmale/feat/fa-141
+- FA-141 plan
+
 ## 0.159.10 (2026-12-28)
 
 ### Fixes
