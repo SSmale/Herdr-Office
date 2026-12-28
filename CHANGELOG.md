@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.160.4 (2026-12-28)
+
+### Other
+- Merge pull request #576 from SSmale/ba/triage-messages
+- ticket FA-172 triage items as messages
+
 ## 0.160.3 (2026-12-28)
 
 ### Other
