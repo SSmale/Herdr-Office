@@ -66,5 +66,5 @@ class PollerSurvivesQemu(unittest.TestCase):  # FA-115: the poller died with a G
         i = s.index("poller >>")
         block = s[s.rindex("(while :", 0, i):i]
         self.assertIn("GOGC=off", block)
-        self.assertIn("GOMEMLIMIT=", block)
+        self.assertNotIn("GOMEMLIMIT", block)  # FA-157: the limit is what starts the GC that crashes under qemu
         self.assertTrue(subprocess.run(["sh", "-n", str(ROOT / "demo/nodes-demo/docker/node/entrypoint.sh")]).returncode == 0)
