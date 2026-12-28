@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.159.4 (2026-12-28)
+
+### Fixes
+- remote: read a Gitea floor's issues from the REST API, not tea (the mirror was empty)
+
+### Other
+- Merge pull request #565 from SSmale/fix/gitea-issues-rest
+- drop a home folder path from UX-174 and UX-176 evidence
+- gitea: the Board reads issues from the REST API, not tea
+
 ## 0.159.3 (2026-12-28)
 
 ### Other
