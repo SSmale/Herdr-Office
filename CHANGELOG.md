@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.159.3 (2026-12-28)
+
+### Other
+- Merge pull request #564 from SSmale/ba/status-lint
+- Merge branch 'main' into ba/status-lint
+- FA-166 ticket status check
+
 ## 0.159.2 (2026-12-28)
 
 ### Fixes
