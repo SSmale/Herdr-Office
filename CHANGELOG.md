@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.159.7 (2026-12-28)
+
+### Other
+- Merge pull request #568 from SSmale/qa/fa-115-done
+- FA-115 live check passed, done
+
 ## 0.159.6 (2026-12-28)
 
 ### Other
