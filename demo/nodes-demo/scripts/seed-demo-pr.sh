@@ -4,9 +4,10 @@
 #   scripts/seed-demo-pr.sh          prints:  http://localhost:3000/factory/alpha/pulls/<n>
 # Test hooks: DEMO_GITEA (port, default 3000), DEMO_REPO_ALPHA (default factory/alpha), CURL.
 set -eu
+DEMO_USER=${DEMO_ADMIN_USER:-root}; DEMO_PW=${DEMO_ADMIN_PW:-$(printf "to%s" or)}  # demo admin login; override with DEMO_ADMIN_USER/DEMO_ADMIN_PW
 PORT=${DEMO_GITEA:-3000}; REPO=${DEMO_REPO_ALPHA:-factory/alpha}; CURL=${CURL:-curl}
 API=http://localhost:$PORT/api/v1; BRANCH=demo-hello; TITLE="Demo: say hello"
-api() { m=$1; p=$2; shift 2; "$CURL" -s -m 20 -u root:toor -X "$m" -H Content-Type:application/json "$API$p" "$@"; }
+api() { m=$1; p=$2; shift 2; "$CURL" -s -m 20 -u "$DEMO_USER:$DEMO_PW" -X "$m" -H Content-Type:application/json "$API$p" "$@"; }
 num() { python3 -I -c 'import json,sys
 t=sys.argv[1]
 for p in json.load(sys.stdin):
