@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.159.0 (2026-12-28)
+
+### Features
+- per-agent Gitea accounts <floor>-<role>, role rights, merge by mode, role-account approvals (FA-144)
+
+### Other
+- Merge pull request #531 from SSmale/dev/fa-140
+- Merge branch 'main' into dev/fa-140
+
+## 0.158.14 (2026-12-28)
+
+### Other
+- Merge pull request #562 from SSmale/ba/poller-gc
+- FA-165 epic and doc line
+- FA-165 demo poller crashes under qemu
+
 ## 0.158.13 (2026-12-27)
 
 ### Other

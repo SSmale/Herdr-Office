@@ -27,6 +27,20 @@ Rules your agents get: [roles/_gitea.md](../factory/roles/_gitea.md). Demo setup
 - Agents use `tea` as already logged in; never ask for, print, copy or write a token into a file, message, report or commit.
   Demo tokens are made by `provision-agents.sh` into `factory/my/demo-tokens` (never printed, never committed).
 - The agent token cannot merge on the demo (405); only the merger can. Agent tokens read and push, nothing wider.
+- **One account per agent** (FA-144): `<floor>-<role>` in lowercase (`alpha-manager`, `-ba`, `-dev`, `-qa`, `-sec`, `-infra`;
+  `python3 -I factory/gitea_roles.py names <floor>` lists name, repo permission and token scopes). Manager and dev have write on the
+  floor's repo, the others read; every token is for that repo only. Only the manager's token has organisation write, to create the
+  floor's repo once at floor start. A role with no account yet acts as the floor's bot and says so. The token is one root-only file
+  per account on the node; agent tools cannot read it (`gitea_roles.agent_may_read`). An issue is assigned to the role's account
+  (`--add-assignees <floor>-dev`). A Gitea APPROVED review from a role's account counts as that role's approval
+  (`merge_rules.approvals_from(..., role_accounts=)`); the `approved-by:` bot comment stays for floors without accounts.
+  Merge: human gate on, only the human; off, only `<floor>-manager`.
+- **Real setup, scripted** (the human makes and keeps the tokens): as a Gitea admin, for each role run
+  `gitea admin user create --username <floor>-<role> --email <floor>-<role>@example.invalid --random-password --must-change-password=false`,
+  then add it to the repo (`PUT /repos/<org>/<floor>/collaborators/<user>` with `{"permission":"write"}` for manager and dev, `"read"` for
+  the rest), then as that user create a token (`gitea admin user generate-access-token --username <user> --scopes <scopes from the
+  names command> --token-name <user>`), and put it root-only (mode 600) in the node's token folder as `<user>`. The demo does all
+  this in `demo/nodes-demo/docker/gitea-tokens.sh`.
 - A leaked token is a to-do for the human (revoke and re-issue), not something you fix quietly.
 
 ## Commands that exist
