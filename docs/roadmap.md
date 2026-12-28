@@ -173,6 +173,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-164](tickets/FA-164.md): health check flags work outside an open epic and a block reported done with items left (flow, ready, priority 2)
 - [UX-181](tickets/UX-181.md): the board shows how far each open block (epic) is, e.g. 4/7 (ui, ready, priority 2)
 - [FA-165](tickets/FA-165.md): the demo poller stops crashing under qemu, and a crash loses no reply (fix, ready, priority 2; after FA-141)
+- [FA-166](tickets/FA-166.md): a ticket script refuses a status outside the floor's own list, before commit (fix, ready, priority 2; the hook step waits for the human's OK)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
