@@ -63,7 +63,18 @@ if [ -n "${FLOOR:-}" ]; then
   unset ANTHROPIC_API_KEY ANTHROPIC_BASE_URL CLAUDE_CODE_OAUTH_TOKEN
   for r in ${ROLES:-manager dev qa}; do
     # the floor's real agents are provisioned (/home/herdr/factory-src exists): no dummy dev/qa here (the manager role is unchanged)
-    if [ "$r" != manager ] && [ -d /home/herdr/factory-src ]; then echo "skipping dummy $FLOOR-$r: /home/herdr/factory-src exists"; continue; fi
+    # FA-158: with a login (CLAUDE_CODE_OAUTH_TOKEN or the Claude volume's credentials) dev and qa are the real agents of the node's copy of the
+    # factory, started again here after every restart, once per node start and only when the terminal is missing; without a login the dummy
+    # stays (its first line says DUMMY). A node with factory-src and no login has no dev/qa until you log in and restart it.
+    if [ "$r" != manager ] && [ -d /home/herdr/factory-src ]; then
+      if [ -s /home/herdr/.claude-oauth-token ] || [ -s /home/herdr/.claude/.credentials.json ]; then
+        if [ -z "${real_started:-}" ]; then
+          real_started=1
+          su herdr -c "for t in $FLOOR-dev $FLOOR-qa; do [ \"\$(hc get \$t 2>/dev/null | jq -r .state)\" = finished ] && hc rm \$t >/dev/null 2>&1; done; hc get $FLOOR-dev >/dev/null 2>&1 || (cd /home/herdr/factory-src && nohup sh factory/start-floor.sh $FLOOR >/home/herdr/start-floor.log 2>&1 &)"
+        fi
+      else echo "no Claude login: no real $FLOOR-$r (log in, then restart the node)"; fi
+      continue
+    fi
     prog="dummy-agent $FLOOR $r"; [ "$r" = manager ] && prog="manager-agent $FLOOR"
     # ND-018: after a container restart the old terminals are still listed, finished (stopped_by_restart): remove them and start again
     su herdr -c "[ \"\$(hc get $FLOOR-$r 2>/dev/null | jq -r .state)\" = finished ] && hc rm $FLOOR-$r >/dev/null 2>&1; hc get $FLOOR-$r >/dev/null 2>&1 || hc run --bg --no-parent --cwd /home/herdr/work/$FLOOR --name $FLOOR-$r --label floor=$FLOOR --label herdr.space=$FLOOR --label herdr.tab=$r $prog >/dev/null"

@@ -7,7 +7,7 @@ Everything is built as linux/amd64 (the only Linux Herdr build there is), so on 
 ```sh
 export DOCKER_CONTEXT=rancher-desktop        # only if you use Rancher Desktop
 scripts/fetch-binaries.sh [folder]               # unpacks the two Linux tarballs into ./vendor (not committed); any missing from the folder (default ~/Downloads) is downloaded from releases.herdr.dev and its sha256 checked
-docker compose up -d --build                 # about 2 minutes the first time
+docker compose up -d --build --no-recreate   # about 2 minutes the first time; --no-recreate: a running node is never recreated by accident
 docker compose down                          # stop (add -v to also forget keys and Gitea data)
 ```
 
@@ -27,6 +27,18 @@ and `hc read` return: each node with its state, floors and terminals, read-only.
 
 ## Remote floors of your own factory
 `scripts/setup-all.sh` makes the three nodes real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
+
+## Testing without touching the human's stack (FA-158)
+Cause of the 2026-12-27 loss: a compose project is named after the folder (`nodes-demo`), and a git worktree has the same folder name, so a `docker compose up`
+from a worktree was the human's project and recreated its nodes, and every terminal on alpha, beta and gamma was lost.
+- The human's stack is project `nodes-demo` (the default, today's names and ports). `scripts/demo.sh` uses `up -d --build --no-recreate`: a running node is left alone.
+  To apply a new image on purpose: `docker compose up -d --force-recreate`, then `scripts/readd-machines.sh`.
+- A test or QA run: `DEMO_PROJECT=qa-x scripts/qa-demo.sh up` (and `down` when done; `ps` to look). Its own containers, volumes and network, and every host port
+  moved by `DEMO_PORT_OFFSET` (default 1..899 worked out from the name), so it cannot clash with the default stack. The script refuses the default project.
+  `scripts/demo-env.sh` holds the logic (`DEMO_DRY_RUN=1 DEMO_PROJECT=qa-x scripts/qa-demo.sh up` prints the command); `factory/test_demo_project.py` tests it.
+- Never run a bare `docker compose up` from a worktree: use `qa-demo.sh`.
+- dev and qa terminals: real agents when a Claude login is supplied (`CLAUDE_CODE_OAUTH_TOKEN`, or `/login` in the node) and the node is provisioned
+  (`scripts/setup-all.sh`); they are started again by the node itself after a restart. Without a login the dummy stays and its first line says `DUMMY agent`.
 
 ## Floor demo
 One command: `scripts/demo.sh` builds and starts everything, waits until both web views show their floors and prints

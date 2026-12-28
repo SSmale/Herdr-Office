@@ -77,6 +77,8 @@ Once the epic is tested you may keep one node and move the other floors onto it.
 5. Only then stop the old node (`docker compose down` keeps its volumes) and, when you are sure, delete the volume yourself.
 
 ## Try remote floors on this Mac
+A test run never uses the default compose project: `DEMO_PROJECT=<name> demo/nodes-demo/scripts/qa-demo.sh up` (own containers, volumes and ports; it refuses the human's `nodes-demo`). See the demo README, "Testing without touching the human's stack".
+
 One command turns the three demo nodes into real remote floors of this building: `demo/nodes-demo/scripts/setup-all.sh` (Docker running; run it again any time, it changes nothing when there is nothing to do).
 In order it makes the demo key `~/.ssh/herdr-demo` (never touches another key), starts the demo, adds `node1`, `node2`, `node3` with `hc machine add`, fetches the Linux `tea`
 (checked against its published sha256, kept under the uncommitted `vendor/`), runs `provision-agents.sh` and copies this building's `guard.py` and `permit.py` to each node whose copy differs
