@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.159.1 (2026-12-28)
+
+### Fixes
+- restart a dead demo poller, no GC limit (FA-157)
+- drop last login literal (FA-157)
+- no demo login literal in comments (FA-157)
+- FA-157 plan, demo login from env not a literal
+- demo setup seeds a pull request and README links it (FA-157)
+
+### Other
+- Merge pull request #561 from SSmale/dev/fa-157
+- Merge branch 'main' into dev/fa-157
+- poller entrypoint has no GOMEMLIMIT (FA-157)
+- merge main into dev/fa-157
+- FA-157 seed and test scripts
+
 ## 0.159.0 (2026-12-28)
 
 ### Features
