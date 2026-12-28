@@ -2,9 +2,9 @@
 # Floor demo in one command: build and start the stack, wait until both web views show their floors, print the URLs.
 set -eu
 cd "$(dirname "$0")/.."
-# Host ports (override: DEMO_PORT_1/2 web views, DEMO_VNC_1/2 noVNC, DEMO_GITEA); exported for docker compose.
-export DEMO_PORT_1=${DEMO_PORT_1:-8081} DEMO_PORT_2=${DEMO_PORT_2:-8082}
-export DEMO_VNC_1=${DEMO_VNC_1:-6081} DEMO_VNC_2=${DEMO_VNC_2:-6082} DEMO_GITEA=${DEMO_GITEA:-3000}
+# Compose project and host ports (FA-158): DEMO_PROJECT (default nodes-demo, the human's stack) and the ports are set by demo-env.sh;
+# override a port with DEMO_PORT_1/2 web views, DEMO_VNC_1/2 noVNC, DEMO_GITEA. A test run uses scripts/qa-demo.sh instead.
+. scripts/demo-env.sh
 # DEMO_HUMAN_KEY (ND-020): your public key as a file path or the key text, from the environment or from .env; empty = no extra key on the nodes.
 # (Never export it empty: the shell would then override the value in .env for docker compose.)
 if [ -z "${DEMO_HUMAN_KEY:-}" ] && [ -f .env ]; then DEMO_HUMAN_KEY=$(sed -n 's/^DEMO_HUMAN_KEY=//p' .env | tail -1 | sed 's/^"\(.*\)"$/\1/'); fi
@@ -14,7 +14,7 @@ if [ ! -x vendor/core/herdr-core ]; then # fetch the binaries from DEMO_TARBALLS
   src=${DEMO_TARBALLS:-$HOME/Downloads} # a tarball not there is downloaded (sha256 checked) by fetch-binaries.sh
   sh scripts/fetch-binaries.sh "$src"
 fi
-docker compose up -d --build
+docker compose up -d --build --no-recreate # FA-158: a running node is never recreated here; recreate on purpose with `docker compose up -d --force-recreate`
 sh scripts/web-start.sh >/dev/null 2>&1 || true # a web-stop.sh from an earlier run must not keep the pages down
 wait_for() { # url, text that must be in the page
   i=0

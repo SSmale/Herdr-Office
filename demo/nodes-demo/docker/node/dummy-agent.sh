@@ -3,7 +3,7 @@
 # Usage: dummy-agent <floor> <role>. No real work, no secrets.
 floor=${1:-floor}; role=${2:-agent}
 steps=(planning reading "editing files" "running tests" reviewing "writing notes" "checking diff" "updating ticket")
-echo "[$floor-$role] started"
+echo "[$floor-$role] DUMMY agent: no real work (no Claude login supplied, see README)"
 n=0
 while :; do
   n=$((n+1))
