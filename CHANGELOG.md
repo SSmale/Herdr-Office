@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.159.10 (2026-12-28)
+
+### Fixes
+- a test run of the demo gets its own compose project and ports; the default stack is never recreated (FA-158)
+
+### Other
+- Merge pull request #571 from SSmale/fix/fa-158-demo-project
+- FA-158 checked by QA, login criterion left to the human
+
 ## 0.159.9 (2026-12-28)
 
 ### Other
