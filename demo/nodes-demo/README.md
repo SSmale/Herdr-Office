@@ -63,6 +63,7 @@ into a private file for the manager and out of the environment (the dev/qa termi
   text, into a terminal: `ISSUE #n <link>` to manager, `REVIEW PR #n <link>` to qa, `COMMENT PR #n <link>` to dev (`COMMENT ISSUE` to manager); a role the floor lacks falls back to manager.
   Comments count only from `root` (`DEMO_COMMENTERS_<FLOOR>`). It remembers what it announced in `/home/herdr/.poller/state-*`.
   Try it: log in at http://localhost:3000 (root / toor), open the URL `scripts/seed-demo-pr.sh` prints (the list is http://localhost:3000/factory/alpha/pulls), comment, watch alpha-dev (the page also shows the last comment seen).
+  Poller dead (Go's GC can crash it under qemu, and the restart loop with it)? `scripts/ensure-poller.sh` starts it where it is down; `setup-all.sh` runs it.
   Check both steps (page opens, the agent's `[agent]` reply appears as a comment on the PR): `scripts/test-demo-pr.sh [seconds]` (stack up, setup done, agent logged in).
   Test the poller: `docker run --rm -v $PWD/poller:/w -w /w golang:1.20 go test ./...`; after a restart: `scripts/test-restart.sh`.
 - **Without the key:** nothing breaks; all terminals, including the managers, are the dummy agent (the poller still runs).

@@ -77,9 +77,9 @@ if [ -n "${FLOOR:-}" ]; then
   if [ -s /etc/herdr-tokens/read ]; then
     install -d -o herdr -g herdr /home/herdr/.poller
     # GOGC=off: Go's background GC workers crash ("lfstack.push invalid packing") under qemu amd64 on an arm64 host; the poller is tiny,
-    # GOMEMLIMIT still collects if it ever grows. The loop restarts it if it dies anyway: it remembers what it announced in .poller.
+    # No GOMEMLIMIT either: it is what starts the crashing GC. The loop restarts it if it dies anyway: it remembers what it announced in .poller.
     (while :; do
-      GOGC=off GOMEMLIMIT=64MiB FLOOR=$FLOOR REPO="$REPO_PATH" ALLOWED="${COMMENTERS:-root}" GITEA_TOKEN_FILE=/etc/herdr-tokens/read poller >>/var/log/poller.log 2>&1
+      GOGC=off FLOOR=$FLOOR REPO="$REPO_PATH" ALLOWED="${COMMENTERS:-root}" GITEA_TOKEN_FILE=/etc/herdr-tokens/read poller >>/var/log/poller.log 2>&1
       sleep 5
     done) &
   fi

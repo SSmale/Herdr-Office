@@ -93,6 +93,9 @@ STEP="6 floors"
 STEP="6b demo pull request"  # FA-157: one open pull request to comment on, so the README link opens
 pr=$(sh "$here/scripts/seed-demo-pr.sh" 2>&1) && echo "Demo pull request: $pr (log in first: root / toor)" || echo "No demo pull request: $pr"
 
+STEP="6c pollers"  # FA-157: a dead poller means no agent reply in Gitea
+sh "$here/scripts/ensure-poller.sh" || echo "A poller is down: see scripts/ensure-poller.sh"
+
 STEP="7 ready and state"
 remote() { (cd "$BUILDING" && "$PYTHON" -I factory/remote.py "$@"); }
 remote state >/dev/null 2>&1 || true
