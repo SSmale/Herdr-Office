@@ -241,7 +241,7 @@ Moved from the README (FA-138).
 - **What is yours:** floors and budget are in `factory/my/` (copied from `factory/examples/`; this machine only, see [install](install.md#where-each-kind-of-file-lives)). Each agent's chat is also saved under `factory/state/` (gitignored) so it survives `/clear`; see [safety](safety.md).
 - **Generated files:** `claude-hooks.json`, `front-desk-hooks.json` and `layouts/factory.json` are written by `setup.sh` from `factory/examples/`: change the example, then run it again. Roles write `__REPO__` for this folder; it is filled in when an agent starts.
 - **Weekly ceiling:** at the ceiling the factory stops completely: every message is held until the reset and the timer starts nothing ([budget](budget.md)).
-- **Screenshots:** the README's and [using.md](using.md)'s come from sample data (`"demo": true` in the layout's props): `python3 factory/shots.py --sandbox` retakes them in the design sandbox (`--list` names them; without `--sandbox` it uses the live panel).
+- **Screenshots:** the README's and [using.md](using.md)'s come from sample data (`"demo": true` in the layout's props): `python3 factory/shots.py --sandbox` retakes them in the design sandbox (`--list` names them; without `--sandbox` it refuses, as a layout switch reloads the live panel with no banner).
 - **Shared layout:** the public copy has a `herdr-layout/` folder (layout in demo mode, mod, `RECIPE.md`, `preview.png`).
 
 ## Conflict-marker hook on another floor's repository (FA-148)
