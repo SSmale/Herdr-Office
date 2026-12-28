@@ -535,14 +535,13 @@ export const hasDrafts = (d) => !!(d.message || d.answers.length || d.chats.leng
 // The reload banner is drawn last, as an absolute overlay at the top, so no view can cover it.
 export const reloadState = (due) => `banner: ${due !== null ? "visible" : "hidden"}, covered: no`;
 
-// A request to reload the panel. With nothing typed it goes ahead at once; else a countdown runs that Not now cancels.
+// A request to reload the panel. It never goes ahead at once (only the Reload button does): a countdown runs that Not now cancels.
 // Cancelled, the manager may ask again after `waitMs`, up to `max` times; after that it waits for a press of Reload.
 export class ReloadAsk {
   constructor(countMs = 30000, waitMs = 600000, max = 3) { Object.assign(this, { countMs, waitMs, max, refused: 0, due: null, notBefore: 0 }); }
   // "go" (reload now), "counting" (popup on), "later" (refused lately: ask after notBefore) or "never" (waits for Reload)
-  request(now, typed) {
+  request(now) {
     if (this.due !== null) return "counting";
-    if (!typed) return "go";
     if (this.refused >= this.max) return "never";
     if (now < this.notBefore) return "later";
     this.due = now + this.countMs;

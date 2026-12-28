@@ -1298,8 +1298,9 @@ class ReloadPopup(unittest.TestCase):
         body = 'for (const s of [300, 3 * 3600, 2 * 86400, 86400, 86401]) out.push([ageOf(1000000 - s, 1000000), stale(1000000 - s, 1000000)]); out.push(ageOf(0), stale(0));'
         self.assertEqual(self.run_js(body), [["5m", False], ["3h", False], ["2d", True], ["1d", False], ["1d", True], "", False])
 
-    def test_empty_boxes_reload_at_once(self):
-        self.assertEqual(self.run_js('out.push(new ReloadAsk().request(0, false));'), ["go"])
+    def test_empty_boxes_still_count_down_never_reload_at_once(self):
+        body = 'const r = new ReloadAsk(); out.push(r.request(0, false), r.tick(29999), r.tick(30000));'
+        self.assertEqual(self.run_js(body), ["counting", None, "go"])
 
     def test_typed_text_starts_a_30_second_countdown(self):
         body = 'const r = new ReloadAsk(); out.push(r.request(1000, true), r.left(1000), r.left(20500), r.tick(30999), r.tick(31000));'

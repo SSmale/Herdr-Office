@@ -1312,12 +1312,11 @@ export default class Factory extends View {
     }
   }
 
-  // `herdr-app do factory.reload` (the building manager asking): with nothing typed it may go at once; else a countdown
-  // with Not now. The answer is in factory/state/reload.json: { answer: go | counting | refused | later | never, at, again_after }
+  // `herdr-app do factory.reload` (the building manager asking): always a 30 second countdown with Not now (never at once;
+  // only the Reload button reloads with no banner). The answer is in factory/state/reload.json: { answer: go | counting | refused | later | never, at, again_after }
   askReload(cx) {
     const now = Date.now();
-    const answer = this.reloadAsk.request(now, hasDrafts(this.typed()));
-    if (answer === "go") this.reloadAsk.done();
+    const answer = this.reloadAsk.request(now);
     this.answerReload(answer, cx);
   }
 

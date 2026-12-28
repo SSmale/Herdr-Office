@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Take the README screenshots from sample data: python3 factory/shots.py [--list] [--sandbox] [name ...]
-Each shot is a temporary layout whose props show one view; the layout in use is put back afterwards."""
+"""Take the README screenshots from sample data: python3 factory/shots.py [--list] --sandbox [name ...]
+Each shot is a temporary layout in the design sandbox whose props show one view. The live panel is never switched:
+a switch reloads it with no banner (FA-162)."""
 import json, pathlib, subprocess, sys, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -30,13 +31,13 @@ def app(*args):
 def main(names, in_sandbox=False):
     """in_sandbox: take them in the design sandbox, from this folder's panel, so the live panel is never touched."""
     global app, LAYOUTS
-    if in_sandbox:
-        sandbox.open_sandbox(str(REPO))
-        LAYOUTS = sandbox.HOME / "layouts"
-        app = lambda *a: sandbox.app(*a)
-        base = json.loads((REPO / "factory/examples/factory.json").read_text().replace("__REPO__", str(REPO)))
-    else:
-        base = json.loads((REPO / "factory/layouts/factory.json").read_text())
+    if not in_sandbox:
+        sys.exit("shots.py: pictures switch the layout, which reloads the live panel with no banner. Run it with --sandbox "
+                 "(factory/sandbox.py), or take one picture of the live panel with `herdr-app shot <file>`.")
+    sandbox.open_sandbox(str(REPO))
+    LAYOUTS = sandbox.HOME / "layouts"
+    app = lambda *a: sandbox.app(*a)
+    base = json.loads((REPO / "factory/examples/factory.json").read_text().replace("__REPO__", str(REPO)))
     for name in names:
         layout = json.loads(json.dumps(base))
         layout["children"][0]["content"]["props"] = {"root": str(REPO), **SHOTS[name]}
@@ -50,11 +51,7 @@ def main(names, in_sandbox=False):
         subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "80", str(png), "--out", str(png.with_suffix(".jpg"))], capture_output=True)
         png.unlink()
     (LAYOUTS / "shot.json").unlink()
-    if in_sandbox:
-        sandbox.close()
-        return
-    app("do", "layout.switch", "--name", "main")
-    app("do", "layout.switch", "--name", "factory")
+    sandbox.close()
 
 
 if __name__ == "__main__":
