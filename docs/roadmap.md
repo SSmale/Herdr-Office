@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-27
+Updated 2026-12-28
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -172,6 +172,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-180](tickets/UX-180.md): add a comment when escalating from Needs you (ui, ready, priority 2; after UX-174, UX-176)
 - [FA-164](tickets/FA-164.md): health check flags work outside an open epic and a block reported done with items left (flow, ready, priority 2)
 - [UX-181](tickets/UX-181.md): the board shows how far each open block (epic) is, e.g. 4/7 (ui, ready, priority 2)
+- [FA-165](tickets/FA-165.md): the demo poller stops crashing under qemu, and a crash loses no reply (fix, ready, priority 2; after FA-141)
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
