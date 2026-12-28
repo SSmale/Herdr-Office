@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.159.8 (2026-12-28)
+
+### Other
+- Merge pull request #569 from SSmale/ba/escalate-message
+- FA-170 escalate makes a message
+
 ## 0.159.7 (2026-12-28)
 
 ### Other
