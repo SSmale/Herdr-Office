@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.159.9 (2026-12-28)
+
+### Other
+- Merge pull request #570 from SSmale/ba/gitea-cli
+- FA-171 move to the current Gitea CLI
+
 ## 0.159.8 (2026-12-28)
 
 ### Other
