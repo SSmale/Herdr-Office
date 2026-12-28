@@ -194,6 +194,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-171](tickets/FA-171.md): move the Gitea floors from tea to the current Gitea CLI (v2) (fix, ready, priority 2; after FA-144 part 1)
 - [UX-182](tickets/UX-182.md): each floor shows pace against actual use and why it is stopped (tokens or no work)
 - [UX-183](tickets/UX-183.md): Layout button on every floor behind a Settings switch, off by default
+- [FA-172](tickets/FA-172.md): new issues, pull requests and comments show in Your messages, new → picked up → dealt with
 - [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
