@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.159.6 (2026-12-28)
+
+### Other
+- Merge pull request #567 from SSmale/ba/remote-control
+- FA-169 remote control for all node agents
+
 ## 0.159.5 (2026-12-28)
 
 ### Other
