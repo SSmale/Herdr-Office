@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.160.3 (2026-12-28)
+
+### Other
+- Merge pull request #575 from SSmale/ba/pace-actual
+- tickets UX-182 pace against actuals, UX-183 layout button flag
+
 ## 0.160.2 (2026-12-28)
 
 ### Other
