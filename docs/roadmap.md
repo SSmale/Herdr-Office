@@ -44,10 +44,10 @@ Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lis
 ## Now: reopened fix: the store room and break room do not match (the human, 2026-12-26)
 Try it: open the store room (basement of filing cabinets) and the break room (door between the right edge and the plant, empty sprite room built from furniture sprites) and compare with their original words in each ticket's ask.
 Not in it: anything beyond those three tickets; the exact differences come from the UX audit.
-On hold: the human wants a mockup per room accepted before any of this is built (UX is making them); the tickets are `refine` until then.
+Mockups signed off by the human 2026-12-28: UX-154, UX-158, UX-159 and UX-164 are `ready`; build to the accepted mockups.
 - [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
 - [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
-- [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, refine, priority 1; built with UX-158 and UX-159)
+- [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, ready, priority 1; built with UX-158 and UX-159)
 - [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
 - [UX-174](tickets/UX-174.md) the message reader button row: Back, then Mark As Read, Star, Escalate To Managers, Send Reply; End Message apart on a waiting message (ui, ready, priority 1; mockup accepted 2026-12-27)
 - [UX-176](tickets/UX-176.md) the escalate dialog uses the same buttons as the to-do section (ui, ready, priority 2)
