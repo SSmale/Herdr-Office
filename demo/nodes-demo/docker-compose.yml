@@ -107,5 +107,6 @@ services:
     volumes: [tokens1:/t/node1, tokens2:/t/node2, tokens3:/t/node3, "./docker/gitea-tokens.sh:/tokens.sh:ro"]
     environment:
       NODES: "node1:person1:${DEMO_REPLIES_ALPHA:-on} node2:person1:${DEMO_REPLIES_BETA:-on} node3:person2:${DEMO_REPLIES_GAMMA:-on}"
+      AGENTS: "node1:alpha node2:beta node3:gamma"  # FA-144: <floor>-<role> accounts and tokens
     entrypoint: ["sh", "/tokens.sh"]
 volumes: {keys: {}, gitea-data: {}, tokens1: {}, tokens2: {}, tokens3: {}, claude1: {}, claude2: {}, claude3: {}, humankey: {}}  # FA-116: the human's key survives a rebuild (entrypoint.sh); `down -v` forgets it
