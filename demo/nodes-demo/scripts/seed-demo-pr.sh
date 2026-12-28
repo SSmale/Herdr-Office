@@ -1,6 +1,6 @@
 #!/bin/sh
 # FA-157: make sure the demo Gitea has one open pull request to comment on in the alpha floor's repo, and print its URL.
-# Run again any time: an open "Demo: say hello" pull request is reused, nothing is made twice. Demo account root/toor only.
+# Run again any time: an open "Demo: say hello" pull request is reused, nothing is made twice. Demo admin account only.
 #   scripts/seed-demo-pr.sh          prints:  http://localhost:3000/factory/alpha/pulls/<n>
 # Test hooks: DEMO_GITEA (port, default 3000), DEMO_REPO_ALPHA (default factory/alpha), CURL.
 set -eu
