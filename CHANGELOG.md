@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.159.0 (2026-12-28)
+
+### Features
+- per-agent Gitea accounts <floor>-<role>, role rights, merge by mode, role-account approvals (FA-144)
+
+### Other
+- Merge pull request #531 from SSmale/dev/fa-140
+- Merge branch 'main' into dev/fa-140
+
 ## 0.158.14 (2026-12-28)
 
 ### Other
