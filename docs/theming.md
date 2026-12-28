@@ -27,7 +27,7 @@ app, not `C`.
 The scene is a stack of PNGs in `factory/mods/factory/assets/cut17/`, placed by `picture()` using the name without
 `.png`:
 
-- Building: `ground`, `storey`, `storey-red` (a floor with failing CI), `storey-boss`, `roof`, `room`, `table`, `meet*`
+- Building: `ground`, `storey`, `storey-red` (a floor with failing CI), `storey-manager`, `roof`, `room`, `table`, `meet*`
 - People at desks, one per role and status: `<ROLE>-<status>.png`, for example `DEV-working.png`, where the role is
   one of `MGR BA DEV QA UX DOCS SUP INFRA RES SEC` (and `BOSS`, `CARE`, `DESK`, `BANK`) and the status one of
   `working`, `needs`, `blocked`, `idle` (`DEV` also has `empty`)

@@ -10,6 +10,8 @@
   desk.py reply <id> "<message>"  sends a message about a to-do, which stays open
   desk.py give <id> "<answer>"    the panel's answer to a question, on any floor
   desk.py dismiss <id>            closes a question and tells whoever asked
+  desk.py moot <id> ["<why>"]     the human or its asker closes a question nothing can act on; recorded in state/closed.jsonl
+  desk.py escalate <id>           the human only: tells the floor's manager and the building manager; it stays open
   desk.py outdated <id>           marks a question out of date: tells the floor's manager (STALE), logs it, closes it
   desk.py post [--hold] <floor> "<text>"   the panel's inbox message to a floor's manager
   desk.py post-ba <floor> "<text>"  the same, to the floor's business analyst (a Comment on a ticket)
@@ -68,6 +70,8 @@ def questions(factory, floors, file="questions.md"):
                 question, *parts = [part.strip() for part in text.split(" | ")]
                 choices = [p for p in parts if not re.match(r"(why|pick):", p, re.I)]
                 key = hashlib.sha1(f"{floor} {line}".encode()).hexdigest()[:8]
+                if any(f["id"] == key for f in found):  # a queue entry written twice is one question
+                    continue
                 found.append({"id": key, "floor": floor, "from": asker, "question": question, "why": asking.parse(text)["why"],
                               "choices": choices, "line": line})
     return found
@@ -90,7 +94,7 @@ def critical(q):
 
 def pick(found, skipped, active=None, count=4):
     """Active floors first, then the most critical; equals go one floor after another."""
-    waiting = [q for q in found if q["id"] not in skipped]
+    waiting = list({q["id"]: q for q in found if q["id"] not in skipped}.values())
     turns, turn = {}, {}
     for q in waiting:
         key = (q["floor"], critical(q))
@@ -230,6 +234,31 @@ def dismiss(factory, q, tell, now):
     if not told:
         tick(factory, q, "questions.md")
     return told
+
+
+def moot(factory, q, by, why, now):
+    """A question nothing can act on any more is closed, by the human or its asker only. Records who and why."""
+    if by != "the human" and by != f"{q['floor']}-{q['from']}":
+        return False, "only the human or its asker may close it"
+    if permit.key_of(q):
+        permit.decide(factory, q, "Closed (moot)", now)
+    (factory / "state").mkdir(parents=True, exist_ok=True)
+    with (factory / "state" / "closed.jsonl").open("a") as out:
+        out.write(json.dumps({"at": int(now), "floor": q["floor"], "from": q["from"], "by": by, "why": why,
+                              "question": q["question"]}) + "\n")
+    tick(factory, q, "questions.md")
+    return True, "closed"
+
+
+def from_box(factory, floors, q, said, tell, now):
+    """The human's own choice in the Claude-app box: "Escalate", or "Close: <why>". None for any other answer.
+    The choice is the authority; the front desk never picks either by itself (its role text)."""
+    word = said.strip()
+    if word.lower() == "escalate":
+        return escalate(factory, floors, q["id"], tell, now, again=True)
+    if re.match(r"close\b", word, re.I):
+        return moot(factory, q, "the human", word[5:].lstrip(" :-") or "no longer applies", now)
+    return None
 
 
 def out_of_date(factory, q, tell, now):
@@ -516,6 +545,15 @@ def main(args):
         ok, why = escalate(FACTORY, ids, (args[1:2] or [""])[0], tell, time.time(), again="--again" in args)
         print(why)
         return 0 if ok else 1
+    if args[:1] == ["moot"]:  # the human, or the asker, closes a question nothing can act on any more
+        item = next((x for x in questions(FACTORY, ids) if x["id"] == (args[1:2] or [""])[0]), None)
+        if not item:
+            print("no open question with that id")
+            return 1
+        by = "the human" if permit.human_may(permit.terminal(), ids) else permit.terminal()
+        ok, why = moot(FACTORY, item, by, " ".join(args[2:]).strip() or "no longer applies", time.time())
+        print(why)
+        return 0 if ok else 1
     if args[:1] == ["stop"]:
         replies.stop(FACTORY, (args[1:2] or [""])[0])
         return 0
@@ -619,6 +657,9 @@ def main(args):
         (FACTORY / "state" / "desk.json").write_text(json.dumps(sorted(skipped() | {q["id"]})))
         print("skipped")
         return 0
+    if args[0] == "answer" and len(args) == 3 and (chosen := from_box(FACTORY, ids, q, args[2], tell, time.time())):
+        print(chosen[1])
+        return 0 if chosen[0] else 1
     if args[0] == "answer" and len(args) == 3:
         ok = answer(FACTORY, q, args[2], tell, time.time(), panel=False)
         print("sent" if ok else "not sent: the question stays open, on the panel")

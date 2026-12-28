@@ -137,7 +137,8 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
         self.assertIn("(no second picture over it)", panel)
         self.assertIn("paneOf(i, s.staffed ? s.status : null)", panel)  # a CI-red floor never changes its panes
         self.assertIn("plan.names[redOf(f) ? 1 : 0], tower.storeys", panel)  # CI red: the red wall only
-        self.assertIn('img("storey-boss"', panel)  # the Building's own storey is the ornate one
+        self.assertIn('img("storey-manager"', panel)  # the Building's own storey is the manager's floor sprite (UX-175)
+        self.assertNotIn("storey-boss", panel + SOURCE.with_name("main.js").read_text())
         self.assertNotIn("LIT[s.status][1], Math.max(7, q(12))", panel)  # no tags on the windows
         self.assertIn('img("foundation"', panel)
 
@@ -198,31 +199,29 @@ console.log(JSON.stringify([remoteSlabName({machine: "m", terminals: [{name: "a-
         got = json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
         self.assertEqual(got, ["pane-green-l", "pane-blue-l", "pane-yellow-l"])
 
-    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):
+    def test_the_boss_storey_fits_under_the_roof_with_the_same_body(self):  # UX-175: the manager's floor sprite, squashed 8% in width
         t = self.tower(3)
         b, st = t["boss"], t["storeys"][0]
-        self.assertAlmostEqual(b["x"], st["x"] + 208 * 0.375, places=2)
-        self.assertAlmostEqual(740 / 998 * 998 * 0.375, 740 * 0.375, places=6)
-        self.assertAlmostEqual(b["w"], 740 * 0.375, places=2)  # the same body width as a storey
-        # its slab tip (art 222 of 700) sits on the storey's (298); one scale on both axes (UX-143, not stretched)
-        sy = b["h"] / 700
-        self.assertAlmostEqual(b["y"] + 222 * sy, 298 * 0.375, places=1)
-        self.assertAlmostEqual(b["h"] / 700, b["w"] / 998, places=6)
+        sx, sy = b["w"] / (1152 * 0.375), b["h"] / (864 * 0.375)
+        self.assertAlmostEqual(sx / sy, 0.92, places=6)  # squashed 8%: its roof edges rise 24 degrees, a floor's 27
+        self.assertAlmostEqual(b["x"] + 75 * sx * 0.375, st["x"] + 208 * 0.375, places=2)  # its slab starts where a storey's does
+        self.assertAlmostEqual(1001 * sx, 740, places=6)  # and is as wide: the same body as a storey
+        self.assertAlmostEqual(b["y"] + 298 * sy * 0.375, 298 * 0.375, places=1)  # its slab tip on the storey's tip under the roof
 
     def test_the_first_floor_touches_the_ornate_storey_at_any_floor_count(self):  # UX-146
         for n in (2, 4, 8, 14):  # storeys: the Building's own plus 1, 3, 7, 13 floors
             t = self.tower(n)
             b, f = t["boss"], t["storeys"][1]
-            sy = b["h"] / 700
-            edge = t["storeys"][0]["y"] + b["y"] + 445 * sy  # the ornate storey's lower edge at its body edge
+            sy = b["h"] / (864 * 0.375)
+            edge = t["storeys"][0]["y"] + b["y"] + 523 * sy * 0.375  # the manager storey's lower edge at its body edge
             self.assertAlmostEqual(f["y"] + 300 * 0.375, edge, places=2)  # the floor's slab tip is on it: no sky between
             self.assertLess(f["y"] - t["storeys"][0]["y"], t["step"])
             self.assertGreater(f["y"] - t["storeys"][0]["y"], t["step"] - 20)  # a nudge, not a different layout
 
     def test_the_roof_slab_is_no_wider_than_the_ornate_band_and_sits_up(self):  # UX-143
         t = self.tower(3)
-        self.assertAlmostEqual(t["boss"]["w"], 740 * 0.375, places=6)
-        self.assertAlmostEqual(1181 * t["pieces"]["roof"]["w"] / 1345 / 1.03, t["boss"]["w"], places=6)  # UX-147: the human's fit: the rim is 1.03 of the band
+        band = 740 * 0.375  # the manager storey's slab (UX-175), as wide as a floor's
+        self.assertAlmostEqual(1181 * t["pieces"]["roof"]["w"] / 1345 / 1.03, band, places=6)  # UX-147: the human's fit: the rim is 1.03 of the band
         self.assertEqual(t["pieces"]["roof"]["y"], -12)  # top 8 minus ROOF_UP 8 minus the 12 the human moved it up
 
     def test_the_roof_is_the_humans_fit_at_any_floor_count_and_the_demo_matches_live(self):  # UX-147
@@ -531,6 +530,46 @@ class SendButtons(unittest.TestCase):
             self.assertIn("return this.desk(", body[:1500], call)
 
 
+class ReaderButtons(unittest.TestCase):
+    """UX-174: Back, End Message, then the message actions, then the one solid Send Reply"""
+    def row(self, **state):
+        script = SOURCE.read_text().replace("export ", "") + f"\nconsole.log(JSON.stringify(readerButtons({json.dumps(state)})));"
+        return json.loads(subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True).stdout)
+
+    def test_an_ordinary_message_row_in_visual_order(self):
+        got = self.row(reply=True, typed="")
+        self.assertEqual([b["label"] for b in got], ["Back", "Mark As Read", "☆ Star", "Escalate to managers", "Send Reply"])
+        self.assertEqual([b["kind"] for b in got], ["leave", "message", "message", "alert", "primary"])
+
+    def test_only_send_reply_is_solid_and_it_needs_text(self):
+        self.assertEqual([b["kind"] for b in self.row(reply=True, typed="hi") if b["kind"] == "primary"], ["primary"])
+        send = lambda typed: [b for b in self.row(reply=True, typed=typed) if b["id"] == "reader-send"][0]
+        self.assertTrue(send("")["disabled"])
+        self.assertTrue(send("  \n ")["disabled"])
+        self.assertFalse(send("hi")["disabled"])
+
+    def test_a_waiting_message_adds_end_message_apart_from_the_rest(self):
+        got = self.row(reply=False, waiting=True)
+        self.assertEqual([b["label"] for b in got], ["Back", "End Message", "☆ Star", "Escalate to managers"])
+        self.assertTrue([b for b in got if b["id"] == "reader-stop"][0]["apart"])
+
+    def test_end_message_and_escalate_confirm_steps(self):
+        end = [b for b in self.row(waiting=True, endAsk=True) if b["id"] == "reader-stop"][0]
+        self.assertEqual((end["label"], end["red"]), ("End It?", True))
+        esc = [b for b in self.row(waiting=True, escalateAsk=True) if b["id"] == "reader-escalate"][0]
+        self.assertEqual(esc["label"], "Send Again?")
+        done = [b for b in self.row(waiting=True, escalated=True) if b["id"] == "reader-escalate"][0]
+        self.assertEqual(done["label"], "Escalated")
+
+    def test_starred_label_and_no_word_close(self):
+        got = self.row(reply=True, starred=True, waiting=True, typed="x")
+        self.assertIn("★ Starred", [b["label"] for b in got])
+        self.assertFalse([b for b in got if "Close" in b["label"]])
+        panel = (SOURCE.parent / "main.js").read_text()
+        reader = panel[panel.index("  reader() {"):][:5000]
+        self.assertNotIn('"Close"', reader)
+
+
 class TodoReading(unittest.TestCase):
     def test_a_todo_row_opens_the_dialog_and_has_no_read_button(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -728,6 +767,9 @@ class Commands(unittest.TestCase):
         self.assertEqual(self.parse("escalate-ask-1"), {"escalate": {"kind": "ask", "n": 1}})
         self.assertEqual(self.parse("escalate-message-3"), {"escalate": {"kind": "message", "n": 3}})
         self.assertEqual(self.parse("close-message-2"), {"closeMessage": 2})
+        self.assertEqual(self.parse("reader-end"), {"readerEnd": True})
+        self.assertEqual(self.parse("reader-back"), {"readerBack": True})
+        self.assertEqual(self.parse("reader-escalate"), {"readerEscalate": True})
 
     def test_marking_reads_a_replied_message_and_keeps_an_unanswered_one(self):
         script = SOURCE.read_text().replace("export ", "") + """

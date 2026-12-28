@@ -1,5 +1,238 @@
 # Changelog
 
+## 0.158.14 (2026-12-28)
+
+### Other
+- Merge pull request #562 from SSmale/ba/poller-gc
+- FA-165 epic and doc line
+- FA-165 demo poller crashes under qemu
+
+## 0.158.13 (2026-12-27)
+
+### Other
+- Merge pull request #560 from SSmale/ba/epic-blocks
+- FA-164 and UX-181 epic blocks
+
+## 0.158.12 (2026-12-27)
+
+### Other
+- Merge pull request #559 from SSmale/ba/fa163-prio1
+- merge main into ba/fa163-prio1
+- FA-163 to priority 1
+
+## 0.158.11 (2026-12-27)
+
+### Other
+- Merge pull request #558 from SSmale/ba/escalation-comment
+- UX-180 comment on escalate
+
+## 0.158.10 (2026-12-27)
+
+### Other
+- Merge pull request #557 from SSmale/ba/draft-close
+- FA-163 draft close in the community manager
+
+## 0.158.9 (2026-12-27)
+
+### Other
+- Merge pull request #556 from SSmale/ba/reload-banner
+- FA-162 no panel reload without the banner
+
+## 0.158.8 (2026-12-27)
+
+### Other
+- Merge pull request #555 from SSmale/ba/treasurer-list
+- UX-179 treasurer budget list not truncated
+
+## 0.158.7 (2026-12-27)
+
+### Other
+- Merge pull request #554 from SSmale/ba/boss-desk
+- UX-178 manager desk position
+
+## 0.158.6 (2026-12-27)
+
+### Other
+- Merge pull request #553 from SSmale/ba/needs-you-collapse
+- UX-177 fold the Needs you section
+
+## 0.158.5 (2026-12-27)
+
+### Other
+- Merge pull request #552 from SSmale/ba/sandbox-focus
+- FA-161 design sandbox opens without taking focus
+
+## 0.158.4 (2026-12-27)
+
+### Other
+- Merge pull request #551 from SSmale/ba/windows-guard
+- Merge branch 'main' into ba/windows-guard
+- FA-160 ready, human OK for guard and hooks on Windows
+
+## 0.158.3 (2026-12-27)
+
+### Other
+- Merge pull request #550 from SSmale/ba/windows-guard
+- FA-160 guard and hooks on a Windows node
+
+## 0.158.2 (2026-12-27)
+
+### Other
+- Merge pull request #549 from SSmale/qa/fa-146
+- UX-174 and UX-176 checked by QA
+
+## 0.158.1 (2026-12-27)
+
+### Other
+- Merge pull request #548 from SSmale/mgr/drift-roadmap
+- remove merge markers from roadmap
+- Merge ba/toolcheck-auto
+- FA-159 tool check runs by itself and fixes what it safely can
+- Merge branch 'ba/demo-compose' into mgr/drift-roadmap
+- roadmap drops done tickets, lists FA-157 and UX-176
+- FA-158 demo nodes safe from compose runs
+
+## 0.158.0 (2026-12-27)
+
+### Features
+- do commands for the reader's Back and Escalate (UX-176)
+- the escalate dialog uses the to-do section's buttons (UX-176)
+
+### Other
+- Merge pull request #547 from SSmale/dev/ux-176
+- Merge branch 'main' into dev/ux-176
+- Merge branch 'ux/ux-176-audit' into dev/ux-176
+- UX-176 plan
+- using.md escalate button wording (UX-176)
+
+## 0.157.4 (2026-12-27)
+
+### Other
+- Merge pull request #546 from SSmale/ux/ux-164-scroll
+- Merge branch 'main' into ux/ux-164-scroll
+- UX-164 break room scroll report and how to reproduce
+
+## 0.157.3 (2026-12-27)
+
+### Other
+- Merge pull request #545 from SSmale/mgr/fa-157-notes
+- FA-157 findings from the demo Gitea
+
+## 0.157.2 (2026-12-27)
+
+### Other
+- Merge pull request #544 from SSmale/mgr/fa-demo-404
+- FA-157 Gitea demo PR 404 and reply in Gitea
+
+## 0.157.1 (2026-12-27)
+
+### Other
+- Merge pull request #543 from SSmale/mgr/ux-176
+- UX-176 escalate dialog uses the to-do buttons
+
+## 0.157.0 (2026-12-27)
+
+### Features
+- the tower's manager storey uses the manager's floor sprite, squashed 8% in width (UX-175)
+
+### Other
+- Merge pull request #542 from SSmale/dev/ux-175
+
+## 0.156.1 (2026-12-27)
+
+### Other
+- Merge pull request #541 from SSmale/ba/sweep-sprite
+- UX-175 manager storey sprite
+
+## 0.156.0 (2026-12-27)
+
+### Features
+- message reader buttons: Back, quiet message actions, one solid Send Reply, End Message asks once (UX-174)
+
+### Fixes
+- reader is wider so the new button row fits on a waiting message (UX-174)
+
+### Other
+- Merge pull request #540 from SSmale/ux/ux-174-audit
+- Merge branch 'main' into ux/ux-174-audit
+- reader Back wording in using.md (UX-174)
+- reader says Back and Send Reply (UX-174)
+
+## 0.155.3 (2026-12-27)
+
+### Other
+- Merge pull request #539 from SSmale/ba/ux-174
+- UX-174 message reader buttons ready, in Now
+
+## 0.155.2 (2026-12-27)
+
+### Other
+- Merge pull request #538 from SSmale/qa/fa-146
+- FA-146 checked by QA
+
+## 0.155.1 (2026-12-27)
+
+### Other
+- Merge pull request #537 from SSmale/ba/question-id
+- UX-172 question id, UX-173 more clickable paths
+
+## 0.155.0 (2026-12-27)
+
+### Features
+- front-desk box can escalate or close a moot question; next lists each id once (FA-146)
+
+### Other
+- Merge pull request #536 from SSmale/dev/fa-146
+- Merge branch 'main' into dev/fa-146
+- FA-146 plan and status
+
+## 0.154.2 (2026-12-27)
+
+### Other
+- Merge pull request #535 from SSmale/ba/no-attribution
+- FA-156 no attribution lines
+
+## 0.154.1 (2026-12-27)
+
+### Other
+- Merge pull request #533 from SSmale/ba/hook-on-floor-start
+- FA-155 hook installed on floor start
+
+## 0.154.0 (2026-12-27)
+
+### Features
+- pre-commit hook refuses conflict markers, installed by setup.sh (FA-148)
+
+### Other
+- Merge pull request #532 from SSmale/dev/fa-148
+
+## 0.153.2 (2026-12-27)
+
+### Other
+- Merge pull request #530 from SSmale/qa/fa-140
+- Merge branch 'main' into qa/fa-140
+- FA-140 done
+- FA-140 checked by QA
+
+## 0.153.1 (2026-12-27)
+
+### Other
+- Merge pull request #529 from SSmale/ba/gate-sandbox
+- FA-154 gate sandbox clash
+
+## 0.153.0 (2026-12-27)
+
+### Features
+- Gitea floor loop end to end in the demo, approved-by rule, tea 0.9.2 findings (FA-140)
+
+### Fixes
+- panel PR check state asked by REST on the node, not tea api; remote.py ci command (FA-140)
+- panel PR check state asked by REST on the node, not tea api; remote.py ci command (FA-140)
+
+### Other
+- Merge pull request #528 from SSmale/dev/fa-140
+- FA-115 stays in check: the e2e script does not exercise the poller (FA-140)
+
 ## 0.152.6 (2026-12-27)
 
 ### Other
