@@ -25,6 +25,24 @@ class Routing(unittest.TestCase):
         self.assertEqual(r.target(pr, "plain", DEVS), "DEV")
         self.assertEqual(r.target(pr, "@dev2 you", DEVS), "DEV2")
 
+    def test_a_mention_names_any_role(self):
+        roles = ["MGR", "DEV", "QA"]
+        self.assertEqual(r.mentioned("@qa please check", roles), "QA")
+        self.assertEqual(r.mentioned("@demo-qa please", roles, "demo"), "QA")
+        self.assertIsNone(r.mentioned("no tag, mail qa@x.io", roles))
+        self.assertIsNone(r.mentioned("@ux hi", roles))
+
+    def test_route_unmentioned_issue_comment_wakes_nobody(self):
+        pr = {"body": "Author: DEV"}
+        self.assertIsNone(r.route(pr, "looks fine", ["DEV", "QA"], thread=False))
+        self.assertEqual(r.route(pr, "@qa look", ["DEV", "QA"], thread=False), "QA")
+        self.assertEqual(r.route(pr, "@dev2 look", ["DEV", "DEV2"], thread=False), "DEV2")
+
+    def test_route_review_thread_reaches_the_author(self):
+        pr = {"body": "Author: DEV2"}
+        self.assertEqual(r.route(pr, "rename", ["DEV", "DEV2"], thread=True), "DEV2")
+        self.assertEqual(r.route(pr, "@qa too", ["DEV", "DEV2", "QA"], thread=True), "QA")
+
 
 class Approval(unittest.TestCase):
     def test_nobody_approves_their_own_code(self):
@@ -56,31 +74,48 @@ class Payload(unittest.TestCase):
 
 
 class Poll(unittest.TestCase):
-    def run_poll(self, root, pulls, comments, floor=None):
+    def run_poll(self, root, pulls, comments, threads=(), floor=None):
         sent = []
         def run(argv):
             url = argv[-1]
-            return json.dumps(comments if "comments" in url else pulls)
-        floor = floor or {"id": "demo", "roles": ["MGR", "DEV", "DEV2"], "repo": "o/r"}
+            if url.endswith("/reviews"):
+                return json.dumps([{"id": 7}] if threads else [])
+            if "/reviews/" in url:
+                return json.dumps(list(threads))
+            return json.dumps(comments if url.endswith("/comments") else pulls)
+        floor = floor or {"id": "demo", "roles": ["MGR", "DEV", "DEV2", "QA"], "repo": "o/r"}
         r.poll(floor, run, lambda role, text: sent.append((role, text)), Path(root))
         return sent
 
-    def test_a_human_comment_reaches_the_dev_once(self):
+    def test_an_unmentioned_comment_wakes_nobody(self):
+        pulls = [{"number": 5, "html_url": "u", "body": "Author: DEV2"}]
+        comments = [{"id": 11, "user": {"login": "human"}, "body": "rename this", "html_url": "u#c11"}]
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_poll(d, pulls, comments), [])
+
+    def test_a_mention_wakes_only_that_role_once(self):
         pulls = [{"number": 5, "html_url": "http://g/o/r/pulls/5", "body": "Author: DEV2"}]
-        comments = [{"id": 11, "user": {"login": "human"}, "body": "rename this", "html_url": "http://g/o/r/pulls/5#c11"}]
+        comments = [{"id": 11, "user": {"login": "human"}, "body": "@qa rename this", "html_url": "http://g/o/r/pulls/5#c11"}]
         with tempfile.TemporaryDirectory() as d:
             sent = self.run_poll(d, pulls, comments)
-            self.assertEqual(len(sent), 1)
-            self.assertEqual(sent[0][0], "DEV2")
+            self.assertEqual([s[0] for s in sent], ["QA"])
             self.assertIn("http://g/o/r/pulls/5", sent[0][1])
             self.assertIn("rename this", sent[0][1])
             self.assertEqual(self.run_poll(d, pulls, comments), [])  # not again
 
-    def test_a_tag_goes_to_the_tagged_dev(self):
-        pulls = [{"number": 5, "html_url": "u", "body": "Author: DEV"}]
-        comments = [{"id": 12, "user": {"login": "human"}, "body": "@dev2 yours", "html_url": "u#c"}]
+    def test_a_review_thread_comment_reaches_the_author(self):
+        pulls = [{"number": 5, "html_url": "u", "body": "Author: DEV2"}]
+        threads = [{"id": 31, "user": {"login": "human"}, "body": "rename this", "html_url": "u#t31"}]
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(self.run_poll(d, pulls, comments)[0][0], "DEV2")
+            sent = self.run_poll(d, pulls, [], threads)
+            self.assertEqual([s[0] for s in sent], ["DEV2"])
+            self.assertEqual(self.run_poll(d, pulls, [], threads), [])
+
+    def test_a_thread_mention_goes_to_the_mentioned_role(self):
+        pulls = [{"number": 5, "html_url": "u", "body": "Author: DEV"}]
+        threads = [{"id": 32, "user": {"login": "human"}, "body": "@dev2 yours", "html_url": "u#t"}]
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_poll(d, pulls, [], threads)[0][0], "DEV2")
 
 
 class Wired(unittest.TestCase):

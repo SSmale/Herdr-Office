@@ -4,7 +4,7 @@
   gitea_review.py poll-all         the same for every floor with "gitea": true; the timer runs this every few minutes
 
 The author of a pull request is the dev named by an `Author: DEV<n>` line in its description (the first dev if none).
-A comment tagging `@dev<n>` (or `@<floor>-dev<n>`) sends the review to that dev instead. A review is always posted as
+A comment wakes a role only when it @-mentions it (`@qa`, `@<floor>-qa`) or sits in a review thread on a pull request, which goes to its author dev (a mention in the thread wins); any other comment wakes nobody (FA-141). A review is always posted as
 a comment review, never an approval; `may_approve` is the rule that nobody approves the code they wrote.
 Agents mark what they post with `[agent]`, so their own text is never sent back as the human's. Polling, no webhook:
 the node has no public address. Standard library only; `tea api` does the talking."""
@@ -33,6 +33,21 @@ def tagged(text, devs, floor=""):
 
 def target(pr, text, devs, floor=""):
     return tagged(text, devs, floor) or author_dev(pr, devs)
+
+
+def mentioned(text, roles, floor=""):
+    """The first role of the floor a comment @-mentions (`@qa`, `@<floor>-qa`), or None."""
+    pat = r"(?<![\w.@])@(?:" + (re.escape(floor.lower()) + "-)?" if floor else ")?") + r"([a-z]+\d*)\b(?!\.)"
+    for m in re.finditer(pat, text or "", re.I):
+        if m.group(1).upper() in roles:
+            return m.group(1).upper()
+    return None
+
+
+def route(pr, text, roles, floor="", thread=False):
+    """Who a comment wakes (FA-141): the role it @-mentions; else, in a review thread, the pull request's author; else nobody."""
+    devs = [x for x in roles if re.fullmatch(r"DEV\d*", x)] or ["DEV"]
+    return mentioned(text, roles, floor) or (author_dev(pr, devs) if thread else None)
 
 
 def may_approve(reviewer, dev, floor):
@@ -69,12 +84,19 @@ def poll(floor, run, deliver, root, agents=("",)):
         seen = set(json.loads(mark.read_text()))
     except (OSError, ValueError):
         seen = set()
+    roles = [x.upper() for x in floor.get("roles", [])] or ["DEV"]
     pulls = json.loads(run(["tea", "api", f"repos/{repo}/pulls?state=open"]) or "[]")
     for pr in pulls:
-        out = run(["tea", "api", f"repos/{repo}/issues/{pr['number']}/comments"])
-        for c in fresh(json.loads(out or "[]"), seen, set(agents) - {""}):
-            deliver(target(pr, c.get("body"), devs, floor["id"]), message(pr, c))
-            seen.add(c["id"])
+        n = pr["number"]
+        batches = [(json.loads(run(["tea", "api", f"repos/{repo}/issues/{n}/comments"]) or "[]"), False)]
+        for rv in json.loads(run(["tea", "api", f"repos/{repo}/pulls/{n}/reviews"]) or "[]"):
+            batches.append((json.loads(run(["tea", "api", f"repos/{repo}/pulls/{n}/reviews/{rv['id']}/comments"]) or "[]"), True))
+        for comments, thread in batches:
+            for c in fresh([{**c, "id": f"t{c['id']}"} if thread else c for c in comments], seen, set(agents) - {""}):
+                who = route(pr, c.get("body"), roles, floor["id"], thread)
+                if who:
+                    deliver(who, message(pr, c))
+                seen.add(c["id"])
     mark.parent.mkdir(parents=True, exist_ok=True)
     mark.write_text(json.dumps(sorted(seen)))
 
