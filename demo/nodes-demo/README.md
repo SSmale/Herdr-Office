@@ -57,12 +57,13 @@ Put your Anthropic key in a file `.env` at the repo root (gitignored, never comm
 into a private file for the manager and out of the environment (the dev/qa terminals never see it).
 - **With the key:** each floor's `<floor>-manager` terminal runs real Claude Code (sonnet) in the floor's repo. The agent answers with
   `gitea-comment <pr> <text>`, the only thing that writes to Gitea (comment starts with `[agent]`, which the poller ignores).
-  Every floor has a seed pull request #1 (`change` branch adds `notes.txt`).
+  `setup-all.sh` opens one pull request, "Demo: say hello", in `factory/alpha` and prints its URL (`scripts/seed-demo-pr.sh` prints it again; reused, never made twice). The repos are private: log in as root / toor first, or the page is a 404.
 - **The poller (FA-115):** a small Go program (`poller/`, standard library), started whenever the Gitea read token exists (no model key
   needed), checks the floor's repo every 30 s (`INTERVAL`) for new issues, pull requests and comments. It types a number and a link, never the
   text, into a terminal: `ISSUE #n <link>` to manager, `REVIEW PR #n <link>` to qa, `COMMENT PR #n <link>` to dev (`COMMENT ISSUE` to manager); a role the floor lacks falls back to manager.
   Comments count only from `root` (`DEMO_COMMENTERS_<FLOOR>`). It remembers what it announced in `/home/herdr/.poller/state-*`.
-  Try it: open http://localhost:3000/factory/alpha/pulls/1 (root / toor), comment, watch alpha-dev (the page also shows the last comment seen).
+  Try it: log in at http://localhost:3000 (root / toor), open the URL `scripts/seed-demo-pr.sh` prints (the list is http://localhost:3000/factory/alpha/pulls), comment, watch alpha-dev (the page also shows the last comment seen).
+  Check both steps (page opens, the agent's `[agent]` reply appears as a comment on the PR): `scripts/test-demo-pr.sh [seconds]` (stack up, setup done, agent logged in).
   Test the poller: `docker run --rm -v $PWD/poller:/w -w /w golang:1.20 go test ./...`; after a restart: `scripts/test-restart.sh`.
 - **Without the key:** nothing breaks; all terminals, including the managers, are the dummy agent (the poller still runs).
 - **Cost:** every comment is one message to a sonnet agent told to use at most 20 tool calls

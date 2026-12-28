@@ -90,6 +90,9 @@ fi
 STEP="6 floors"
 "$PYTHON" -I "$here/scripts/add-demo-floors.py" "$BUILDING"
 
+STEP="6b demo pull request"  # FA-157: one open pull request to comment on, so the README link opens
+pr=$(sh "$here/scripts/seed-demo-pr.sh" 2>&1) && echo "Demo pull request: $pr (log in first: root / toor)" || echo "No demo pull request: $pr"
+
 STEP="7 ready and state"
 remote() { (cd "$BUILDING" && "$PYTHON" -I factory/remote.py "$@"); }
 remote state >/dev/null 2>&1 || true
