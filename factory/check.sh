@@ -15,6 +15,12 @@ if [ -n "$(git ls-files factory/state)" ]; then echo "factory/state/ holds priva
 if git ls-files -z | xargs -0 grep -nE 'gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|BEGIN [A-Z ]*PRIV''ATE KEY' 2>/dev/null; then echo "a GitHub token or private key is committed"; exit 1; fi
 # a behaviour ticket past ready has a plan with an Exercise (FA-050)
 python3 -I factory/plan.py check docs/tickets
+# the panel tests get a sandbox home of their own, so a second run cannot collide with this one (FA-154);
+# one set by the caller wins; a home left by a killed run is removed here
+if [ -z "$HERDR_SANDBOX_HOME" ]; then
+  HERDR_SANDBOX_HOME=$(python3 -I factory/sandbox.py gate-home $$); export HERDR_SANDBOX_HOME
+  trap 'rm -rf "$HERDR_SANDBOX_HOME"' EXIT
+fi
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -q factory
 # the demo's Go tests need no Docker (skipped where Go is missing)
 if command -v go >/dev/null 2>&1; then for d in demo/nodes-demo/poller demo/nodes-demo/web; do (cd "$d" && go test ./...); done; fi
