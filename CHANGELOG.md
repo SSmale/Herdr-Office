@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.160.2 (2026-12-28)
+
+### Other
+- Merge pull request #574 from SSmale/ba/mockups-signed-off
+- store room and break room mockups accepted, UX-154 158 159 164 ready
+
 ## 0.160.1 (2026-12-28)
 
 ### Fixes
