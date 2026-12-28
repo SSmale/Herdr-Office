@@ -29,6 +29,27 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(e["HERDR_APP_HOME"], str(self.home))
         self.assertEqual([k for k in e if k not in sandbox.KEEP_ENV and k != "HERDR_APP_HOME"], [])
 
+    def test_two_gate_runs_get_different_short_homes(self):
+        a = sandbox.gate_home(os.getpid(), self.home.parent)
+        b = sandbox.gate_home(os.getpid(), self.home.parent)
+        self.assertNotEqual(a, b)
+        self.assertTrue(a.is_dir() and b.is_dir())
+        sandbox.build(REPO, a)  # both build at once: no FileExistsError
+        sandbox.build(REPO, b)
+        self.assertLess(len(str(Path("/tmp") / a.name / "herdr-app.sock")), 90)  # a unix socket path is limited (104 on macOS)
+
+    def test_a_home_of_a_dead_run_is_cleaned_the_next_time(self):
+        dead = self.home.parent / "hsg999999999-abc"
+        dead.mkdir()
+        mine = sandbox.gate_home(os.getpid(), self.home.parent)
+        self.assertFalse(dead.exists())
+        self.assertTrue(mine.exists())
+
+    def test_check_sh_gives_each_run_a_home_and_removes_it(self):
+        text = (REPO / "factory/check.sh").read_text()
+        self.assertIn("gate-home $$", text)
+        self.assertIn("trap 'rm -rf \"$HERDR_SANDBOX_HOME\"' EXIT", text)
+
     def test_an_unknown_branch_or_folder_is_refused(self):
         with self.assertRaises(SystemExit):
             sandbox.tree_of("no-such-branch-xyz")

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.159.2 (2026-12-28)
+
+### Fixes
+- each gate run gets its own panel test sandbox home (FA-154)
+
+### Other
+- Merge pull request #563 from SSmale/dev/fa-154
+
 ## 0.159.1 (2026-12-28)
 
 ### Fixes

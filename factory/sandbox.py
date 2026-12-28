@@ -6,10 +6,11 @@
   python3 factory/sandbox.py shot [file.png]        save a picture of the sandbox window
   python3 factory/sandbox.py status                 what the sandbox window shows
   python3 factory/sandbox.py close                  close it and delete its home; the live panel is untouched
+  python3 factory/sandbox.py gate-home <pid>        a fresh home for one gate run (FA-154); cleans homes of dead runs
 
 The sandbox is its own app home (HERDR_APP_HOME) with one mod, the panel of that branch, in demo mode: sample floors
 only, no floors file, no state or inbox folder, no token (the app starts with a bare environment)."""
-import json, os, pathlib, shutil, signal, subprocess, sys, time
+import json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 HOME = pathlib.Path(os.environ.get("HERDR_SANDBOX_HOME") or f"/tmp/herdr-sandbox-{os.getuid()}")  # short: a socket path has a size limit
@@ -88,6 +89,30 @@ def open_sandbox(ref):
     return 1
 
 
+def gate_home(owner, parent="/tmp"):
+    """A home of its own for one gate run owned by process `owner` (FA-154), so two runs never share one.
+    Homes of runs whose owner is gone (a killed run) are removed first, with the window left in them."""
+    parent = pathlib.Path(parent)
+    for old in parent.glob("hsg*-*"):
+        m = re.fullmatch(r"hsg(\d+)-\w+", old.name)
+        if not m or not old.is_dir() or alive(int(m.group(1))):
+            continue
+        if running(old):
+            os.kill(running(old), signal.SIGTERM)
+        shutil.rmtree(old, ignore_errors=True)
+    return pathlib.Path(tempfile.mkdtemp(prefix=f"hsg{int(owner)}-", dir=parent))  # short: a socket path has a size limit
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
 def close():
     pid = running()
     if pid:
@@ -103,6 +128,9 @@ def main(argv):
         return open_sandbox(rest[0] if rest else str(REPO))
     if cmd == "close":
         return close()
+    if cmd == "gate-home" and rest and rest[0].isdigit():
+        print(gate_home(rest[0]))
+        return 0
     if cmd in ("do", "shot", "status", "ls") and not running():
         print("sandbox: not open; run `python3 factory/sandbox.py open` first", file=sys.stderr)
         return 1
