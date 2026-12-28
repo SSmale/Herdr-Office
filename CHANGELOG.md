@@ -1,5 +1,110 @@
 # Changelog
 
+## 0.158.13 (2026-12-27)
+
+### Other
+- Merge pull request #560 from SSmale/ba/epic-blocks
+- FA-164 and UX-181 epic blocks
+
+## 0.158.12 (2026-12-27)
+
+### Other
+- Merge pull request #559 from SSmale/ba/fa163-prio1
+- merge main into ba/fa163-prio1
+- FA-163 to priority 1
+
+## 0.158.11 (2026-12-27)
+
+### Other
+- Merge pull request #558 from SSmale/ba/escalation-comment
+- UX-180 comment on escalate
+
+## 0.158.10 (2026-12-27)
+
+### Other
+- Merge pull request #557 from SSmale/ba/draft-close
+- FA-163 draft close in the community manager
+
+## 0.158.9 (2026-12-27)
+
+### Other
+- Merge pull request #556 from SSmale/ba/reload-banner
+- FA-162 no panel reload without the banner
+
+## 0.158.8 (2026-12-27)
+
+### Other
+- Merge pull request #555 from SSmale/ba/treasurer-list
+- UX-179 treasurer budget list not truncated
+
+## 0.158.7 (2026-12-27)
+
+### Other
+- Merge pull request #554 from SSmale/ba/boss-desk
+- UX-178 manager desk position
+
+## 0.158.6 (2026-12-27)
+
+### Other
+- Merge pull request #553 from SSmale/ba/needs-you-collapse
+- UX-177 fold the Needs you section
+
+## 0.158.5 (2026-12-27)
+
+### Other
+- Merge pull request #552 from SSmale/ba/sandbox-focus
+- FA-161 design sandbox opens without taking focus
+
+## 0.158.4 (2026-12-27)
+
+### Other
+- Merge pull request #551 from SSmale/ba/windows-guard
+- Merge branch 'main' into ba/windows-guard
+- FA-160 ready, human OK for guard and hooks on Windows
+
+## 0.158.3 (2026-12-27)
+
+### Other
+- Merge pull request #550 from SSmale/ba/windows-guard
+- FA-160 guard and hooks on a Windows node
+
+## 0.158.2 (2026-12-27)
+
+### Other
+- Merge pull request #549 from SSmale/qa/fa-146
+- UX-174 and UX-176 checked by QA
+
+## 0.158.1 (2026-12-27)
+
+### Other
+- Merge pull request #548 from SSmale/mgr/drift-roadmap
+- remove merge markers from roadmap
+- Merge ba/toolcheck-auto
+- FA-159 tool check runs by itself and fixes what it safely can
+- Merge branch 'ba/demo-compose' into mgr/drift-roadmap
+- roadmap drops done tickets, lists FA-157 and UX-176
+- FA-158 demo nodes safe from compose runs
+
+## 0.158.0 (2026-12-27)
+
+### Features
+- do commands for the reader's Back and Escalate (UX-176)
+- the escalate dialog uses the to-do section's buttons (UX-176)
+
+### Other
+- Merge pull request #547 from SSmale/dev/ux-176
+- Merge branch 'main' into dev/ux-176
+- Merge branch 'ux/ux-176-audit' into dev/ux-176
+- UX-176 plan
+- using.md escalate button wording (UX-176)
+
+## 0.157.4 (2026-12-27)
+
+### Other
+- Merge pull request #546 from SSmale/ux/ux-164-scroll
+- Merge branch 'main' into ux/ux-164-scroll
+- UX-164 break room scroll report and how to reproduce
+
 ## 0.157.3 (2026-12-27)
 
 ### Other

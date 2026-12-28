@@ -157,6 +157,8 @@ export function parseCommand(text) {
   if (fh) return { followHeld: Number(fh[1]) };
   if (text === "undo-cancel") return { undoCancel: true }; // Undo of the last cancel
   if (text === "reader-end") return { readerEnd: true }; // press End Message in the open waiting message (a second press ends it)
+  if (text === "reader-back") return { readerBack: true }; // press Back in the open reading dialog (UX-176)
+  if (text === "reader-escalate") return { readerEscalate: true }; // press Escalate to managers in the open reading dialog (twice if already escalated)
   if (text === "reader-seen") return { readerSeen: true }; // press Mark as read in the open reading dialog
   const fr = text.match(/^reply-send(?: ([\s\S]+))?$/); // type the text (if any) in the open message's reply box and press Send reply
   if (fr) return { followSend: fr[1] || "" };
@@ -932,7 +934,7 @@ export function readerButtons({ todo = false, plan = false, reply = false, waiti
   if (!todo && !plan && waiting) row.push({ id: "reader-stop", label: endAsk ? "End It?" : "End Message", kind: "end", red: !!endAsk, apart: true });
   if (!todo && !plan && reply) row.push({ id: "reader-seen", label: "Mark As Read", kind: "message" });
   if (!todo) row.push({ id: "reader-star", label: starred ? "★ Starred" : "☆ Star", kind: "message" });
-  if (!plan) row.push({ id: "reader-escalate", label: escalateAsk ? "Send Again?" : escalated ? "Escalated" : "Escalate To Managers", kind: "alert" });
+  if (!plan) row.push({ id: "reader-escalate", label: escalateAsk ? "Send Again?" : escalated ? "Escalated" : "Escalate to managers", kind: "alert" });
   if (!todo && !plan && reply) row.push({ id: "reader-send", label: "Send Reply", kind: "primary", disabled: !String(typed).trim() });
   return row;
 }
