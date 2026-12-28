@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.159.5 (2026-12-28)
+
+### Other
+- Merge pull request #566 from SSmale/ba/drift-ahead
+- FA-167 and FA-168 drift from the private tree, Future ideas
+
 ## 0.159.4 (2026-12-28)
 
 ### Fixes
