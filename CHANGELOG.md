@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.160.1 (2026-12-28)
+
+### Fixes
+- no panel reload without the 30 second banner except the Reload button (FA-162)
+
+### Other
+- Merge pull request #573 from SSmale/feat/fa-162
+- FA-162 shots note
+- FA-162 plan
+
 ## 0.160.0 (2026-12-28)
 
 ### Features
