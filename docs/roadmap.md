@@ -169,6 +169,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-179](tickets/UX-179.md): the treasurer's budget list is shown in full, not cut off; UX proposes the layout first (ui, ready, priority 1)
 - [FA-162](tickets/FA-162.md): the panel never reloads without the 30-second banner except from the human's Reload button; land.py and shots.py are the paths found (fix, ready, priority 1)
 - [FA-163](tickets/FA-163.md): the community manager drafts a close (comment, then close) for issues and pull requests; the human approves it in the panel; autopost stays off (flow, ready, priority 1)
+- [FA-170](tickets/FA-170.md): escalate makes a message in Your messages, so the managers' reply shows (flow, ready, priority 2; build before UX-180)
 - [UX-180](tickets/UX-180.md): add a comment when escalating from Needs you (ui, ready, priority 2; after UX-174, UX-176)
 - [FA-164](tickets/FA-164.md): health check flags work outside an open epic and a block reported done with items left (flow, ready, priority 2)
 - [UX-181](tickets/UX-181.md): the board shows how far each open block (epic) is, e.g. 4/7 (ui, ready, priority 2)
