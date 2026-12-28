@@ -11,7 +11,7 @@ Rules your agents get: [roles/_gitea.md](../factory/roles/_gitea.md). Demo setup
 - **Tickets are issues** (FA-075): no ticket files. Title `<id>: <title>`, body = ticket text with front matter, labels
   `status/<todo|ready|doing|review|done|blocked>` and `priority/<n>`, closed = done. The label wins over the body.
   BA refines by editing the issue and commenting; you assign with `tea issues edit <n> --add-assignees <dev>`; a dev takes
-  only open issues assigned to it. `remote.py pull` mirrors them to the Board (`factory/gitea_tickets.py`).
+  only open issues assigned to it. `remote.py pull` mirrors them to the Board (`factory/gitea_tickets.py`), reading the issues from Gitea's REST API with the login git has on the node (not `tea`, which may be missing or crash there; 2026-12-28), so there is nothing to copy by hand.
 - **Pull requests:** agents push a branch and open one with `tea pulls create`, `Author: DEV<n>` on its own line in the body.
 - **Review** (FA-076): the reviewer posts one comment review (line comments plus a summary, every text starting `[agent]`)
   with the Gitea API (the node's `tea` 0.9.2 has no `api` command) and the payload from `factory/gitea_review.py`. Never an approval, and nobody approves code they wrote.

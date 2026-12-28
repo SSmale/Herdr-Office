@@ -499,6 +499,19 @@ class Pull(unittest.TestCase):
         self.assertEqual(remote.from_line("abc1234"), "from main at abc1234")
         self.assertEqual(remote.from_line(""), "")
 
+    def test_a_gitea_floor_reads_issues_from_the_rest_api(self):
+        floor = {"id": "beta", "machine": "node2", "checkout": "/w/beta", "gitea": True}
+        issues = json.dumps([{"number": 2, "title": "R1: panel", "body": "", "labels": [{"name": "status/todo"}], "state": "open"}])
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return issues if "sh" in argv else ""
+        got = remote.gitea_issues(floor, run, "docs/tickets")
+        self.assertEqual([n for n, _ in got], ["I-2.md"])
+        self.assertTrue(any("repos/{repo}/issues" in " ".join(a) for a in calls))
+        self.assertFalse(any("tea" in a for a in calls))
+
     def test_a_gitea_floor_copies_its_issues_as_tickets(self):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha", "node_factory": "/f/factory", "gitea": True}
         issues = json.dumps([{"index": 7, "title": "T-1: Login", "body": "---\nid: T-1\ntitle: Login\nstatus: todo\n---\nWhy\n",

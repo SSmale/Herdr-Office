@@ -224,7 +224,22 @@ def count_logs(floor, run, today=None):
 
 
 def gitea_issues(floor, run, tickets):
-    """[(ID.md, ticket text)] of the floor's Gitea issues, read on the node with tea. Nothing when it cannot be read."""
+    """[(ID.md, ticket text)] of the floor's Gitea issues. Read with Gitea's REST API from the node (the node's tea 0.9.2
+    crashes and has no `api`), the tea list only as a fallback. Nothing when it cannot be read."""
+    issues = []
+    for page in range(1, 9):
+        out = run(api_argv(floor, f"repos/{{repo}}/issues?state=all&type=issues&limit=50&page={page}"))
+        try:
+            got = json.loads(out) if out else None
+        except ValueError:
+            got = None
+        if not isinstance(got, list):
+            break
+        issues += got
+        if len(got) < 50:
+            return gitea_tickets.tickets_from(json.dumps(issues))
+    if issues:
+        return gitea_tickets.tickets_from(json.dumps(issues))
     out = run(["exec", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "tea", "issues", "list", "--state", "all",
                "--output", "json", "--fields", "index,title,body,labels,assignees,state", "--limit", "200"])
     return gitea_tickets.tickets_from(out) if out else []
@@ -408,7 +423,8 @@ def ready_windows(floor, run, asked):
 API_SH = ('url=$(git remote get-url origin) || exit 1; base=${url%/*/*}; '
           'c=$(printf "url=%s\\n\\n" "$url" | git credential fill) || exit 1; '
           'u=$(printf %s "$c" | sed -n "s/^username=//p"); p=$(printf %s "$c" | sed -n "s/^password=//p"); '
-          'curl -fsS -u "$u:$p" "$base/api/v1/$1"')
+          'repo=${url#"$base"/}; repo=${repo%.git}; path=$(printf %s "$1" | sed "s#{repo}#$repo#"); '
+          'curl -fsS -u "$u:$p" "$base/api/v1/$path"')
 
 
 def api_argv(floor, path):
