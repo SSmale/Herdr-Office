@@ -43,7 +43,7 @@ A ticket opens with `## The ask`: the human's words quoted verbatim with their d
 | [UX-034](UX-034.md) | Charts of work and tokens | idea |
 | [UX-035](UX-035.md) | Art fixes | done |
 | [FA-010](FA-010.md) | Time estimates from real durations | idea |
-| [FA-011](FA-011.md) | Old history is archived | idea |
+| [FA-011](FA-011.md) | Old history is archived: state files older than 30 days age off to an archive | ready |
 | [FA-012](FA-012.md) | Screenshots in release notes | idea |
 | [FA-013](FA-013.md) | Videos of finished features | idea |
 | [FA-014](FA-014.md) | Sponsor link on the public repository | idea |
