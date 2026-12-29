@@ -48,7 +48,6 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
 Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
 - [FA-161](tickets/FA-161.md) test instances never take focus (fix, ready, priority 1: first, the human, 2026-12-29)
-- [FA-179](tickets/FA-179.md) the red reload banner asks at most once per quiet period (fix, ready, priority 1)
 - [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, in review, priority 2)
 - [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
@@ -149,6 +148,7 @@ Not in it: the Copy button and manager notes (Next).
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Future
+- [FA-179](tickets/FA-179.md): our reload banner asks too often; on hold, the red banner the human saw is the app's own error (needs its text)
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
