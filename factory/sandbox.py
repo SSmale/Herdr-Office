@@ -90,6 +90,31 @@ def sandbox_pid(home=HOME):
     return int(out[0]) if out else None
 
 
+def frontmost():
+    """The app in front now, read only (`lsappinfo front` asks; it never activates anything). None when it cannot be read."""
+    r = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True)
+    return (r.stdout.strip() or None) if r.returncode == 0 else None
+
+
+def focus_check(ref, front=frontmost, opener=None, closer=None):
+    """Open the sandbox and prove the app in front did not change (FA-161): 0 unchanged, 1 changed, 2 cannot tell."""
+    before = front()
+    if before is None:
+        print("sandbox focus: cannot read the front app (lsappinfo)", file=sys.stderr)
+        return 2
+    code = (opener or open_sandbox)(ref)
+    time.sleep(1)
+    after = front()
+    (closer or close)()
+    if code:
+        return code
+    if after != before:
+        print(f"sandbox focus: the front app changed ({before} -> {after})", file=sys.stderr)
+        return 1
+    print(f"sandbox focus: unchanged ({before})")
+    return 0
+
+
 def open_sandbox(ref, run=subprocess.Popen):
     if running():
         close()
@@ -152,6 +177,8 @@ def main(argv):
         return open_sandbox(rest[0] if rest else str(REPO))
     if cmd == "close":
         return close()
+    if cmd == "focus-check":
+        return focus_check(rest[0] if rest else str(REPO))
     if cmd == "gate-home" and rest and rest[0].isdigit():
         print(gate_home(rest[0]))
         return 0

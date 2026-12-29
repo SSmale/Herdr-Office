@@ -38,6 +38,15 @@ class Sandbox(unittest.TestCase):
                     self.assertIn("-n", cmd)
                     self.assertIn(f"HERDR_APP_HOME={self.home}", cmd)
 
+    def test_focus_check_reports_a_changed_or_unchanged_front_app(self):
+        calls = []
+        for fronts, want in ((["A", "A"], 0), (["A", "B"], 1), ([None], 2)):
+            it = iter(fronts)
+            with mock.patch.object(sandbox.time, "sleep"), mock.patch("builtins.print"):
+                got = sandbox.focus_check("x", front=lambda: next(it), opener=lambda r: calls.append(r) or 0, closer=lambda: calls.append("close"))
+            self.assertEqual(got, want)
+        self.assertEqual(calls.count("close"), 2)  # closed once opened; not opened when the front app is unreadable
+
     def test_environment_carries_no_token_and_points_at_the_sandbox(self):
         with mock.patch.dict(os.environ, {"GH_TOKEN": "x", "GITEA_TOKEN": "y", "ANTHROPIC_API_KEY": "z", "HERDR_FLOOR": "f", "PATH": "/bin"}):
             e = sandbox.env(self.home)
