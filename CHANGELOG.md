@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.4 (2026-12-29)
+
+### Other
+- Merge pull request #583 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- apply the human's FA-139 triage: FA-078, UX-157, UX-133, UX-134 to priority 2
+
 ## 0.163.3 (2026-12-29)
 
 ### Other
