@@ -50,6 +50,7 @@ Built: [FA-173](tickets/FA-173.md) the rules per forge and per floor with the ch
 ## Now: fewer cached tokens, and two fixes (the human, 2026-12-29)
 Try it: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once; a floor with nothing to do shows `parked` and gets no nudges until something changes.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
+- [FA-179](tickets/FA-179.md) find why the live app shows a red "interrupted" banner, and fix the cause (fix, ready, priority 1)
 - [FA-161](tickets/FA-161.md) test instances never take focus (fix, built, in review, priority 1)
 - [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, ready, priority 2)
 - [FA-176](tickets/FA-176.md) per-agent token report (cost, built, in review, priority 1)
@@ -143,7 +144,6 @@ Not in it: the Copy button and manager notes (Next).
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Future
-- [FA-179](tickets/FA-179.md): our reload banner asks too often; on hold, the red banner the human saw is the app's own error (needs its text)
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
