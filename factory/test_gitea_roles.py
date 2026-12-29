@@ -90,3 +90,22 @@ class Issue(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NodeScriptsTest(unittest.TestCase):  # FA-144: each agent acts as its own account on the node
+    NODE = Path(__file__).resolve().parent.parent / "demo/nodes-demo/docker/node"
+
+    def test_agent_git_uses_the_role_token_with_bot_fallback(self):
+        s = (self.NODE / "agent-git").read_text()
+        self.assertIn('$floor-$AGENT_ROLE', s)
+        self.assertIn("acting as the floor's bot", s)
+        self.assertNotIn("auth write", s)
+        self.assertNotIn("cat $T/write)\" | curl", s)
+
+    def test_role_comes_from_the_terminal_and_survives_sudo(self):
+        self.assertIn("AGENT_ROLE=$r", (self.NODE / "entrypoint.sh").read_text())
+        self.assertIn('env_keep += "AGENT_ROLE"', (self.NODE / "Dockerfile").read_text())
+
+    def test_role_token_files_stay_root_only(self):
+        s = (self.NODE / "entrypoint.sh").read_text()
+        self.assertIn("chmod 600 /etc/herdr-tokens/$k", s)
