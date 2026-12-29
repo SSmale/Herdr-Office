@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.173.4 (2026-12-29)
+
+### Other
+- Merge pull request #606 from SSmale/sync/2026-12-29
+- publish factory/roles/_floor-rules.md
+
 ## 0.173.3 (2026-12-29)
 
 ### Other
