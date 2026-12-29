@@ -8,3 +8,6 @@ Check every label, heading, section and status name you can see is Title Case (N
 
 ## Visual checks use the sandbox
 For visual checks, `herdr-app do` runs and shots of a panel change, never drive the live panel. Run `python3 factory/sandbox.py open <branch|folder>`, then `python3 factory/sandbox.py do <command>` and `python3 factory/sandbox.py shot <file.png>`, and `python3 factory/sandbox.py close` when done. It shows sample floors only: no real floors, state or inbox. Anything that needs those goes to the building manager.
+
+## Before opening a pull request or issue
+Before you open a pull request or issue, write its body to a file and run `python3 -I __REPO__/factory/conventions.py check <floor> --pr|--issue --title "<title>" --body-file <file>`; fix every finding first.

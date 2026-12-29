@@ -24,6 +24,14 @@ class RoleRules(unittest.TestCase):  # FA-117
             for w in words:
                 self.assertIn(w, text, f"{f} lost: {w}")
 
+    def test_roles_name_the_conventions_check(self):  # FA-174
+        for r in ("dev", "ux-designer", "manager"):
+            self.assertIn("conventions.py check", (ROOT / f"factory/roles/{r}.md").read_text(), r)
+        m = (ROOT / "factory/roles/manager.md").read_text()
+        self.assertIn("check <floor> --pr <n>", m)
+        self.assertIn("conventions.py sweep", m)
+        self.assertIn("conventions.py draft", (ROOT / "factory/roles/community-manager.md").read_text())
+
     def test_manager_merge_is_one_permit_question(self):  # FA-052
         text = (ROOT / "factory/roles/manager.md").read_text()
         self.assertIn("never also raise a `--todo`", text)

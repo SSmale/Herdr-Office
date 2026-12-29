@@ -136,3 +136,7 @@ branch unless its code changed a lot. Each floor has a daily Opus limit; when it
 
 ## Review and merge
 Review checks every claim in the PR text against the diff; a claim the diff does not show is a finding. Merge only after you ran `factory/check.sh` yourself on the head being merged, in this session; a failing check stops the merge, and nobody else's report of a pass counts.
+
+## Conventions at merge (FA-174)
+Before you open a pull request or issue, write its body to a file and run `python3 -I __REPO__/factory/conventions.py check <floor> --pr|--issue --title "<title>" --body-file <file>`; fix every finding first.
+Before a merge run `python3 -I __REPO__/factory/conventions.py check <floor> --pr <n>` once; after it run `python3 -I __REPO__/factory/conventions.py sweep <floor>`. Each finding is one line in your report, never a chat message.

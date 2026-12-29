@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, S
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
 import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, findingsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 // a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
@@ -478,6 +478,7 @@ export default class Factory extends View {
     if (cmd.drafts) { this.openDrafts(cx); return; }
     if (cmd.noGate) { this.copy(noGateFloors(this.floors), cx); return; } // `no-human-gate`: the floors that merge without the human's approval
     if (cmd.labelCount) { this.copy(draftCounts(this.order?.labels), cx); return; } // `label-count`: `<floor>: <n>` for each floor with labels set today
+    if (cmd.findingCount) { this.copy(draftCounts(this.order?.findings), cx); return; } // `finding-count`: `<floor>: <n>` for each floor with convention findings
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
@@ -2669,6 +2670,7 @@ export default class Factory extends View {
           .child(button("drafts-close", "Close", (_e, cx) => { this.cm = null; cx.notify(); })))
         .when(!!note, (e) => e.child(label(note, 11, /^Posted/.test(note) ? C.ink : C.red)))
         .child(label(labelsLine(this.order?.labels?.[this.cm.floor]), 11, C.muted))
+        .child(label(findingsLine(this.order?.findings?.[this.cm.floor]), 11, C.muted))
         .child(v_flex().id("drafts-list").flex_1().min_h(0).gap(8).overflow_y_scrollbar()
           .children(list.length ? list.map((d, i) => v_flex().gap(4).p(10).rounded(8).bg(C.white).border(1).border_color(C.navy)
             .child(h_flex().gap(6).items_center()

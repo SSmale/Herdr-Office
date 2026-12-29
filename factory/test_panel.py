@@ -709,6 +709,7 @@ class Commands(unittest.TestCase):
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
         self.assertEqual(self.parse("label-count"), {"labelCount": True})
+        self.assertEqual(self.parse("finding-count"), {"findingCount": True})  # FA-174
         self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
@@ -1281,6 +1282,9 @@ class DraftBadge(unittest.TestCase):
 
     def test_labels_line_and_clipboard(self):
         self.assertEqual(self.run_js("[labelsLine(0), labelsLine(3), labelsLine(undefined), draftCounts({lamp: 2})]"), ["labels today: 0", "labels today: 3", "labels today: 0", "lamp: 2"])
+
+    def test_findings_line(self):  # FA-174
+        self.assertEqual(self.run_js("[findingsLine(0), findingsLine(2), findingsLine(undefined)]"), ["convention findings: 0", "convention findings: 2", "convention findings: 0"])
 
     def test_clipboard_lists_each_floor(self):
         self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
