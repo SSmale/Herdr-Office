@@ -62,7 +62,7 @@ Not in it: fixing anything without the human's Send; per-label colours and autom
 Try it: open Tokens today and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-176](tickets/FA-176.md) per-agent token report (cost, ready, priority 1)
-- [FA-177](tickets/FA-177.md) age old state files off to an archive (cost, ready, priority 1; after FA-176)
+- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, ready, priority 1; after FA-176; was an idea, now in v1)
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, ready, priority 1; after FA-176)
 
 ## Next: idle floors stop costing tokens (the human, 2026-12-29)
@@ -251,7 +251,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-090](tickets/UX-090.md): New floor manager, BA and developer desk sprites (done, delivered by UX-142)
 - [FA-036](tickets/FA-036.md): The floor manager keeps the human's checkout clean and up to date (flow, done, priority 3)
 - [FA-032](tickets/FA-032.md): A script that prunes merged branches, dry-run by default (ready, priority 14)
-- [FA-011](tickets/FA-011.md): Old history is archived
 - [FA-012](tickets/FA-012.md): Screenshots in release notes
 - [FA-013](tickets/FA-013.md): Videos of finished features
 - [FA-014](tickets/FA-014.md): Sponsor link on the public repository
