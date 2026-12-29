@@ -494,7 +494,7 @@ def writes_rules(words, cwd):
     """Whether this command would change a file of the running factory that agents must not."""
     held = lambda w: not may_write(os.path.join(cwd, os.path.expanduser(w)))
     name = os.path.basename(words[0]) if words else ""
-    if any(w.startswith(">") and not w.startswith(">&") and i + 1 < len(words) and held(words[i + 1]) for i, w in enumerate(words)):
+    if any(w.lstrip("&").startswith(">") and not (w == ">&" and re.fullmatch(r"\d+-?|-", words[i + 1] if i + 1 < len(words) else "")) and i + 1 < len(words) and held(words[i + 1]) for i, w in enumerate(words)):
         return True
     if name in ("cp", "mv", "rm", "ln", "tee", "truncate", "dd", "install") or name == "sed" and any(a.startswith("-i") for a in words):
         return any(held(w.removeprefix("of=")) for w in words[1:] if not w.startswith("-"))
