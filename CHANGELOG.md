@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.166.1 (2026-12-29)
+
+### Other
+- Merge pull request #592 from SSmale/qa/fa-174
+- merge main into qa/fa-174
+- FA-174 status done
+- FA-174 checked, done
+
 ## 0.166.0 (2026-12-29)
 
 ### Features
