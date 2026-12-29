@@ -173,6 +173,7 @@ export function parseCommand(text) {
   if (text === "rail") return { rail: true }; // press the building's ‹ / › button: toggle the slim FLOORS rail (UX-108)
   if (text === "rail-breakroom" || text === "press-break-room-door") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
   if (text === "rail-storeroom" || text === "press-store-room-door" || text === "storeroom") return { storeroom: "open" }; // the iron door / the store room (UX-149)
+  if (text === "hover-store-room-door" || text === "hover-break-room-door") return { hoverDoor: text.slice(6, 11) === "store" ? "door-store" : "door-break" }; // UX-154: show a door's hover label
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
   if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
   const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)
@@ -181,6 +182,9 @@ export function parseCommand(text) {
   if (sr) return { storeroom: "show", n: Number(sr[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
   if (text === "breakroom-back" || text === "breakroom-fit" || text === "breakroom-resting") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
+  const bl = text.match(/^breakroom-label-(starred|settings|reference|resting)$/); // UX-159: press a label on the break room floor
+  if (bl) return { breakroom: "label", name: bl[1] };
+  if (text === "breakroom-scroll-end") return { breakroom: "scroll-end" }; // UX-164: scroll the open list to its last item
   const bu = text.match(/^breakroom-(unstar|show|link)-(\d+)$/); // the nth pin's Unstar / Open, or the nth reference link
   if (bu) return { breakroom: bu[1], n: Number(bu[2]) };
   const bstar = text.match(/^star-(answer|report)-(\d+)$/); // star the nth answer you sent, or the nth report in the open History

@@ -207,13 +207,15 @@ class GuardAppToken(unittest.TestCase):
                         "jq . state/app-token-a.json", "grep tok state/app-token-a.json", "cp state/app-token-a.json /tmp/x",
                         "base64 state/app-token-a.json", "source state/app-token-a.json", "cat < state/app-token-a.json",
                         "cat state/app-token-*", "cat state/app-*", "cat state/*.json", "head -c 9 state/app-t?ken-*",
+                        "cat *.json", "cat ../*.json", "grep x ./*.json", "grep x ~/g/*/*.json",
                         "python3 -c \"print(open('state/app-token-a.json').read())\""]:
             with self.subTest(command=command):
                 self.assertIsNotNone(why(command))
 
     def test_other_state_files_and_the_minting_script_pass(self):
         for command in ["cat state/herdr/todos.md", "cat state/settings-a.json", "ls state/app-token-a.json", "python3 -I factory/ghtoken.py herdr",
-                        "python3 -I factory/community.py token herdr"]:
+                        "python3 -I factory/community.py token herdr",
+                        "grep -n storeroom factory/mods/factory/*.json", "cat docs/*.json", "grep x factory/mods/factory/*.js factory/mods/factory/*.json"]:
             with self.subTest(command=command):
                 self.assertIsNone(why(command))
 
