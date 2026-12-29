@@ -3030,7 +3030,7 @@ export default class Factory extends View {
       .child(label(title, 11, C.muted).font_semibold())
       .child(div().id(id).w_full().min_w(0).child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
     const wide = width >= STORE_WIDE, open = !!c || making;
-    const drawerW = wide ? 340 : Math.max(300, width - SIDE - 48);
+    const drawerW = wide ? 340 : Math.max(300, width - 44);
     const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
       .child(h_flex().flex_none().gap(6).items_center()
         .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
@@ -3053,7 +3053,7 @@ export default class Factory extends View {
           .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
           .child(button(`cabinet-list-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); }))))));
     // the floor: the basement sprite with the cabinets and racks standing on it, scaled to the room left over
-    const availW = width - SIDE - 48 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 38 - 60;
+    const availW = width - 44 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 24 - 52 - 8;
     const k = Math.max(0.2, Math.min(availW / STORE_FLOOR.w, availH / STORE_FLOOR.h)), q = (v) => Math.round(v * k);
     const spots = storeSpots(this.archive);
     const tag = (id, text, x, y, on, fn) => { // drawn after every sprite, so it sits over them
