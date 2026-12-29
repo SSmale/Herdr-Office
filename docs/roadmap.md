@@ -58,6 +58,13 @@ Not in it: fixing anything without the human's Send; per-label colours and autom
 - [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, ready, priority 2)
 - [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
+## Next: fewer cached tokens, part of v1 (the human, 2026-12-29)
+Try it: open Tokens today and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored.
+Not in it: trimming role sheets (a follow-up from the list), deleting anything.
+- [FA-176](tickets/FA-176.md) per-agent token report (cost, ready, priority 1)
+- [FA-177](tickets/FA-177.md) age old state files off to an archive (cost, ready, priority 1; after FA-176)
+- [FA-178](tickets/FA-178.md) the startup diet report (cost, ready, priority 1; after FA-176)
+
 ## Next: idle floors stop costing tokens (the human, 2026-12-29)
 Try it: leave a floor with nothing ready; after two idle reports it shows `parked` and gets no more nudges until a ticket changes, a question is answered or you write to it.
 Not in it: changing nudge intervals or budget rules.
