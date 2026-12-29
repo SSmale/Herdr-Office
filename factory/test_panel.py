@@ -1489,6 +1489,12 @@ class SideColumn(unittest.TestCase):
         self.assertIn("this.agentLines().join", panel)
         self.assertIn('"usage-agents"', (SOURCE.parent / "text.js").read_text())
 
+    def test_usage_rows_show_what_each_role_starts_with(self):  # FA-178
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("startupWeights(this.root)", panel)
+        self.assertIn("starts with ~", panel)
+        self.assertIn("startup.json", (SOURCE.parent / "status.js").read_text())
+
 
 class SelfReloadTest(unittest.TestCase):
     def body(self, name):
