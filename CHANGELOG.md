@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.165.2 (2026-12-29)
+
+### Other
+- Merge pull request #589 from SSmale/sync/2026-12-29
+- publish factory/guard.py, factory/test_nogh.py
+
 ## 0.165.1 (2026-12-29)
 
 ### Other
