@@ -192,11 +192,14 @@ const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toL
 const STORE_DOOR = { x: 606, y: 205, w: 50, h: 89 }; // sized to the gap between the whiteboard's foot and the plant, its base on the wall line
 const BREAK_DOOR_HIT = 46; // the click area is the door's upper part, so a desk box that reaches its foot keeps its own clicks
 const BREAK_DOOR = { x: 722, y: 262, w: 44, h: 78 }; // UX-154: the wooden break room door on the right wall, between the plant and the right edge (base on the wall line)
-const BREAK_ROOM_AT = { x: 76, y: 34, w: 1000, h: 799 }; // where room-break-empty.png was cut from its 1152x864 sheet; the furniture is placed in that sheet's pixels
-// UX-154: [file, left, top, width, height] in the sheet's pixels, back to front; each is its own cut picture (cut_furniture in cut_panes.py)
-const BREAK_FURNITURE = [["kitchen-units", 366, 240, 453, 248], ["kitchen-shelves", 610, 184, 108, 108], ["corkboard", 110, 225, 152, 193], ["bin", 150, 425, 48, 71],
-  ["table-large", 663, 389, 122, 114], ["armchair", 582, 478, 96, 99], ["sofa-back", 413, 455, 148, 112], ["table-pair", 810, 520, 99, 113],
-  ["table-small", 690, 520, 99, 83], ["coffee-table", 509, 536, 113, 89], ["sofa-front", 408, 566, 152, 111], ["beanbag-orange", 640, 640, 90, 84], ["beanbag-teal", 560, 700, 94, 87]];
+// UX-159: the break room floor (the accepted mockup): room-break-empty.png is 1000 x 799; each piece is [file, left, top, width] in those pixels, back to front (heights keep each cut picture's own shape)
+const BREAK_ROOM_AT = { w: 1000, h: 799 }, BREAK_WIDE = 900;
+const BREAK_FURNITURE = [["corkboard", 84, 215, 150, 152, 193], ["kitchen-units", 308, 159, 430, 453, 248], ["kitchen-shelves", 600, 106, 108, 108, 108], ["bin", 130, 395, 48, 48, 71],
+  ["table-large", 419, 329, 122, 122, 114], ["table-pair", 560, 380, 99, 99, 113], ["table-small", 446, 476, 99, 99, 83], ["sofa-back", 149, 419, 148, 148, 112], ["armchair", 300, 423, 96, 96, 99],
+  ["coffee-table", 228, 480, 113, 113, 89], ["sofa-front", 174, 524, 152, 152, 111], ["beanbag-orange", 397, 625, 90, 90, 84], ["beanbag-teal", 521, 620, 94, 94, 87]]; // name, x, y, width, native width, native height
+const BREAK_LABELS = [["starred", "Starred", 159, 329], ["settings", "Settings", 504, 267], ["reference", "Reference", 653, 165]]; // the labels on the board, the units and the shelf
+const BREAK_RESTING_AT = { x: 501, y: 681 }; // the "Resting (N)" label, on the floor below the beanbags
+const BREAK_SEATS = [[175, 400], [215, 400], [255, 400], [322, 405], [215, 508], [265, 508], [415, 598], [540, 593]]; // where a resting agent sits: top-left of a 36 x 48 character (sofa, armchair, beanbags)
 const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+ desk floor (its box starts at y 275), which would otherwise cover the door's foot
 // UX-157: the sprites the office layout mode moves (temporary): the room, the four desks. x, y, w, h as drawn today
 const OFFICE_SPRITES = [
@@ -2908,7 +2911,7 @@ export default class Factory extends View {
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files
   openBreakroom(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.storeroom = null;
-    this.breakroom = { open: -1, note: "" };
+    this.breakroom = { open: -1, note: "", room: "" };
     cx.notify();
     return tracked(cx, async (cx) => { await this.loadPins(cx); });
   }
@@ -2952,6 +2955,8 @@ export default class Factory extends View {
     if (!this.breakroom) return;
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.breakroom === "label") { const ok = ["starred", "settings", "reference", "resting", ""]; if (ok.includes(cmd.name)) this.breakroom = { ...this.breakroom, room: cmd.name, open: -1 }; cx.notify(); return; } // UX-159: a label on the floor
+    if (cmd.breakroom === "scroll-end") { this.breakScroll.scroll_to_item(this.breakLast ?? 0); cx.notify(); return; } // UX-164
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
@@ -3106,14 +3111,6 @@ export default class Factory extends View {
             .on_link_click((url, cx) => this.followLink(url, cx)))));
   }
 
-  // UX-154: the empty room with each piece of furniture placed on it, drawn beside the list (never under its text)
-  breakRoomPicture() {
-    const k = 0.4, q = (v) => Math.round(v * k), room = BREAK_ROOM_AT;
-    return div().id("breakroom-room").relative().flex_none().w(q(room.w)).h(q(room.h))
-      .child(image(`${CUT}/room-break-empty.png`).absolute().left(0).top(0).w(q(room.w)).h(q(room.h)))
-      .children(BREAK_FURNITURE.map(([name, x, y, w, h]) => image(`${CUT}/furniture-${name}.png`).absolute().left(q(x - room.x)).top(q(y - room.y)).w(q(w)).h(q(h))));
-  }
-
   // UX-159: the agents that are staffed and idle (nothing to do, no question open), on every floor and in the building
   resting() {
     return [...this.floors, BUILDING].flatMap((f) => this.seats(f).filter((s) => s.staffed && s.status === "idle").map((s) => ({ floor: f.name ?? f.id, role: s.role })));
@@ -3122,37 +3119,69 @@ export default class Factory extends View {
   breakroomView() {
     const b = this.breakroom;
     if (this.pins[b.open]) return this.pinView(this.pins[b.open], b.open);
+    const width = this.widthCap ? Math.min(this.widthCap, this.size.width) : this.size.width;
+    const lit = (x) => div().flex_none().rounded(6).bg(C.cream).child(x);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
-    const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+    const room = b.room || "", resting = this.resting();
+    const byFloor = Object.entries(resting.reduce((m, a) => { (m[a.floor] ??= []).push(roleName(a.role)); return m; }, {}));
+    const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
       .child(h_flex().gap(6).items_center()
         .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name(p.floor)}  ·  ${p.when}`, 11, C.muted).font_semibold().flex_1().min_w(0))
         .child(button(`pin-show-${i}`, "Open", (_e, cx) => { this.breakroom = { ...b, open: i }; cx.notify(); }))
         .child(button(`pin-unstar-${i}`, "★ Unstar", (_e, cx) => this.star(p.kind, p.floor, p.when, p.text, cx)).bg(C.pale)))
       .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal())
       .when(!!pinReply(p), (e) => e.child(label(`Reply: ${preview(pinReply(p))}`, 13, C.muted).w_full().min_w(0).whitespace_normal()));
+    const say = (t, c = C.white) => label(t, 12, c).flex_none().w_full().min_w(0).whitespace_normal();
+    this.breakLast = room === "starred" ? Math.max(1, this.pins.length) : room === "resting" ? Math.max(1, byFloor.length) : BREAK_LINKS.length - 1; // the "End of list" row, for `breakroom-scroll-end`
+    const end = () => label("End of list", 11, C.white).w_full().py(6);
+    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
+    const wide = width >= BREAK_WIDE, open = !!room;
+    const drawerW = wide ? 340 : Math.max(300, width - 44);
+    const drawer = v_flex().id("breakroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#4A3F36")
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(label(title, 14, C.white).font_semibold().flex_1().min_w(0))
+        .when(open, (e) => e.child(lit(button("breakroom-room-back", "Back", (_e, cx) => this.breakCommand({ breakroom: "label", name: "" }, cx))))))
+      .child(say("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository."))
+      .when(!!b.note, (e) => e.child(say(b.note)))
+      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units, Reference on the shelf, Resting on the floor.")))
+      .when(room === "settings", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .child(say("Pace, weight and the weekly limit are set in Settings."))
+        .child(div().flex_none().child(lit(button("break-link-1", "Open Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
+      .when(room === "reference", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .children(BREAK_LINKS.slice(1).map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white)
+          .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
+          .child(this.linkTo(`break-link-${i + 2}`, `${this.root}/${l.path}`))))
+        .child(end())))
+      .when(room === "resting", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .when(!resting.length, (x) => x.child(say("Nobody is resting: everyone is working or waiting on you")))
+        .children(byFloor.map(([floor, roles]) => v_flex().w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.white)
+          .child(label(`${floor} (${roles.length})`, 13, C.ink).font_semibold().w_full().min_w(0))
+          .child(label(roles.join(", "), 12, C.muted).w_full().min_w(0).whitespace_normal())))
+        .child(end())))
+      .when(room === "starred", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .when(!this.pins.length, (x) => x.child(say("Nothing starred yet: star an answer in the reader, or a report in History")))
+        .children(this.pins.map(pin))
+        .child(end())));
+    // the floor: the empty room sprite with the furniture on it, the resting agents sitting, and a label on the board, the units, the shelf and the floor
+    const availW = width - 44 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 24 - 52 - 8;
+    const k = Math.max(0.2, Math.min(availW / BREAK_ROOM_AT.w, availH / BREAK_ROOM_AT.h)), q = (v) => Math.round(v * k);
+    const tag = (id, text, x, y, on, fn) => div().id(id).absolute().left(q(x) - Math.round((text.length * 6.5 + 14) / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : "#fffbe9")
+      .cursor_pointer().on_click(fn).child(label(text, 11, "#3b2a0c").font_semibold().whitespace_nowrap());
+    const seated = resting.slice(0, BREAK_SEATS.length);
+    const go = (n) => (_e, cx) => this.breakCommand({ breakroom: "label", name: n }, cx);
+    const floor = div().id("breakroom-floor").relative().flex_none().w(q(BREAK_ROOM_AT.w)).h(q(BREAK_ROOM_AT.h))
+      .child(image(`${CUT}/room-break-empty.png`).absolute().left(0).top(0).w(q(BREAK_ROOM_AT.w)).h(q(BREAK_ROOM_AT.h)))
+      .children(BREAK_FURNITURE.map(([n, x, y, w, nw, nh]) => image(`${CUT}/furniture-${n}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(w * nh / nw))))
+      .children(seated.map((a, i) => image(`${CUT}/meet-${meetingCharacter(a.role)}f0.png`).absolute().left(q(BREAK_SEATS[i][0])).top(q(BREAK_SEATS[i][1])).w(q(36)).h(q(48))))
+      .children(BREAK_LABELS.map(([id, text, x, y]) => tag(`breakroom-label-${id}`, text, x, y, room === id, go(id))))
+      .child(tag("breakroom-label-resting", `Resting (${resting.length})${resting.length > seated.length ? `  +${resting.length - seated.length}` : ""}`, BREAK_RESTING_AT.x, BREAK_RESTING_AT.y, room === "resting", go("resting")));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).items_start().rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // UX-150: the room picture sits beside the list, never under its text
-        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8)
-        .child(h_flex().flex_none().gap(6).items_center()
-          .child(label("Break room", 15, C.ink).font_semibold())
-          .child(div().flex_1())
-          .child(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); })))
-        .child(label("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository.", 12, C.muted).w_full().min_w(0).whitespace_normal())
-        .when(!!b.note, (e) => e.child(label(b.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
-        .child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
-          .child(label("Reference", 12, C.muted).font_semibold())
-          .children(BREAK_LINKS.map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
-            .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
-            .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`))))
-          .child(label(`Resting (${this.resting().length})`, 12, C.muted).font_semibold())
-          .when(!this.resting().length, (e) => e.child(label("Nobody is resting: everyone is working or waiting on you", 12, C.muted).w_full().min_w(0).whitespace_normal()))
-          .children(Object.entries(this.resting().reduce((m, a) => { (m[a.floor] ??= []).push(roleName(a.role)); return m; }, {})).map(([floor, roles]) => h_flex().w_full().min_w(0).gap(8).items_start()
-            .child(label(`${floor} (${roles.length})`, 12, C.ink).font_semibold().w(130).flex_none())
-            .child(label(roles.join(", "), 12, C.ink).flex_1().min_w(0).whitespace_normal())))
-          .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
-          .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
-          .children(this.pins.map(pin))))
-        .child(this.breakRoomPicture()));
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(10).gap(8).rounded(10).overflow_hidden().bg("#2E2924").border(2).border_color(C.ink)
+        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-break.png`).w(25).h(44).flex_none()).child(label("Break Room", 15, C.white).font_semibold()).child(div().flex_1())
+          .child(lit(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); }))))
+        .child(h_flex().flex_1().min_h(0).min_w(0).gap(12).items_start()
+          .when(wide || !open, (e) => e.child(div().flex_1().min_w(0).flex().justify_center().child(floor)))
+          .when(wide || open, (e) => e.child(drawer))));
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done

@@ -369,7 +369,7 @@ class Buttons(unittest.TestCase):
     def test_every_break_room_furniture_file_is_cut_and_named_in_files_md(self):  # UX-154
         import re
         panel = (SOURCE.parent / "main.js").read_text()
-        placed = re.findall(r'\["([a-z-]+)", \d+, \d+, \d+, \d+\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const STORE_DOOR_HIT")])
+        placed = re.findall(r'\["([a-z-]+)"(?:, \d+){5}\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const BREAK_LABELS")])
         self.assertGreaterEqual(len(placed), 10)
         files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
         for name in placed + ["sofa-back"]:
@@ -406,14 +406,15 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (timer) timer.cancel()", text)
         self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
 
-    def test_the_break_room_has_its_picture_beside_the_list_and_files_md_names_only_real_files(self):  # UX-150
+    def test_the_break_room_is_a_floor_of_furniture_with_labels_and_scrolling_lists(self):  # UX-159, UX-164
         import re
         panel = (SOURCE.parent / "main.js").read_text()
         view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
-        self.assertIn("this.breakRoomPicture()", view)
-        self.assertNotIn(".absolute()", view)
-        for kept in ("breakroom-close", "pin-show-", "break-link-", "Nothing starred yet"):
+        for kept in ("breakroom-floor", "room-break-empty", "furniture-${n}", "meet-${meetingCharacter", "breakroom-label-", "breakroom-close", "pin-show-", "break-link-", "Nothing starred yet", "End of list", "breakroom-room-back"):
             self.assertIn(kept, view)
+        self.assertNotIn("breakRoomPicture", panel)
+        self.assertIn(".track_scroll(this.breakScroll).overflow_y_scrollbar()", view)
+        self.assertIn("v_flex().id(\"breakroom-drawer\").flex_none().w(drawerW).h_full().min_h(0)", view)  # the drawer is as tall as the room, so its list scrolls instead of growing
         self.assertIn("pin-unstar", panel)
         files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
         for path in re.findall(r"`(factory/mods/factory/assets/cut17/[\w.-]+\.(?:png|jpg))`", files):
@@ -421,6 +422,8 @@ class Buttons(unittest.TestCase):
         for name in ("room-break",):
             png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
             self.assertEqual(png[25], 6, name)
+        for n in re.findall(r'\["([a-z-]+)", \d+, \d+, \d+, \d+, \d+\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const BREAK_LABELS")]):
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"furniture-{n}.png").exists(), n)
 
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
@@ -948,6 +951,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
         self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
+        self.assertEqual(self.js('parseCommand("breakroom-label-resting")'), {"breakroom": "label", "name": "resting"})  # UX-159
+        self.assertEqual(self.js('parseCommand("breakroom-scroll-end")'), {"breakroom": "scroll-end"})  # UX-164
         self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})
         self.assertIn("Resting (", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
@@ -988,7 +993,7 @@ class Newspaper(unittest.TestCase):
 
     def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
         main = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("this.linkTo(`break-link-${i + 2}`, `${this.root}/${l.path}`)", main)
         self.assertIn("return path ? fileLink(", main)
         self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
 
