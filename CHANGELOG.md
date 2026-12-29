@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.165.0 (2026-12-29)
+
+### Features
+- issue and pull request conventions per forge and floor, with a checker (FA-173)
+
+### Other
+- Merge pull request #587 from SSmale/dev/fa-173
+
 ## 0.164.0 (2026-12-29)
 
 ### Features
