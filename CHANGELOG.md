@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.171.0 (2026-12-29)
+
+### Features
+- the timer parks a floor that reports idle twice on an unchanged board (FA-175)
+
+### Other
+- Merge pull request #598 from SSmale/dev/fa-175
+- Merge branch 'main' into dev/fa-175
+
 ## 0.170.1 (2026-12-29)
 
 ### Other
