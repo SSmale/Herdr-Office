@@ -155,3 +155,8 @@ A git pre-commit hook refuses a commit whose staged change adds a line starting 
 quoted marker that is indented or not at the line start passes anywhere. `factory/setup.sh` installs it into the
 repository's shared hooks folder, so every worktree has it. In an emergency a human may bypass it with
 `git commit --no-verify`; agents never do: resolve the conflict instead.
+
+## Old history is moved, never deleted (FA-011)
+`factory/ageoff.py` (run by the timer, no model) moves old text and image files from `factory/state/<floor>/` and the floor's
+inbox into `factory/state/archive/<floor>/`, keeping their paths. Handover, notes and json state stay. It deletes nothing;
+`ageoff.py restore <floor> <path>` puts one back. Repository files are never moved by it.

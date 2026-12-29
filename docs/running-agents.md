@@ -123,6 +123,13 @@ is not a vault.
    reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
 
+### Old history leaves the live folders (FA-011)
+
+Once an hour the timer runs `factory/ageoff.py run`, which moves files older than the floor's `archive_days` (default 30; set it in
+the floor's entry of the floors config) from `factory/state/<floor>/` and its inbox to `factory/state/archive/<floor>/`, and logs each
+to `state/<floor>/ageoff.log`. Nothing is deleted. Try `python3 factory/ageoff.py plan <floor>` (moves nothing; also lists done
+tickets the BA can move to `docs/archive/`) and `restore <floor> <path>`. Agents never read the archive at start.
+
 ### Watching a repository for new issues and pull requests
 
 The timer runs `factory/triage.py`, which once a day (the first time it can from 06:00) looks at each floor that has
