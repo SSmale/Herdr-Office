@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.172.0 (2026-12-29)
+
+### Features
+- the break room Settings label opens Settings at once (UX-184)
+
+### Other
+- Merge pull request #601 from SSmale/dev/ux-184
+- Merge branch 'main' into dev/ux-184
+- plan for UX-184
+
 ## 0.171.1 (2026-12-29)
 
 ### Other
