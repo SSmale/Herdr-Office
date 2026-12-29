@@ -406,6 +406,15 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (timer) timer.cancel()", text)
         self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
 
+    def test_the_settings_label_opens_settings_at_once(self):  # UX-184
+        panel = (SOURCE.parent / "main.js").read_text()
+        view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
+        self.assertIn('cmd.breakroom === "label" && cmd.name === "settings") return this.openSettings(cx, "breakroom")', panel)
+        self.assertNotIn('room === "settings"', view)
+        self.assertNotIn("Open Settings", view)
+        self.assertIn('ok = ["starred", "settings", "reference", "resting", ""]', panel)  # the other labels still open their panel
+        self.assertIn('if (back === "breakroom") this.openBreakroom(cx)', panel)
+
     def test_the_break_room_is_a_floor_of_furniture_with_labels_and_scrolling_lists(self):  # UX-159, UX-164
         import re
         panel = (SOURCE.parent / "main.js").read_text()

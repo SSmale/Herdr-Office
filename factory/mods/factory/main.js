@@ -2833,7 +2833,8 @@ export default class Factory extends View {
   }
 
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
-  openSettings(cx) {
+  openSettings(cx, from = null) { // UX-184: from "breakroom" (the label) makes Close return there
+    this.settingsBack = from;
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = null;
     this.settings = { data: null, note: "" }; this.rulesDrawn = -1;
     return tracked(cx, async (cx) => { await this.loadSettings(cx); });
@@ -2902,7 +2903,7 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label("Settings", 15, C.ink).font_semibold())
           .child(div().flex_1())
-          .child(button("settings-close", "Close", (_e, cx) => { this.settings = null; cx.notify(); })))
+          .child(button("settings-close", "Close", (_e, cx) => { const back = this.settingsBack; this.settings = null; this.settingsBack = null; if (back === "breakroom") this.openBreakroom(cx); else cx.notify(); })))
         .child(label("Saved in factory/my/budget.json on this machine; the timer reads it on its next run. Safety limits, guard rules and permissions are not changed here.", 12, C.muted).w_full().min_w(0).whitespace_normal())
         .when(!!this.settings.note, (e) => e.child(label(this.settings.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
         .when(!d, (e) => e.child(label("Reading the settings…", 12, C.muted)))
@@ -2984,12 +2985,13 @@ export default class Factory extends View {
     if (!this.breakroom) return;
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.breakroom === "label" && cmd.name === "settings") return this.openSettings(cx, "breakroom"); // UX-184: one click, no side panel
     if (cmd.breakroom === "label") { const ok = ["starred", "settings", "reference", "resting", ""]; if (ok.includes(cmd.name)) this.breakroom = { ...this.breakroom, room: cmd.name, open: -1 }; cx.notify(); return; } // UX-159: a label on the floor
     if (cmd.breakroom === "scroll-end") { const h = this.breakScroll, spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`, before = spot(); const to = cmd.item ?? this.breakLast ?? 0; h.scroll_to_item(to); cx.notify(); this.paneSpot = { text: `breakroom scroll-end (item ${to}) | before: ${before} | after: `, spot, ticks: 0 }; return; } // UX-164: the clipboard says where the list was and, 1 s later, where it is
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
-    if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
+    if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx, "breakroom"); return this.readDoc(`${this.root}/${l.path}`, cx); } }
   }
 
   // Store room (UX-158): a basement of filing cabinets, each a subject that is not a repo (cabinets.py); the panel only makes one and starts its agent
@@ -3174,7 +3176,7 @@ export default class Factory extends View {
     const say = (t, c = C.white) => label(t, 12, c).flex_none().w_full().min_w(0).whitespace_normal();
     this.breakLast = room === "starred" ? Math.max(1, this.pins.length) : room === "resting" ? Math.max(1, byFloor.length) : BREAK_LINKS.length - 1; // the "End of list" row, for `breakroom-scroll-end`
     const end = () => label("End of list", 11, C.white).w_full().py(6);
-    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
+    const title = { starred: "Starred", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
     const wide = width >= BREAK_WIDE, open = !!room;
     const drawerW = wide ? 340 : Math.max(300, width - 44);
     const drawer = v_flex().id("breakroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#4A3F36")
@@ -3183,10 +3185,7 @@ export default class Factory extends View {
         .when(open, (e) => e.child(lit(button("breakroom-room-back", "Back", (_e, cx) => this.breakCommand({ breakroom: "label", name: "" }, cx))))))
       .child(say("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository."))
       .when(!!b.note, (e) => e.child(say(b.note)))
-      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units, Reference on the shelf, Resting on the floor.")))
-      .when(room === "settings", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
-        .child(say("Pace, weight and the weekly limit are set in Settings."))
-        .child(div().flex_none().child(lit(button("break-link-1", "Open Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
+      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units (opens Settings), Reference on the shelf, Resting on the floor.")))
       .when(room === "reference", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
         .children(BREAK_LINKS.slice(1).map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white)
           .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
