@@ -3134,7 +3134,7 @@ export default class Factory extends View {
     const say = (t, c = C.white) => label(t, 12, c).flex_none().w_full().min_w(0).whitespace_normal();
     this.breakLast = room === "starred" ? Math.max(1, this.pins.length) : room === "resting" ? Math.max(1, byFloor.length) : BREAK_LINKS.length - 1; // the "End of list" row, for `breakroom-scroll-end`
     const end = () => label("End of list", 11, C.white).w_full().py(6);
-    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break room";
+    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
     const wide = width >= BREAK_WIDE, open = !!room;
     const drawerW = wide ? 340 : Math.max(300, width - 44);
     const drawer = v_flex().id("breakroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#4A3F36")
@@ -3146,7 +3146,7 @@ export default class Factory extends View {
       .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units, Reference on the shelf, Resting on the floor.")))
       .when(room === "settings", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
         .child(say("Pace, weight and the weekly limit are set in Settings."))
-        .child(div().flex_none().child(lit(button("break-link-1", "Open settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
+        .child(div().flex_none().child(lit(button("break-link-1", "Open Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
       .when(room === "reference", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
         .children(BREAK_LINKS.slice(1).map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white)
           .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
@@ -3177,7 +3177,7 @@ export default class Factory extends View {
       .child(tag("breakroom-label-resting", `Resting (${resting.length})${resting.length > seated.length ? `  +${resting.length - seated.length}` : ""}`, BREAK_RESTING_AT.x, BREAK_RESTING_AT.y, room === "resting", go("resting")));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
       .child(v_flex().flex_1().min_h(0).min_w(0).p(10).gap(8).rounded(10).overflow_hidden().bg("#2E2924").border(2).border_color(C.ink)
-        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-break.png`).w(25).h(44).flex_none()).child(label("Break room", 15, C.white).font_semibold()).child(div().flex_1())
+        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-break.png`).w(25).h(44).flex_none()).child(label("Break Room", 15, C.white).font_semibold()).child(div().flex_1())
           .child(lit(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); }))))
         .child(h_flex().flex_1().min_h(0).min_w(0).gap(12).items_start()
           .when(wide || !open, (e) => e.child(div().flex_1().min_w(0).flex().justify_center().child(floor)))
