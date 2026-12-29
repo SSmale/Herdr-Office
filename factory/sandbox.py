@@ -73,16 +73,40 @@ def running(home=HOME):
         return None
 
 
-def open_sandbox(ref):
+APP = pathlib.Path("/Applications/Herdr.app")
+
+
+def launch_command(home=HOME, app=APP):
+    """How the window starts without taking focus (FA-161): `open -g` (background) `-n` (a new instance beside the live one),
+    with the sandbox home passed in. No bundle on this Mac: the binary on its own, with no activation either."""
+    if app.is_dir():
+        return ["open", "-g", "-n", "-a", str(app), "--env", f"HERDR_APP_HOME={home}", "--stdout", str(home / "app.log"), "--stderr", str(home / "app.log")]
+    return ["herdr-app"]
+
+
+def sandbox_pid(home=HOME):
+    """`open` returns no child pid: the sandbox is the process holding its socket."""
+    out = subprocess.run(["lsof", "-t", str(home / "herdr-app.sock")], capture_output=True, text=True).stdout.split()
+    return int(out[0]) if out else None
+
+
+def open_sandbox(ref, run=subprocess.Popen):
     if running():
         close()
     tree = tree_of(ref)
     build(tree)
-    proc = subprocess.Popen(["herdr-app"], env=env(), stdout=open(HOME / "app.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
-    (HOME / "pid").write_text(str(proc.pid))
+    cmd = launch_command()
+    proc = run(cmd, env=env(), stdout=open(HOME / "app.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+    if cmd[0] == "herdr-app":
+        (HOME / "pid").write_text(str(proc.pid))
     for _ in range(40):
         time.sleep(0.5)
         if app("status").returncode == 0:
+            pid = (HOME / "pid").exists() or sandbox_pid()
+            if pid is None:
+                continue
+            if pid is not True:
+                (HOME / "pid").write_text(str(pid))
             print(f"sandbox open from {tree}; drive it with: python3 factory/sandbox.py do factory.building")
             return 0
     print(f"sandbox: the window did not answer; see {HOME}/app.log", file=sys.stderr)
