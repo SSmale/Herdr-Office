@@ -41,21 +41,13 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 ## Done: a new instance checks its tools (2026-12-26)
 Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lists each tool the role texts expect as present or missing, with how to get it.
 
-## Now: reopened fix: the store room and break room do not match (the human, 2026-12-26)
-Try it: open the store room (basement of filing cabinets) and the break room (door between the right edge and the plant, empty sprite room built from furniture sprites) and compare with their original words in each ticket's ask.
-Not in it: anything beyond those three tickets; the exact differences come from the UX audit.
-Mockups signed off by the human 2026-12-28: UX-154, UX-158, UX-159 and UX-164 are `ready`; build to the accepted mockups.
-- [UX-158](tickets/UX-158.md) the store room as a basement of cabinets (fix, reopened, priority 1)
-- [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room (fix, reopened, priority 1)
-- [UX-164](tickets/UX-164.md) scrolling in both rooms, nothing cut off (fix, ready, priority 1; built with UX-158 and UX-159)
-- [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
-- [UX-174](tickets/UX-174.md) the message reader button row: Back, then Mark As Read, Star, Escalate To Managers, Send Reply; End Message apart on a waiting message (ui, ready, priority 1; mockup accepted 2026-12-27)
-- [UX-176](tickets/UX-176.md) the escalate dialog uses the same buttons as the to-do section (ui, ready, priority 2)
+## Done: the store room and break room match the human's words (2026-12-29)
+Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of cabinets, [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room, [UX-164](tickets/UX-164.md) scrolling in both rooms, [UX-165](tickets/UX-165.md) every path and link in a question clickable, [UX-174](tickets/UX-174.md) the message reader button row, [UX-176](tickets/UX-176.md) the escalate dialog buttons.
 
-## Next: good issues and pull requests, checked by a script (the human, 2026-12-29)
+## Now: good issues and pull requests, checked by a script (the human, 2026-12-29)
 Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
 Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
-- [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, ready, priority 2)
+- [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, in review, priority 2)
 - [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
 ## Next: fewer cached tokens, part of v1 (the human, 2026-12-29)
