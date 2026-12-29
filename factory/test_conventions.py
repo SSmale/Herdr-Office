@@ -93,3 +93,37 @@ class CliTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DraftTest(unittest.TestCase):  # FA-174
+    ITEM = {"kind": "issue", "number": 7, "title": "bug", "body": "it breaks", "labels": [], "author_association": "NONE"}
+
+    def test_outside_item_without_sections_gets_one_draft_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(conventions.draft_outside(d, "a/b", GH, [self.ITEM]), ["conv-7.md"])
+            text = (Path(d) / "community" / "conv-7.md").read_text()
+            self.assertTrue(text.startswith("https://github.com/a/b/issues/7\n"))
+            self.assertIn("please fill the template", text)
+            self.assertEqual(conventions.draft_outside(d, "a/b", GH, [self.ITEM]), [])
+            (Path(d) / "community" / "sent").mkdir()
+            (Path(d) / "community" / "conv-7.md").rename(Path(d) / "community" / "sent" / "conv-7.md")
+            self.assertEqual(conventions.draft_outside(d, "a/b", GH, [self.ITEM]), [])
+
+    def test_owner_items_and_clean_items_get_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            own = dict(self.ITEM, author_association="OWNER")
+            self.assertEqual(conventions.draft_outside(d, "a/b", GH, [own]), [])
+
+    def test_draft_is_a_parsed_community_draft(self):
+        import community
+        with tempfile.TemporaryDirectory() as d:
+            conventions.draft_outside(d, "a/b", GH, [self.ITEM])
+            self.assertEqual(community.count(d), 1)
+
+
+class LabelCommandsTest(unittest.TestCase):  # FA-174
+    def test_one_line_per_stale_label(self):
+        rules = {"labels": {"remove_when_closed": ["needs-triage"]}}
+        out = conventions.label_commands(rules, "lamp", [{"number": 4, "labels": ["needs-triage", "bug"]}, {"number": 5, "labels": ["bug"]}])
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].endswith("community.py label lamp 4 remove needs-triage"))

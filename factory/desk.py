@@ -121,6 +121,19 @@ def labels_today(factory, ids):
     return community.labels_waiting(factory / "state", {f["id"] for f in floors if f["id"] in ids and "CM" in (f.get("roles") or [])})
 
 
+def findings_waiting(factory, ids):
+    """{floor: n} of lines in the last `conventions.py sweep` (FA-174), floors with none left out."""
+    out = {}
+    for i in ids:
+        try:
+            n = len([x for x in (factory / "state" / i / "conventions-sweep.txt").read_text().splitlines() if x.strip()])
+        except OSError:
+            n = 0
+        if n:
+            out[i] = n
+    return out
+
+
 def raised(factory, ids, now):
     """When each open question or to-do was first seen (UX-104), kept in state/raised.json; answered ones are dropped."""
     path = factory / "state" / "raised.json"
@@ -514,7 +527,8 @@ def main(args):
                           "todos": [{**{k: t[k] for k in ("floor", "from", "text", "id")}, "at": at[t["id"]]} for t in items],
                           "sent": replies.listing(FACTORY, ids),
                           "escalated": escalated(FACTORY),
-                          "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids)}))
+                          "drafts": drafts_waiting(FACTORY, ids), "labels": labels_today(FACTORY, ids),
+                          "findings": findings_waiting(FACTORY, ids)}))
         return 0
     if args[:1] == ["type"]:
         ok, why = type_to((args[1:2] or [""])[0], " ".join(args[2:]))

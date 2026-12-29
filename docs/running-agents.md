@@ -118,6 +118,7 @@ is not a vault.
    floor's `-cm` agent run them (`gh issue edit`, `gh label`, `gh api` writes and `community.py send` stay refused for it).
    The App needs the permission **Issues: read and write** (GitHub, the App's settings, Permissions); without it the command says "GitHub refused (HTTP 403)".
    Comments stay drafts: only Send posts one.
+   Convention findings (FA-174): the community manager also runs `conventions.py draft <floor>` and `sweep <floor>`; a finding becomes a fixed-text draft, never a post (see `docs/conventions.md`).
 7. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
    reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
