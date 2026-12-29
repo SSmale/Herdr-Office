@@ -1284,7 +1284,7 @@ class DraftBadge(unittest.TestCase):
         self.assertEqual(self.run_js("[labelsLine(0), labelsLine(3), labelsLine(undefined), draftCounts({lamp: 2})]"), ["labels today: 0", "labels today: 3", "labels today: 0", "lamp: 2"])
 
     def test_findings_line(self):  # FA-174
-        self.assertEqual(self.run_js("[findingsLine(0), findingsLine(2), findingsLine(undefined)]"), ["convention findings: 0", "convention findings: 2", "convention findings: 0"])
+        self.assertEqual(self.run_js("[findingsLine(0), findingsLine(2), findingsLine(undefined)]"), ["Convention Findings: 0", "Convention Findings: 2", "Convention Findings: 0"])
 
     def test_clipboard_lists_each_floor(self):
         self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")

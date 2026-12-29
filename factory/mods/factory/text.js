@@ -725,7 +725,7 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
 export const noGateFloors = (floors) => (floors || []).filter((f) => f.human_gate === false).map((f) => f.id).join("\n") || "none";
 export const labelsLine = (n) => `labels today: ${n || 0}`;
-export const findingsLine = (n) => `convention findings: ${n || 0}`;
+export const findingsLine = (n) => `Convention Findings: ${n || 0}`;
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
 
 // UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a

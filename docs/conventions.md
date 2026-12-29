@@ -29,5 +29,5 @@ GitHub App token (never printed); Gitea and GitLab floors use the offline form.
 ## Where it runs (FA-174)
 - Dev, ux and manager role texts run `check --body-file` before opening a pull request or issue; the manager runs `check --pr <n>` before a merge and `sweep <floor>` after, and reports each finding as one line.
 - The community manager runs `draft <floor>`: every outside open issue or pull request that breaks the rules gets one **draft** comment from a fixed text (`conv-<n>.md` in `state/<floor>/community/`), once; a sent draft is not written again. No model, and Send stays the human's.
-- `sweep` also writes its lines to `state/<floor>/conventions-sweep.txt`; the Drafts screen shows `convention findings: n` and `herdr-app do factory.finding-count` puts `<floor>: <n>` on the clipboard.
+- `sweep` also writes its lines to `state/<floor>/conventions-sweep.txt`; the Drafts screen shows `Convention Findings: n` and `herdr-app do factory.finding-count` puts `<floor>: <n>` on the clipboard.
 - `sweep <floor> --commands` prints one `community.py label <floor> <n> remove <label>` line per closed issue that keeps a stale label; the community manager runs those lines (label sync, no other write).
