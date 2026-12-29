@@ -1269,6 +1269,15 @@ class Sign(unittest.TestCase):
 
     def test_idle_and_empty(self):
         self.assertEqual(self.sign({"staffed": True}), "idle")
+    def test_a_parked_floor_says_parked_and_the_panel_reads_the_mark(self):  # FA-175
+        self.assertEqual(self.sign({"staffed": True, "parked": True}), "parked")
+        self.assertEqual(self.sign({"staffed": True, "parked": True, "working": 1}), "1 working")
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("parked: !!this.parkedOf(f)", main)  # the building view's pane label
+        self.assertIn("Wakes when ${this.parkedOf(f).wakes}", main)  # the card says why and what wakes it
+        self.assertEqual(json.loads(subprocess.run(["node", "-"], input=SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(parseCommand('park-demo')));",
+                                                   capture_output=True, text=True, check=True).stdout), {"parkDemo": True})
+        self.assertIn("parked.json", (SOURCE.parent / "status.js").read_text())
         self.assertEqual(self.sign({}), "empty")
 
 

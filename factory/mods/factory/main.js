@@ -446,6 +446,7 @@ export default class Factory extends View {
     if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; this.leaveScreens(); this.slim = false; this.closed = false; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
+    if (cmd.parkDemo) { this.parkDemo = !this.parkDemo; cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.marks) { this.marksCmd(cmd.marks, cx); return; }
@@ -1733,10 +1734,16 @@ export default class Factory extends View {
     const ci = this.ciRed(f);
     const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "" });
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "", parked: !!this.parkedOf(f) });
     // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
     const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
     return { text, color };
+  }
+
+  // FA-175: why and what wakes a floor the timer parked; `park-demo` shows it on the first floor without a real one
+  parkedOf(f) {
+    if (this.parkDemo) return f.id === this.floors[0]?.id ? { why: "reported idle twice with nothing changed", wakes: "a ticket changes, a question is answered, you write to it, or someone starts it" } : null;
+    return this.state?.[f.id]?.parked ?? null;
   }
 
   // the meeting room's one-line state: how many meetings are on now, and what about
@@ -1899,6 +1906,7 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
           .child(label(sum.text, 11, sum.color).truncate())
+          .when(!!this.parkedOf(f), (e) => e.child(label(`Parked: ${this.parkedOf(f).why}. Wakes when ${this.parkedOf(f).wakes}.`, 11, C.muted).whitespace_normal()))
           .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)}`, 11, C.red).font_semibold()))
           .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)}`, 11, "#8A5A00").font_semibold()))
           .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)}`, 11, C.link).font_semibold()))
