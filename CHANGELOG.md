@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.167.0 (2026-12-29)
+
+### Features
+- per-agent token report (turns, context, cached, fresh) worst first in tokens.json and the Usage screen (FA-176)
+
+### Other
+- Merge pull request #593 from SSmale/dev/fa-176
+
 ## 0.166.1 (2026-12-29)
 
 ### Other
