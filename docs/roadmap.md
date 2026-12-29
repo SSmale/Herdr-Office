@@ -58,6 +58,11 @@ Not in it: fixing anything without the human's Send; per-label colours and autom
 - [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, ready, priority 2)
 - [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
+## Next: idle floors stop costing tokens (the human, 2026-12-29)
+Try it: leave a floor with nothing ready; after two idle reports it shows `parked` and gets no more nudges until a ticket changes, a question is answered or you write to it.
+Not in it: changing nudge intervals or budget rules.
+- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, ready, priority 2)
+
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
