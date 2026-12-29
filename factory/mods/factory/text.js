@@ -43,6 +43,7 @@ export function weekBanner(full, reset, held) {
 
 export function parseCommand(text) {
   if (text === "close") return { close: true };
+  if (text === "park-demo") return { parkDemo: true }; // FA-175: show the first floor as parked, or back (display only)
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
   if (text === "chat-fit") return { chatFit: true }; // the chat card's height against the window's
@@ -433,13 +434,13 @@ export function peekProblem(address, floors, live) {
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "", parked = false }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? (parked ? "parked" : "idle") : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view

@@ -31,6 +31,7 @@ import holding
 import budget
 import hourly
 import notify_human
+import parking
 import replies  # noqa: E402
 import say
 
@@ -249,6 +250,14 @@ def chase_blocked(floor, agents, opens, history, now, send, held):
             spell["to"] = f"{floor}-manager"
 
 
+def park(floor, team, lead, now=None):
+    """FA-175: whether the floor is parked now (the mark is updated; nothing is sent, so no token is spent)."""
+    state = FACTORY / "state"
+    sig = json.dumps(read("board.json").get(floor) or {}, sort_keys=True)
+    working = any(s not in QUIET for s in [*team, lead])
+    return parking.update(state, FACTORY / "inbox", floor, sig, open_questions(floor), working, now or time.time())
+
+
 def open_names(floor):
     """Agents with an open ask or to-do on this floor."""
     names = set()
@@ -369,6 +378,8 @@ def tick(histories):
         flags.write(FACTORY / "state", floor, {n: st for n, st in agents.items() if n not in open_names(floor)}, history.get("_blocked", {}))
         if budget.returncode == 0:
             revive(floor, history, time.time())
+        if floor not in red and budget.returncode == 0 and team and park(floor, team, lead):
+            continue  # FA-175: parked, so no nudge, wake or BA grill until something changes
         if fixing and floor not in red:
             continue  # failing builds are started first; the others follow on the next tick
         if floor not in red and not has_work(read("board.json").get(floor)):
