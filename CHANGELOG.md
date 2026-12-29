@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.166.0 (2026-12-29)
+
+### Features
+- sweep --commands prints label removals for the community manager (FA-174)
+- roles run the conventions check; community manager drafts fixed-text findings; sweep count on the drafts screen (FA-174)
+
+### Fixes
+- Title Case for the convention findings line (FA-174)
+
+### Other
+- Merge pull request #591 from SSmale/ux/fa-174-audit
+- Merge branch 'main' into ux/fa-174-audit
+
 ## 0.165.3 (2026-12-29)
 
 ### Other
