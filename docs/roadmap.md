@@ -47,6 +47,8 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 ## Now: good issues and pull requests, checked by a script (the human, 2026-12-29)
 Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
 Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
+- [FA-161](tickets/FA-161.md) test instances never take focus (fix, ready, priority 1: first, the human, 2026-12-29)
+- [FA-179](tickets/FA-179.md) the red reload banner asks at most once per quiet period (fix, ready, priority 1)
 - [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, in review, priority 2)
 - [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
