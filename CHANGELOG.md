@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.163.0 (2026-12-29)
+
+### Features
+- the break room is a floor of furniture with labels and scrolling lists (UX-159, UX-164)
+
+### Fixes
+- break room labels in Title Case; plans for UX-159 and UX-164
+
+### Other
+- Merge pull request #579 from SSmale/qa/ux-159
+- UX-159 checked by QA, UX-164 wheel scroll left to the human
+- Merge ux/ux-159-audit
+- plans for UX-159 and UX-164
+- UX-159 and UX-164 in review
+
 ## 0.162.0 (2026-12-29)
 
 ### Features
