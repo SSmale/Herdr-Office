@@ -206,7 +206,7 @@ class GuardAppToken(unittest.TestCase):
         for command in ["cat state/app-token-herdr.json", "cat ~/x/factory/state/app-token-a.json", "cat ../state/app-token-a.json",
                         "jq . state/app-token-a.json", "grep tok state/app-token-a.json", "cp state/app-token-a.json /tmp/x",
                         "base64 state/app-token-a.json", "source state/app-token-a.json", "cat < state/app-token-a.json",
-                        "cat state/app-token-*", "cat state/app-*", "cat state/*.json", "head -c 9 state/app-t?ken-*",
+                        "cat /Users/a/herdr/factory/state/app-*", "cat /Users/a/herdr/factory/state/*.json", "cat state/app-token-*", "cat state/app-*", "cat state/*.json", "head -c 9 state/app-t?ken-*",
                         "cat *.json", "cat ../*.json", "grep x ./*.json", "grep x ~/g/*/*.json",
                         "python3 -c \"print(open('state/app-token-a.json').read())\""]:
             with self.subTest(command=command):
@@ -215,7 +215,8 @@ class GuardAppToken(unittest.TestCase):
     def test_other_state_files_and_the_minting_script_pass(self):
         for command in ["cat state/herdr/todos.md", "cat state/settings-a.json", "ls state/app-token-a.json", "python3 -I factory/ghtoken.py herdr",
                         "python3 -I factory/community.py token herdr",
-                        "grep -n storeroom factory/mods/factory/*.json", "cat docs/*.json", "grep x factory/mods/factory/*.js factory/mods/factory/*.json"]:
+                        "grep -n storeroom factory/mods/factory/*.json", "cat docs/*.json", "grep x factory/mods/factory/*.js factory/mods/factory/*.json",
+                        "grep -il x /Users/a/herdr/factory/my/tickets/lamp/*", "ls /Applications/Herdr.app/*", "grep -l x state/herdr/shots/*"]:
             with self.subTest(command=command):
                 self.assertIsNone(why(command))
 
