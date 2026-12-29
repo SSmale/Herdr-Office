@@ -84,6 +84,24 @@ const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
+// UX-158: the store room floor (the accepted mockup): the basement sprite is 1119 x 797; items are placed by top-left x, y, width, height
+const STORE_FLOOR = { w: 1119, h: 797 }, STORE_WIDE = 900, STORE_NEW = { x: 494, y: 581 };
+const STORE_FURNITURE = [["store-04", 235, 415, 150, 174], ["store-06", 424, 498, 150, 141], ["store-05", 543, 540, 150, 159], ["store-11", 417, 633, 44, 61], ["store-13", 798, 528, 44, 62], ["store-12", 612, 395, 55, 75]];
+const STORE_RACKS = [["store-00", 561, 171, 178, 259, 633, 329], ["store-01", 693, 199, 157, 292, 753, 398], ["store-03", 807, 255, 162, 298, 869, 451]]; // sprite, x, y, w, h, label x, label y
+// Where each cabinet stands: the Archive on the first rack, six along the left wall, six in a row at the front (right of the bin, so none stands on it), then the other two racks
+function storeSpots(list) {
+  const slots = [];
+  for (let i = 0; i < 6; i++) { const x = 34 + 78 * i, y = Math.round(364 - 40.6 * i); slots.push({ sprite: `cabinet-${[0, 0, 1, 2, 3, 1][i]}`, x, y, w: 56, h: 112, lx: x + 36, ly: y + 90 }); }
+  for (let i = 0; i < 6; i++) slots.push({ sprite: `cabinet-${i % 4}`, x: 475 + 78 * i, y: 650, w: 56, h: 112, lx: 511 + 78 * i, ly: 740 });
+  const rack = (r) => ({ sprite: r[0], x: r[1], y: r[2], w: r[3], h: r[4], lx: r[5], ly: r[6] });
+  const out = [];
+  let n = 0;
+  list.forEach((x, i) => {
+    const at = x.archive ? rack(STORE_RACKS[0]) : n < slots.length ? slots[n++] : STORE_RACKS[n - slots.length + 1] ? rack(STORE_RACKS[1 + n++ - slots.length]) : null;
+    if (at) out.push({ i, label: x.label, ...at });
+  });
+  return out.sort((a, b) => (a.y + a.h) - (b.y + b.h)); // far ones first, so near ones stand in front
+}
 const NARROW_BUILDING = 420, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
 const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
@@ -174,11 +192,14 @@ const meetingCharacter = (role) => { let h = 0; for (const c of String(role).toL
 const STORE_DOOR = { x: 606, y: 205, w: 50, h: 89 }; // sized to the gap between the whiteboard's foot and the plant, its base on the wall line
 const BREAK_DOOR_HIT = 46; // the click area is the door's upper part, so a desk box that reaches its foot keeps its own clicks
 const BREAK_DOOR = { x: 722, y: 262, w: 44, h: 78 }; // UX-154: the wooden break room door on the right wall, between the plant and the right edge (base on the wall line)
-const BREAK_ROOM_AT = { x: 76, y: 34, w: 1000, h: 799 }; // where room-break-empty.png was cut from its 1152x864 sheet; the furniture is placed in that sheet's pixels
-// UX-154: [file, left, top, width, height] in the sheet's pixels, back to front; each is its own cut picture (cut_furniture in cut_panes.py)
-const BREAK_FURNITURE = [["kitchen-units", 366, 240, 453, 248], ["kitchen-shelves", 610, 184, 108, 108], ["corkboard", 110, 225, 152, 193], ["bin", 150, 425, 48, 71],
-  ["table-large", 663, 389, 122, 114], ["armchair", 582, 478, 96, 99], ["sofa-back", 413, 455, 148, 112], ["table-pair", 810, 520, 99, 113],
-  ["table-small", 690, 520, 99, 83], ["coffee-table", 509, 536, 113, 89], ["sofa-front", 408, 566, 152, 111], ["beanbag-orange", 640, 640, 90, 84], ["beanbag-teal", 560, 700, 94, 87]];
+// UX-159: the break room floor (the accepted mockup): room-break-empty.png is 1000 x 799; each piece is [file, left, top, width] in those pixels, back to front (heights keep each cut picture's own shape)
+const BREAK_ROOM_AT = { w: 1000, h: 799 }, BREAK_WIDE = 900;
+const BREAK_FURNITURE = [["corkboard", 84, 215, 150, 152, 193], ["kitchen-units", 308, 159, 430, 453, 248], ["kitchen-shelves", 600, 106, 108, 108, 108], ["bin", 130, 395, 48, 48, 71],
+  ["table-large", 419, 329, 122, 122, 114], ["table-pair", 560, 380, 99, 99, 113], ["table-small", 446, 476, 99, 99, 83], ["sofa-back", 149, 419, 148, 148, 112], ["armchair", 300, 423, 96, 96, 99],
+  ["coffee-table", 228, 480, 113, 113, 89], ["sofa-front", 174, 524, 152, 152, 111], ["beanbag-orange", 397, 625, 90, 90, 84], ["beanbag-teal", 521, 620, 94, 94, 87]]; // name, x, y, width, native width, native height
+const BREAK_LABELS = [["starred", "Starred", 159, 329], ["settings", "Settings", 504, 267], ["reference", "Reference", 653, 165]]; // the labels on the board, the units and the shelf
+const BREAK_RESTING_AT = { x: 501, y: 681 }; // the "Resting (N)" label, on the floor below the beanbags
+const BREAK_SEATS = [[175, 400], [215, 400], [255, 400], [322, 405], [215, 508], [265, 508], [415, 598], [540, 593]]; // where a resting agent sits: top-left of a 36 x 48 character (sofa, armchair, beanbags)
 const STORE_DOOR_HIT = 68; // the click area stops above the corner desk of a 5+ desk floor (its box starts at y 275), which would otherwise cover the door's foot
 // UX-157: the sprites the office layout mode moves (temporary): the room, the four desks. x, y, w, h as drawn today
 const OFFICE_SPRITES = [
@@ -524,6 +545,7 @@ export default class Factory extends View {
     if (cmd.close) { this.leaveScreens(); this.closePeek(); cx.notify(); return; } // UX-158: without the repaint a closed chat stayed drawn; the terminal popup is the host's, closed with overlay.close
     if (cmd.rail) { this.slim = !this.slim; if (this.slim) this.closed = false; cx.notify(); return; }
     if (cmd.railBreakroom) return this.pressRailDoor(cx);
+    if (cmd.hoverDoor) { this.hovered = cmd.hoverDoor; cx.notify(); return; } // UX-154: `factory.hover-store-room-door` / `hover-break-room-door`, for a shot of the label
     if (cmd.storeroom) return this.storeCommand(cmd, cx);
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
@@ -2062,10 +2084,16 @@ export default class Factory extends View {
     // big as its picture but never over another desk's: where two meet, the nearer desk centre wins (hit.js)
     const staffed = seats.filter((s) => s.staffed);
     this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
+    // UX-154: each door has a small label under it and a bigger one on hover
+    const doorHover = (key) => (over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); };
+    const doorTag = (door, text, key) => div().absolute().left(q(door.x - 28)).top(q(door.y + door.h + 2)).w(q(door.w + 56)).flex().justify_center()
+      .child(div().px(q(this.hovered === key ? 6 : 3)).bg(this.hovered === key ? C.white : C.cream).rounded(4).border(1).border_color(C.ink)
+        .child(label(text, this.hovered === key ? size : Math.max(9, size - 3), C.ink).font_semibold()));
     scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR_HIT))
-      .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
+      .on_hover(doorHover("door-store")).cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
     scene.child(div().id("floor-breakroom-door").absolute().left(q(BREAK_DOOR.x)).top(q(BREAK_DOOR.y)).w(q(BREAK_DOOR.w)).h(q(BREAK_DOOR_HIT))
-      .cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
+      .on_hover(doorHover("door-break")).cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
+    scene.child(doorTag(STORE_DOOR, "Store Room", "door-store")).child(doorTag(BREAK_DOOR, "Break Room", "door-break"));
     // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
@@ -2883,7 +2911,7 @@ export default class Factory extends View {
   // Break room (UX-066): starred answers and reports (pins.py, this machine only) and links to reference files
   openBreakroom(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.storeroom = null;
-    this.breakroom = { open: -1, note: "" };
+    this.breakroom = { open: -1, note: "", room: "" };
     cx.notify();
     return tracked(cx, async (cx) => { await this.loadPins(cx); });
   }
@@ -2927,6 +2955,8 @@ export default class Factory extends View {
     if (!this.breakroom) return;
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.breakroom === "label") { const ok = ["starred", "settings", "reference", "resting", ""]; if (ok.includes(cmd.name)) this.breakroom = { ...this.breakroom, room: cmd.name, open: -1 }; cx.notify(); return; } // UX-159: a label on the floor
+    if (cmd.breakroom === "scroll-end") { this.breakScroll.scroll_to_item(this.breakLast ?? 0); cx.notify(); return; } // UX-164
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
@@ -2938,7 +2968,7 @@ export default class Factory extends View {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
     this.storeroom = { open: -1, note: "", started: {} };
     cx.notify();
-    for (const ms of [250, 1000]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
+    for (const ms of [250, 1000, 2500]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
     return tracked(cx, async (cx) => {
       this.archive = await this.readArchive();
       if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The cabinets could not be read: ${this.archiveWhy}` };
@@ -3002,43 +3032,60 @@ export default class Factory extends View {
     });
   }
 
+  // UX-158: the store room is a basement floor; cabinets and racks are sprites on it, each with a label. Only a label opens its text.
   storeroomView() {
-    const s = this.storeroom, c = this.archive[s.open];
-    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the basement: the art sits beside the cabinets, never under their text
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(16).items_start().rounded(10).overflow_hidden().bg("#2A2D33").border(2).border_color(C.ink) // the basement: a dark concrete floor; items_start: the content sits at the top, not centred
-        .child(v_flex().flex_1().h_full().min_h(0).min_w(0).gap(8).children(kids))
-        .when(!c, (e) => e.child(image(`${CUT}/room-storage.png`).w(520).h(416).flex_none()))); // the sprites' storage room fills the right side
+    const s = this.storeroom, c = this.archive[s.open], making = s.open === -2;
+    const width = this.widthCap ? Math.min(this.widthCap, this.size.width) : this.size.width;
     const lit = (b) => div().flex_none().rounded(6).bg(C.cream).child(b); // light buttons: the plain button is ink on nothing, near invisible on the dark floor
     const note = s.note ? [label(s.note, 12, C.white).font_semibold().w_full().min_w(0).whitespace_normal()] : [];
     const box = (id, title, text) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
       .child(label(title, 11, C.muted).font_semibold())
-      .child(div().id(id).max_h(180).overflow_y_scrollbar().child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
-    if (c) return room(
-      h_flex().flex_none().gap(6).items_center().child(label(`Cabinet: ${c.label}`, 14, C.white).font_semibold().flex_1().min_w(0))
-        .when(!c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
-        .child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx)))),
-      label("Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent.", 12, C.white).w_full().min_w(0).whitespace_normal(),
-      ...note,
-      v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+      .child(div().id(id).w_full().min_w(0).child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    const wide = width >= STORE_WIDE, open = !!c || making;
+    const drawerW = wide ? 340 : Math.max(300, width - 44);
+    const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
+        .when(!!c && !c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
+        .when(open, (e) => e.child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))))))
+      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
+      .children(note)
+      .when(making, (e) => e.child(h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
+        .child(lit(button("cabinet-new", "Make cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx))))))
+      .when(!!c, (e) => e.child(v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
         .child(box("cabinet-memory", "Memory", c.memory))
         .child(box("cabinet-transcript", "Chat Transcript", c.transcript))
         .child(label(`Notes (${c.notes.length})`, 12, C.white).font_semibold())
-        .children(c.notes.map((n, i) => box(`cabinet-note-${i}`, n.name, n.text))));
-    return room(
-      h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.white).font_semibold()).child(div().flex_1())
-        .child(lit(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); }))),
-      label("The basement: filing cabinets, one per subject that is not a repo. Shut ones cost nothing.", 12, C.white).w_full().min_w(0).whitespace_normal(),
-      h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
-        .child(lit(button("cabinet-new", "New cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx)))),
-      ...note,
-      v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
-        .child(label(`Cabinets (${this.archive.length})`, 12, C.white).font_semibold())
-        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
-        .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.ink)
-          .child(image(`${CUT}/cabinet-${x.archive ? 2 : i % 2 ? 1 : 0}.png`).w(30).h(60).flex_none()) // the human's filing cabinet sprite: wood, grey, green for the Archive
-          .child(label(x.label, 14, C.ink).font_semibold().flex_1().min_w(0))
+        .children(c.notes.map((n, i) => box(`cabinet-note-${i}`, n.name, n.text)))
+        .child(label("End of list", 11, C.white).w_full().py(6))))
+      .when(!c && !making, (e) => e.child(v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(6).overflow_y_scrollbar()
+        .when(!this.archive.length, (x) => x.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
+        .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(6).rounded(7).bg(C.white)
+          .child(label(x.label, 13, C.ink).font_semibold().flex_1().min_w(0))
           .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
-          .child(button(`cabinet-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); })))));
+          .child(button(`cabinet-list-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); }))))));
+    // the floor: the basement sprite with the cabinets and racks standing on it, scaled to the room left over
+    const availW = width - 44 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 24 - 52 - 8;
+    const k = Math.max(0.2, Math.min(availW / STORE_FLOOR.w, availH / STORE_FLOOR.h)), q = (v) => Math.round(v * k);
+    const spots = storeSpots(this.archive);
+    const tag = (id, text, x, y, on, fn) => { // drawn after every sprite, so it sits over them
+      const t = text.length > 18 ? `${text.slice(0, 17)}…` : text, w = t.length * 6.5 + 14;
+      return div().id(id).absolute().left(q(x) - Math.round(w / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : id === "cabinet-add" ? "#e8f3df" : "#fffbe9")
+        .cursor_pointer().on_click(fn).child(label(t, 11, "#3b2a0c").font_semibold().whitespace_nowrap());
+    };
+    const floor = div().id("storeroom-floor").relative().flex_none().w(q(STORE_FLOOR.w)).h(q(STORE_FLOOR.h))
+      .child(image(`${CUT}/basement-floor.png`).absolute().left(0).top(0).w(q(STORE_FLOOR.w)).h(q(STORE_FLOOR.h)))
+      .children(STORE_FURNITURE.map(([n, x, y, w, h]) => image(`${CUT}/${n}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h))))
+      .children(spots.map((p) => image(`${CUT}/${p.sprite}.png`).absolute().left(q(p.x)).top(q(p.y)).w(q(p.w)).h(q(p.h))))
+      .children(spots.map((p) => tag(`cabinet-show-${p.i}`, p.label, p.lx, p.ly, s.open === p.i, (_e, cx) => { this.storeroom = { ...s, open: p.i, note: "" }; cx.notify(); })))
+      .child(tag("cabinet-add", "+ New cabinet", STORE_NEW.x, STORE_NEW.y, making, (_e, cx) => { this.storeroom = { ...s, open: -2, note: "" }; cx.notify(); }));
+    return div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(10).gap(8).rounded(10).overflow_hidden().bg("#2A2D33").border(2).border_color(C.ink)
+        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.white).font_semibold()).child(div().flex_1())
+          .child(lit(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); }))))
+        .child(h_flex().flex_1().min_h(0).min_w(0).gap(12).items_start()
+          .when(wide || !open, (e) => e.child(div().flex_1().min_w(0).flex().justify_center().child(floor)))
+          .when(wide || open, (e) => e.child(drawer))));
   }
 
   // the command's way to open a reference file; a click goes through the link helper
@@ -3064,14 +3111,6 @@ export default class Factory extends View {
             .on_link_click((url, cx) => this.followLink(url, cx)))));
   }
 
-  // UX-154: the empty room with each piece of furniture placed on it, drawn beside the list (never under its text)
-  breakRoomPicture() {
-    const k = 0.4, q = (v) => Math.round(v * k), room = BREAK_ROOM_AT;
-    return div().id("breakroom-room").relative().flex_none().w(q(room.w)).h(q(room.h))
-      .child(image(`${CUT}/room-break-empty.png`).absolute().left(0).top(0).w(q(room.w)).h(q(room.h)))
-      .children(BREAK_FURNITURE.map(([name, x, y, w, h]) => image(`${CUT}/furniture-${name}.png`).absolute().left(q(x - room.x)).top(q(y - room.y)).w(q(w)).h(q(h))));
-  }
-
   // UX-159: the agents that are staffed and idle (nothing to do, no question open), on every floor and in the building
   resting() {
     return [...this.floors, BUILDING].flatMap((f) => this.seats(f).filter((s) => s.staffed && s.status === "idle").map((s) => ({ floor: f.name ?? f.id, role: s.role })));
@@ -3080,37 +3119,69 @@ export default class Factory extends View {
   breakroomView() {
     const b = this.breakroom;
     if (this.pins[b.open]) return this.pinView(this.pins[b.open], b.open);
+    const width = this.widthCap ? Math.min(this.widthCap, this.size.width) : this.size.width;
+    const lit = (x) => div().flex_none().rounded(6).bg(C.cream).child(x);
     const name = (id) => [...this.floors, BUILDING].find((f) => f.id === id)?.name ?? id;
-    const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
+    const room = b.room || "", resting = this.resting();
+    const byFloor = Object.entries(resting.reduce((m, a) => { (m[a.floor] ??= []).push(roleName(a.role)); return m; }, {}));
+    const pin = (p, i) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
       .child(h_flex().gap(6).items_center()
         .child(label(`${p.kind === "answer" ? "Answer" : "Report"}  ·  ${name(p.floor)}  ·  ${p.when}`, 11, C.muted).font_semibold().flex_1().min_w(0))
         .child(button(`pin-show-${i}`, "Open", (_e, cx) => { this.breakroom = { ...b, open: i }; cx.notify(); }))
         .child(button(`pin-unstar-${i}`, "★ Unstar", (_e, cx) => this.star(p.kind, p.floor, p.when, p.text, cx)).bg(C.pale)))
       .child(label(preview(p.text), 13, C.ink).w_full().min_w(0).whitespace_normal())
       .when(!!pinReply(p), (e) => e.child(label(`Reply: ${preview(pinReply(p))}`, 13, C.muted).w_full().min_w(0).whitespace_normal()));
+    const say = (t, c = C.white) => label(t, 12, c).flex_none().w_full().min_w(0).whitespace_normal();
+    this.breakLast = room === "starred" ? Math.max(1, this.pins.length) : room === "resting" ? Math.max(1, byFloor.length) : BREAK_LINKS.length - 1; // the "End of list" row, for `breakroom-scroll-end`
+    const end = () => label("End of list", 11, C.white).w_full().py(6);
+    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
+    const wide = width >= BREAK_WIDE, open = !!room;
+    const drawerW = wide ? 340 : Math.max(300, width - 44);
+    const drawer = v_flex().id("breakroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#4A3F36")
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(label(title, 14, C.white).font_semibold().flex_1().min_w(0))
+        .when(open, (e) => e.child(lit(button("breakroom-room-back", "Back", (_e, cx) => this.breakCommand({ breakroom: "label", name: "" }, cx))))))
+      .child(say("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository."))
+      .when(!!b.note, (e) => e.child(say(b.note)))
+      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units, Reference on the shelf, Resting on the floor.")))
+      .when(room === "settings", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .child(say("Pace, weight and the weekly limit are set in Settings."))
+        .child(div().flex_none().child(lit(button("break-link-1", "Open Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
+      .when(room === "reference", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .children(BREAK_LINKS.slice(1).map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white)
+          .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
+          .child(this.linkTo(`break-link-${i + 2}`, `${this.root}/${l.path}`))))
+        .child(end())))
+      .when(room === "resting", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .when(!resting.length, (x) => x.child(say("Nobody is resting: everyone is working or waiting on you")))
+        .children(byFloor.map(([floor, roles]) => v_flex().w_full().min_w(0).gap(2).p(8).rounded(7).bg(C.white)
+          .child(label(`${floor} (${roles.length})`, 13, C.ink).font_semibold().w_full().min_w(0))
+          .child(label(roles.join(", "), 12, C.muted).w_full().min_w(0).whitespace_normal())))
+        .child(end())))
+      .when(room === "starred", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(6).track_scroll(this.breakScroll).overflow_y_scrollbar()
+        .when(!this.pins.length, (x) => x.child(say("Nothing starred yet: star an answer in the reader, or a report in History")))
+        .children(this.pins.map(pin))
+        .child(end())));
+    // the floor: the empty room sprite with the furniture on it, the resting agents sitting, and a label on the board, the units, the shelf and the floor
+    const availW = width - 44 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 24 - 52 - 8;
+    const k = Math.max(0.2, Math.min(availW / BREAK_ROOM_AT.w, availH / BREAK_ROOM_AT.h)), q = (v) => Math.round(v * k);
+    const tag = (id, text, x, y, on, fn) => div().id(id).absolute().left(q(x) - Math.round((text.length * 6.5 + 14) / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : "#fffbe9")
+      .cursor_pointer().on_click(fn).child(label(text, 11, "#3b2a0c").font_semibold().whitespace_nowrap());
+    const seated = resting.slice(0, BREAK_SEATS.length);
+    const go = (n) => (_e, cx) => this.breakCommand({ breakroom: "label", name: n }, cx);
+    const floor = div().id("breakroom-floor").relative().flex_none().w(q(BREAK_ROOM_AT.w)).h(q(BREAK_ROOM_AT.h))
+      .child(image(`${CUT}/room-break-empty.png`).absolute().left(0).top(0).w(q(BREAK_ROOM_AT.w)).h(q(BREAK_ROOM_AT.h)))
+      .children(BREAK_FURNITURE.map(([n, x, y, w, nw, nh]) => image(`${CUT}/furniture-${n}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(w * nh / nw))))
+      .children(seated.map((a, i) => image(`${CUT}/meet-${meetingCharacter(a.role)}f0.png`).absolute().left(q(BREAK_SEATS[i][0])).top(q(BREAK_SEATS[i][1])).w(q(36)).h(q(48))))
+      .children(BREAK_LABELS.map(([id, text, x, y]) => tag(`breakroom-label-${id}`, text, x, y, room === id, go(id))))
+      .child(tag("breakroom-label-resting", `Resting (${resting.length})${resting.length > seated.length ? `  +${resting.length - seated.length}` : ""}`, BREAK_RESTING_AT.x, BREAK_RESTING_AT.y, room === "resting", go("resting")));
     return div().id("breakroom").flex_1().min_h(0).min_w(0).flex().p(8)
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(12).items_start().rounded(10).overflow_hidden().bg(C.cream).border(2).border_color(C.navy) // UX-150: the room picture sits beside the list, never under its text
-        .child(v_flex().flex_1().min_h(0).min_w(0).gap(8)
-        .child(h_flex().flex_none().gap(6).items_center()
-          .child(label("Break room", 15, C.ink).font_semibold())
-          .child(div().flex_1())
-          .child(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); })))
-        .child(label("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository.", 12, C.muted).w_full().min_w(0).whitespace_normal())
-        .when(!!b.note, (e) => e.child(label(b.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
-        .child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
-          .child(label("Reference", 12, C.muted).font_semibold())
-          .children(BREAK_LINKS.map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.navy)
-            .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
-            .child(l.settings ? button(`break-link-${i + 1}`, "Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: i + 1 }, cx)) : this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`))))
-          .child(label(`Resting (${this.resting().length})`, 12, C.muted).font_semibold())
-          .when(!this.resting().length, (e) => e.child(label("Nobody is resting: everyone is working or waiting on you", 12, C.muted).w_full().min_w(0).whitespace_normal()))
-          .children(Object.entries(this.resting().reduce((m, a) => { (m[a.floor] ??= []).push(roleName(a.role)); return m; }, {})).map(([floor, roles]) => h_flex().w_full().min_w(0).gap(8).items_start()
-            .child(label(`${floor} (${roles.length})`, 12, C.ink).font_semibold().w(130).flex_none())
-            .child(label(roles.join(", "), 12, C.ink).flex_1().min_w(0).whitespace_normal())))
-          .child(label(`Pinned (${this.pins.length})`, 12, C.muted).font_semibold())
-          .when(!this.pins.length, (e) => e.child(label("Nothing starred yet: star an answer in the reader, or a report in History", 12, C.muted)))
-          .children(this.pins.map(pin))))
-        .child(this.breakRoomPicture()));
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(10).gap(8).rounded(10).overflow_hidden().bg("#2E2924").border(2).border_color(C.ink)
+        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-break.png`).w(25).h(44).flex_none()).child(label("Break Room", 15, C.white).font_semibold()).child(div().flex_1())
+          .child(lit(button("breakroom-close", "Close", (_e, cx) => { this.breakroom = null; cx.notify(); }))))
+        .child(h_flex().flex_1().min_h(0).min_w(0).gap(12).items_start()
+          .when(wide || !open, (e) => e.child(div().flex_1().min_w(0).flex().justify_center().child(floor)))
+          .when(wide || open, (e) => e.child(drawer))));
   }
 
   // everything the managers reported, whole and timed, newest first: the human's window into the work done
@@ -3506,7 +3577,6 @@ export default class Factory extends View {
             .child(label(n || k ? `${n} for you${k ? ` · ${k} marked` : ""}` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
         .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)).bg(C.cream))
-        .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)).bg(C.cream))
         .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))

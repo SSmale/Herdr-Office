@@ -50,7 +50,7 @@ class Holes(unittest.TestCase):
     def test_tokens_are_not_shown(self):
         self.refused(["env", "printenv", "printenv GH_TOKEN", "env | grep TOKEN", "export -p", "echo $GH_TOKEN", 'echo "x ${GITHUB_TOKEN}"',
                       "printf %s $GH_TOKEN", "gh auth token", "gh auth status -t", "gh auth status --show-token",
-                      "security find-generic-password -w -s svc", "op read op://v/i/f", "op item get x", "cat factory/my/floors.json",
+                      "security find-generic-password -w -s svc", "op read op://v/i/f", "op item get x", "cat factory/my/floors.json", "cat factory/state/app-token-herdr.json", "head state/app-token-alpha.json",
                       "grep gh_token my/floors.json", "jq . my/floors.json", "python3 -c 'print(open(\"my/floors.json\").read())'",
                       "echo $(printenv GH_TOKEN)", "bash -c 'env'"], manager=False)
         self.passes(["env FOO=1 make check", "env -u X make check", "gh auth status", "gh pr list", "echo hello", "export FOO=1",
@@ -75,7 +75,8 @@ class Holes(unittest.TestCase):
                       "python3 -c 'import signoff; signoff.sign()'", f"cp x {mine}/guard.py"], manager=False)
         self.passes([f"grep -n def {mine}/guard.py"], manager=False)
         for path, ok in (("guard.py", False), ("my/floors.json", False), ("state/signoffs.json", False),
-                         ("roles/dev.md", False), ("state/lamp/questions.md", True), ("inbox/lamp/a.md", True)):
+                         ("roles/dev.md", False), ("state/lamp/questions.md", True), ("inbox/lamp/a.md", True),
+                         ("my/tickets/lamp/DUX-002.md", True), ("my/floors.json", False), ("my/tickets/DUX.md", False)):
             with self.subTest(path=path):
                 self.assertEqual(guard.may_write(f"{mine}/{path}"), ok)
         self.assertTrue(guard.may_write("/elsewhere/factory/guard.py"))
@@ -114,6 +115,17 @@ class Ordinary(unittest.TestCase):
             with self.subTest(command):
                 self.assertIsNone(guard.refusal(command, True, "/tmp"))
 
+
+    def test_fd_duplication_is_not_a_write(self):
+        # `2>&1` splits into `>&` and `1`; from the factory folder `1` looked like a held file (health 2026-12-14)
+        factory = str(guard.FACTORY)
+        for command in ("gh run view 1 --log-failed 2>&1 | tail -15", "ls >&2", "ls 2>&1"):
+            with self.subTest(command):
+                self.assertIsNone(guard.refusal(command, True, factory))
+        self.assertIsNotNone(guard.refusal("echo x > roles/a.md", True, factory))
+        for command in ("echo x >& roles/a.md", "echo x &> roles/a.md", "echo x >&roles/a.md", "ls >& roles/a.md 2>&1"):
+            with self.subTest(command):  # PR 581 review: `>& file` writes stdout and stderr to the file
+                self.assertIsNotNone(guard.refusal(command, True, factory))
 
 
 if __name__ == "__main__":
