@@ -79,6 +79,7 @@ What is where. [Back to the README](../README.md). What to try now and what come
 | `factory/meetings.py` | Reads `state/<floor>/meetings/*.md` into records for the panel's Meetings tab |
 | `factory/history.py`, `my/digest.json` | The managers' history (`state/<floor>/history/<day>.md`), and the evening digest time |
 | `factory/gazette.py`, `state/gazette.json` | Turns each digest into a newspaper edition kept until read (not committed); `build` adds the one-page `page` and the floors' own items (`state/<floor>/gazette/*.md`, then moved to `used/`), `digest_text` the phone digest from it |
+| `factory/startup_weight.py` | Per role, the size and estimated tokens of what it loads at start, heaviest first (`<floor>` prints it; `tokens.py` writes `state/startup.json` for the Usage screen, FA-178) |
 | `factory/tokens.py` | Counts today's tokens from Claude Code's session logs into `state/tokens.json` (not committed): per floor, and an `agents` list per floor and role, worst first (FA-176) |
 | `factory/promptlog.py`, `docs/permission-prompts.md` | Notification hook that logs each tool permission prompt (tool, command shape, floor, role, time) to `state/prompts.jsonl` (not committed); `promptlog.py report [days]` counts them. [The result](permission-prompts.md) |
 | `factory/claude-hooks.json`, `factory/on-stop.sh`, `factory/stop-check.py` | Hooks: fallback status, passing unreported stops to the manager, and one retry for an agent stopping with a message unanswered or blocked with nothing asked |

@@ -112,6 +112,11 @@ def main():
     part = OUT.with_suffix(f".{os.getpid()}.part")
     part.write_text(json.dumps({"date": today.isoformat(), "floors": floors, "agents": worst_first(agents)}) + "\n")
     part.replace(OUT)
+    try:  # FA-178: what each role loads at start, for the same screen
+        import startup_weight
+        startup_weight.main([])
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

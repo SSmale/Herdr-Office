@@ -114,6 +114,13 @@ export async function tokenAgents(root) {
   return date === `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` ? agents ?? [] : [];
 }
 
+// What each role loads at start, written by factory/startup_weight.py: { floor id: { role: { bytes, tokens } } }
+export async function startupWeights(root) {
+  const text = await readTextFile(`${root}/factory/state/startup.json`);
+  if (!text) return {};
+  try { return JSON.parse(text); } catch { return {}; }
+}
+
 // Todo, doing and done per floor, written by factory/board.py: { floor id: { doing: { count, top }, todo, done } }
 export async function ticketBoard(root) {
   const text = await readTextFile(`${root}/factory/state/board.json`);

@@ -3,7 +3,7 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
-import { liveAgents, attachShells, floorState, tokensToday, tokenAgents, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
+import { liveAgents, attachShells, floorState, tokensToday, tokenAgents, startupWeights, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
 import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, findingsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
@@ -330,6 +330,7 @@ export default class Factory extends View {
       }));
     this.tokens = {};
     this.agentTokens = [];
+    this.startup = {};
     this.meetings = p.demo ? SAMPLE_MEETINGS : []; // every meeting held, newest first; `active` ones are on now
     this.slim = !!p.slim; // building shown as a narrow list of floors
     this.closed = !!p.closed; // floor panel hidden
@@ -722,13 +723,14 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, agentTokens = this.agentTokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
+    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, agentTokens = this.agentTokens, startup = this.startup, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
       state = await floorState(this.root, [...this.floors, BUILDING]);
       tokens = await tokensToday(this.root);
       agentTokens = await tokenAgents(this.root);
+      startup = await startupWeights(this.root);
       ci = await buildStatus(this.root);
       apps = await demoStatus(this.root, this.floors);
       board = await ticketBoard(this.root);
@@ -744,13 +746,14 @@ export default class Factory extends View {
     await this.readUpdate(cx);
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
-    if (JSON.stringify([live, state, tokens, agentTokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.agentTokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, agentTokens, startup, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.agentTokens, this.startup, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
       this.gazette = withRead(editions, this.readIds);
       this.offer();
       this.live = live;
       this.state = state;
       this.tokens = tokens;
       this.agentTokens = agentTokens;
+      this.startup = startup;
       this.board = board;
       this.ci = ci;
       this.usage = usage;
@@ -3269,13 +3272,19 @@ export default class Factory extends View {
   // FA-176: the worst agents today by cached tokens: the same rows `usage-agents` returns
   agentLines() {
     const k = (n) => amount(n);
-    return this.agentTokens.slice(0, 8).map((a) => `${a.floor} ${a.role}: ${a.turns} turns · context max ${k(a.max_context)} mean ${k(a.mean_context)} · cached ${k(a.cached)} · fresh ${k(a.fresh)} · ${a.ratio}x`);
+    return this.agentTokens.slice(0, 8).map((a) => `${a.floor} ${a.role}: ${a.turns} turns · context max ${k(a.max_context)} mean ${k(a.mean_context)} · cached ${k(a.cached)} · fresh ${k(a.fresh)} · ${a.ratio}x${this.startLine(a)}`);
+  }
+
+  // FA-178: what the role loads at start (estimate: chars / 4), from startup.json
+  startLine(a) {
+    const w = this.startup?.[a.floor]?.[a.role] ?? this.startup?.[a.floor]?.[a.role.replace(/\d+$/, "")];
+    return w ? ` · starts with ~${amount(w.tokens)}` : "";
   }
 
   agentTable() {
     const lines = this.agentLines();
     return v_flex().id("agent-tokens").flex_none().gap(2)
-      .child(label("WORST AGENTS TODAY (turns · context max/mean · cached · fresh · cached per fresh)", 11, C.ink).font_semibold())
+      .child(label("WORST AGENTS TODAY (turns · context max/mean · cached · fresh · cached per fresh · starts with, estimate)", 11, C.ink).font_semibold())
       .children(lines.length ? lines.map((t) => label(t, 11, C.ink).w_full().min_w(0).whitespace_normal()) : [label("no agent turns counted today", 11, C.muted)]);
   }
 

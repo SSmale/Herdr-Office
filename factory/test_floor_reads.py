@@ -21,6 +21,7 @@ ALLOWED = {
     "consolidate.py": (3, "runs on the node through hc exec --on"),
     "audit.py": (2, "builds a transcript folder name from the path; reads no floor file"),
     "tokens.py": (2, "builds a transcript folder name from the path; reads no floor file"),
+    "startup_weight.py": (2, "sizes of a local floor's CLAUDE.md and handover; a node floor has no path and is skipped"),
     "checkouts.py": (2, "local git of a floor that has a path; a node floor has none and is skipped"),
     "ci.py": (2, "asks a local checkout's forge; a node floor has no path and is skipped"),
     "health.py": (6, "local git of a floor that has a path; a node floor has none and is skipped"),
