@@ -951,6 +951,11 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
         self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
+        self.assertEqual(self.js('parseCommand("breakroom-demo-pins")'), {"breakroom": "demo-pins", "n": 55})
+        self.assertEqual(self.js('parseCommand("breakroom-demo-pins-60")'), {"breakroom": "demo-pins", "n": 60})
+        self.assertEqual(self.js('parseCommand("storeroom-demo-long")'), {"storeroom": "demo-long", "n": 300})
+        self.assertEqual(self.js('parseCommand("small-window")'), {"smallWindow": "on"})
+        self.assertEqual(self.js('parseCommand("small-window-off")'), {"smallWindow": "off"})
         self.assertEqual(self.js('parseCommand("breakroom-label-resting")'), {"breakroom": "label", "name": "resting"})  # UX-159
         self.assertEqual(self.js('parseCommand("breakroom-scroll-end")'), {"breakroom": "scroll-end"})  # UX-164
         self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})

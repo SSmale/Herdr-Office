@@ -588,6 +588,11 @@ export default class Factory extends View {
       this.paneSpot = { text: `${cmd.scrollPane} ${cmd.scrollTo} | before: ${before} | after: `, spot, ticks: 0 }; // the 1 s timer finishes it after the frame
       return;
     }
+    if (cmd.smallWindow) { // `small-window[-off]`: draw the panel 705 x 476, the human's small window; the clipboard says what it did
+      this.widthCap = cmd.smallWindow === "off" ? null : 705; this.heightCap = cmd.smallWindow === "off" ? null : 476;
+      this.copy(`window: ${this.widthCap ?? "full"} x ${this.heightCap ?? "full"}\nnarrow: ${isNarrow(this.widthCap ?? this.size.width) ? "yes" : "no"}`, cx);
+      return;
+    }
     if (cmd.panelWidth) { // `panel-width <px|off>`: the panel is drawn that wide, as a small window would (UX-162)
       this.widthCap = cmd.panelWidth === "off" ? null : Math.max(400, Number(cmd.panelWidth));
       this.copy(`width: ${this.widthCap ?? "window"}\nnarrow: ${isNarrow(this.widthCap ?? this.size.width) ? "yes" : "no"}`, cx);
@@ -2918,7 +2923,7 @@ export default class Factory extends View {
 
   async loadPins(cx) {
     try {
-      this.pins = this.demo ? SAMPLE_PINS : JSON.parse(await this.py("pins.py", ["show"]));
+      this.pins = this.demo ? (this.pinsDemo ?? SAMPLE_PINS) : JSON.parse(await this.py("pins.py", ["show"]));
     } catch (e) {
       if (this.breakroom) this.breakroom = { ...this.breakroom, note: `Pins not read: ${e.message ?? e}` };
     }
@@ -2945,6 +2950,11 @@ export default class Factory extends View {
   breakCommand(cmd, cx) {
     const room = () => this.breakroom ?? this.openBreakroom(cx) ?? this.breakroom;
     if (cmd.breakroom === "open") return this.openBreakroom(cx);
+    if (cmd.breakroom === "demo-pins") { // QA, demo only: n sample stars (the first has 3000 characters) so the long list and the whole-item check can be seen
+      if (!this.demo) { this.copy("demo only", cx); return; }
+      this.pinsDemo = this.pins = Array.from({ length: cmd.n }, (_, i) => ({ id: `d${i}`, kind: i % 2 ? "report" : "answer", floor: "lamp", when: `2026-12-${String(1 + (i % 28)).padStart(2, "0")}`, text: i === 0 ? "x".repeat(3000) : `Sample starred item ${i + 1}: a short answer kept for later.`, reply: i % 3 ? "" : `lamp: reply ${i + 1}`, at: cmd.n - i }));
+      this.openBreakroom(cx); this.copy(`pins: ${this.pins.length}`, cx); return;
+    }
     if (cmd.breakroom === "pin") { // star the nth answer you sent (`answer`) or the nth report of the open History (`report`)
       if (cmd.kind === "answer") { const m = (this.order?.sent ?? [])[cmd.n - 1]; if (m) return this.star("answer", m.floor, `${m.id}`, m.text, cx, m.reply); return; }
       const e = (this.history?.days ?? []).flatMap((d) => d.entries.map((x) => ({ ...x, day: d.day })))[cmd.n - 1];
@@ -2995,6 +3005,12 @@ export default class Factory extends View {
     if (cmd.storeroom === "open") return this.openStoreroom(cx);
     if (cmd.storeroom === "count") { // reads the cabinets itself if the screen is not open; "unreadable: <reason>" when it cannot
       return tracked(cx, async (cx) => { if (!this.storeroom) this.archive = await this.readArchive(); this.copy(this.archiveWhy ? `unreadable: ${this.archiveWhy}` : `${this.archive.length}`, cx); });
+    }
+    if (cmd.storeroom === "demo-long") { // QA, demo only: a cabinet whose transcript has n lines, opened
+      if (!this.demo) { this.copy("demo only", cx); return; }
+      const transcript = Array.from({ length: cmd.n }, (_, i) => `${i % 2 ? "Agent" : "You"}: line ${i + 1} of the cabinet transcript`).join("\n");
+      this.archive = [...SAMPLE_CABINETS, { id: "long", label: "Long cabinet", archive: false, notes: [], memory: "# Long cabinet", transcript }];
+      this.openStoreroom(cx); this.storeroom = { ...this.storeroom, open: this.archive.length - 1 }; this.copy(`transcript lines: ${cmd.n}`, cx); return;
     }
     if (!this.storeroom) return;
     if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1, note: "" }; cx.notify(); return; }
