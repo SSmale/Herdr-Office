@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.173.0 (2026-12-29)
+
+### Features
+- each cabinet shows if its agent runs, with Open terminal, Start and Stop (UX-185)
+
+### Fixes
+- Title Case for the cabinet's Open Terminal button (UX-185)
+
+### Other
+- Merge pull request #603 from SSmale/dev/ux-185
+
 ## 0.172.1 (2026-12-29)
 
 ### Other
