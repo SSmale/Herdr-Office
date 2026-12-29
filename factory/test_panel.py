@@ -360,8 +360,8 @@ class Buttons(unittest.TestCase):
         self.assertIn('.id("floor-breakroom-door")', floor)
         self.assertIn("this.openStoreroom(cx)", floor)
         self.assertNotIn('button("breakroom-open"', panel)  # UX-154: the doors are the way in
-        self.assertIn('"Store room", "door-store"', floor)  # a label under each door, bigger on hover
-        self.assertIn('"Break room", "door-break"', floor)
+        self.assertIn('"Store Room", "door-store"', floor)  # a label under each door, bigger on hover
+        self.assertIn('"Break Room", "door-break"', floor)
         self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
