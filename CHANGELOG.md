@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.168.0 (2026-12-29)
+
+### Features
+- old state and inbox files move to a per-floor archive, never deleted (FA-011)
+
+### Other
+- Merge pull request #594 from SSmale/dev/fa-011
+- Merge branch 'main' into dev/fa-011
+
 ## 0.167.0 (2026-12-29)
 
 ### Features
