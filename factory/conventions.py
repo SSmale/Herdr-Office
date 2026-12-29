@@ -4,6 +4,7 @@
   conventions.py check <floor> --body-file <path> [--issue|--pr] [--title "<title>"]   checks a draft body, offline
   conventions.py check <floor> --pr <n>|--issue <n>      reads the item from the floor's repository (GitHub, read only)
   conventions.py sweep <floor>                           lists merged pull requests whose issue is still open, and closed issues with a stale label
+  conventions.py sweep <floor> --commands                prints one `community.py label <floor> <n> remove <label>` line per stale label
   conventions.py templates <floor>                       writes the issue and pull request templates into the floor's working tree (never pushes)
 
 Rules: `factory/conventions/<github|gitea|gitlab>.json` is the default; the floor's own `.herdr/conventions.json` overrides
@@ -123,6 +124,13 @@ def draft_outside(floor_dir, repo, rules, items):
     return out
 
 
+def label_commands(rules, floor_id, closed_issues):
+    """One `community.py label ... remove` line per closed issue that keeps a stale label (FA-174)."""
+    stale = set(rules.get("labels", {}).get("remove_when_closed") or [])
+    return [f"python3 -I {FACTORY}/community.py label {floor_id} {i['number']} remove {lab}"
+            for i in closed_issues for lab in sorted(stale & set(i.get("labels", [])))]
+
+
 def write_templates(rules, root):
     root, written = Path(root).resolve(), []
     for group in (rules.get("templates") or {}).values():
@@ -219,7 +227,7 @@ def main(argv):
             item = get(f"/{'pulls' if kind == 'pr' else 'issues'}/{rest[1]}")
             found = check_item(rules, kind, item.get("title", ""), item.get("body") or "", _labels(item))
             code, msg = (1, "\n".join(found)) if found else (0, "ok")
-        elif cmd == "sweep" and not rest:
+        elif cmd == "sweep" and rest in ([], ["--commands"]):
             _, get, why = _online(floor_id, f)
             if not get:
                 print(why)
@@ -230,6 +238,9 @@ def main(argv):
             def state(n):
                 i = get(f"/issues/{n}")
                 return i.get("state", ""), _labels(i)
+            if rest:
+                print("\n".join(label_commands(rules, floor_id, closed)) or "none")
+                return 0
             found = sweep(rules, prs, state, closed)
             note = FACTORY / "state" / floor_id / "conventions-sweep.txt"  # the floor card counts these lines
             try:

@@ -29,3 +29,4 @@ next. It is short, friendly and honest; it promises nothing about dates or fixes
 
 ## Convention drafts (FA-174)
 On every loop run `python3 -I __REPO__/factory/conventions.py draft <floor>` and `python3 -I __REPO__/factory/conventions.py sweep <floor>`. `draft` writes one fixed-text draft per outside issue or pull request that breaks the rules (once; no model writes it). Add nothing to those drafts and post nothing: Send stays the human's.
+Then run `python3 -I __REPO__/factory/conventions.py sweep <floor> --commands` and run each `community.py label <floor> <n> remove <label>` line it prints (stale labels on closed issues); nothing else is changed.

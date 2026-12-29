@@ -30,7 +30,9 @@ class RoleRules(unittest.TestCase):  # FA-117
         m = (ROOT / "factory/roles/manager.md").read_text()
         self.assertIn("check <floor> --pr <n>", m)
         self.assertIn("conventions.py sweep", m)
-        self.assertIn("conventions.py draft", (ROOT / "factory/roles/community-manager.md").read_text())
+        cm = (ROOT / "factory/roles/community-manager.md").read_text()
+        self.assertIn("conventions.py draft", cm)
+        self.assertIn("sweep <floor> --commands", cm)
 
     def test_manager_merge_is_one_permit_question(self):  # FA-052
         text = (ROOT / "factory/roles/manager.md").read_text()

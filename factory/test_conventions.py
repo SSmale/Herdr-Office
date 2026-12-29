@@ -119,3 +119,11 @@ class DraftTest(unittest.TestCase):  # FA-174
         with tempfile.TemporaryDirectory() as d:
             conventions.draft_outside(d, "a/b", GH, [self.ITEM])
             self.assertEqual(community.count(d), 1)
+
+
+class LabelCommandsTest(unittest.TestCase):  # FA-174
+    def test_one_line_per_stale_label(self):
+        rules = {"labels": {"remove_when_closed": ["needs-triage"]}}
+        out = conventions.label_commands(rules, "lamp", [{"number": 4, "labels": ["needs-triage", "bug"]}, {"number": 5, "labels": ["bug"]}])
+        self.assertEqual(len(out), 1)
+        self.assertTrue(out[0].endswith("community.py label lamp 4 remove needs-triage"))
