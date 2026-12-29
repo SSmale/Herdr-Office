@@ -363,6 +363,7 @@ export default class Factory extends View {
     this.chatDrafts = new Map(); // what is typed under each agent's chat, until sent
     this.chatSent = new Map(); // per agent: what was sent and the transcript does not show yet
     this.chatNote = ""; // why the last send did not go
+    this.storeScroll = ScrollHandle.new(); // the open cabinet keeps a handle so `storeroom-scroll-end` can reach the end of a long transcript
     this.breakScroll = ScrollHandle.new(); // the break room list keeps its place while an item is open
     this.inboxScroll = ScrollHandle.new(); this.pageScroll = ScrollHandle.new(); this.buildScroll = ScrollHandle.new(); // UX-162: the stacked layout's scrolling panes
     this.settingsScroll = ScrollHandle.new(); this.rulesDrawn = -1; // -1: not drawn // UX-166: the Settings body's scrolling and how many floor rule rows the last draw made
@@ -2966,7 +2967,7 @@ export default class Factory extends View {
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
     if (cmd.breakroom === "label") { const ok = ["starred", "settings", "reference", "resting", ""]; if (ok.includes(cmd.name)) this.breakroom = { ...this.breakroom, room: cmd.name, open: -1 }; cx.notify(); return; } // UX-159: a label on the floor
-    if (cmd.breakroom === "scroll-end") { this.breakScroll.scroll_to_item(this.breakLast ?? 0); cx.notify(); return; } // UX-164
+    if (cmd.breakroom === "scroll-end") { const h = this.breakScroll, spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`, before = spot(); const to = cmd.item ?? this.breakLast ?? 0; h.scroll_to_item(to); cx.notify(); this.paneSpot = { text: `breakroom scroll-end (item ${to}) | before: ${before} | after: `, spot, ticks: 0 }; return; } // UX-164: the clipboard says where the list was and, 1 s later, where it is
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
@@ -3014,6 +3015,10 @@ export default class Factory extends View {
     }
     if (!this.storeroom) return;
     if (cmd.storeroom === "show") { if (this.archive[cmd.n - 1]) this.storeroom = { ...this.storeroom, open: cmd.n - 1, note: "" }; cx.notify(); return; }
+    if (cmd.storeroom === "scroll-end") { // QA: the open cabinet's text to its "End of list" row; the clipboard says where it was and, 1 s later, where it is (a frame must be drawn: shoot or look)
+      const h = this.storeScroll, spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`, before = spot();
+      h.scroll_to_item(this.storeLast ?? 0); cx.notify(); this.paneSpot = { text: `storeroom scroll-end (item ${this.storeLast ?? 0}) | before: ${before} | after: `, spot, ticks: 0 }; return;
+    }
     if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1, note: "" }; cx.notify(); return; }
     if (cmd.storeroom === "new") return this.newCabinet(cmd.name || this.cabinetInput.value(), cx);
     if (cmd.storeroom === "start") return this.startCabinet(cx);
@@ -3057,6 +3062,7 @@ export default class Factory extends View {
     const box = (id, title, text) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
       .child(label(title, 11, C.muted).font_semibold())
       .child(div().id(id).w_full().min_w(0).child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    this.storeLast = c ? 3 + c.notes.length : 0; // the "End of list" row of the open cabinet
     const wide = width >= STORE_WIDE, open = !!c || making;
     const drawerW = wide ? 340 : Math.max(300, width - 44);
     const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
@@ -3068,7 +3074,7 @@ export default class Factory extends View {
       .children(note)
       .when(making, (e) => e.child(h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
         .child(lit(button("cabinet-new", "Make cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx))))))
-      .when(!!c, (e) => e.child(v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+      .when(!!c, (e) => e.child(v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.storeScroll).overflow_y_scrollbar()
         .child(box("cabinet-memory", "Memory", c.memory))
         .child(box("cabinet-transcript", "Chat Transcript", c.transcript))
         .child(label(`Notes (${c.notes.length})`, 12, C.white).font_semibold())

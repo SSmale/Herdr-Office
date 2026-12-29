@@ -454,7 +454,7 @@ class Buttons(unittest.TestCase):
         self.assertIn("cabinet-add", view)
         self.assertIn("End of list", view)
         self.assertNotIn("room-storage", view)
-        self.assertIn(".flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()", view)  # long text scrolls inside its own view
+        self.assertIn(".flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.storeScroll).overflow_y_scrollbar()", view)  # long text scrolls inside its own view
         for n in ("basement-floor", "store-00", "store-01", "store-03", "store-04", "store-05", "store-06", "store-11", "store-12", "store-13"):
             png = (SOURCE.parent / "assets" / "cut17" / f"{n}.png").read_bytes()
             self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n", n)
@@ -958,6 +958,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("small-window-off")'), {"smallWindow": "off"})
         self.assertEqual(self.js('parseCommand("breakroom-label-resting")'), {"breakroom": "label", "name": "resting"})  # UX-159
         self.assertEqual(self.js('parseCommand("breakroom-scroll-end")'), {"breakroom": "scroll-end"})  # UX-164
+        self.assertEqual(self.js('parseCommand("breakroom-scroll-to-10")'), {"breakroom": "scroll-end", "item": 10})
+        self.assertEqual(self.js('parseCommand("storeroom-scroll-end")'), {"storeroom": "scroll-end"})
         self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})
         self.assertIn("Resting (", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
