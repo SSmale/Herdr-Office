@@ -415,7 +415,7 @@ class Buttons(unittest.TestCase):
         files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
         for path in re.findall(r"`(factory/mods/factory/assets/cut17/[\w.-]+\.(?:png|jpg))`", files):
             self.assertTrue((SOURCE.parents[3] / path).exists(), path)
-        for name in ("room-break", "room-storage"):
+        for name in ("room-break",):
             png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
             self.assertEqual(png[25], 6, name)
 
@@ -428,7 +428,7 @@ class Buttons(unittest.TestCase):
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
         self.assertIn("No cabinets", view)
-        self.assertIn("cabinet-${", view)  # UX-158: the human's filing cabinet sprite, not an emoji
+        self.assertIn("cabinet-${", panel)  # UX-158: the human's filing cabinet sprite, not an emoji
         self.assertNotIn("🗄", view)
         self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
         self.assertIn("lit(button(", view)
@@ -441,15 +441,17 @@ class Buttons(unittest.TestCase):
         self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
         for n in range(4):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"cabinet-{n}.png").exists())
-        self.assertIn("room-storage.png", view)
-        self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
-        self.assertIn(".items_start()", view)  # the content sits at the top, not centred
-        self.assertIn(".flex_1().h_full()", view)
-        self.assertIn("Not read", view)
-        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.png").exists())
-        png = (SOURCE.parent / "assets" / "cut17" / "room-storage.png").read_bytes()
-        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(png[25], 6)  # RGBA: the magenta is keyed out
+        # UX-158: the room is a floor: the basement sprite with cabinets and racks standing on it, a label on each
+        self.assertIn("basement-floor.png", view)
+        self.assertIn("storeSpots(this.archive)", view)
+        self.assertIn("cabinet-show-${p.i}", view)  # the label opens the text; the sprite alone does not
+        self.assertIn("cabinet-add", view)
+        self.assertIn("End of list", view)
+        self.assertNotIn("room-storage", view)
+        self.assertIn(".flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()", view)  # long text scrolls inside its own view
+        for n in ("basement-floor", "store-00", "store-01", "store-03", "store-04", "store-05", "store-06", "store-11", "store-12", "store-13"):
+            png = (SOURCE.parent / "assets" / "cut17" / f"{n}.png").read_bytes()
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n", n)
 
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()

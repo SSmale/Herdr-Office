@@ -84,6 +84,24 @@ const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
 const MEETING = { id: "meeting-room", name: "Meeting room" }; // the room where agents meet: a view, not a floor
 const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
+// UX-158: the store room floor (the accepted mockup): the basement sprite is 1119 x 797; items are placed by top-left x, y, width, height
+const STORE_FLOOR = { w: 1119, h: 797 }, STORE_WIDE = 900, STORE_NEW = { x: 494, y: 581 };
+const STORE_FURNITURE = [["store-04", 235, 415, 150, 174], ["store-06", 424, 498, 150, 141], ["store-05", 543, 540, 150, 159], ["store-11", 417, 633, 44, 61], ["store-13", 798, 528, 44, 62], ["store-12", 612, 395, 55, 75]];
+const STORE_RACKS = [["store-00", 561, 171, 178, 259, 633, 329], ["store-01", 693, 199, 157, 292, 753, 398], ["store-03", 807, 255, 162, 298, 869, 451]]; // sprite, x, y, w, h, label x, label y
+// Where each cabinet stands: the Archive on the first rack, six along the left wall, six in a row at the front (right of the bin, so none stands on it), then the other two racks
+function storeSpots(list) {
+  const slots = [];
+  for (let i = 0; i < 6; i++) { const x = 34 + 78 * i, y = Math.round(364 - 40.6 * i); slots.push({ sprite: `cabinet-${[0, 0, 1, 2, 3, 1][i]}`, x, y, w: 56, h: 112, lx: x + 36, ly: y + 90 }); }
+  for (let i = 0; i < 6; i++) slots.push({ sprite: `cabinet-${i % 4}`, x: 475 + 78 * i, y: 650, w: 56, h: 112, lx: 511 + 78 * i, ly: 740 });
+  const rack = (r) => ({ sprite: r[0], x: r[1], y: r[2], w: r[3], h: r[4], lx: r[5], ly: r[6] });
+  const out = [];
+  let n = 0;
+  list.forEach((x, i) => {
+    const at = x.archive ? rack(STORE_RACKS[0]) : n < slots.length ? slots[n++] : STORE_RACKS[n - slots.length + 1] ? rack(STORE_RACKS[1 + n++ - slots.length]) : null;
+    if (at) out.push({ i, label: x.label, ...at });
+  });
+  return out.sort((a, b) => (a.y + a.h) - (b.y + b.h)); // far ones first, so near ones stand in front
+}
 const NARROW_BUILDING = 420, NARROW_PANE = 380; // UX-162: pane heights in the stacked layout
 const SIDE = 270, HEADER = 52, RAIL = 156, SMALLEST_H = 360; // SMALLEST_H: the shortest panel `chat-height min` draws
 
@@ -2938,7 +2956,7 @@ export default class Factory extends View {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
     this.storeroom = { open: -1, note: "", started: {} };
     cx.notify();
-    for (const ms of [250, 1000]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
+    for (const ms of [250, 1000, 2500]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
     return tracked(cx, async (cx) => {
       this.archive = await this.readArchive();
       if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The cabinets could not be read: ${this.archiveWhy}` };
@@ -3002,43 +3020,60 @@ export default class Factory extends View {
     });
   }
 
+  // UX-158: the store room is a basement floor; cabinets and racks are sprites on it, each with a label. Only a label opens its text.
   storeroomView() {
-    const s = this.storeroom, c = this.archive[s.open];
-    const room = (...kids) => div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8) // the basement: the art sits beside the cabinets, never under their text
-      .child(h_flex().flex_1().min_h(0).min_w(0).p(12).gap(16).items_start().rounded(10).overflow_hidden().bg("#2A2D33").border(2).border_color(C.ink) // the basement: a dark concrete floor; items_start: the content sits at the top, not centred
-        .child(v_flex().flex_1().h_full().min_h(0).min_w(0).gap(8).children(kids))
-        .when(!c, (e) => e.child(image(`${CUT}/room-storage.png`).w(520).h(416).flex_none()))); // the sprites' storage room fills the right side
+    const s = this.storeroom, c = this.archive[s.open], making = s.open === -2;
+    const width = this.widthCap ? Math.min(this.widthCap, this.size.width) : this.size.width;
     const lit = (b) => div().flex_none().rounded(6).bg(C.cream).child(b); // light buttons: the plain button is ink on nothing, near invisible on the dark floor
     const note = s.note ? [label(s.note, 12, C.white).font_semibold().w_full().min_w(0).whitespace_normal()] : [];
     const box = (id, title, text) => v_flex().w_full().min_w(0).gap(3).p(8).rounded(7).bg(C.white)
       .child(label(title, 11, C.muted).font_semibold())
-      .child(div().id(id).max_h(180).overflow_y_scrollbar().child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
-    if (c) return room(
-      h_flex().flex_none().gap(6).items_center().child(label(`Cabinet: ${c.label}`, 14, C.white).font_semibold().flex_1().min_w(0))
-        .when(!c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
-        .child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx)))),
-      label("Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent.", 12, C.white).w_full().min_w(0).whitespace_normal(),
-      ...note,
-      v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
+      .child(div().id(id).w_full().min_w(0).child(label(text || "(empty)", 13, C.ink).w_full().min_w(0).whitespace_normal()));
+    const wide = width >= STORE_WIDE, open = !!c || making;
+    const drawerW = wide ? 340 : Math.max(300, width - 44);
+    const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
+        .when(!!c && !c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
+        .when(open, (e) => e.child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))))))
+      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
+      .children(note)
+      .when(making, (e) => e.child(h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
+        .child(lit(button("cabinet-new", "Make cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx))))))
+      .when(!!c, (e) => e.child(v_flex().id("cabinet-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
         .child(box("cabinet-memory", "Memory", c.memory))
         .child(box("cabinet-transcript", "Chat Transcript", c.transcript))
         .child(label(`Notes (${c.notes.length})`, 12, C.white).font_semibold())
-        .children(c.notes.map((n, i) => box(`cabinet-note-${i}`, n.name, n.text))));
-    return room(
-      h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.white).font_semibold()).child(div().flex_1())
-        .child(lit(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); }))),
-      label("The basement: filing cabinets, one per subject that is not a repo. Shut ones cost nothing.", 12, C.white).w_full().min_w(0).whitespace_normal(),
-      h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
-        .child(lit(button("cabinet-new", "New cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx)))),
-      ...note,
-      v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()
-        .child(label(`Cabinets (${this.archive.length})`, 12, C.white).font_semibold())
-        .when(!this.archive.length, (e) => e.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
-        .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(8).rounded(7).bg(C.white).border(1).border_color(C.ink)
-          .child(image(`${CUT}/cabinet-${x.archive ? 2 : i % 2 ? 1 : 0}.png`).w(30).h(60).flex_none()) // the human's filing cabinet sprite: wood, grey, green for the Archive
-          .child(label(x.label, 14, C.ink).font_semibold().flex_1().min_w(0))
+        .children(c.notes.map((n, i) => box(`cabinet-note-${i}`, n.name, n.text)))
+        .child(label("End of list", 11, C.white).w_full().py(6))))
+      .when(!c && !making, (e) => e.child(v_flex().id("storeroom-body").flex_1().min_h(0).min_w(0).gap(6).overflow_y_scrollbar()
+        .when(!this.archive.length, (x) => x.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
+        .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(6).rounded(7).bg(C.white)
+          .child(label(x.label, 13, C.ink).font_semibold().flex_1().min_w(0))
           .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
-          .child(button(`cabinet-show-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); })))));
+          .child(button(`cabinet-list-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); }))))));
+    // the floor: the basement sprite with the cabinets and racks standing on it, scaled to the room left over
+    const availW = width - 44 - (wide ? drawerW + 12 : 0), availH = this.size.height - HEADER - 16 - 24 - 52 - 8;
+    const k = Math.max(0.2, Math.min(availW / STORE_FLOOR.w, availH / STORE_FLOOR.h)), q = (v) => Math.round(v * k);
+    const spots = storeSpots(this.archive);
+    const tag = (id, text, x, y, on, fn) => { // drawn after every sprite, so it sits over them
+      const t = text.length > 18 ? `${text.slice(0, 17)}…` : text, w = t.length * 6.5 + 14;
+      return div().id(id).absolute().left(q(x) - Math.round(w / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : id === "cabinet-add" ? "#e8f3df" : "#fffbe9")
+        .cursor_pointer().on_click(fn).child(label(t, 11, "#3b2a0c").font_semibold().whitespace_nowrap());
+    };
+    const floor = div().id("storeroom-floor").relative().flex_none().w(q(STORE_FLOOR.w)).h(q(STORE_FLOOR.h))
+      .child(image(`${CUT}/basement-floor.png`).absolute().left(0).top(0).w(q(STORE_FLOOR.w)).h(q(STORE_FLOOR.h)))
+      .children(STORE_FURNITURE.map(([n, x, y, w, h]) => image(`${CUT}/${n}.png`).absolute().left(q(x)).top(q(y)).w(q(w)).h(q(h))))
+      .children(spots.map((p) => image(`${CUT}/${p.sprite}.png`).absolute().left(q(p.x)).top(q(p.y)).w(q(p.w)).h(q(p.h))))
+      .children(spots.map((p) => tag(`cabinet-show-${p.i}`, p.label, p.lx, p.ly, s.open === p.i, (_e, cx) => { this.storeroom = { ...s, open: p.i, note: "" }; cx.notify(); })))
+      .child(tag("cabinet-add", "+ New cabinet", STORE_NEW.x, STORE_NEW.y, making, (_e, cx) => { this.storeroom = { ...s, open: -2, note: "" }; cx.notify(); }));
+    return div().id("storeroom").flex_1().min_h(0).min_w(0).flex().p(8)
+      .child(v_flex().flex_1().min_h(0).min_w(0).p(10).gap(8).rounded(10).overflow_hidden().bg("#2A2D33").border(2).border_color(C.ink)
+        .child(h_flex().flex_none().gap(6).items_center().child(image(`${CUT}/door-store.png`).w(25).h(44).flex_none()).child(label("Store room", 15, C.white).font_semibold()).child(div().flex_1())
+          .child(lit(button("storeroom-close", "Close", (_e, cx) => { this.storeroom = null; cx.notify(); }))))
+        .child(h_flex().flex_1().min_h(0).min_w(0).gap(12).items_start()
+          .when(wide || !open, (e) => e.child(div().flex_1().min_w(0).flex().justify_center().child(floor)))
+          .when(wide || open, (e) => e.child(drawer))));
   }
 
   // the command's way to open a reference file; a click goes through the link helper
