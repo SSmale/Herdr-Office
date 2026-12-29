@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.169.0 (2026-12-29)
+
+### Features
+- startup_weight.py reports what each role loads at start, heaviest first, on the Usage screen (FA-178)
+
+### Other
+- Merge pull request #595 from SSmale/dev/fa-178
+- Merge branch 'main' into dev/fa-178
+
 ## 0.168.0 (2026-12-29)
 
 ### Features
