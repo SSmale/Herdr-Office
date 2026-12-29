@@ -39,7 +39,7 @@ class MergeAfterCd(unittest.TestCase):
 
     def test_the_refusal_names_pipe_redirect_and_yes(self):
         for command in ("glab mr merge -y", "glab mr merge 5 6 --yes", "glab mr merge"):
-            self.assertIn("no pipe or redirect, no --yes/-y", self.refusal(command), command)
+            self.assertIn("nothing after it (no 2>&1, | tail, --yes/-y", self.refusal(command), command)
 
 
 class GitHub(unittest.TestCase):
