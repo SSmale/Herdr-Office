@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-28
+Updated 2026-12-29
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -51,6 +51,12 @@ Mockups signed off by the human 2026-12-28: UX-154, UX-158, UX-159 and UX-164 ar
 - [UX-165](tickets/UX-165.md) every path and link in a question and its options is clickable (fix, ready, priority 1)
 - [UX-174](tickets/UX-174.md) the message reader button row: Back, then Mark As Read, Star, Escalate To Managers, Send Reply; End Message apart on a waiting message (ui, ready, priority 1; mockup accepted 2026-12-27)
 - [UX-176](tickets/UX-176.md) the escalate dialog uses the same buttons as the to-do section (ui, ready, priority 2)
+
+## Next: good issues and pull requests, checked by a script (the human, 2026-12-29)
+Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
+Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
+- [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, ready, priority 2)
+- [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
 
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
