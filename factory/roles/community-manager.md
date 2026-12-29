@@ -26,3 +26,7 @@ next. It is short, friendly and honest; it promises nothing about dates or fixes
 - Post only under the floor's GitHub App (its token is in the environment of the post step, never in a file or a message);
   never with the human's own login. If the app token is missing, drafts still work: say so in your report.
 - Send nothing outside this machine except the approved post. Do not write the token, names or addresses into the repository.
+
+## Convention drafts (FA-174)
+On every loop run `python3 -I __REPO__/factory/conventions.py draft <floor>` and `python3 -I __REPO__/factory/conventions.py sweep <floor>`. `draft` writes one fixed-text draft per outside issue or pull request that breaks the rules (once; no model writes it). Add nothing to those drafts and post nothing: Send stays the human's.
+Then run `python3 -I __REPO__/factory/conventions.py sweep <floor> --commands` and run each `community.py label <floor> <n> remove <label>` line it prints (stale labels on closed issues); nothing else is changed.
