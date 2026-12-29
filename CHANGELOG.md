@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.161.0 (2026-12-29)
+
+### Features
+- the store room is a basement floor with labelled cabinets and racks (UX-158)
+
+### Fixes
+- the store room floor scales to fill the room, no side-column deduction (UX-158)
+- store room front-row cabinets clear the bin; New cabinet label green as in the mockup (UX-158)
+
+### Other
+- Merge pull request #577 from SSmale/mgr/ux-158-land
+- UX-158 checked, done
+- plan for UX-158 store room floor
+
 ## 0.160.4 (2026-12-28)
 
 ### Other
