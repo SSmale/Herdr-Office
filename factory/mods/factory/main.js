@@ -2080,10 +2080,16 @@ export default class Factory extends View {
     // big as its picture but never over another desk's: where two meet, the nearer desk centre wins (hit.js)
     const staffed = seats.filter((s) => s.staffed);
     this.deskAreas(scene, q, staffed.map((s) => ({ key: `${f.id}-${s.i}`, box: deskBox(s.x, s.y), seat: s })), f);
+    // UX-154: each door has a small label under it and a bigger one on hover
+    const doorHover = (key) => (over, cx) => { this.hovered = over ? key : this.hovered === key ? null : this.hovered; cx.notify(); };
+    const doorTag = (door, text, key) => div().absolute().left(q(door.x - 28)).top(q(door.y + door.h + 2)).w(q(door.w + 56)).flex().justify_center()
+      .child(div().px(q(this.hovered === key ? 6 : 3)).bg(this.hovered === key ? C.white : C.cream).rounded(4).border(1).border_color(C.ink)
+        .child(label(text, this.hovered === key ? size : Math.max(9, size - 3), C.ink).font_semibold()));
     scene.child(div().id("floor-storeroom-door").absolute().left(q(STORE_DOOR.x)).top(q(STORE_DOOR.y)).w(q(STORE_DOOR.w)).h(q(STORE_DOOR_HIT))
-      .cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
+      .on_hover(doorHover("door-store")).cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
     scene.child(div().id("floor-breakroom-door").absolute().left(q(BREAK_DOOR.x)).top(q(BREAK_DOOR.y)).w(q(BREAK_DOOR.w)).h(q(BREAK_DOOR_HIT))
-      .cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
+      .on_hover(doorHover("door-break")).cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
+    scene.child(doorTag(STORE_DOOR, "Store room", "door-store")).child(doorTag(BREAK_DOOR, "Break room", "door-break"));
     // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
@@ -3541,7 +3547,6 @@ export default class Factory extends View {
             .child(label(n || k ? `${n} for you${k ? ` · ${k} marked` : ""}` : "none for you", 13, n ? C.ink : C.cream).font_semibold()); })())
         .when(!!this.version, (e) => e.child(label(`v${this.version}`, 11, C.cream).id("version")))
         .child(button("tickets-open", "Tickets", (_e, cx) => this.showTickets(cx)).bg(C.cream))
-        .child(button("breakroom-open", "Break room", (_e, cx) => this.openBreakroom(cx)).bg(C.cream))
         .child(button("settings-open", "Settings", (_e, cx) => this.openSettings(cx)).bg(C.cream))
         .child(button("reload-now", "Reload", (_e, cx) => this.reloadNow(cx)).bg(C.cream))
         .child(button("profile", "Your profile", (_e, cx) => this.interview(cx)).bg(C.cream))

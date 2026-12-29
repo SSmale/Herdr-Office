@@ -342,7 +342,7 @@ class Buttons(unittest.TestCase):
         for moved in ("update-check", "update-undo", "changelog"):  # UX-137: they live in Settings now
             self.assertNotIn(f'button("{moved}"', top)
             self.assertIn(f'button("{moved}"', panel[panel.index("  settingsView() {"):])
-        for top_id in ("tickets-open", "breakroom-open", "settings-open"):
+        for top_id in ("tickets-open", "settings-open"):
             self.assertIn(f'button("{top_id}"', top)
 
     def test_the_rail_shows_both_doors_and_only_the_break_room_one_opens(self):  # UX-108
@@ -359,6 +359,9 @@ class Buttons(unittest.TestCase):
         self.assertIn('img("door-break", BREAK_DOOR.x', floor)
         self.assertIn('.id("floor-breakroom-door")', floor)
         self.assertIn("this.openStoreroom(cx)", floor)
+        self.assertNotIn('button("breakroom-open"', panel)  # UX-154: the doors are the way in
+        self.assertIn('"Store room", "door-store"', floor)  # a label under each door, bigger on hover
+        self.assertIn('"Break room", "door-break"', floor)
         self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
