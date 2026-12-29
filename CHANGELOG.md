@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.163.3 (2026-12-29)
+
+### Other
+- Merge pull request #581 from SSmale/sync/2026-12-29
+- guard: merge refusal wording matches guard.py
+- publish factory/guard.py, factory/test_guard_holes.py
+- Merge branch 'main' of github.com:SSmale/Herdr-Office
+- publish factory/guard.py, factory/test_nogh.py
+
 ## 0.163.2 (2026-12-29)
 
 ### Other
