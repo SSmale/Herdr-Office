@@ -342,7 +342,7 @@ class Buttons(unittest.TestCase):
         for moved in ("update-check", "update-undo", "changelog"):  # UX-137: they live in Settings now
             self.assertNotIn(f'button("{moved}"', top)
             self.assertIn(f'button("{moved}"', panel[panel.index("  settingsView() {"):])
-        for top_id in ("tickets-open", "breakroom-open", "settings-open"):
+        for top_id in ("tickets-open", "settings-open"):
             self.assertIn(f'button("{top_id}"', top)
 
     def test_the_rail_shows_both_doors_and_only_the_break_room_one_opens(self):  # UX-108
@@ -359,6 +359,9 @@ class Buttons(unittest.TestCase):
         self.assertIn('img("door-break", BREAK_DOOR.x', floor)
         self.assertIn('.id("floor-breakroom-door")', floor)
         self.assertIn("this.openStoreroom(cx)", floor)
+        self.assertNotIn('button("breakroom-open"', panel)  # UX-154: the doors are the way in
+        self.assertIn('"Store Room", "door-store"', floor)  # a label under each door, bigger on hover
+        self.assertIn('"Break Room", "door-break"', floor)
         self.assertNotIn("none yet", rail)
         for name in ("door-break", "door-store"):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"{name}.png").exists(), name)
@@ -366,7 +369,7 @@ class Buttons(unittest.TestCase):
     def test_every_break_room_furniture_file_is_cut_and_named_in_files_md(self):  # UX-154
         import re
         panel = (SOURCE.parent / "main.js").read_text()
-        placed = re.findall(r'\["([a-z-]+)", \d+, \d+, \d+, \d+\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const STORE_DOOR_HIT")])
+        placed = re.findall(r'\["([a-z-]+)"(?:, \d+){5}\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const BREAK_LABELS")])
         self.assertGreaterEqual(len(placed), 10)
         files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
         for name in placed + ["sofa-back"]:
@@ -403,21 +406,24 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (timer) timer.cancel()", text)
         self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
 
-    def test_the_break_room_has_its_picture_beside_the_list_and_files_md_names_only_real_files(self):  # UX-150
+    def test_the_break_room_is_a_floor_of_furniture_with_labels_and_scrolling_lists(self):  # UX-159, UX-164
         import re
         panel = (SOURCE.parent / "main.js").read_text()
         view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
-        self.assertIn("this.breakRoomPicture()", view)
-        self.assertNotIn(".absolute()", view)
-        for kept in ("breakroom-close", "pin-show-", "break-link-", "Nothing starred yet"):
+        for kept in ("breakroom-floor", "room-break-empty", "furniture-${n}", "meet-${meetingCharacter", "breakroom-label-", "breakroom-close", "pin-show-", "break-link-", "Nothing starred yet", "End of list", "breakroom-room-back"):
             self.assertIn(kept, view)
+        self.assertNotIn("breakRoomPicture", panel)
+        self.assertIn(".track_scroll(this.breakScroll).overflow_y_scrollbar()", view)
+        self.assertIn("v_flex().id(\"breakroom-drawer\").flex_none().w(drawerW).h_full().min_h(0)", view)  # the drawer is as tall as the room, so its list scrolls instead of growing
         self.assertIn("pin-unstar", panel)
         files = (SOURCE.parents[3] / "docs" / "files.md").read_text()
         for path in re.findall(r"`(factory/mods/factory/assets/cut17/[\w.-]+\.(?:png|jpg))`", files):
             self.assertTrue((SOURCE.parents[3] / path).exists(), path)
-        for name in ("room-break", "room-storage"):
+        for name in ("room-break",):
             png = (SOURCE.parent / "assets" / "cut17" / f"{name}.png").read_bytes()
             self.assertEqual(png[25], 6, name)
+        for n in re.findall(r'\["([a-z-]+)", \d+, \d+, \d+, \d+, \d+\]', panel[panel.index("const BREAK_FURNITURE"):panel.index("const BREAK_LABELS")]):
+            self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"furniture-{n}.png").exists(), n)
 
     def test_the_store_room_screen_is_read_only_and_exercisable(self):  # UX-149
         panel = (SOURCE.parent / "main.js").read_text()
@@ -428,7 +434,7 @@ class Buttons(unittest.TestCase):
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
         self.assertIn("No cabinets", view)
-        self.assertIn("cabinet-${", view)  # UX-158: the human's filing cabinet sprite, not an emoji
+        self.assertIn("cabinet-${", panel)  # UX-158: the human's filing cabinet sprite, not an emoji
         self.assertNotIn("🗄", view)
         self.assertIn('x.notes.length === 1 ? "note" : "notes"', view)
         self.assertIn("lit(button(", view)
@@ -441,15 +447,17 @@ class Buttons(unittest.TestCase):
         self.assertIn("cx.timer.after(ms", panel)  # light buttons on the dark floor
         for n in range(4):
             self.assertTrue((SOURCE.parent / "assets" / "cut17" / f"cabinet-{n}.png").exists())
-        self.assertIn("room-storage.png", view)
-        self.assertNotIn(".absolute()", view)  # the art is beside the text, never under it
-        self.assertIn(".items_start()", view)  # the content sits at the top, not centred
-        self.assertIn(".flex_1().h_full()", view)
-        self.assertIn("Not read", view)
-        self.assertTrue((SOURCE.parent / "assets" / "cut17" / "room-storage.png").exists())
-        png = (SOURCE.parent / "assets" / "cut17" / "room-storage.png").read_bytes()
-        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(png[25], 6)  # RGBA: the magenta is keyed out
+        # UX-158: the room is a floor: the basement sprite with cabinets and racks standing on it, a label on each
+        self.assertIn("basement-floor.png", view)
+        self.assertIn("storeSpots(this.archive)", view)
+        self.assertIn("cabinet-show-${p.i}", view)  # the label opens the text; the sprite alone does not
+        self.assertIn("cabinet-add", view)
+        self.assertIn("End of list", view)
+        self.assertNotIn("room-storage", view)
+        self.assertIn(".flex_1().min_h(0).min_w(0).gap(8).overflow_y_scrollbar()", view)  # long text scrolls inside its own view
+        for n in ("basement-floor", "store-00", "store-01", "store-03", "store-04", "store-05", "store-06", "store-11", "store-12", "store-13"):
+            png = (SOURCE.parent / "assets" / "cut17" / f"{n}.png").read_bytes()
+            self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n", n)
 
     def test_the_meeting_room_has_four_characters_picked_by_role(self):
         panel = (SOURCE.parent / "main.js").read_text()
@@ -935,12 +943,16 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("gazette")'), {"gazette": "open"})
         self.assertEqual(self.js('parseCommand("breakroom")'), {"breakroom": "open"})
         self.assertEqual(self.js('parseCommand("rail-breakroom")'), {"railBreakroom": True})
+        self.assertEqual(self.js('parseCommand("hover-store-room-door")'), {"hoverDoor": "door-store"})
+        self.assertEqual(self.js('parseCommand("hover-break-room-door")'), {"hoverDoor": "door-break"})
         self.assertEqual(self.js('parseCommand("rail")'), {"rail": True})
         self.assertIn("if (cmd.rail) { this.slim = !this.slim;", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("breakroom-unstar-2")'), {"breakroom": "unstar", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-show-2")'), {"breakroom": "show", "n": 2})
         self.assertEqual(self.js('parseCommand("breakroom-back")'), {"breakroom": "back"})
         self.assertEqual(self.js('parseCommand("breakroom-fit")'), {"breakroom": "fit"})
+        self.assertEqual(self.js('parseCommand("breakroom-label-resting")'), {"breakroom": "label", "name": "resting"})  # UX-159
+        self.assertEqual(self.js('parseCommand("breakroom-scroll-end")'), {"breakroom": "scroll-end"})  # UX-164
         self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})
         self.assertIn("Resting (", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
@@ -981,7 +993,7 @@ class Newspaper(unittest.TestCase):
 
     def test_the_break_room_links_are_given_full_paths_and_a_null_path_is_guarded(self):
         main = (SOURCE.parent / "main.js").read_text()
-        self.assertIn("this.linkTo(`break-link-${i + 1}`, `${this.root}/${l.path}`)", main)
+        self.assertIn("this.linkTo(`break-link-${i + 2}`, `${this.root}/${l.path}`)", main)
         self.assertIn("return path ? fileLink(", main)
         self.assertIsNone(self.js('resolveFile("docs/using.md", "/r")'))  # why a relative path must not reach fileLink
 
