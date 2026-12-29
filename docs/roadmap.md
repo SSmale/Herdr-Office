@@ -60,6 +60,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 ## Next: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [UX-185](tickets/UX-185.md) each cabinet shows if its agent runs, with Open terminal, Start and Stop (ui, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
@@ -142,7 +143,6 @@ Not in it: the Copy button and manager notes (Next).
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Future
-- [FA-179](tickets/FA-179.md): our reload banner asks too often; on hold, the red banner the human saw is the app's own error (needs its text)
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).

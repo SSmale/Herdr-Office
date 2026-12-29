@@ -4,6 +4,8 @@
   cabinets.py list              every cabinet and the Archive, as JSON (read-only, no tokens)
   cabinets.py new <name>        makes factory/my/cabinets/<slug>/ with a memory.md (the only thing that writes)
   cabinets.py start <name>      starts one agent in that folder; a shut cabinet runs nothing
+  cabinets.py state             per cabinet: is its agent running (JSON; reads `hc ls --json`, starts nothing)
+  cabinets.py stop <name>       ends that one cabinet's agent (the folder, notes and memory stay)
 
 A cabinet folder holds notes (any .md or .txt file), memory.md and transcript.md (the chat, kept by its agent).
 factory/my/ is personal and never committed. The UX-149 archive (archive.py) shows as one cabinet labelled Archive.
@@ -75,6 +77,32 @@ def start_argv(root, cid, hc="hc"):
             "--settings", str(FACTORY / "claude-hooks.json"), "--append-system-prompt", ROLE]
 
 
+def _hc_ls(argv):
+    return subprocess.run(argv, capture_output=True, text=True, timeout=15, check=True).stdout
+
+
+def state(root, runner=None, hc="hc"):
+    """{cabinet id: {running, address, why}} from `hc ls --json`; unreadable is "not running" with the reason, never a throw."""
+    ids = [d.name for d in sorted((root / "cabinets").glob("*")) if d.is_dir()] if (root / "cabinets").is_dir() else []
+    why, terms = "", []
+    try:
+        terms = json.loads((runner or _hc_ls)([hc, "ls", "--json"])).get("terminals", [])
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError) as e:
+        why = f"Could not tell whether the agents run: {str(e).splitlines()[0] if str(e) else type(e).__name__}"[:160]
+    out = {}
+    for cid in ids:
+        t = next((t for t in terms if t.get("name") == f"cabinet-{cid}" and t.get("state") == "live"), None)
+        out[cid] = {"running": bool(t), "address": t["address"] if t else "", "why": why}
+    return out
+
+
+def stop_argv(root, cid, hc="hc"):
+    """The command that ends that one cabinet's agent (not run here); it names no other terminal."""
+    if slug(cid) == "archive" or not (root / "cabinets" / slug(cid)).is_dir():
+        raise ValueError(f"No cabinet called {cid}")
+    return [hc, "kill", f"cabinet-{slug(cid)}"]
+
+
 if __name__ == "__main__":
     root = FACTORY / "my"
     a = sys.argv[1:]
@@ -86,6 +114,11 @@ if __name__ == "__main__":
         elif len(a) == 2 and a[0] == "start":
             subprocess.run(start_argv(root, a[1], str(Path.home() / ".local/bin/hc")), check=True)
             print("started")
+        elif a == ["state"]:
+            print(json.dumps(state(root, hc=str(Path.home() / ".local/bin/hc"))))
+        elif len(a) == 2 and a[0] == "stop":
+            subprocess.run(stop_argv(root, a[1], str(Path.home() / ".local/bin/hc")), check=True)
+            print("stopped")
         else:
             sys.exit(__doc__)
     except (ValueError, subprocess.CalledProcessError) as e:

@@ -224,6 +224,13 @@ under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 ## The Stop hook (FA-056)
 `factory/stop-check.py` runs on every stop, before `on-stop.sh`. If the agent has a message of the human's with no reply, or its last report was `blocked` with no open ask or to-do, it blocks the stop once with the reason and the one `report.py` command to run. It asks once: while the agent is continuing because of the hook (`stop_hook_active`) it lets it stop. Managers, terminals outside a floor and any error in the check are left alone.
 
+## Parking (FA-175)
+A floor whose manager reports `idle` twice, with its board unchanged between the two reports, is **parked**: the timer
+sends it no `NEXT`, no wake and no BA grill, so an idle floor costs no tokens. It wakes (and counts again from nothing) when
+a ticket on its board changes, one of its questions is answered or dismissed, you write to it (a message or the panel's
+Send), or one of its agents is started. The mark is `factory/state/<floor>/parked.json` (never in the repository); a
+`done` or `blocked` report, a floor over its limit or on a weekly hold are never parked. `factory/parking.py` holds the rule.
+
 ## What the timer chases (FA-055)
 - A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.
 - An agent that is `blocked` with no open ask or to-do on its floor: the floor manager gets one `TRIAGE` message naming the agent, once per 15 minutes, at most twice per blocked spell. Leaving `blocked` clears the count.

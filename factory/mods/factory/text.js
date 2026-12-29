@@ -43,6 +43,7 @@ export function weekBanner(full, reset, held) {
 
 export function parseCommand(text) {
   if (text === "close") return { close: true };
+  if (text === "park-demo") return { parkDemo: true }; // FA-175: show the first floor as parked, or back (display only)
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
   if (text === "chat-fit") return { chatFit: true }; // the chat card's height against the window's
@@ -179,6 +180,7 @@ export function parseCommand(text) {
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
   if (text === "storeroom-scroll-end") return { storeroom: "scroll-end" }; // QA: scroll the open cabinet to its last row
   if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
+  if (text === "storeroom-stop" || text === "storeroom-terminal" || text === "storeroom-state") return { storeroom: text.slice(10) }; // UX-185: Stop, Open terminal, one `<slug>: running|not running` line per cabinet
   const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)
   if (sn) return { storeroom: "new", name: sn[1] ? sn[1].replace(/-/g, " ") : "" };
   const sr = text.match(/^storeroom-show-(\d+)$/);
@@ -433,13 +435,13 @@ export function peekProblem(address, floors, live) {
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "", parked = false }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? (parked ? "parked" : "idle") : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view

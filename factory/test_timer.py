@@ -1,5 +1,11 @@
+import datetime
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+import history
 import timer
 
 S = [{"id": "A-1", "title": "one"}, {"id": "A-2", "title": "two"}, {"id": "A-3", "title": "three"}]
@@ -108,3 +114,23 @@ class Stall(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Parked(unittest.TestCase):
+    """FA-175: tick() skips nudge, wake and BA grill for a floor park() reports as parked."""
+
+    def test_two_idle_reports_park_one_does_not_and_done_never(self):
+        now = datetime.datetime.now()
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "state").mkdir()
+            (root / "state" / "board.json").write_text(json.dumps({"f": {"ready": 0, "known": 1}}))
+            with mock.patch.object(timer, "FACTORY", root):
+                history.add("f", "manager", "idle", "nothing", now=now, state=root / "state")
+                self.assertFalse(timer.park("f", ["idle"], "idle"))
+                history.add("f", "manager", "idle", "nothing", now=now, state=root / "state")
+                self.assertTrue(timer.park("f", ["idle"], "idle"))
+                self.assertTrue(timer.park("f", ["idle"], "idle"))
+                self.assertFalse(timer.park("f", ["working"], "idle"))  # started again: woken
+                history.add("f", "manager", "done", "work", now=now, state=root / "state")
+                self.assertFalse(timer.park("f", ["idle"], "idle"))
