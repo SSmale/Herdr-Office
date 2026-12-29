@@ -958,6 +958,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("small-window-off")'), {"smallWindow": "off"})
         self.assertEqual(self.js('parseCommand("breakroom-label-resting")'), {"breakroom": "label", "name": "resting"})  # UX-159
         self.assertEqual(self.js('parseCommand("breakroom-scroll-end")'), {"breakroom": "scroll-end"})  # UX-164
+        self.assertEqual(self.js('parseCommand("breakroom-scroll-to-10")'), {"breakroom": "scroll-end", "item": 10})
+        self.assertEqual(self.js('parseCommand("storeroom-scroll-end")'), {"storeroom": "scroll-end"})
         self.assertEqual(self.js('parseCommand("breakroom-resting")'), {"breakroom": "resting"})
         self.assertIn("Resting (", (SOURCE.parent / "main.js").read_text())
         self.assertEqual(self.js('parseCommand("rail-storeroom")'), {"storeroom": "open"})
