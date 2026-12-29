@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.173.5 (2026-12-29)
+
+### Other
+- Merge pull request #607 from SSmale/qa/ux-184-checked
+- UX-184 checked, done
+
 ## 0.173.4 (2026-12-29)
 
 ### Other
