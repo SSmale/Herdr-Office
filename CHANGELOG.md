@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.173.1 (2026-12-29)
+
+### Other
+- Merge pull request #604 from SSmale/qa/ux-185-checked
+- Merge branch 'main' into qa/ux-185-checked
+- UX-185 checked, done
+
+## 0.173.0 (2026-12-29)
+
+### Features
+- each cabinet shows if its agent runs, with Open terminal, Start and Stop (UX-185)
+
+### Fixes
+- Title Case for the cabinet's Open Terminal button (UX-185)
+
+### Other
+- Merge pull request #603 from SSmale/dev/ux-185
+
+## 0.172.1 (2026-12-29)
+
+### Other
+- Merge pull request #602 from SSmale/ba/ticket-cabinet-link
+- Merge branch 'main' into ba/ticket-cabinet-link
+- UX-185 adds the running state and Stop
+- UX-185 open a cabinet agent's terminal from the store room
+
+## 0.172.0 (2026-12-29)
+
+### Features
+- the break room Settings label opens Settings at once (UX-184)
+
+### Other
+- Merge pull request #601 from SSmale/dev/ux-184
+- Merge branch 'main' into dev/ux-184
+- plan for UX-184
+
 ## 0.171.1 (2026-12-29)
 
 ### Other

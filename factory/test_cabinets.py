@@ -42,6 +42,32 @@ class CabinetsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             cabinets.start_argv(self.d, "nope")
 
+    def test_running_reads_hc_ls_through_a_runner(self):  # UX-185
+        cabinets.make(self.d, "Garden")
+        cabinets.make(self.d, "Lamp")
+        ls = '{"terminals":[{"address":"t9","name":"cabinet-garden","state":"live"},{"address":"t8","name":"cabinet-lamp","state":"exited"},{"address":"t7","name":"herdr-dev","state":"live"}]}'
+        got = cabinets.state(self.d, lambda argv: ls)
+        self.assertEqual(got["garden"], {"running": True, "address": "t9", "why": ""})
+        self.assertFalse(got["lamp"]["running"])
+        self.assertEqual(got["lamp"]["why"], "")
+
+    def test_running_unreadable_is_not_running_with_the_reason_and_never_throws(self):
+        cabinets.make(self.d, "Garden")
+        def boom(argv):
+            raise OSError("hc is not installed")
+        for runner in (boom, lambda argv: "not json"):
+            got = cabinets.state(self.d, runner)
+            self.assertFalse(got["garden"]["running"])
+            self.assertTrue(got["garden"]["why"])
+
+    def test_stop_names_only_the_one_cabinets_agent(self):
+        cid = cabinets.make(self.d, "Garden")
+        self.assertEqual(cabinets.stop_argv(self.d, cid), ["hc", "kill", "cabinet-garden"])
+        with self.assertRaises(ValueError):
+            cabinets.stop_argv(self.d, "nope")
+        with self.assertRaises(ValueError):
+            cabinets.stop_argv(self.d, "archive")
+
     def test_it_runs_the_way_the_panel_runs_it(self):  # UX-158: `python3 -I` from another folder; the import of archive failed once
         out = subprocess.run([sys.executable, "-I", str(Path(cabinets.__file__)), "list"], cwd="/", capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
