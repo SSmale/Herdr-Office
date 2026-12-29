@@ -173,6 +173,7 @@ export function parseCommand(text) {
   if (text === "rail") return { rail: true }; // press the building's ‹ / › button: toggle the slim FLOORS rail (UX-108)
   if (text === "rail-breakroom" || text === "press-break-room-door") return { railBreakroom: true }; // press the rail's Break room door card (UX-108)
   if (text === "rail-storeroom" || text === "press-store-room-door" || text === "storeroom") return { storeroom: "open" }; // the iron door / the store room (UX-149)
+  if (text === "hover-store-room-door" || text === "hover-break-room-door") return { hoverDoor: text.slice(6, 11) === "store" ? "door-store" : "door-break" }; // UX-154: show a door's hover label
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
   if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
   const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)

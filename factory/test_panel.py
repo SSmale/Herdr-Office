@@ -360,6 +360,8 @@ class Buttons(unittest.TestCase):
         self.assertIn('.id("floor-breakroom-door")', floor)
         self.assertIn("this.openStoreroom(cx)", floor)
         self.assertNotIn('button("breakroom-open"', panel)  # UX-154: the doors are the way in
+        self.assertEqual(self.js('parseCommand("hover-store-room-door")'), {"hoverDoor": "door-store"})
+        self.assertEqual(self.js('parseCommand("hover-break-room-door")'), {"hoverDoor": "door-break"})
         self.assertIn('"Store room", "door-store"', floor)  # a label under each door, bigger on hover
         self.assertIn('"Break room", "door-break"', floor)
         self.assertNotIn("none yet", rail)

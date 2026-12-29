@@ -542,6 +542,7 @@ export default class Factory extends View {
     if (cmd.close) { this.leaveScreens(); this.closePeek(); cx.notify(); return; } // UX-158: without the repaint a closed chat stayed drawn; the terminal popup is the host's, closed with overlay.close
     if (cmd.rail) { this.slim = !this.slim; if (this.slim) this.closed = false; cx.notify(); return; }
     if (cmd.railBreakroom) return this.pressRailDoor(cx);
+    if (cmd.hoverDoor) { this.hovered = cmd.hoverDoor; cx.notify(); return; } // UX-154: `factory.hover-store-room-door` / `hover-break-room-door`, for a shot of the label
     if (cmd.storeroom) return this.storeCommand(cmd, cx);
     if (cmd.breakroom) return this.breakCommand(cmd, cx);
     if (cmd.notes) { // `notes`, `notes-floor-<id>`, `notes-back`: the manager notes page (UX-026)
