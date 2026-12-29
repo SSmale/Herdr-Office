@@ -110,8 +110,8 @@ export function parseCommand(text) {
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
   const ds = text.match(/^drafts-send-(\d+)$/); // press Send on the nth draft, counting from 1
   if (ds) return { draftsSend: Number(ds[1]) };
-  const dl = text.match(/^draft-link-(\d+)$/); // press the nth draft's link (the URL goes to the clipboard in a check run)
-  if (dl) return { draftsLink: Number(dl[1]) };
+  const qaLong = text.match(/^draft-link-(\d+)$/); // press the nth draft's link (the URL goes to the clipboard in a check run)
+  if (qaLong) return { draftsLink: Number(qaLong[1]) };
   if (text === "changelog") return { changelog: true }; // press the header's Changelog link
   if (text === "week-full-demo") return { weekFullDemo: true }; // show the "Week full" banner as if the week were full (toggle)
   if (text === "update-check") return { update: "check" }; // press Check for updates
@@ -182,6 +182,12 @@ export function parseCommand(text) {
   if (sr) return { storeroom: "show", n: Number(sr[1]) };
   if (text === "breakroom") return { breakroom: "open" }; // the break room (UX-066)
   if (text === "breakroom-back" || text === "breakroom-fit" || text === "breakroom-resting") return { breakroom: text.slice(10) }; // back to the list; `fit` puts what the open item shows on the clipboard
+  const qaPins = text.match(/^breakroom-demo-pins(?:-(\d+))?$/); // QA: demo only, n sample starred items (default 55), the first one 3000 characters
+  if (qaPins) return { breakroom: "demo-pins", n: Number(qaPins[1] || 55) };
+  const dl = text.match(/^storeroom-demo-long(?:-(\d+))?$/); // QA: demo only, a cabinet with a transcript of n lines (default 300), opened
+  if (dl) return { storeroom: "demo-long", n: Number(dl[1] || 300) };
+  const qaWin = text.match(/^small-window(?:-(off))?$/); // QA: the 705 x 476 window the human uses (width and height caps together)
+  if (qaWin) return { smallWindow: qaWin[1] ? "off" : "on" };
   const bl = text.match(/^breakroom-label-(starred|settings|reference|resting)$/); // UX-159: press a label on the break room floor
   if (bl) return { breakroom: "label", name: bl[1] };
   if (text === "breakroom-scroll-end") return { breakroom: "scroll-end" }; // UX-164: scroll the open list to its last item
