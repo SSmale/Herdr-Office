@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.173.3 (2026-12-29)
+
+### Other
+- Merge pull request #599 from SSmale/ba/roadmap-now
+- Merge branch 'main' into ba/roadmap-now
+- Merge branch 'ba/roadmap-now' into mgr/roadmap-push
+- FA-179 withdrawn, status later
+- FA-179 is ours to fix, the app included
+- FA-179 reopened at priority 1, find the cause of the interrupted banner
+- Merge remote-tracking branch 'origin/main' into ba/roadmap-now
+- FA-175 has a plan file, no plan: none
+- FA-175 built, in review; roadmap Now
+- FA-175 built, in review; roadmap Now
+
 ## 0.173.2 (2026-12-29)
 
 ### Other
