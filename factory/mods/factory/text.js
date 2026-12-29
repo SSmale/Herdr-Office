@@ -180,6 +180,7 @@ export function parseCommand(text) {
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
   if (text === "storeroom-scroll-end") return { storeroom: "scroll-end" }; // QA: scroll the open cabinet to its last row
   if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
+  if (text === "storeroom-stop" || text === "storeroom-terminal" || text === "storeroom-state") return { storeroom: text.slice(10) }; // UX-185: Stop, Open terminal, one `<slug>: running|not running` line per cabinet
   const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)
   if (sn) return { storeroom: "new", name: sn[1] ? sn[1].replace(/-/g, " ") : "" };
   const sr = text.match(/^storeroom-show-(\d+)$/);
