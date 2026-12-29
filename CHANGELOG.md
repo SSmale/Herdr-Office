@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.170.0 (2026-12-29)
+
+### Features
+- sandbox opens in the background; focus-check proves the front app is unchanged (FA-161)
+
+### Other
+- Merge pull request #596 from SSmale/dev/fa-161
+- Merge branch 'main' into dev/fa-161
+- Merge branch 'main' into dev/fa-161
+- focus-check in files.md and plan; FA-161 in review
+- FA-161 sandbox work in progress
+
 ## 0.169.0 (2026-12-29)
 
 ### Features
