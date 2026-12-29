@@ -2,6 +2,7 @@ import os
 import stat
 import tempfile
 import unittest
+from pathlib import Path
 
 import gitea_roles as g
 import merge_rules as m
