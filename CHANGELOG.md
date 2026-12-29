@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.165.3 (2026-12-29)
+
+### Other
+- Merge pull request #590 from SSmale/qa/fa-173
+- FA-173 checked, done
+
+## 0.165.2 (2026-12-29)
+
+### Other
+- Merge pull request #589 from SSmale/sync/2026-12-29
+- publish factory/guard.py, factory/test_nogh.py
+
+## 0.165.1 (2026-12-29)
+
+### Other
+- Merge pull request #588 from SSmale/ba/roadmap-now
+- roadmap Now is done (store room and break room), issues and pull requests become Now
+- ticket index for FA-011
+- age-off archive is FA-011 (30 days, priority 1), FA-177 removed
+- tickets FA-176 to FA-178 cut cached tokens (per-agent report, age-off archive, startup diet)
+- ticket FA-175 park an idle floor
+- fold BL-191 into FA-173 and FA-174 (label sync lines, floor values location)
+
+## 0.165.0 (2026-12-29)
+
+### Features
+- issue and pull request conventions per forge and floor, with a checker (FA-173)
+
+### Other
+- Merge pull request #587 from SSmale/dev/fa-173
+
 ## 0.164.0 (2026-12-29)
 
 ### Features

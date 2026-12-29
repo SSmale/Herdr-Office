@@ -127,8 +127,10 @@ def names_app_token(arg):
     base = os.path.basename(a.rstrip("/"))
     if re.search(r"[*?\[{]", base):
         folders = os.path.dirname(a.rstrip("/")).split("/")  # a glob in a plain folder that is not state or .. cannot reach state/
-        if not any(f in ("", ".", "..", "state", "~") or re.search(r"[*?\[{]", f) for f in folders):
-            return False
+        if a.startswith("/"):
+            folders = [f for f in folders if f]  # the leading slash is not a folder: /home/x/tickets/* cannot reach state/
+        if not (any(re.search(r"[*?\[{]", f) for f in folders) or (folders[-1] if folders else "") in ("", ".", "..", "state", "~")):
+            return False  # the token sits directly in state/, so state/herdr/shots/* cannot reach it
         return any(fnmatch.fnmatchcase(APP_TOKEN_SAMPLE, b) for b in [base] + [b for b in re.split(r"[{},]", base) if b])
     return False
 
