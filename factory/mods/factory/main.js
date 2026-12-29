@@ -88,11 +88,11 @@ const STAFF = { "building-care": "CARE", "front-desk": "DESK" };
 const STORE_FLOOR = { w: 1119, h: 797 }, STORE_WIDE = 900, STORE_NEW = { x: 494, y: 581 };
 const STORE_FURNITURE = [["store-04", 235, 415, 150, 174], ["store-06", 424, 498, 150, 141], ["store-05", 543, 540, 150, 159], ["store-11", 417, 633, 44, 61], ["store-13", 798, 528, 44, 62], ["store-12", 612, 395, 55, 75]];
 const STORE_RACKS = [["store-00", 561, 171, 178, 259, 633, 329], ["store-01", 693, 199, 157, 292, 753, 398], ["store-03", 807, 255, 162, 298, 869, 451]]; // sprite, x, y, w, h, label x, label y
-// Where each cabinet stands: the Archive on the first rack, six along the left wall, six in a row at the front, then the other two racks
+// Where each cabinet stands: the Archive on the first rack, six along the left wall, six in a row at the front (right of the bin, so none stands on it), then the other two racks
 function storeSpots(list) {
   const slots = [];
   for (let i = 0; i < 6; i++) { const x = 34 + 78 * i, y = Math.round(364 - 40.6 * i); slots.push({ sprite: `cabinet-${[0, 0, 1, 2, 3, 1][i]}`, x, y, w: 56, h: 112, lx: x + 36, ly: y + 90 }); }
-  for (let i = 0; i < 6; i++) slots.push({ sprite: `cabinet-${i % 4}`, x: 305 + 78 * i, y: 650, w: 56, h: 112, lx: 341 + 78 * i, ly: 740 });
+  for (let i = 0; i < 6; i++) slots.push({ sprite: `cabinet-${i % 4}`, x: 475 + 78 * i, y: 650, w: 56, h: 112, lx: 511 + 78 * i, ly: 740 });
   const rack = (r) => ({ sprite: r[0], x: r[1], y: r[2], w: r[3], h: r[4], lx: r[5], ly: r[6] });
   const out = [];
   let n = 0;
@@ -3058,7 +3058,7 @@ export default class Factory extends View {
     const spots = storeSpots(this.archive);
     const tag = (id, text, x, y, on, fn) => { // drawn after every sprite, so it sits over them
       const t = text.length > 18 ? `${text.slice(0, 17)}…` : text, w = t.length * 6.5 + 14;
-      return div().id(id).absolute().left(q(x) - Math.round(w / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : "#fffbe9")
+      return div().id(id).absolute().left(q(x) - Math.round(w / 2)).top(q(y) - 9).px(5).rounded(3).border(1.5).border_color("#7a5b25").bg(on ? C.gold : id === "cabinet-add" ? "#e8f3df" : "#fffbe9")
         .cursor_pointer().on_click(fn).child(label(t, 11, "#3b2a0c").font_semibold().whitespace_nowrap());
     };
     const floor = div().id("storeroom-floor").relative().flex_none().w(q(STORE_FLOOR.w)).h(q(STORE_FLOOR.h))
