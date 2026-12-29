@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.165.3 (2026-12-29)
+
+### Other
+- Merge pull request #590 from SSmale/qa/fa-173
+- FA-173 checked, done
+
 ## 0.165.2 (2026-12-29)
 
 ### Other
