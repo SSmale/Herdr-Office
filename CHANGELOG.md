@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.173.2 (2026-12-29)
+
+### Other
+- Merge pull request #605 from SSmale/qa/fa-176-batch
+- Merge branch 'main' into qa/fa-176-batch
+- FA-176, FA-011, FA-178, FA-175 checked, done; FA-161 to human
+
 ## 0.173.1 (2026-12-29)
 
 ### Other
