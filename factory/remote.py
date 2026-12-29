@@ -191,6 +191,7 @@ def pull(floor, run, local=FACTORY):
     try:
         mine = json.loads(out)["floors"][floor["id"]] if out else None
         if mine:
+            mine["agents"] = [{k: v for k, v in a.items() if k != "floor"} for a in json.loads(out).get("agents", []) if a.get("floor") == floor["id"]]
             put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
             return
     except (ValueError, KeyError, TypeError):

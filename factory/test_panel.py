@@ -1481,6 +1481,14 @@ class SideColumn(unittest.TestCase):
         self.assertIn("this.spend()", view[:1500])  # tokens today per floor on that screen
         self.assertIn('button("usage-back"', view[:1500])
 
+    def test_usage_shows_the_worst_agents_and_do_returns_the_same_rows(self):  # FA-176
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.agentTable()", panel[panel.index("  spend() {"):][:1800])
+        self.assertIn("tokenAgents(this.root)", panel)
+        self.assertIn('cmd.usage === "agents"', panel)
+        self.assertIn("this.agentLines().join", panel)
+        self.assertIn('"usage-agents"', (SOURCE.parent / "text.js").read_text())
+
 
 class SelfReloadTest(unittest.TestCase):
     def body(self, name):
