@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.173.1 (2026-12-29)
+
+### Other
+- Merge pull request #604 from SSmale/qa/ux-185-checked
+- Merge branch 'main' into qa/ux-185-checked
+- UX-185 checked, done
+
 ## 0.173.0 (2026-12-29)
 
 ### Features
