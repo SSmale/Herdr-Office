@@ -1,0 +1,33 @@
+{
+  "forge": "gitea",
+  "issue": {
+    "required_sections": [
+      "Summary"
+    ]
+  },
+  "pr": {
+    "required_sections": [
+      "Summary"
+    ],
+    "closing_keyword_required": true,
+    "title_pattern": "^(feat|fix|docs|chore|refactor|test|ci|perf|build|style)(\\([\\w./-]+\\))?!?: .+"
+  },
+  "labels": {
+    "required_one_of": [],
+    "remove_when_closed": [
+      "needs-triage",
+      "in-progress"
+    ],
+    "remove_when_merged": [
+      "in-progress"
+    ]
+  },
+  "templates": {
+    "issue": {
+      ".gitea/ISSUE_TEMPLATE/issue.md": "## Summary\n\n## Steps or details\n"
+    },
+    "pr": {
+      ".gitea/PULL_REQUEST_TEMPLATE.md": "## Summary\n\nCloses #\n"
+    }
+  }
+}

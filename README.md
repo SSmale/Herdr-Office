@@ -29,7 +29,7 @@ Floors, budget and your profile are yours and stay in `factory/my/` (never commi
 | [docs/running-agents.md](docs/running-agents.md) | Starting floors, a GitHub token per floor, the caretaker, meetings, the phone |
 | [docs/safety.md](docs/safety.md) | What agents may push and merge, one-time permissions; [role permissions](docs/role-permissions.md) |
 | [docs/budget.md](docs/budget.md) | Pace, budget, models, the treasurer |
-| [docs/files.md](docs/files.md) | What every file is |
+| [docs/files.md](docs/files.md) | What every file is; issue and pull request rules and checker: [docs/conventions.md](docs/conventions.md) |
 | [docs/extending.md](docs/extending.md) | Changing a part; also [providers](docs/providers.md), [models](docs/models.md), [theming](docs/theming.md) |
 | [docs/remote-nodes.md](docs/remote-nodes.md) | Floors on another machine; [Docker demo](demo/nodes-demo/README.md) |
 | [docs/roadmap.md](docs/roadmap.md) | What you can try now, what comes next; tickets in [docs/tickets/](docs/tickets/) |
