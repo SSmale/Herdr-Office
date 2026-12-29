@@ -2090,7 +2090,7 @@ export default class Factory extends View {
       .on_hover(doorHover("door-store")).cursor_pointer().on_click((_e, cx) => this.openStoreroom(cx))); // after the desk areas: the door's upper part is clickable even where a desk box reaches it
     scene.child(div().id("floor-breakroom-door").absolute().left(q(BREAK_DOOR.x)).top(q(BREAK_DOOR.y)).w(q(BREAK_DOOR.w)).h(q(BREAK_DOOR_HIT))
       .on_hover(doorHover("door-break")).cursor_pointer().on_click((_e, cx) => this.pressRailDoor(cx)));
-    scene.child(doorTag(STORE_DOOR, "Store room", "door-store")).child(doorTag(BREAK_DOOR, "Break room", "door-break"));
+    scene.child(doorTag(STORE_DOOR, "Store Room", "door-store")).child(doorTag(BREAK_DOOR, "Break Room", "door-break"));
     // bubbles last, so no desk covers them. A bubble is the only thing clickable where it is, above its own desk.
     for (const s of staffed.filter((s) => s.say || s.status === "needs" || s.status === "blocked")) {
       const top = bubbleBox(s.x, s.y).top;
