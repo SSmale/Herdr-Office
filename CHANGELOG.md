@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.162.0 (2026-12-29)
+
+### Features
+- hover commands for the floor doors, plan for UX-154
+- floor-wall doors get labels and a hover label; the header Break room button goes (UX-154)
+
+### Fixes
+- door labels in Title Case (UX-154)
+
+### Other
+- Merge pull request #578 from SSmale/feat/ux-154
+- Merge ux/ux-154-audit; hover commands for the floor doors (UX-154)
+- UX-154 door labels in using.md and a plan
+- UX-154 in review
+
 ## 0.161.0 (2026-12-29)
 
 ### Features
