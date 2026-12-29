@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.164.0 (2026-12-29)
+
+### Features
+- demo commands for the break room and store room checks, small window preset (UX-154)
+
+### Fixes
+- UX-164 store room scroll-end command, scroll offsets reported; starred list scroll is not a bug
+
+### Other
+- Merge pull request #586 from SSmale/mgr/ux-154-land
+- UX-154 UX-159 UX-164 done
+- QA retest evidence, UX-154 UX-159 UX-164 done
+- merge dev/ux-154-fix for QA retest
+- store room body keeps its scroll handle
+- QA evidence for UX-154, UX-159, UX-164 (dev/ux-154-fix)
+- merge dev/ux-154-fix for QA
+- QA evidence for UX-154, UX-164
+
 ## 0.163.6 (2026-12-29)
 
 ### Other
