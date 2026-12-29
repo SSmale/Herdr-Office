@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.6 (2026-12-29)
+
+### Other
+- Merge pull request #585 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- tickets FA-173 and FA-174 issue and pull request conventions checker
+
 ## 0.163.5 (2026-12-29)
 
 ### Other
