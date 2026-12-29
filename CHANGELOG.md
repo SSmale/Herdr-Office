@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.5 (2026-12-29)
+
+### Other
+- Merge pull request #584 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- FA-161 (sandbox no focus steal) is a v1.0.0 gate
+
 ## 0.163.4 (2026-12-29)
 
 ### Other
