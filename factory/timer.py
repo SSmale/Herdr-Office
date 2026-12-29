@@ -444,6 +444,7 @@ def main():
                 (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
+                (minute % 60 == 45, "ageoff.py", ("run",), 300),  # old state files move to the archive, never deleted
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date
                 (minute % 30 == 7, "doccheck.py", (), 600),  # a roadmap that has drifted from its tickets
                 (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see
