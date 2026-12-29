@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.2 (2026-12-29)
+
+### Other
+- Merge pull request #582 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- EC2 is not a 1.0 gate, the Windows node is (FA-139, FA-078)
+
 ## 0.163.1 (2026-12-29)
 
 ### Other
