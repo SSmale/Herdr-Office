@@ -71,6 +71,12 @@ the Usage screen; `herdr-app do "factory.usage-agents"` opens that screen and re
 ratio with a large context and many turns is the agent to fix (see FA-011, FA-178). A floor on another node reports its
 agents through the copied `tokens.json` like its totals; a node without `tokens.py` shows none. Report only: nothing changes.
 
+**Startup weight (FA-178):** `python3 factory/startup_weight.py <floor>` (no model) lists, per role, the bytes and rough tokens
+(characters / 4, an estimate) of what it loads at start: the floor rules, the role sheet, `CLAUDE.md`, the floor's handover file
+and any file the sheet says to read first, heaviest first with each file's share; a missing file is listed as absent. `tokens.py`
+also writes `state/startup.json`, and the worst-agents rows on the Usage screen end with "starts with ~N". Report only: trimming a
+role sheet is a follow-up. Try it: `herdr-app do usage-agents`.
+
 **Token audit:** `python3 factory/audit.py` (a script, no tokens; `--days 7`) writes `factory/state/audit/<date>.md`:
 spend by floor, agent, model and what started the work, the change since the last report, and what is worth acting on.
 The timer runs it weekly. For a retrospective, ask the building manager to read the latest report and propose changes;
