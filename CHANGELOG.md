@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.171.1 (2026-12-29)
+
+### Other
+- Merge pull request #600 from SSmale/ba/roadmap-fa175
+- roadmap Now takes FA-175, built and in review
+
 ## 0.171.0 (2026-12-29)
 
 ### Features
