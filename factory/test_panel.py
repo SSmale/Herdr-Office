@@ -606,7 +606,7 @@ class TerminalLast(unittest.TestCase):
         allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt", "// peek-allowed: do command"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 7)  # UX-185: the open cabinet's Open terminal
+        self.assertEqual(len(calls), 7)  # UX-185: the open cabinet's Open Terminal
         self.assertNotIn('"now-terminal"', panel)
 
 

@@ -3132,7 +3132,7 @@ export default class Factory extends View {
     const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
       .child(h_flex().flex_none().gap(6).items_center()
         .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
-        .when(!!c && !c.archive && this.runOf(c).running, (e) => e.child(lit(button("cabinet-terminal", "Open terminal", (_e, cx) => this.storeCommand({ storeroom: "terminal" }, cx)))).child(lit(button("cabinet-stop", "Stop", (_e, cx) => this.storeCommand({ storeroom: "stop" }, cx)))))
+        .when(!!c && !c.archive && this.runOf(c).running, (e) => e.child(lit(button("cabinet-terminal", "Open Terminal", (_e, cx) => this.storeCommand({ storeroom: "terminal" }, cx)))).child(lit(button("cabinet-stop", "Stop", (_e, cx) => this.storeCommand({ storeroom: "stop" }, cx)))))
         .when(!!c && !c.archive && !this.runOf(c).running, (e) => e.child(lit(button("cabinet-start", "Start", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
         .when(open, (e) => e.child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))))))
       .when(!!c && !c.archive, (e) => e.child(label(this.runOf(c).running ? "running" : `not running${this.runOf(c).why ? `: ${this.runOf(c).why}` : ""}`, 12, this.runOf(c).running ? C.gold : C.white).font_semibold().flex_none().w_full().min_w(0).whitespace_normal()))
