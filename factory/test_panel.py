@@ -438,7 +438,7 @@ class Buttons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
         self.assertIn('this.py("cabinets.py", ["list"], ARCHIVE_TIMEOUT)', panel)
-        for button in ("storeroom-back", "storeroom-close", "cabinet-show-", "cabinet-new", "cabinet-start"):
+        for button in ("storeroom-back", "storeroom-close", "cabinet-show-", "cabinet-new", "cabinet-start", "cabinet-stop", "cabinet-terminal"):
             self.assertIn(button, panel)
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
@@ -606,7 +606,7 @@ class TerminalLast(unittest.TestCase):
         allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt", "// peek-allowed: do command"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 7)  # UX-185: the open cabinet's Open terminal
         self.assertNotIn('"now-terminal"', panel)
 
 
@@ -977,6 +977,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("storeroom-show-1")'), {"storeroom": "show", "n": 1})
         self.assertEqual(self.js('parseCommand("storeroom-back")'), {"storeroom": "back"})
         self.assertEqual(self.js('parseCommand("storeroom-start")'), {"storeroom": "start"})  # UX-158
+        for c in ("stop", "terminal", "state"):  # UX-185
+            self.assertEqual(self.js(f'parseCommand("storeroom-{c}")'), {"storeroom": c})
         self.assertEqual(self.js('parseCommand("storeroom-new-home-lights")'), {"storeroom": "new", "name": "home lights"})
         self.assertEqual(self.js('parseCommand("storeroom-new")'), {"storeroom": "new", "name": ""})
         self.assertEqual(self.js('parseCommand("storeroom-count")'), {"storeroom": "count"})

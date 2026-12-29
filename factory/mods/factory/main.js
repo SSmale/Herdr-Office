@@ -2997,12 +2997,13 @@ export default class Factory extends View {
   // Store room (UX-158): a basement of filing cabinets, each a subject that is not a repo (cabinets.py); the panel only makes one and starts its agent
   openStoreroom(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
-    this.storeroom = { open: -1, note: "", started: {} };
+    this.storeroom = { open: -1, note: "", started: {}, runs: {} };
     cx.notify();
     for (const ms of [250, 1000, 2500]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
     return tracked(cx, async (cx) => {
       this.archive = await this.readArchive();
       if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The cabinets could not be read: ${this.archiveWhy}` };
+      await this.readRuns(cx);
       cx.notify();
     });
   }
@@ -3042,6 +3043,47 @@ export default class Factory extends View {
     if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1, note: "" }; cx.notify(); return; }
     if (cmd.storeroom === "new") return this.newCabinet(cmd.name || this.cabinetInput.value(), cx);
     if (cmd.storeroom === "start") return this.startCabinet(cx);
+    if (cmd.storeroom === "stop") return this.stopCabinet(cx);
+    if (cmd.storeroom === "terminal") return this.cabinetTerminal(cx);
+    if (cmd.storeroom === "state") return tracked(cx, async (cx) => { await this.readRuns(cx); this.copy(this.archive.filter((c) => !c.archive).map((c) => `${c.id}: ${this.runOf(c).running ? "running" : "not running"}`).join("\n") || "no cabinets", cx); });
+  }
+
+  // UX-185: is each cabinet's agent running? cabinets.py state reads `hc ls`; unreadable is "not running" with the reason (the demo only remembers Start and Stop)
+  runOf(c) {
+    if (this.demo) return { running: !!this.storeroom?.started[c.id], address: "", why: "" };
+    return this.storeroom?.runs?.[c.id] ?? { running: false, address: "", why: "" };
+  }
+
+  async readRuns(cx) {
+    if (!this.storeroom || this.demo) return;
+    let runs = {};
+    try { runs = JSON.parse(await this.py("cabinets.py", ["state"], 20000)); } catch (e) { runs = {}; for (const c of this.archive) runs[c.id] = { running: false, address: "", why: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+    if (this.storeroom) this.storeroom = { ...this.storeroom, runs };
+    cx.notify();
+  }
+
+  // Stop: ends that one cabinet's agent only; its folder, notes and memory stay, and Start brings it back
+  stopCabinet(cx) {
+    const c = this.archive[this.storeroom.open];
+    if (!c || c.archive) return;
+    return tracked(cx, async (cx) => {
+      try {
+        if (!this.demo) await this.py("cabinets.py", ["stop", c.id], 30000);
+        this.storeroom = { ...this.storeroom, started: { ...this.storeroom.started, [c.id]: false }, note: `Stopped the agent in ${c.label}` };
+        await this.readRuns(cx);
+      } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+      cx.notify();
+    });
+  }
+
+  // Open terminal: the agent's terminal over the panel, the way a desk's Terminal button does it
+  cabinetTerminal(cx) {
+    const c = this.archive[this.storeroom.open];
+    const r = c && !c.archive ? this.runOf(c) : null;
+    if (!r?.running) { this.storeroom = { ...this.storeroom, note: "Start the agent first: no terminal to open" }; cx.notify(); return; }
+    if (this.demo || !r.address) { this.storeroom = { ...this.storeroom, note: `Terminal of cabinet-${c.id} (demo: nothing opens)` }; cx.notify(); return; }
+    this.peek({ address: r.address });
+    cx.notify();
   }
 
   // New cabinet: makes the folder and its memory.md (demo and sandbox: a sample one in memory, never a real folder)
@@ -3068,6 +3110,8 @@ export default class Factory extends View {
       try {
         if (!this.demo) await this.py("cabinets.py", ["start", c.id], 60000);
         this.storeroom = { ...this.storeroom, started: { ...this.storeroom.started, [c.id]: true }, note: `Started the agent in ${c.label}` };
+        await this.readRuns(cx);
+        for (const ms of [1500, 4000, 8000]) cx.timer.after(ms, (cx) => { this.readRuns(cx); }); // the agent takes a moment to appear in `hc ls`
       } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
       cx.notify();
     });
@@ -3088,9 +3132,11 @@ export default class Factory extends View {
     const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
       .child(h_flex().flex_none().gap(6).items_center()
         .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
-        .when(!!c && !c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
+        .when(!!c && !c.archive && this.runOf(c).running, (e) => e.child(lit(button("cabinet-terminal", "Open terminal", (_e, cx) => this.storeCommand({ storeroom: "terminal" }, cx)))).child(lit(button("cabinet-stop", "Stop", (_e, cx) => this.storeCommand({ storeroom: "stop" }, cx)))))
+        .when(!!c && !c.archive && !this.runOf(c).running, (e) => e.child(lit(button("cabinet-start", "Start", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
         .when(open, (e) => e.child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))))))
-      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
+      .when(!!c && !c.archive, (e) => e.child(label(this.runOf(c).running ? "running" : `not running${this.runOf(c).why ? `: ${this.runOf(c).why}` : ""}`, 12, this.runOf(c).running ? C.gold : C.white).font_semibold().flex_none().w_full().min_w(0).whitespace_normal()))
+      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent; Stop loses nothing." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
       .children(note)
       .when(making, (e) => e.child(h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
         .child(lit(button("cabinet-new", "Make cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx))))))
@@ -3104,6 +3150,7 @@ export default class Factory extends View {
         .when(!this.archive.length, (x) => x.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
         .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(6).rounded(7).bg(C.white)
           .child(label(x.label, 13, C.ink).font_semibold().flex_1().min_w(0))
+          .when(!x.archive, (e) => e.child(label(this.runOf(x).running ? "running" : "not running", 11, C.muted)))
           .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
           .child(button(`cabinet-list-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); }))))));
     // the floor: the basement sprite with the cabinets and racks standing on it, scaled to the room left over
