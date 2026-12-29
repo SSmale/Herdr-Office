@@ -44,18 +44,17 @@ Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lis
 ## Done: the store room and break room match the human's words (2026-12-29)
 Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of cabinets, [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room, [UX-164](tickets/UX-164.md) scrolling in both rooms, [UX-165](tickets/UX-165.md) every path and link in a question clickable, [UX-174](tickets/UX-174.md) the message reader button row, [UX-176](tickets/UX-176.md) the escalate dialog buttons.
 
-## Now: good issues and pull requests, checked by a script (the human, 2026-12-29)
-Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
-Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
-- [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, in review, priority 2)
-- [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
+## Done: good issues and pull requests, checked by a script (2026-12-29)
+Built: [FA-173](tickets/FA-173.md) the rules per forge and per floor with the checker script, [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging.
 
-## Next: fewer cached tokens, part of v1 (the human, 2026-12-29)
-Try it: open Tokens today and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored.
+## Now: fewer cached tokens, and two fixes (the human, 2026-12-29)
+Try it: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
-- [FA-176](tickets/FA-176.md) per-agent token report (cost, ready, priority 1)
-- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, ready, priority 1; after FA-176; was an idea, now in v1)
-- [FA-178](tickets/FA-178.md) the startup diet report (cost, ready, priority 1; after FA-176)
+- [FA-161](tickets/FA-161.md) test instances never take focus (fix, built, in review, priority 1)
+- [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, ready, priority 2)
+- [FA-176](tickets/FA-176.md) per-agent token report (cost, built, in review, priority 1)
+- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, built, in review, priority 1)
+- [FA-178](tickets/FA-178.md) the startup diet report (cost, built, in review, priority 1)
 
 ## Next: idle floors stop costing tokens (the human, 2026-12-29)
 Try it: leave a floor with nothing ready; after two idle reports it shows `parked` and gets no more nudges until a ticket changes, a question is answered or you write to it.
@@ -147,6 +146,7 @@ Not in it: the Copy button and manager notes (Next).
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
 ## Future
+- [FA-179](tickets/FA-179.md): our reload banner asks too often; on hold, the red banner the human saw is the app's own error (needs its text)
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).

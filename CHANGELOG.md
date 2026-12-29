@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.170.1 (2026-12-29)
+
+### Other
+- Merge pull request #597 from SSmale/ba/roadmap-now
+- FA-176, FA-011, FA-178 plan none (built before the plan rule)
+- FA-176, FA-011, FA-178 status review
+- FA-176, FA-011, FA-178 back to review (qa moves them on)
+- FA-173 done, FA-176/011/178 in check; roadmap Now is the cached-token increment
+- UX-184 Settings label opens Settings at once, UX-134 on hold
+- FA-179 on hold, the red banner is the app's own error
+- FA-161 covers every test instance and goes first, FA-179 limits the reload banner
+- FA-171 names gt and waits on the Gitea upgrade (BL-195 folded in)
+
 ## 0.170.0 (2026-12-29)
 
 ### Features
