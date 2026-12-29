@@ -63,6 +63,14 @@ double its own Opus limit, and the total never exceeds the limits added up. The 
 otherwise it counts today's tokens here from the node's Claude session logs (read with `hc exec`), so the node needs nothing
 extra. Logs that cannot be read show "spend unknown: <reason>" on the floor, never zero.
 
+**Worst agents today (FA-176):** `tokens.py` also writes an `agents` list into `state/tokens.json`, one row per floor and
+agent (the role in its `factory-<role>` worktree), worst first by cached tokens. The panel shows it under Tokens today on
+the Usage screen; `herdr-app do "factory.usage-agents"` opens that screen and returns the same rows. Columns: *turns*
+(replies today); *context max/mean* (input + cache read + cache creation of a reply: what the model had loaded);
+*cached* (cache reads); *fresh* (input + output); *cached per fresh*. Cache reads grow with context times turns, so a high
+ratio with a large context and many turns is the agent to fix (see FA-011, FA-178). A floor on another node reports its
+agents through the copied `tokens.json` like its totals; a node without `tokens.py` shows none. Report only: nothing changes.
+
 **Token audit:** `python3 factory/audit.py` (a script, no tokens; `--days 7`) writes `factory/state/audit/<date>.md`:
 spend by floor, agent, model and what started the work, the change since the last report, and what is worth acting on.
 The timer runs it weekly. For a retrospective, ask the building manager to read the latest report and propose changes;

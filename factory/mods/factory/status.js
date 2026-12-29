@@ -105,6 +105,15 @@ export async function tokensToday(root) {
   return date === `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` ? floors : {};
 }
 
+// The worst agents today, written by factory/tokens.py: [{ floor, role, turns, max_context, mean_context, cached, fresh, ratio }]
+export async function tokenAgents(root) {
+  const text = await readTextFile(`${root}/factory/state/tokens.json`);
+  if (!text) return [];
+  const { date, agents } = JSON.parse(text);
+  const now = new Date(), two = (n) => String(n).padStart(2, "0");
+  return date === `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` ? agents ?? [] : [];
+}
+
 // Todo, doing and done per floor, written by factory/board.py: { floor id: { doing: { count, top }, todo, done } }
 export async function ticketBoard(root) {
   const text = await readTextFile(`${root}/factory/state/board.json`);

@@ -74,6 +74,7 @@ export function parseCommand(text) {
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
   if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
+  if (text === "usage-agents") return { usage: "agents" }; // FA-176: the worst agents today (Usage screen)
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
   const ol = text.match(/^office-layout(?: (copy)| (\S+) (x|y|scale|flip) (\S+))?$/); // UX-157: the office's layout mode; `copy` copies it; `<sprite> <field> <value>` edits it
