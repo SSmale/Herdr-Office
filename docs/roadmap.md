@@ -52,9 +52,9 @@ Try it: open Usage and see each agent's context, turns and cached against fresh 
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-161](tickets/FA-161.md) test instances never take focus (fix, built, in review, priority 1)
 - [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, ready, priority 2)
-- [FA-176](tickets/FA-176.md) per-agent token report (cost, built, in check, priority 1)
-- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, built, in check, priority 1)
-- [FA-178](tickets/FA-178.md) the startup diet report (cost, built, in check, priority 1)
+- [FA-176](tickets/FA-176.md) per-agent token report (cost, built, in review, priority 1)
+- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, built, in review, priority 1)
+- [FA-178](tickets/FA-178.md) the startup diet report (cost, built, in review, priority 1)
 
 ## Next: idle floors stop costing tokens (the human, 2026-12-29)
 Try it: leave a floor with nothing ready; after two idle reports it shows `parked` and gets no more nudges until a ticket changes, a question is answered or you write to it.
