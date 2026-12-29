@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.172.1 (2026-12-29)
+
+### Other
+- Merge pull request #602 from SSmale/ba/ticket-cabinet-link
+- Merge branch 'main' into ba/ticket-cabinet-link
+- UX-185 adds the running state and Stop
+- UX-185 open a cabinet agent's terminal from the store room
+
 ## 0.172.0 (2026-12-29)
 
 ### Features
