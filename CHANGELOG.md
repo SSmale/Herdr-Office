@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.163.3 (2026-12-29)
+
+### Other
+- Merge pull request #581 from SSmale/sync/2026-12-29
+- guard: merge refusal wording matches guard.py
+- publish factory/guard.py, factory/test_guard_holes.py
+- Merge branch 'main' of github.com:SSmale/Herdr-Office
+- publish factory/guard.py, factory/test_nogh.py
+
+## 0.163.2 (2026-12-29)
+
+### Other
+- Merge pull request #582 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- EC2 is not a 1.0 gate, the Windows node is (FA-139, FA-078)
+
+## 0.163.1 (2026-12-29)
+
+### Other
+- Merge pull request #580 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- FA-139 triage of open priority-1 tickets, GitLab and date decisions
+
+## 0.163.0 (2026-12-29)
+
+### Features
+- the break room is a floor of furniture with labels and scrolling lists (UX-159, UX-164)
+
+### Fixes
+- break room labels in Title Case; plans for UX-159 and UX-164
+
+### Other
+- Merge pull request #579 from SSmale/qa/ux-159
+- UX-159 checked by QA, UX-164 wheel scroll left to the human
+- Merge ux/ux-159-audit
+- plans for UX-159 and UX-164
+- UX-159 and UX-164 in review
+
+## 0.162.0 (2026-12-29)
+
+### Features
+- hover commands for the floor doors, plan for UX-154
+- floor-wall doors get labels and a hover label; the header Break room button goes (UX-154)
+
+### Fixes
+- door labels in Title Case (UX-154)
+
+### Other
+- Merge pull request #578 from SSmale/feat/ux-154
+- Merge ux/ux-154-audit; hover commands for the floor doors (UX-154)
+- UX-154 door labels in using.md and a plan
+- UX-154 in review
+
+## 0.161.0 (2026-12-29)
+
+### Features
+- the store room is a basement floor with labelled cabinets and racks (UX-158)
+
+### Fixes
+- the store room floor scales to fill the room, no side-column deduction (UX-158)
+- store room front-row cabinets clear the bin; New cabinet label green as in the mockup (UX-158)
+
+### Other
+- Merge pull request #577 from SSmale/mgr/ux-158-land
+- UX-158 checked, done
+- plan for UX-158 store room floor
+
+## 0.160.4 (2026-12-28)
+
+### Other
+- Merge pull request #576 from SSmale/ba/triage-messages
+- ticket FA-172 triage items as messages
+
 ## 0.160.3 (2026-12-28)
 
 ### Other
