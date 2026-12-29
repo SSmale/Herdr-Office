@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.163.1 (2026-12-29)
+
+### Other
+- Merge pull request #580 from SSmale/ba/triage-messages
+- Merge branch 'main' into ba/triage-messages
+- FA-139 triage of open priority-1 tickets, GitLab and date decisions
+
 ## 0.163.0 (2026-12-29)
 
 ### Features
