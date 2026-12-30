@@ -87,8 +87,14 @@ if [ -n "$fresh" ]; then
   NODES=${fresh# } BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
 fi
 for n in $stale; do # provision-agents.sh sends the committed files: send the ones in this working tree, then rebuild the node's hooks from them
-  for f in guard.py permit.py; do dn $n sh -c "[ ! -e $NODE_FACTORY/$f ] || [ -w $NODE_FACTORY/$f ] || rm -f $NODE_FACTORY/$f; cat > $NODE_FACTORY/$f" < "$BUILDING/factory/$f"; done
+  kept=
+  for f in guard.py permit.py; do
+    w=$(dn $n sh -c "if [ ! -e $NODE_FACTORY/$f ] || [ -w $NODE_FACTORY/$f ]; then echo y; else echo n; fi")
+    if [ "$w" = y ]; then dn $n sh -c "cat > $NODE_FACTORY/$f" < "$BUILDING/factory/$f"
+    else kept=1; echo "WARNING: node$n: herdr cannot write $NODE_FACTORY/$f, left as it is" >&2; fi
+  done
   dn $n sh -c "cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null"
+  [ -z "$kept" ] || continue
   case " $fresh " in *" $n "*) echo "node$n provisioned" ;; *) echo "node$n guard updated" ;; esac
 done
 

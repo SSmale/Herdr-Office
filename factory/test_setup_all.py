@@ -147,13 +147,18 @@ class SetupAll(unittest.TestCase):
         self.assertEqual([c for c in self.calls()[before:] if c.startswith("provision")], ["provision 2"])
 
     @unittest.skipIf(os.geteuid() == 0, "root writes read-only files")
-    def test_an_unwritable_guard_is_replaced(self):
+    def test_an_unwritable_guard_is_named_and_setup_goes_on(self):
         self.run_script()
+        before = self.node(1, "guard.py").read_text()
         self.node(1, "guard.py").chmod(0o444)
         self.change_guard()
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("# changed", self.node(1, "guard.py").read_text())
+        self.assertEqual(self.node(1, "guard.py").read_text(), before)
+        self.assertRegex(done.stderr, r"WARNING: node1: .*guard\.py")
+        self.assertNotIn("node1 guard updated", done.stdout)
+        self.assertIn("# changed", self.node(2, "guard.py").read_text())
+        self.assertIn("gamma: connected", done.stdout)
 
     def dead_web_page(self):
         """The real demo.sh, with a curl that never answers."""
