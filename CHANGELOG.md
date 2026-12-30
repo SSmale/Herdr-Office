@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.173.8 (2026-12-30)
+
+### Other
+- Merge pull request #610 from SSmale/mgr/fa-181-ticket
+- FA-181 offline mode ticket, first in Now
+- FA-175 stays in review on the roadmap
+
 ## 0.173.7 (2026-12-30)
 
 ### Other
