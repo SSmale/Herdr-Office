@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.175.0 (2026-12-30)
+
+### Features
+- keep node floors in step with the building's guard, hooks and budget (FA-184)
+
+### Fixes
+- copy no other floor's id in a node's budget (FA-184)
+- compare every repeated start flag and keep a timed-out kill for recovery (FA-184)
+- sync node containers only, restart through start-floor.sh, never weaker (FA-184)
+
+### Other
+- Merge pull request #616 from SSmale/dev/fa-184
+- Merge branch 'main' into dev/fa-184
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into dev/fa-184
+
 ## 0.174.3 (2026-12-30)
 
 ### Fixes
