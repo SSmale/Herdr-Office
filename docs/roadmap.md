@@ -65,7 +65,6 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
-- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, ready, priority 1)
 - [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
 - [FA-180](tickets/FA-180.md) docs pass: files, using and safety true against the code (docs, ready, priority 1)
 
@@ -138,8 +137,8 @@ Not in it: the Copy button and manager notes (Next).
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
 
-**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129, UX-130 and UX-133 are not started):**
-- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 and UX-130 below are polish after UX-133.
+**Then, building art:** UX-133 is ready (week plan); UX-129 and UX-130 stay parked until the human has judged the demo.
+- [UX-133](tickets/UX-133.md) demo view of the new window panes and lanterns (throwaway mockup). UX-129 and UX-130 below are polish after it.
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
