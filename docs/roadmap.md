@@ -55,11 +55,12 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-176](tickets/FA-176.md) per-agent token report (cost, done)
 - [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, done)
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
-- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, done)
+- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [FA-181](tickets/FA-181.md) offline mode: a Settings toggle holds all agents and says when it is safe to disconnect (flow, ready, priority 1, first)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
