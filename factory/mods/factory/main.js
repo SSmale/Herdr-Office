@@ -78,7 +78,7 @@ const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20
 const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
 const SAMPLE_CABINETS = [{ id: "home-automation", label: "home-automation", archive: false, notes: [{ name: "lights.md", text: "Hallway bulbs are on the second hub." }], memory: "# Home automation\n\nThe hub is reset in the spring.", transcript: "You: which hub runs the hallway?\nAgent: the second one." }, { id: "archive", label: "Archive", archive: true, notes: [{ name: "lamp 2026-11-30", text: "Closed floor: the basket report, whole." }], memory: "Old reports and messages of closed floors.", transcript: "" }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
-const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, rules: [{ id: "dairy", repo: "GitHub", tool: "claude", push: "branches only", merge: "the human", approval: "yes", green: "n/a", cm: "no", pace: "steady" }, { id: "notes", repo: "local", tool: "claude", push: "nobody", merge: "manager", approval: "no", green: "no", cm: "no", pace: "steady" }, { id: "garden", repo: "GitLab", tool: "codex", push: "branches with force", merge: "manager", approval: "yes", green: "yes", cm: "yes", pace: "steady" }], floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, offline: false, working: [], week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, rules: [{ id: "dairy", repo: "GitHub", tool: "claude", push: "branches only", merge: "the human", approval: "yes", green: "n/a", cm: "no", pace: "steady" }, { id: "notes", repo: "local", tool: "claude", push: "nobody", merge: "manager", approval: "no", green: "no", cm: "no", pace: "steady" }, { id: "garden", repo: "GitLab", tool: "codex", push: "branches with force", merge: "manager", approval: "yes", green: "yes", cm: "yes", pace: "steady" }], floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
 const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
@@ -2909,6 +2909,15 @@ export default class Factory extends View {
         .when(!d, (e) => e.child(label("Reading the settings…", 12, C.muted)))
         .when(!!d, (e) => e.child(v_flex().id("settings-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.settingsScroll).overflow_y_scrollbar()
           .child(label(`Use now: 5 hours ${d.five === null ? "not seen yet" : `${Math.round(d.five)}%`}, week ${d.week_used === null ? "not seen yet" : `${Math.round(d.week_used)}%`}`, 13, C.ink))
+          .child(label("Network", 12, C.muted).font_semibold())
+          .child(row(d.offline ? "Offline mode: ON (nothing new starts, messages held)" : "Offline mode: off",
+            ...(d.offline ? [button("offline-refresh", "Check again", (_e, cx) => this.loadSettings(cx))] : []),
+            button("offline-toggle", d.offline ? "Back online" : "Go offline", set("offline", d.offline ? "off" : "on"))))
+          .when(!!d.offline, (e) => e.child(label(!Array.isArray(d.working) ? "Could not tell who is still working: check again before you disconnect."
+              : d.working.length === 0 ? "Safe to disconnect: every agent is quiet."
+              : `Not yet: ${d.working.length} still working (${d.working.slice(0, 6).join(", ")}${d.working.length > 6 ? ", …" : ""}). They finish their turn; press Check again.`,
+            13, !Array.isArray(d.working) || d.working.length ? C.ink : C.navy).font_semibold().w_full().min_w(0).whitespace_normal()))
+          .child(label("Offline stops all nudges and wakes and holds every message, as a full week does; a turn already running cannot be paused and finishes on its own. Turn it off and work resumes by itself.", 11, C.muted))
           .child(label("Week", 12, C.muted).font_semibold())
           .child(row("Weekly ceiling (max, %)", step("week-max", "week.max", d.week.max, 5, 5, 100)))
           .child(row("Head start (points ahead of an even pace)", step("week-head", "week.head_start", d.week.head_start, 5, 0, 100)))

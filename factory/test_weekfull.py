@@ -51,6 +51,11 @@ class WeekFull(unittest.TestCase):
         self.assertFalse(budget.week_full({}, limits, RESET + 1))  # reset
         self.assertFalse(budget.week_full({}, {}, NOW))
 
+    def test_offline_mode_holds_like_a_full_week_until_switched_off(self):
+        self.assertTrue(budget.week_full({"offline": True}, {}, NOW))
+        self.assertFalse(budget.week_full({"offline": False}, {}, NOW))
+        self.assertTrue(budget.week_full({"offline": True, "week": {"ignore": True}}, {}, NOW))  # the ignore does not lift it
+
     def test_cli_exits_0_only_when_full(self):
         for pct, code in ((100, 0), (10, 1)):
             self.week(pct, 9_999_999_999)
