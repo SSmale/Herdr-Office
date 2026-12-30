@@ -72,6 +72,7 @@ Re-run step 1 after any update of this building, or let the sync below keep the 
 
 - Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
 - Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.
+- The node's own `factory/my/floors.json` is not synced: what start-floor.sh grants from it (push, merge, roles) stays as the node has it ([FA-185](tickets/FA-185.md)).
 - The timer syncs every floor with a container every 10 minutes; a node that does not answer is skipped. The last report is in `factory/state/<floor>/sync.txt`.
 - If Claude's classifier refuses, type the line yourself: `! python3 -I factory/sync-nodes.py <floor> --check`, then `! python3 -I factory/sync-nodes.py <floor>`.
 

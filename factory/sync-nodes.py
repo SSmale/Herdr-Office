@@ -125,11 +125,14 @@ def flags(argv):
     """(what wraps claude, {flag: its values}) of a start command, without the role text; None when it is not claude."""
     if "claude" not in argv:
         return None
+    # start-floor.sh --work ends the command with a first task, which would otherwise count as a value of the last flag
+    if argv[-3:-2] in (["--disallowedTools"], ["--remote-control"]) and not argv[-1].startswith("--"):
+        argv = argv[:-1]
     at, out, key = argv.index("claude"), {}, None
     for word in argv[at + 1:]:
         if word.startswith("--"):
             key = word
-            out[key] = []
+            out.setdefault(key, [])
         elif key:
             out[key].append(word)
     out.pop("--append-system-prompt", None)
@@ -324,8 +327,7 @@ def sync(floor, run, local=FACTORY, docker=docker_runner, check=False):
                 lines.append(f"{name} not restarted: it is {state} ({differ} differs)")
                 continue
             stopped.add(name)
-            if run(["kill", address]) is None:
-                stopped.remove(name)
+            if run(["kill", address]) is None:  # it may still have stopped: it stays on the list for the next run to see
                 failed = True
                 lines.append(f"{fid}: could not stop {name}")
                 continue

@@ -161,6 +161,35 @@ class SyncNodes(unittest.TestCase):
         self.assertTrue(any("--allowedTools" in line for line in n.sync()))
         self.assertEqual(n.starts, ["--only=ba"])
 
+    def test_every_grant_counts_not_only_the_last(self):
+        grants = ["--allowedTools", "Bash(gh pr merge:*)", "--allowedTools", "Bash(git push --atomic origin:*)"]
+        for running, now in ((grants, grants[2:]), (grants[2:], grants)):
+            n = Node(self)
+            at = ARGV.index("--append-system-prompt")
+            n.agent(argv=ARGV[:at] + running + ARGV[at:])
+            n.ours = ARGV[:at] + now + ARGV[at:]
+            self.assertTrue(any("--allowedTools" in line for line in n.sync()), (running, now))
+            self.assertEqual(n.starts, ["--only=ba"])
+
+    def test_a_manager_started_with_a_first_task_does_not_differ_for_it(self):
+        for tail in ([], ["--remote-control", "alpha-ba"]):
+            n = Node(self)
+            n.ours = ARGV + tail
+            n.agent(argv=ARGV + tail + ["From this project's tickets pick ONE"])
+            self.assertEqual([line for line in n.sync(check=True) if "alpha-ba" in line], [], tail)
+
+    def test_a_kill_that_timed_out_is_still_recovered(self):
+        n = Node(self)
+        n.old()
+        def slow(argv):
+            if argv[0] == "kill":
+                n.agents.clear()
+                return None
+            return n.hc(argv)
+        self.assertTrue(any("could not stop alpha-ba" in line for line in sync.sync(n.floor, slow, n.local, n.docker)))
+        self.assertTrue(any("started alpha-ba" in line for line in n.sync()))
+        self.assertEqual(n.starts, ["--only=ba"])
+
     def test_a_restart_never_weakens(self):
         for drop in (["--disallowedTools", "Read(/n/private/**)"], ["sh", "/n/factory/gh-env.sh", "alpha"], ["--strict-mcp-config"]):
             n = Node(self)
