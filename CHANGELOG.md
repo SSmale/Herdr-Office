@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.173.6 (2026-12-30)
+
+### Other
+- Merge pull request #608 from SSmale/ba/roadmap-now
+- merge main into roadmap branch
+- roadmap Done lines match ticket status
+- roadmap accepts the cached-tokens block; fixes and safety is Now
+- roadmap lists FA-180
+- FA-180 docs pass ticket; FA-139 gates 1 and 4 decided
+- roadmap shows UX-185 done
+- FA-142 glab and wait for FA-140 and FA-141 recorded
+- FA-142 is fake-tested plus a docs note, no container
+
 ## 0.173.5 (2026-12-29)
 
 ### Other
