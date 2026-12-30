@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.174.1 (2026-12-30)
+
+### Other
+- Merge pull request #613 from SSmale/manager/docs-backlog
+- UX-147 done
+- Merge branches 'ux/ux-147-check', 'qa/ux-144-check', 'ba/ux-133-rescope' and 'dev/fa-182' into manager/docs-backlog
+- UX-147 UX check says aligned; file UX-186 for the clipped roof tip
+- UX-144 check fails on bar height, back to ready
+- re-scope UX-133 to the art not yet in the building
+- FA-182 to the backlog
+- FA-182 ticket and plan
+
 ## 0.174.0 (2026-12-30)
 
 ### Features
