@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.174.0 (2026-12-30)
+
+### Features
+- offline mode holds all agents and says when it is safe to disconnect (FA-181)
+
+### Other
+- Merge pull request #611 from SSmale/dev/fa-181
+- FA-181 status
+- merge main into FA-181
+- name the offline ticket FA-181 in code and docs
+
 ## 0.173.8 (2026-12-30)
 
 ### Other
