@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.173.7 (2026-12-30)
+
+### Other
+- Merge pull request #609 from SSmale/mgr/roadmap-tidy
+- roadmap drops done UX-185; FA-179 listed in options as withdrawn
+
 ## 0.173.6 (2026-12-30)
 
 ### Other
