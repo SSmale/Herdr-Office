@@ -173,3 +173,6 @@ Each remote is a project; a team member may have read, write or no access, set b
 
 ## Y. A read-only list of a forge's own issues in the panel (idea; not refined)
 After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that have no ticket file, for a GitHub or GitLab floor without the Gitea mirroring of FA-075. Needs a read path per forge and a read-only token; which forges and how fresh are open.
+
+## Z. The red "interrupted" banner (withdrawn; not refined)
+[FA-179](tickets/FA-179.md): the red banner in the live panel is the host app's own, so no work is done here. Reopen only if the human asks.
