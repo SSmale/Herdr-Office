@@ -176,3 +176,9 @@ After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that h
 
 ## Z. The red "interrupted" banner (withdrawn; not refined)
 [FA-179](tickets/FA-179.md): the red banner in the live panel is the host app's own, so no work is done here. Reopen only if the human asks.
+
+## AA. Go offline holds this Mac's agents only (later; priority 2)
+[FA-182](tickets/FA-182.md): going offline holds the agents on this Mac and its Docker demo nodes; floors on remote machines carry on.
+
+## BB. The roof's back corner is cut off (idea; priority 3)
+[UX-186](tickets/UX-186.md): in the Building overview with many floors, the roof's top tip is clipped under the header. Follow-up to UX-147.

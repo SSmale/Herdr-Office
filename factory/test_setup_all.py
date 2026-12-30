@@ -25,18 +25,19 @@ elif a[:1] == ["ls"]:
     print(json.dumps({"terminals": []}))
 '''
 DOCKER = r'''#!/usr/bin/env python3
-import hashlib, os, sys
+import hashlib, os, subprocess, sys
 d = os.environ["FAKE"]; a = sys.argv[1:]
 node = next((x for x in a if x.startswith("node")), "")
 cmd = a[-1] if a and a[-2:-1] == ["-c"] else ""
+home = d + "/" + node
 if "sha256sum" in cmd:
-    p = d + "/" + node
-    g, q = open(p + ".guard.py").read() if os.path.exists(p + ".guard.py") else "", open(p + ".permit.py").read() if os.path.exists(p + ".permit.py") else ""
-    print(hashlib.sha256((g + q).encode()).hexdigest()); sys.exit(0)
-for name in ("guard.py", "permit.py"):
-    if cmd.startswith("cat > ") and cmd.endswith("/" + name):
-        open(d + "/" + node + "." + name, "w").write(sys.stdin.read())
-        open(d + "/calls.log", "a").write("copy " + node + " " + name + "\n"); sys.exit(0)
+    paths = [home + "/factory/" + n for n in ("guard.py", "permit.py")]
+    print(hashlib.sha256("".join(open(p).read() for p in paths if os.path.exists(p)).encode()).hexdigest()); sys.exit(0)
+if "/home/herdr/factory-src" in cmd and "setup.sh" not in cmd:
+    for name in ("guard.py", "permit.py"):
+        if "cat > " in cmd and name in cmd:
+            open(d + "/calls.log", "a").write("copy " + node + " " + name + "\n")
+    sys.exit(subprocess.run(["sh", "-c", cmd.replace("/home/herdr/factory-src", home)]).returncode)
 open(d + "/calls.log", "a").write("docker " + " ".join(a) + "\n")
 '''
 KEYGEN = r'''#!/bin/sh
@@ -45,6 +46,10 @@ while [ $# -gt 0 ]; do [ "$1" = -f ] && f=$2; shift; done
 echo private > "$f"; echo "ssh-ed25519 AAAAFAKE herdr-demo" > "$f.pub"
 '''
 STUB = '#!/bin/sh\necho "{name} $*" >> "$FAKE/calls.log"\n'
+PROVISION = r'''#!/bin/sh
+echo "provision $NODES" >> "$FAKE/calls.log"
+for n in ${NODES:-1 2 3}; do mkdir -p "$FAKE/node$n/factory"; done
+'''
 
 
 class SetupAll(unittest.TestCase):
@@ -57,8 +62,8 @@ class SetupAll(unittest.TestCase):
             (t / "bin" / name).write_text(body)
             (t / "bin" / name).chmod(0o755)
         (t / "scripts").mkdir()
-        for name in ("demo.sh", "provision-agents.sh"):
-            (t / "scripts" / name).write_text(STUB.format(name=name.split(".")[0].split("-")[0]))
+        (t / "scripts" / "demo.sh").write_text(STUB.format(name="demo"))
+        (t / "scripts" / "provision-agents.sh").write_text(PROVISION)
         b = t / "building" / "factory"
         (b / "my").mkdir(parents=True)
         for f in ("add_floor.py", "myfolder.py", "guard.py", "permit.py"):
@@ -111,17 +116,77 @@ class SetupAll(unittest.TestCase):
         for word in ("ssh-keygen", "hc machine add", "provision", "copy ", "demo.sh docker"):
             self.assertEqual([c for c in again if c.startswith(word)], [], word)
 
-    def test_a_changed_guard_provisions_again(self):
-        self.run_script()
+    def node(self, n, name):
+        return self.tmp / f"node{n}" / "factory" / name
+
+    def change_guard(self):
         guard = self.tmp / "building" / "factory" / "guard.py"
         guard.write_text(guard.read_text() + "\n# changed\n")
+
+    def test_a_stale_provisioned_node_only_gets_the_guard(self):
+        self.run_script()
+        state = self.node(1, "state")
+        state.mkdir()
+        self.change_guard()
         before = len(self.calls())
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
         again = self.calls()[before:]
-        self.assertEqual(len([c for c in again if c.startswith("provision")]), 1)
+        self.assertEqual([c for c in again if c.startswith("provision")], [])
         self.assertIn("copy node1 guard.py", again)
-        self.assertIn("# changed", (self.tmp / "node1.guard.py").read_text())
+        self.assertTrue(any("node1" in c and "setup.sh" in c for c in again))
+        self.assertIn("# changed", self.node(1, "guard.py").read_text())
+        self.assertTrue(state.is_dir())
+
+    def test_only_a_node_without_the_factory_is_provisioned(self):
+        self.run_script()
+        shutil.rmtree(self.tmp / "node2")
+        before = len(self.calls())
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c for c in self.calls()[before:] if c.startswith("provision")], ["provision 2"])
+
+    @unittest.skipIf(os.geteuid() == 0, "root writes read-only files")
+    def test_an_unwritable_guard_is_named_and_setup_goes_on(self):
+        self.run_script()
+        before = self.node(1, "guard.py").read_text()
+        self.node(1, "guard.py").chmod(0o444)
+        self.change_guard()
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.node(1, "guard.py").read_text(), before)
+        self.assertRegex(done.stderr, r"WARNING: node1: .*guard\.py")
+        self.assertNotIn("node1 guard updated", done.stdout)
+        self.assertIn("# changed", self.node(2, "guard.py").read_text())
+        self.assertIn("gamma: connected", done.stdout)
+
+    def dead_web_page(self):
+        """The real demo.sh, with a curl that never answers."""
+        t = self.tmp
+        for name in ("demo.sh", "demo-env.sh"):
+            shutil.copy(SCRIPT.parent / name, t / "scripts" / name)
+        (t / "scripts" / "web-start.sh").write_text("")
+        (t / "vendor" / "core").mkdir()
+        (t / "vendor" / "core" / "herdr-core").write_text("")
+        (t / "vendor" / "core" / "herdr-core").chmod(0o755)
+        for name, code in (("curl", 7), ("sleep", 0)):
+            (t / "bin" / name).write_text(f"#!/bin/sh\nexit {code}\n")
+            (t / "bin" / name).chmod(0o755)
+
+    def test_a_dead_web_page_warns_once_and_setup_goes_on(self):
+        self.dead_web_page()
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        warnings = [l for l in done.stderr.splitlines() if l.startswith("WARNING")]
+        self.assertEqual(len(warnings), 2, done.stderr)  # one per page
+        self.assertIn("http://localhost:", warnings[0])
+        self.assertIn("copy node3 guard.py", self.calls())
+
+    def test_demo_sh_on_its_own_still_fails_on_a_dead_web_page(self):
+        self.dead_web_page()
+        done = subprocess.run(["sh", str(self.tmp / "scripts" / "demo.sh")], env=self.env, capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("FAILED", done.stderr)
 
     def test_a_failure_stops_with_one_line_naming_the_step(self):
         done = self.run_script(FAIL_ADD="1")

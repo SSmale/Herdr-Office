@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.174.2 (2026-12-30)
+
+### Other
+- Merge pull request #614 from SSmale/ba/roadmap-drift
+- drop FA-138 from Next; list FA-182 and UX-186 in options
+
 ## 0.174.1 (2026-12-30)
 
 ### Other
