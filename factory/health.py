@@ -177,9 +177,10 @@ def node_drift(floors, runner=None):
     for floor in floors:
         if floor.get("machine") and floor.get("node_agents") is True and not sync.remote.is_windows(floor):
             try:
-                found += [f"{line}; run factory/sync-nodes.py {floor['id']}" for line in sync.sync(floor, runner(floor), check=True)]
-            except (OSError, ValueError, KeyError) as error:
-                found.append(f"{floor['id']}: could not compare its node: {error}"[:160])
+                hint = f"; run factory/sync-nodes.py {floor['id']}" if floor.get("container") else ""
+                found += [line + hint for line in sync.sync(floor, runner(floor), check=True)]
+            except Exception as error:  # whatever a node sends back, the other floors are still looked at
+                found.append(f"{floor['id']}: could not compare its node: {type(error).__name__}: {error}"[:160])
     return found
 
 

@@ -2,6 +2,7 @@ import getpass
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,9 @@ spec = importlib.util.spec_from_file_location("sync_nodes", Path(__file__).paren
 sync = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sync)
 
+START = "# the building's start-floor.sh\n"
+ARGV = ["sh", "/n/factory/gateway-env.sh", "sh", "/n/factory/gh-env.sh", "alpha", "claude", "--name", "alpha-ba", "--model", "sonnet",
+        "--permission-mode", "auto", "--strict-mcp-config", "--disallowedTools", "Read(/n/private/**)", "--append-system-prompt", "role text"]
 HOOKS = '{"hook": "__REPO__/factory/guard.py"}\n'
 BUDGET = {"paces": {"manual": {"five_hour_max": 70}}, "week": {"max": 95}, "offline": True,
           "floors": {"alpha": {"pace": "manual", "weight": 2}, "other": {"pace": "off", "weight": 1}}}
@@ -40,26 +44,41 @@ class Node:
         (self.local / "models.json").write_text('{"ba": {"model": "sonnet"}, "manager": {"model": "opus", "effort": "high"}}')
         for name in ("_floor-rules", "_no-push", "_no-merge", "business-analyst", "manager"):
             (self.local / "roles" / f"{name}.md").write_text(f"# {name}\n")
+        (self.local / "start-floor.sh").write_text(START)
         (self.node / "guard.py").write_text("old guard\n")
         (self.node / "permit.py").write_text("permit\n")
         (self.node / "other.py").write_text("untouched\n")
         self.floor = {"id": "alpha", "machine": "node1", "checkout": str(self.node.parent), "node_agents": True,
-                      "roles": ["BA"], "node_user": getpass.getuser()}
-        self.agents, self.writes, self.calls, self.hostname = {}, [], [], {"hc": "abc", "docker": "abc"}
+                      "roles": ["BA"], "node_user": getpass.getuser(), "container": "nodes-demo-node1-1"}
+        self.ours, self.starts, self.on_get, self.broken_start = list(ARGV), [], None, False
+        self.agents, self.writes, self.calls = {}, [], []
 
-    def agent(self, state="idle", model="sonnet"):
-        argv = remote.agent_argv(self.floor, "BA", self.local)
-        argv = argv[argv.index("sh"):]
-        argv[argv.index("--model") + 1] = model
+    def agent(self, state="idle", argv=None):
+        argv = list(argv or ARGV)
+        argv[-1] = "another role text"
         self.agents["node1/t1"] = {"address": "node1/t1", "name": "alpha-ba", "argv": argv, "status": {"state": state}}
 
+    def old(self, state="idle"):
+        argv = list(ARGV)
+        argv[argv.index("sonnet")] = "haiku"
+        self.agent(state, argv)
+
     def here(self, argv):
-        done = subprocess.run(argv, capture_output=True, text=True, env=self.env)
+        done = subprocess.run(argv, capture_output=True, text=True, errors="replace", env=self.env)
         return done.stdout if done.returncode == 0 else None
 
     def command(self, argv, how):
-        if argv == ["hostname"]:
-            return self.hostname[how] + "\n"
+        if how == "docker" and argv[0] == "cat" and getattr(self, "other_container", False):
+            return None
+        if argv[:2] == ["sh", "-c"] and argv[2] == START:
+            assert argv[3] == f"{self.node}/start-floor.sh" and argv[4] == "alpha", argv
+            if argv[5] == "--print":
+                return json.dumps(["alpha-ba", self.ours]) + "\n"
+            self.starts.append(argv[5])
+            if self.broken_start:
+                return None
+            self.agents["node1/t2"] = {"address": "node1/t2", "name": "alpha-ba", "argv": self.ours, "status": {"state": "idle"}}
+            return ""
         if argv[0] == "python3":
             self.writes.append((how, Path(argv[4]).name))
             return self.here([sys.executable, *argv[1:]])
@@ -72,11 +91,11 @@ class Node:
         if argv[0] == "ls":
             return json.dumps({"terminals": [{"address": a, "name": t["name"]} for a, t in self.agents.items()]})
         if argv[0] == "get":
+            if self.on_get:
+                self.on_get(self)
             return json.dumps(self.agents[argv[1]])
         if argv[0] == "rm":
-            del self.agents[argv[1]]
-        if argv[0] == "run":
-            self.agents["node1/t2"] = {"address": "node1/t2", "name": "alpha-ba", "argv": argv[argv.index("sh"):], "status": {"state": "idle"}}
+            self.agents.pop(argv[1], None)
         return ""
 
     def docker(self, argv):
@@ -120,28 +139,81 @@ class SyncNodes(unittest.TestCase):
 
     def test_second_run_changes_nothing(self):
         n = Node(self)
-        n.agent(model="haiku")
+        n.old()
         n.sync()
         n.writes.clear()
         n.calls.clear()
         self.assertEqual(n.sync(), [])
         self.assertEqual(n.writes, [])
-        self.assertFalse({"kill", "rm", "run"} & set(n.calls))
+        self.assertFalse({"kill", "rm"} & set(n.calls))
 
-    def test_an_idle_agent_with_other_flags_is_restarted(self):
+    def test_an_idle_agent_with_other_flags_is_restarted_by_start_floor(self):
         n = Node(self)
-        n.agent(model="haiku")
+        n.old()
         lines = n.sync()
-        self.assertEqual(list(n.agents), ["node1/t2"])
-        self.assertIn("sonnet", n.agents["node1/t2"]["argv"])
-        self.assertTrue(any("restarted alpha-ba" in line for line in lines))
+        self.assertEqual((list(n.agents), n.starts), (["node1/t2"], ["--only=ba"]))
+        self.assertTrue(any("restarted alpha-ba" in line and "--model" in line for line in lines))
+
+    def test_a_newly_granted_tool_restarts(self):
+        n = Node(self)
+        n.agent()
+        n.ours[n.ours.index("--append-system-prompt"):0] = ["--allowedTools", "Bash(gh pr merge:*)"]
+        self.assertTrue(any("--allowedTools" in line for line in n.sync()))
+        self.assertEqual(n.starts, ["--only=ba"])
+
+    def test_a_restart_never_weakens(self):
+        for drop in (["--disallowedTools", "Read(/n/private/**)"], ["sh", "/n/factory/gh-env.sh", "alpha"], ["--strict-mcp-config"]):
+            n = Node(self)
+            n.agent()
+            i = next(i for i in range(len(ARGV)) if ARGV[i:i + len(drop)] == drop)
+            del n.ours[i:i + len(drop)]
+            lines = n.sync()
+            self.assertNotIn("kill", n.calls, drop)
+            self.assertTrue(any("not restarted" in line and "less restricted" in line for line in lines), drop)
 
     def test_a_working_agent_is_never_restarted(self):
         n = Node(self)
-        n.agent(state="working", model="haiku")
+        n.old(state="working")
         lines = n.sync()
         self.assertNotIn("kill", n.calls)
         self.assertTrue(any("alpha-ba" in line and "working" in line for line in lines))
+
+    def test_the_state_is_read_again_just_before_the_kill(self):
+        n = Node(self)
+        n.old()
+        seen = []
+        def starts_working(node):
+            seen.append(1)
+            if len(seen) > 1:
+                node.agents["node1/t1"]["status"]["state"] = "working"
+        n.on_get = starts_working
+        n.sync()
+        self.assertNotIn("kill", n.calls)
+
+    def test_a_stop_without_a_start_is_recovered_next_time(self):
+        n = Node(self)
+        n.old()
+        n.broken_start = True
+        self.assertTrue(any("could not start alpha-ba" in line for line in n.sync()))
+        n.broken_start = False
+        self.assertTrue(any("started alpha-ba" in line for line in n.sync()))
+        self.assertEqual(list(n.agents), ["node1/t2"])
+        self.assertEqual(n.sync(), [])
+
+    def test_a_run_cut_between_kill_and_start_is_recovered(self):
+        n = Node(self)
+        n.old()
+        class Cut(BaseException):
+            pass
+        def cut(argv):
+            if argv[0] == "rm":
+                raise Cut()
+            return n.hc(argv)
+        with self.assertRaises(Cut):
+            sync.sync(n.floor, cut, n.local, n.docker)
+        n.agents.clear()
+        n.sync()
+        self.assertEqual(n.starts, ["--only=ba"])
 
     def test_an_idle_agent_with_the_same_flags_is_left(self):
         n = Node(self)
@@ -151,7 +223,7 @@ class SyncNodes(unittest.TestCase):
 
     def test_check_writes_and_restarts_nothing(self):
         n = Node(self)
-        n.agent(model="haiku")
+        n.old()
         lines = n.sync(check=True)
         self.assertEqual(n.writes, [])
         self.assertNotIn("kill", n.calls)
@@ -159,23 +231,26 @@ class SyncNodes(unittest.TestCase):
         self.assertTrue(any("guard.py" in line for line in lines))
         self.assertTrue(any("alpha-ba" in line and "--model" in line for line in lines))
 
-    def test_without_a_container_nothing_is_written_as_root(self):
+    def test_without_a_container_nothing_is_written_or_restarted(self):
         n = Node(self)
-        n.sync()
-        self.assertEqual({how for how, _ in n.writes}, {"hc"})
+        del n.floor["container"]
+        n.old()
+        lines = n.sync()
+        self.assertEqual((n.writes, n.starts), ([], []))
+        self.assertNotIn("kill", n.calls)
+        self.assertTrue(any("guard.py" in line for line in lines))
+        self.assertTrue(any("no container recorded" in line for line in lines))
 
     def test_a_container_is_written_as_root_and_read_through_hc(self):
         n = Node(self)
-        n.floor["container"] = "nodes-demo-node1-1"
         n.sync()
         self.assertEqual({how for how, _ in n.writes}, {"docker"})
         self.assertIn("root", n.users)
         self.assertEqual((n.node / "guard.py").read_text(), "new guard\n")
 
-    def test_another_machines_container_is_not_written(self):
+    def test_a_container_that_does_not_show_the_nonce_is_not_written(self):
         n = Node(self)
-        n.floor["container"] = "nodes-demo-node2-1"
-        n.hostname["docker"] = "def"
+        n.other_container = True
         lines = n.sync()
         self.assertEqual(n.writes, [])
         self.assertTrue(any("is not node1" in line for line in lines))
@@ -188,10 +263,38 @@ class SyncNodes(unittest.TestCase):
         self.assertFalse(hasattr(n, "users"))
         self.assertTrue(lines)
 
+    def test_bad_utf8_and_deep_json_on_the_node_are_replaced(self):
+        n = Node(self)
+        (n.node / "guard.py").write_bytes(b"\xff\xfe")
+        (n.node / "my" / "budget.json").write_text("[" * 100000 + "]" * 100000)
+        n.sync()
+        self.assertEqual((n.node / "guard.py").read_text(), "new guard\n")
+        self.assertEqual(list(json.loads((n.node / "my" / "budget.json").read_text())["floors"]), ["alpha"])
+
+    def test_one_floor_that_fails_does_not_stop_the_next(self):
+        n = Node(self)
+        def runner(floor, timeout):
+            if floor["id"] == "bad":
+                def boom(argv):
+                    raise UnicodeDecodeError("utf-8", b"x", 0, 1, "bad")
+                return boom
+            return lambda argv: None
+        got = sync.each([{**n.floor, "id": "bad"}, n.floor], False, runner)
+        self.assertTrue(got["bad"][0].startswith("bad: could not be synced"))
+        self.assertEqual(got["alpha"], ["alpha: node1 could not be asked: nothing was changed"])
+
+    def test_an_unreachable_node_is_asked_once_with_the_short_timeout(self):
+        n = Node(self)
+        asked = []
+        def runner(floor, timeout):
+            return lambda argv: asked.append(timeout)
+        sync.each([n.floor], False, runner)
+        self.assertEqual(asked, [remote.VIA_TIMEOUT])
+
     @unittest.skipIf(os.geteuid() == 0, "root can write any file")
     def test_a_file_it_cannot_write_is_named_and_no_agent_restarts(self):
         n = Node(self)
-        n.agent(model="haiku")
+        n.old()
         (n.node / "guard.py").chmod(0o444)
         lines = n.sync()
         self.assertEqual((n.node / "guard.py").read_text(), "old guard\n")
@@ -223,6 +326,46 @@ class SyncNodes(unittest.TestCase):
                   {"id": "b", "machine": "m", "node_agents": True}, {"id": "c", "path": "/x", "container": "c"},
                   {"id": "d", "machine": "m", "container": "c"}]
         self.assertEqual([f["id"] for f in sync.timed(floors)], ["a"])
+
+
+class StartFloor(unittest.TestCase):
+    """The real start-floor.sh in a copy of the factory, with a fake hc."""
+
+    def run_it(self, *args, live=()):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        factory, project, home = root / "b" / "factory", root / "project", root / "home"
+        shutil.copytree(Path(__file__).parent, factory, ignore=shutil.ignore_patterns("my", "state", "inbox", "mods", "__pycache__"))
+        (factory / "my").mkdir()
+        (factory / "my" / "floors.json").write_text(json.dumps({"floors": [
+            {"id": "alpha", "path": str(project), "local": True, "roles": ["BA", "DEV"]}]}))
+        subprocess.run(["git", "init", "-q", "-b", "main", str(project)], check=True)
+        subprocess.run(["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x", "--allow-empty"], check=True)
+        (home / ".local" / "bin").mkdir(parents=True)
+        log = root / "hc.log"
+        hc = home / ".local" / "bin" / "hc"
+        hc.write_text(f'#!/bin/sh\n[ "$1" = get ] && exit 1\nprintf "%s\\n" "$1 $4 $5" >> {log}\n')
+        hc.chmod(0o755)
+        done = subprocess.run(["sh", str(factory / "start-floor.sh"), "alpha", *args], capture_output=True, text=True,
+                              env={**os.environ, "HOME": str(home)})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout, log.read_text() if log.exists() else "", project, factory
+
+    def test_print_names_each_agents_command_and_starts_nothing(self):
+        out, ran, project, factory = self.run_it("--print")
+        agents = dict(json.loads(line) for line in out.splitlines() if line.startswith("["))
+        self.assertEqual(sorted(agents), ["alpha-ba", "alpha-dev", "alpha-manager"])
+        self.assertEqual(agents["alpha-dev"][:2], ["sh", f"{factory}/gateway-env.sh"])
+        self.assertIn("--disallowedTools", agents["alpha-manager"])
+        self.assertEqual(ran, "")
+        self.assertFalse((project / ".claude").exists())
+        self.assertFalse((factory / "state" / "alpha").exists())
+
+    def test_only_starts_that_one_agent_and_no_timer(self):
+        _, ran, project, _ = self.run_it("--only=dev")
+        self.assertEqual(ran.split("\n")[:-1], ["run --name alpha-dev"])
+        self.assertTrue((project / ".claude" / "worktrees" / "factory-dev").is_dir())
 
 
 if __name__ == "__main__":

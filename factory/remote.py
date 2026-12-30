@@ -632,7 +632,8 @@ def _ssh_timeouts(via):
 def hc_runner(via=(), timeout=60):
     def run(argv):
         try:
-            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=timeout)
+            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, errors="replace",
+                                  timeout=timeout)
             return done.stdout if done.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None

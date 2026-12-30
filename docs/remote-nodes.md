@@ -68,10 +68,11 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 Re-run step 1 after any update of this building, or let the sync below keep the safety files in step: a changed `guard.py` makes the node refuse until it is updated too.
 
 ## Keeping a node in step (FA-184)
-`python3 -I factory/sync-nodes.py <floor>` copies `guard.py`, `permit.py`, the hooks and the floor's part of `my/budget.json` (never `offline`) to the node, then restarts idle agents whose start flags differ from what they would get now. A working agent is left. It prints what it did; `--check` only says what differs. The health check names the same differences.
+`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, the node's `guard.py`, `permit.py`, hooks and its part of `my/budget.json` (never `offline`) with this building's. `--check` only says what differs; the health check names the same differences.
 
-- A floor with `"container": "<docker container>"` is written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), after the container's hostname matches the node's. Containers only: the human approved nothing else. The timer syncs these floors every 10 minutes and keeps the last report in `factory/state/<floor>/sync.txt`.
-- Any other node is written as its own user through `hc exec`, only when you run the script; a file that user cannot write is named.
+- Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
+- Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.
+- The timer syncs every floor with a container every 10 minutes; a node that does not answer is skipped. The last report is in `factory/state/<floor>/sync.txt`.
 - If Claude's classifier refuses, type the line yourself: `! python3 -I factory/sync-nodes.py <floor> --check`, then `! python3 -I factory/sync-nodes.py <floor>`.
 
 ## Shrink three nodes to one

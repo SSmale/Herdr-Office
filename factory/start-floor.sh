@@ -1,13 +1,17 @@
 #!/bin/sh
 # Starts a floor from floors.json: manager, business analyst, one dev.
-#   start-floor.sh <floor id> [--work]
+#   start-floor.sh <floor id> [--work] [--print] [--only=<agent>]
+# --print says what each agent would be started with (one JSON line: [name, argv]) and changes nothing.
+# --only=dev starts that one agent, without the timer. Both are used by sync-nodes.py on a node.
 # Agents start idle and cost nothing until sent something. --work gives the manager a first task.
 set -eu
 factory=$(cd "$(dirname "$0")" && pwd)
 floor=
 work=
+print=
+only=
 for arg in "$@"; do
-  case $arg in --work) work=--work ;; *) floor=$arg ;; esac
+  case $arg in --work) work=--work ;; --print) print=yes ;; --only=*) only=${arg#--only=} ;; *) floor=$arg ;; esac
 done
 [ -n "$floor" ] || { echo "usage: start-floor.sh <floor id> [--work]" >&2; exit 2; }
 setting() { # one value of this floor in floors.json
@@ -24,6 +28,7 @@ if [ -n "$machine" ]; then # a floor on another machine: read-only unless its no
 import json, sys
 f = next(f for f in json.load(open(sys.argv[1]))["floors"] if f["id"] == sys.argv[2])
 print(" ".join(f.get("roles", ["BA"])))' "$factory/my/floors.json" "$floor")
+  [ -z "$print$only" ] || { echo "$floor: --print and --only work on the machine the floor is on" >&2; exit 2; }
   # shellcheck disable=SC2086
   python3 -I "$factory/remote.py" start "$floor" $roles || exit 1
   exit 0
@@ -59,8 +64,8 @@ fi
 hc=$HOME/.local/bin/hc
 
 # Agents start from the remote main: the local one can be far behind.
-[ "$local" = yes ] || for repo in ${repos:-.}; do git -C "$project/$repo" fetch -q origin; done
-mkdir -p "$factory/state/$floor" "$factory/inbox/$floor"
+[ "$local" = yes ] || [ -n "$print" ] || for repo in ${repos:-.}; do git -C "$project/$repo" fetch -q origin; done
+[ -n "$print" ] || mkdir -p "$factory/state/$floor" "$factory/inbox/$floor"
 
 # an up to date worktree of one repository; anything uncommitted is left alone
 worktree() { # repository, folder
@@ -79,9 +84,11 @@ merge_token=$(setting merge_token) # the manager may merge the floor's own pull 
 running() { "$hc" get "$1" --json 2>/dev/null | grep -q '"state":"live"'; }
 
 start() { # name role-label role-file first-task (model and effort come from models.json)
-  ! running "$floor-$1" || return 0 # left as it is: remove an agent first to restart it
+  [ -z "$only" ] || [ "$only" = "$1" ] || return 0
+  [ -n "$print" ] || ! running "$floor-$1" || return 0 # left as it is: remove an agent first to restart it
   tree=$project/.claude/worktrees/factory-$1
-  if [ -z "$repos" ]; then
+  if [ -n "$print" ]; then :
+  elif [ -z "$repos" ]; then
     worktree "$project" "$tree"
   else
     mkdir -p "$tree" # one folder per agent, holding a worktree of each repository
@@ -162,6 +169,7 @@ Staffing is between you and the building manager, never a question or to-do for 
 $(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
   esac
   case $role in CXR | CXS | CXT) # a Codex agent: its own sandbox is the guard
+    [ -z "$print" ] || return 0
     printf '%s\n' "$prompt" | sed "s|__REPO__|$(dirname "$factory")|g" > "$factory/state/codex-prompt-$name.md"
     sed "s|__REPO__|$(dirname "$factory")|g" "$factory/roles/_codex.md" >> "$factory/state/codex-prompt-$name.md"
     set -- sh "$factory/gateway-codex.sh" "$floor" "$1" "$model" "$effort" "$factory/state/codex-prompt-$name.md"
@@ -173,7 +181,7 @@ $(cat "$factory/roles/_profile.md" "$factory/my/profile.md")" ;;
   window=$(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1])); print((m.get(sys.argv[2]) or m[sys.argv[2].rstrip("0123456789")]).get("window", ""))' "$factory/models.json" "$1")
   if [ -n "$plugins_off$window" ]; then # this agent's own settings; kept where agents may not write
     settings=$factory/state/settings-$floor-$1.json
-    python3 -I -c '
+    [ -n "$print" ] || python3 -I -c '
 import json, sys
 s = json.load(open(sys.argv[1]))
 if sys.argv[3]:
@@ -203,12 +211,16 @@ json.dump(s, open(sys.argv[2], "w"))' "$factory/claude-hooks.json" "$settings" "
   [ "$role" != MGR ] || [ -z "$merge_token" ] || flag=--merge
   set -- sh "$factory/gh-env.sh" "$floor" $flag "$@"
   set -- sh "$factory/gateway-env.sh" "$@" # the gateway settings, in the agent's own terminal
+  if [ -n "$print" ]; then
+    python3 -I -c 'import json, sys; print(json.dumps([sys.argv[1], sys.argv[2:]]))' "$name" "$@"
+    return 0
+  fi
   "$hc" run --bg --no-parent --name "$name" --cwd "$tree" --label floor="$floor" --label role="$role" "$@"
 }
 
-python3 -I "$factory/tokens.py"
+[ -n "$print$only" ] || python3 -I "$factory/tokens.py"
 # one timer for the whole building; it only acts when keep_busy is on
-running factory-timer ||
+[ -n "$print$only" ] || running factory-timer ||
   "$hc" run --bg --no-parent --name factory-timer --cwd "$(dirname "$factory")" python3 -u "$factory/timer.py" >/dev/null
 
 # floors.json may list a floor's roles; by default it gets them all
