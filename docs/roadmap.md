@@ -66,7 +66,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
-- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, ready, priority 1)
+- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, done)
 - [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
 - [FA-180](tickets/FA-180.md) docs pass: files, using and safety true against the code (docs, ready, priority 1)
 
