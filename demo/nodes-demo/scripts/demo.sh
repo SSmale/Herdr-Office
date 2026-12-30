@@ -18,11 +18,18 @@ docker compose up -d --build --no-recreate # FA-158: a running node is never rec
 sh scripts/web-start.sh >/dev/null 2>&1 || true # a web-stop.sh from an earlier run must not keep the pages down
 wait_for() { # url, text that must be in the page
   i=0
+  case " $dead " in *" $1 "*) return 0 ;; esac
   until curl -fs "$1/fragment" 2>/dev/null | grep -q "$2"; do
-    i=$((i+1)); [ $i -gt 120 ] && { echo "FAILED: $1 never showed $2 (empty page or no reply); see: docker compose logs user1 user2" >&2; exit 1; }
+    i=$((i+1))
+    if [ $i -gt 120 ]; then
+      why="$1 never showed $2 (empty page or no reply); see: docker compose logs user1 user2"
+      [ -n "${DEMO_WEB_WARN:-}" ] || { echo "FAILED: $why" >&2; exit 1; }
+      echo "WARNING: $why" >&2; dead="$dead $1"; return 0
+    fi
     sleep 3
   done
 }
+dead=
 echo "waiting for the floors ..."
 wait_for http://localhost:$DEMO_PORT_1 "alpha-dev"; wait_for http://localhost:$DEMO_PORT_1 "beta-dev"
 wait_for http://localhost:$DEMO_PORT_2 "beta-dev";  wait_for http://localhost:$DEMO_PORT_2 "gamma-dev"
