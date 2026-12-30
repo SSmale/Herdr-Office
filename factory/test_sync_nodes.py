@@ -126,6 +126,16 @@ class SyncNodes(unittest.TestCase):
         self.assertEqual(theirs["week"], {"max": 95})
         self.assertNotIn("offline", theirs)
 
+    def test_no_other_floor_is_named_on_the_node(self):
+        n = Node(self)
+        (n.local / "my" / "budget.json").write_text(json.dumps(
+            {**BUDGET, "backups": ["other", "alpha"], "desks": {"other": 1}, "opus_daily_tokens": 5}))
+        n.sync()
+        text = (n.node / "my" / "budget.json").read_text()
+        self.assertNotIn("other", text)
+        theirs = json.loads(text)
+        self.assertEqual((theirs["backups"], theirs["opus_daily_tokens"]), (["alpha"], 5))
+
     def test_a_pace_change_reaches_the_node_and_its_own_offline_stays(self):
         n = Node(self)
         n.sync()

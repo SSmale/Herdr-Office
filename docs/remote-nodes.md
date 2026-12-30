@@ -68,7 +68,7 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 Re-run step 1 after any update of this building, or let the sync below keep the safety files in step: a changed `guard.py` makes the node refuse until it is updated too.
 
 ## Keeping a node in step (FA-184)
-`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, the node's `guard.py`, `permit.py`, hooks and its part of `my/budget.json` (never `offline`) with this building's. `--check` only says what differs; the health check names the same differences.
+`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, the node's `guard.py`, `permit.py`, hooks and its part of `my/budget.json` (limits, paces, week and its own floor, no other floor's id; never `offline`) with this building's. `--check` only says what differs; the health check names the same differences.
 
 - Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
 - Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.

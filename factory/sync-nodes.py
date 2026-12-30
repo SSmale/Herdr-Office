@@ -23,6 +23,7 @@ sys.path.insert(0, str(FACTORY))  # -I leaves it out
 import remote  # noqa: E402
 
 QUIET = ("idle", "done")
+SHARED_BUDGET = ("paces", "week", "opus_daily_tokens", "opus_five_hour_max")
 CHUNK = 60000  # one argument of a Linux command holds at most 128 KiB
 CONTAINER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
@@ -79,9 +80,12 @@ def docker_runner(argv):
 
 
 def budget_for(floor_id, mine, theirs):
-    """The node's budget: the building's limits, paces and week with only this floor. `offline` is the node's own."""
-    want = {k: v for k, v in mine.items() if k != "offline"}
+    """The node's budget: the building's limits, paces and week with only this floor. `offline` is the node's own.
+    Only the keys named here are copied: any other may hold another floor's id."""
+    want = {k: mine[k] for k in SHARED_BUDGET if k in mine}
     want["floors"] = {floor_id: mine["floors"][floor_id]}
+    if "backups" in mine:
+        want["backups"] = [name for name in mine["backups"] if name == floor_id]
     if isinstance(theirs.get("offline"), bool):
         want["offline"] = theirs["offline"]
     return want
