@@ -10,6 +10,7 @@
 # Claude on the node: with no gateway the agents use a claude.ai subscription. The script copies NO credentials. Log in once in
 # each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3); the login is kept in the node's claude volume and survives `docker compose up --force-recreate` (FA-109). The safer
 # of the two ways, because mounting your host credentials would put your subscription in every container.
+# Optional: NODES="1 3" provisions only those nodes (default all three). It removes a node's factory folder (state, inbox, settings) and its manager.
 # Optional: TOKEN_DIR=<folder> keeps the tokens there instead of .tokens.
 # Optional: GITEA_TOKEN_FILE=<file> uses your own person* token for all three floors instead of making one.
 # Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
@@ -25,6 +26,7 @@ for f in "$BUILDING/factory/my/budget.json" "$TEA_BIN" ${GITEA_TOKEN_FILE:+"$GIT
 done
 for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
   floor=${pair%%:*}; r=${pair#*:}; n=${r%%:*}; person=${r#*:}
+  case " ${NODES:-1 2 3} " in *" $n "*) ;; *) continue ;; esac
   c=$(docker compose ps -q "node$n"); [ -n "$c" ] || { echo "node$n is not running" >&2; exit 1; }
   d() { docker exec -i -u herdr "$c" "$@"; }
   root() { docker exec -i -u root "$c" "$@"; }
