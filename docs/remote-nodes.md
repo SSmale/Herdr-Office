@@ -65,7 +65,14 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 4. Make `hc` answer at `~/.local/bin/hc` (a symlink is enough): the report scripts call it there.
 5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
-Re-run step 1 after any update of this building: a changed `guard.py` makes the node refuse until it is updated too.
+Re-run step 1 after any update of this building, or let the sync below keep the safety files in step: a changed `guard.py` makes the node refuse until it is updated too.
+
+## Keeping a node in step (FA-184)
+`python3 -I factory/sync-nodes.py <floor>` copies `guard.py`, `permit.py`, the hooks and the floor's part of `my/budget.json` (never `offline`) to the node, then restarts idle agents whose start flags differ from what they would get now. A working agent is left. It prints what it did; `--check` only says what differs. The health check names the same differences.
+
+- A floor with `"container": "<docker container>"` is written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), after the container's hostname matches the node's. Containers only: the human approved nothing else. The timer syncs these floors every 10 minutes and keeps the last report in `factory/state/<floor>/sync.txt`.
+- Any other node is written as its own user through `hc exec`, only when you run the script; a file that user cannot write is named.
+- If Claude's classifier refuses, type the line yourself: `! python3 -I factory/sync-nodes.py <floor> --check`, then `! python3 -I factory/sync-nodes.py <floor>`.
 
 ## Shrink three nodes to one
 Once the epic is tested you may keep one node and move the other floors onto it. Nothing here deletes anything; the old node, its repo and its volume stay until you remove them by hand, so the undo is to put the floor's entry back in `my/floors.json`.

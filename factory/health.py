@@ -2,11 +2,12 @@
 """Looks over the floors, so the building manager hears of trouble before the human does. Uses no tokens itself.
 
 Closes a question that asks to merge a request which is merged or closed, and tells whoever asked. Then lists missing
-roles, agents not running, the same thing asked twice, questions waiting over two days, failing builds, and switched-off
-floors holding questions. The building manager is sent `HEALTH <file>` only when something new turns up.
+roles, agents not running, the same thing asked twice, questions waiting over two days, failing builds, switched-off
+floors holding questions, and node floors whose guard, budget or agents' start flags differ. The building manager is sent `HEALTH <file>` only when something new turns up.
 """
 import collections
 import difflib
+import importlib.util
 import json
 import re
 import subprocess
@@ -166,6 +167,22 @@ def close_settled(floors, questions):
     return left
 
 
+def node_drift(floors, runner=None):
+    """A line for each thing on a node floor that differs from this building (factory/sync-nodes.py), asked through its via."""
+    spec = importlib.util.spec_from_file_location("sync_nodes", FACTORY / "sync-nodes.py")
+    sync = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sync)
+    runner = runner or (lambda floor: sync.remote.hc_runner(floor.get("via", ()), sync.remote.VIA_TIMEOUT))
+    found = []
+    for floor in floors:
+        if floor.get("machine") and floor.get("node_agents") is True and not sync.remote.is_windows(floor):
+            try:
+                found += [f"{line}; run factory/sync-nodes.py {floor['id']}" for line in sync.sync(floor, runner(floor), check=True)]
+            except (OSError, ValueError, KeyError) as error:
+                found.append(f"{floor['id']}: could not compare its node: {error}"[:160])
+    return found
+
+
 def load(path, default):
     try:
         return json.loads(path.read_text())
@@ -186,6 +203,7 @@ def main():
     terminals = json.loads(out.stdout).get("terminals", [])
     found = findings(list(floors.values()), running, questions, since, red, paces, now, permit.refusals(FACTORY))
     found += unwrapped(terminals) + no_token(list(floors.values())) + no_1password(list(floors.values()))
+    found += node_drift(list(floors.values()))
     for name in floors:
         found += waits_unseen(name, latest_manager_report(state, name), open_for_human(state, name))
     new = [line for line in found if line not in saved.get("found", [])]
