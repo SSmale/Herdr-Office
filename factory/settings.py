@@ -11,6 +11,7 @@ limit until the weekly reset, which is stored as the reset's time; after it pass
 import json
 import math
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -55,6 +56,7 @@ def view(budget, limits, now, floors=None):
     seven = limits.get("seven_day") or {}
     return {"paces": list(budget.get("paces", {})), "five": five, "week_used": seven.get("used_percentage"),
             "reset": seven.get("resets_at"), "week": week, "notes_cap": budget.get("notes", {}).get("cap", 100),
+            "offline": budget.get("offline") is True,
             "shuffle": budget.get("desks", {}).get("shuffle") is True,
             "rules": floor_rules.table(floors, budget),
             "floors": [{"id": f, "pace": v.get("pace", "off"), "weight": v.get("weight", 1)} for f, v in budget.get("floors", {}).items()]}
@@ -104,6 +106,12 @@ def change(path, key, value, now, reset, state=history.STATE):
         if new != int(new):
             raise Refused("notes.cap must be a whole number")
         old = holder.get(name, 100)
+    elif key == "offline":
+        if value not in ("on", "off"):
+            raise Refused("offline must be on or off")
+        holder, name = budget, "offline"
+        new = value == "on"
+        old = budget.get("offline") is True
     elif key == "desks.shuffle":
         if value not in ("on", "off"):
             raise Refused("desks.shuffle must be on or off")
@@ -146,7 +154,14 @@ def main(argv):
     try:
         if argv[:1] == ["show"]:
             expire(path, now)
-            print(json.dumps(view(read(path), limits, now, read(FACTORY / "my" / "floors.json"))))
+            shown = view(read(path), limits, now, read(FACTORY / "my" / "floors.json"))
+            if shown["offline"]:  # FA-181: who is still working, so the human knows when it is safe to disconnect
+                import offline
+                try:
+                    shown["working"] = offline.working()
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    shown["working"] = None
+            print(json.dumps(shown))
         elif argv[:1] == ["set"] and len(argv) == 3:
             reset = (limits.get("seven_day") or {}).get("resets_at")
             if isinstance(reset, str):

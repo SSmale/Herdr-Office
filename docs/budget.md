@@ -116,3 +116,6 @@ At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignor
   delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
 - The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
 - Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.
+
+## Offline mode
+Settings → Network → **Go offline** (`herdr-app do "factory.settings-set offline on"`, `offline: true` in `factory/my/budget.json`). It holds everything as a full week does (BL-166): no nudges, wakes or starts, every message queued. **Back online** (`offline off`) and work resumes on the next timer minute. A turn already running cannot be paused from outside; it finishes or fails on its own and nothing is killed. While offline, the row says **Safe to disconnect** once every agent is quiet, or lists who is still working (**Check again** re-reads; `factory/offline.py` prints the list). A weekly-limit ignore does not lift it.
