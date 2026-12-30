@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-29
+Updated 2026-12-30
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -47,8 +47,8 @@ Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of ca
 ## Done: good issues and pull requests, checked by a script (2026-12-29)
 Built: [FA-173](tickets/FA-173.md) the rules per forge and per floor with the checker script, [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging.
 
-## Now: fewer cached tokens, and two fixes (the human, 2026-12-29)
-Try it: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once; a floor with nothing to do shows `parked` and gets no nudges until something changes.
+## Done: fewer cached tokens, and two fixes (accepted by you, 2026-12-30)
+Built: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once; a floor with nothing to do shows `parked` and gets no nudges until something changes.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-161](tickets/FA-161.md) test instances never take focus (fix, built, in review, priority 1)
 - [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, ready, priority 2)
@@ -57,7 +57,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, built, in review, priority 1)
 - [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
-## Next: fixes and safety (the human, 2026-12-26)
+## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [UX-185](tickets/UX-185.md) each cabinet shows if its agent runs, with Open terminal, Start and Stop (ui, done)
