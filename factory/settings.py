@@ -155,7 +155,7 @@ def main(argv):
         if argv[:1] == ["show"]:
             expire(path, now)
             shown = view(read(path), limits, now, read(FACTORY / "my" / "floors.json"))
-            if shown["offline"]:  # BL-198: who is still working, so the human knows when it is safe to disconnect
+            if shown["offline"]:  # FA-181: who is still working, so the human knows when it is safe to disconnect
                 import offline
                 try:
                     shown["working"] = offline.working()

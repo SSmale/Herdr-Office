@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BL-198: which agents are still working, so the human knows when it is safe to disconnect in offline mode.
+"""FA-181: which agents are still working, so the human knows when it is safe to disconnect in offline mode.
 
 `python3 -I factory/offline.py`: prints a JSON list of the terminal names whose state is not quiet (idle, done, error).
 An agent in the middle of a turn cannot be paused from outside; offline mode stops new work, so this list only shrinks.
