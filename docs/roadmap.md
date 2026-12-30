@@ -50,12 +50,12 @@ Built: [FA-173](tickets/FA-173.md) the rules per forge and per floor with the ch
 ## Done: fewer cached tokens, and two fixes (accepted by you, 2026-12-30)
 Built: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once; a floor with nothing to do shows `parked` and gets no nudges until something changes.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
-- [FA-161](tickets/FA-161.md) test instances never take focus (fix, built, in review, priority 1)
-- [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, ready, priority 2)
-- [FA-176](tickets/FA-176.md) per-agent token report (cost, built, in review, priority 1)
-- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, built, in review, priority 1)
-- [FA-178](tickets/FA-178.md) the startup diet report (cost, built, in review, priority 1)
-- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
+- [FA-161](tickets/FA-161.md) test instances never take focus (fix, done)
+- [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, done)
+- [FA-176](tickets/FA-176.md) per-agent token report (cost, done)
+- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, done)
+- [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
+- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, done)
 
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
