@@ -55,7 +55,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-176](tickets/FA-176.md) per-agent token report (cost, done)
 - [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, done)
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
-- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, done)
+- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
