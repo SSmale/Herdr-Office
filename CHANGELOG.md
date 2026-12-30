@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.174.3 (2026-12-30)
+
+### Fixes
+- node setup warns about a guard file it cannot write and goes on (FA-183)
+- node setup updates only the guard on a running floor and goes past a dead web page (FA-183)
+
+### Other
+- Merge pull request #615 from SSmale/dev/fa-183
+- Merge remote-tracking branch 'origin/main' into HEAD
+- FA-183 ticket and plan
+
 ## 0.174.2 (2026-12-30)
 
 ### Other
