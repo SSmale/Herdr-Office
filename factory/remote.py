@@ -531,6 +531,18 @@ def start_argv(floor, role, model, effort, prompt):
             "--label", f"floor={floor['id']}", "--label", f"role={role.rstrip('0123456789')}", *claude]
 
 
+def agent_argv(floor, role, local=FACTORY):
+    """start_argv for one of the floor's roles, with the model and role texts it gets now."""
+    files = {"BA": "business-analyst", "DEV": "dev", "QA": "qa", "UX": "ux-designer", "SEC": "security", "MGR": "manager"}
+    models = json.loads((Path(local) / "models.json").read_text())
+    key = "manager" if role == "MGR" else role.lower()
+    roles = Path(local) / "roles"
+    prompt = "\n".join((roles / f).read_text() for f in prompt_files(floor, files.get(role.rstrip("0123456789"), role.lower())))
+    prompt = prompt.replace("__REPO__", node_factory(floor).rsplit("/", 1)[0])  # the building's folder on the node
+    m = models.get(key) or models.get(key.rstrip("0123456789"), {"model": "sonnet"})
+    return start_argv(floor, role, m["model"], m.get("effort", ""), prompt)
+
+
 def mailbox_path(floor):
     return f"{node_factory(floor)}/state/{floor['id']}/to-building.txt"
 
@@ -620,7 +632,8 @@ def _ssh_timeouts(via):
 def hc_runner(via=(), timeout=60):
     def run(argv):
         try:
-            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=timeout)
+            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, errors="replace",
+                                  timeout=timeout)
             return done.stdout if done.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None
@@ -653,17 +666,11 @@ def main(argv):
         why = ready(floor, run)
         if why:
             sys.exit(why)
-        models = json.loads((FACTORY / "models.json").read_text())
-        files = {"BA": "business-analyst", "DEV": "dev", "QA": "qa", "UX": "ux-designer", "SEC": "security", "MGR": "manager"}
         for role in argv[2:]:
             key = "manager" if role == "MGR" else role.lower()
-            roles = FACTORY / "roles"
-            prompt = "\n".join((roles / f).read_text() for f in prompt_files(floor, files.get(role.rstrip("0123456789"), role.lower())))
-            prompt = prompt.replace("__REPO__", node_factory(floor).rsplit("/", 1)[0])  # the building's folder on the node
-            m = models.get(key) or models.get(key.rstrip("0123456789"), {"model": "sonnet"})
             if '"state":"live"' in (run(["get", f"{floor['id']}-{key}", "--json"]) or ""):
                 continue  # left as it is, as on a local floor
-            run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
+            run(agent_argv(floor, role))
     elif argv[:1] == ["live"] and len(argv) == 2:
         floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
         print(json.dumps(live(floor, hc_runner(floor.get("via", ()), VIA_TIMEOUT))))
