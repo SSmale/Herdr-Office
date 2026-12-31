@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.175.5 (2026-12-31)
+
+### Fixes
+- the remote floor's age lines up with the first line of its bar (UX-144)
+- the demo bar keeps its height and a remote floor's ticking age is outside the selectable text (UX-144)
+
+### Other
+- Merge pull request #621 from SSmale/manager/ux-144
+- UX-144 passed QA, mouse check left for the human
+- Merge branch 'ux/ux-144-audit' into manager/ux-144
+
 ## 0.175.4 (2026-12-31)
 
 ### Other
