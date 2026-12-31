@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.20 (2026-12-31)
+
+### Other
+- Merge pull request #636 from SSmale/docs/land-ux-133-plan
+- Merge branch 'feat/ux-133-art-mockup' into docs/land-ux-133-plan
+- plan for the art demo mockup (UX-133)
+
 ## 0.175.19 (2026-12-31)
 
 ### Other
