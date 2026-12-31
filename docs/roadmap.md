@@ -69,6 +69,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-202](tickets/FA-202.md) fix: the sync check compares node start flags (ready, priority 1)
 - [FA-200](tickets/FA-200.md) fix: node managers get the same start flags (ready, priority 1, after FA-199)
 - [FA-198](tickets/FA-198.md) fix: a node floor's answered question stays closed (ready, priority 1)
+- [FA-206](tickets/FA-206.md) fix: an agent stopped on a pop-up is noticed, then cleared or reported (ready, priority 1; not in this week's plan)
 - [FA-181](tickets/FA-181.md) offline mode: a Settings toggle holds all agents and says when it is safe to disconnect (flow, ready, priority 1, first)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-183](tickets/FA-183.md) node setup gets the current guard to real floors without stopping or wiping them (fix, review, priority 2)
