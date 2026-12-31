@@ -62,6 +62,7 @@ Try it: FA-135: a command that only mentions the desk script's give, answer or d
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
 - [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (plan waits on approval, priority 1)
+- [FA-202](tickets/FA-202.md) fix: the sync check compares node start flags (ready, priority 1)
 - [FA-200](tickets/FA-200.md) fix: node managers get the same start flags (ready, priority 1, after FA-199)
 - [FA-198](tickets/FA-198.md) fix: a node floor's answered question stays closed (ready, priority 1)
 - [FA-181](tickets/FA-181.md) offline mode: a Settings toggle holds all agents and says when it is safe to disconnect (flow, ready, priority 1, first)
