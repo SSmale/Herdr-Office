@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.175.23 (2026-12-31)
+
+### Other
+- Merge pull request #639 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- FA-205 follows the merge script's current rule
+- add FA-205, one setting for the human merge approval
+- add FA-204, a review send-back is not blocked
+
 ## 0.175.22 (2026-12-31)
 
 ### Other
