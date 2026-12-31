@@ -861,10 +861,10 @@ export function demoBarLines(floorId, app) {
   return [said, ...String(app.note || "").split("\n").filter(Boolean)];
 }
 
-// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph a line.
+// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph, so no gap between the lines.
 export function barHtml(lines) {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return lines.map((l) => `<p>${esc(l)}</p>`).join("");
+  return `<p>${lines.map(esc).join("<br>")}</p>`;
 }
 
 // UX-097: the typing developer. Which seats show it (a working, staffed developer), and the frame for a time.

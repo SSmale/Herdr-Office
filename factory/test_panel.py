@@ -1636,14 +1636,27 @@ class DemoBar(unittest.TestCase):  # UX-144
         got = self.lines('[barHtml(["a<b>&_c"]), barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"})) === barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"}))]')
         self.assertEqual(got, ["<p>a&lt;b&gt;&amp;_c</p>", True])
 
+    def test_the_lines_are_one_paragraph_so_no_gap_between_them(self):
+        self.assertEqual(self.lines('barHtml(["a", "b"])'), "<p>a<br>b</p>")
+
+    def test_the_bar_keeps_the_small_text_size(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("  barView(floor, lines) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".text_size(11)", body)
+
+    def test_the_ticking_age_is_outside_the_selectable_text(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertNotIn("liveLine", panel.split("  remoteLine(floor, rem) {", 1)[1].split("\n  }\n", 1)[0])
+
     def test_commands(self):
         self.assertEqual(self.lines('[parseCommand("demo-bar f"), parseCommand("demo-bar-select f")]'), [{"demoBar": "f", "select": False}, {"demoBar": "f", "select": True}])
 
     def test_the_bar_is_a_selectable_text_view_not_a_label(self):
         panel = (SOURCE.parent / "main.js").read_text()
         body = panel.split("  demoLine(floor) {", 1)[1].split("\n  }\n", 1)[0]
-        self.assertEqual(body.count(".selectable()"), 2)  # the remote floor's bar and the demo's
-        self.assertNotIn("label(", body)
+        self.assertEqual(body.count("this.barView("), 2)  # the remote floor's bar and the demo's
+        view = panel.split("  barView(floor, lines) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".selectable()", view)
 
 
 class TypingDev(unittest.TestCase):
