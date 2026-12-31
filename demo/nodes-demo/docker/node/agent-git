@@ -19,7 +19,8 @@ BRANCH=change
 # not on the list) as the floor's single write token, and the notice below says so. The role comes from the agent's terminal.
 WT=write; NOTICE=""
 case "${AGENT_ROLE:-}" in manager|ba|dev|qa|sec|infra)
-  if [ -s "$T/$floor-$AGENT_ROLE" ]; then WT="$floor-$AGENT_ROLE"; else NOTICE="note: $floor-$AGENT_ROLE has no account yet: acting as the floor's bot"; fi ;;
+  if [ ! -s $T/write ]; then :  # replies are off: no role token either
+  elif [ -s "$T/$floor-$AGENT_ROLE" ]; then WT="$floor-$AGENT_ROLE"; else NOTICE="note: $floor-$AGENT_ROLE has no account yet: acting as the floor's bot"; fi ;;
 esac
 [ -z "$NOTICE" ] || echo "$NOTICE" >&2
 cmd=${1:-}; [ $# -gt 0 ] && shift

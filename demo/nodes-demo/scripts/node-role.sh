@@ -7,6 +7,7 @@ PATH=$HOME/.local/bin:$PATH
 user=$1-$2
 dir=$HOME/.gitea-roles/$2
 token=$(cat)
+[ -n "$token" ] || { rm -rf "$dir"; exit 0; }
 umask 077
 mkdir -p "$dir"
 printf '%s' "$user" > "$dir/account"

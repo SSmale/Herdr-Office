@@ -75,7 +75,10 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
   d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$TF"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"
   # FA-144: each agent's git and tea act as <floor>-<role>; the tokens come from the node's root-only copies, on stdin
-  for role in manager ba dev qa sec infra; do
+  d sh -c 'rm -rf "$HOME/.gitea-roles"' < /dev/null
+  roles="manager ba dev qa sec infra"
+  root test -s /etc/herdr-tokens/write < /dev/null || { roles=; echo "node$n: replies are off, no role accounts" >&2; }
+  for role in $roles; do
     if root test -s "/etc/herdr-tokens/$floor-$role" < /dev/null; then
       root cat "/etc/herdr-tokens/$floor-$role" < /dev/null |
         d sh -c "$(cat "$(dirname "$0")/node-role.sh")" node-role "$floor" "$role"
