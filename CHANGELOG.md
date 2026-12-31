@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.175.19 (2026-12-31)
+
+### Other
+- Merge pull request #635 from SSmale/docs/land-plans
+- Merge branches 'docs/fa-195-196-plans', 'docs/fa-203-plan' and 'dev/fa-202' into docs/land-plans
+- plan for FA-203
+- plans for FA-195 and FA-196
+- plan for FA-202, compare node start flags
+
 ## 0.175.18 (2026-12-31)
 
 ### Other
