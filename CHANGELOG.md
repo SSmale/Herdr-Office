@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.17 (2026-12-31)
+
+### Other
+- Merge pull request #633 from SSmale/ba/fa-203-flaky-e2e
+- add FA-203, flaky panel e2e tests
+
 ## 0.175.16 (2026-12-31)
 
 ### Other
