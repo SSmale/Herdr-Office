@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.176.3 (2026-12-31)
+
+### Fixes
+- FA-144 a refused merge says why; numbered real-setup steps for Gitea accounts
+
+### Other
+- Merge pull request #656 from SSmale/mgr/fa-144-done
+- Merge branches 'qa/fa-144' and 'ba/stale-node-mirror' into mgr/fa-144-done
+- FA-144 criteria 4 and 5 pass, ticket done
+- FA-195 also ships chat.py and the scripts the building runs on a node
+
 ## 0.176.2 (2026-12-31)
 
 ### Other
