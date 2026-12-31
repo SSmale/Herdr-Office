@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.33 (2026-12-31)
+
+### Other
+- Merge pull request #649 from SSmale/ba/refine-idle
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add FA-210, a node reply counts in the building
+- Merge branch 'main' into ba/refine-idle
+
 ## 0.175.32 (2026-12-31)
 
 ### Other
