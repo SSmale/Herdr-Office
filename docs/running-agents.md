@@ -196,7 +196,7 @@ three agents, and the manager decides. The file has a fixed shape (topic, chair,
 under the building) and tells the caretaker when the disk is 90% full or the load is
 over twice the cores, or the Go build cache passes 15 GB (Go only drops entries unused for five days). At 90% disk it runs `factory/clean.sh --yes`, which removes only rebuildable caches (CI runners, Docker build, Go build); no agent may delete
 anything else in Docker. Run the script without `--yes` to see what it would remove.
-It also removes Docker test leftovers (`qa-*` compose projects, test database containers named in a to-do), never the demo nodes, the trial stack or a dev database; and the test database volumes `budget-dev-*qa-data` and `budget-mgr-*-data` (guard: the caretaker alone, `docker volume rm` as a command on its own). Other named volumes outside `down -v` still need you.
+It also removes Docker test leftovers (`qa-*` compose projects, test database containers named in a to-do), never the demo nodes, the trial stack or a dev database; and the test database volumes `budget-dev-*qa-data`, `budget-mgr-*-data` and numbered `budget-(dev|qa|ux)-N-data` (guard: the caretaker alone, `docker volume rm` as a command on its own). Other named volumes outside `down -v` still need you.
 
 **Team:** `floors.json` may list a floor's `roles`; by default it gets all of them. Idle agents use no tokens.
 
