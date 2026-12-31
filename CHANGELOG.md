@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.10 (2026-12-31)
+
+### Other
+- Merge pull request #626 from SSmale/ba/fa-198-node-answers
+- add FA-198, a node floor's answered question stays closed
+
 ## 0.175.9 (2026-12-31)
 
 ### Other
