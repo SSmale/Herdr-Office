@@ -185,3 +185,6 @@ After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that h
 
 ## CC. Sync a node's floors.json settings from the building (idea; priority 3)
 [FA-185](tickets/FA-185.md): follow-up to FA-184, which syncs guard, permit, hooks and budget but not `floors.json`.
+
+## DD. Enforce that only the manager merges on a node (later; priority 3)
+[FA-194](tickets/FA-194.md): the node manager runs as its own system user; get the security view before refining.
