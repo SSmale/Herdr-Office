@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.176.5 (2026-12-31)
+
+### Other
+- Merge pull request #658 from SSmale/mgr/fa-212
+- FA-212 needs a lasting folder approval, scope approved by the human
+
 ## 0.176.4 (2026-12-31)
 
 ### Other
