@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.175.16 (2026-12-31)
+
+### Other
+- Merge pull request #632 from SSmale/docs/fa201-fa202
+- Merge branch 'main' into docs/fa201-fa202
+- Merge branch 'ba/fa-202-start-floor' into docs/fa201-fa202
+- Merge remote-tracking branch 'origin/main' into docs/fa201-fa202
+- one roadmap line for FA-199
+- Merge branch 'ba/fa-202-start-floor' into docs/fa201-fa202
+- add FA-202, the sync check compares node start flags; split from FA-200
+- add FA-201 (timer survives a bad file); FA-199 covers gt pr merge
+
 ## 0.175.15 (2026-12-31)
 
 ### Other
