@@ -221,10 +221,13 @@ class Guard(unittest.TestCase):
     def test_the_caretaker_alone_deletes_test_volumes(self):
         def check(command, caretaker=True):
             return guard.refusal(command, False, caretaker=caretaker)
-        for command in ("docker volume rm budget-dev-3-qa-data", "docker volume rm -f budget-mgr-12-data budget-dev-qa-data"):
+        for command in ("docker volume rm budget-dev-3-qa-data", "docker volume rm -f budget-mgr-12-data budget-dev-qa-data",
+                        "docker volume rm budget-dev-0022-data budget-qa-0039c-data budget-ux-0097-data"):
             self.assertIsNone(check(command), command)
             self.assertIsNotNone(check(command, caretaker=False), command)
-        for command in ("docker volume rm budget-data", "docker volume rm budget-mgr-1-data pgdata", "docker volume rm budget-mgr-$X-data",
+        for command in ("docker volume rm budget-data", "docker volume rm budget-mgr-1-data pgdata",
+                        "docker volume rm budget-postgres-data", "docker volume rm budget-demo-postgres-data",
+                        "docker volume rm budget-qa-main-data", "docker volume rm budget-ux-audit-data", "docker volume rm budget-dev-1-data-x", "docker volume rm budget-mgr-$X-data",
                         "docker volume rm budget-mgr-*-data", "docker volume rm budget-mgr-1-data && docker volume prune -f",
                         "docker volume rm $(docker volume ls -q)", "docker volume rm budget-mgr-1-data\ndocker volume rm pgdata"):
             self.assertIsNotNone(check(command), command)

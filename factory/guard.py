@@ -30,7 +30,7 @@ DEPLOY = re.compile(r"\bargocd app (sync|set|delete|rollback|patch)|RENDER_DEPLO
 
 
 # test databases the caretaker may delete (the human, 2026-12-31): named in full, so no variable, glob or second command fits
-TEST_VOLUMES = re.compile(r"docker volume rm( (-f|--force))?( (budget-dev-[\w.-]*qa-data|budget-mgr-[\w.-]*-data))+")
+TEST_VOLUMES = re.compile(r"docker volume rm( (-f|--force))?( (budget-dev-[\w.-]*qa-data|budget-mgr-[\w.-]*-data|budget-(dev|qa|ux)-\d+[a-z]*-data))+")
 
 
 def destroys(words, i):
