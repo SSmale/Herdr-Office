@@ -18,7 +18,7 @@ for n in $NODES; do
   if [ "$rep" = on ]; then
     mk "$node" "$person" write '["read:repository","write:repository","read:issue","read:user","write:issue"]'
   else
-    : > "/t/$node/write"; echo "no write token for $node (replies off)"
+    : > "${TDIR:-/t}/$node/write"; echo "no write token for $node (replies off)"
   fi
 done
 
