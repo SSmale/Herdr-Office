@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.4 (2026-12-31)
+
+### Other
+- Merge pull request #620 from SSmale/manager/fa-186-decided
+- record the FA-186 decisions: stack password step FA-193, enforcement later as FA-194
+
 ## 0.175.3 (2026-12-31)
 
 ### Other
