@@ -60,6 +60,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
 - [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (waits on the human's OK, priority 1)
 - [FA-200](tickets/FA-200.md) fix: node managers get the same start flags (ready, priority 1, after FA-199)
 - [FA-198](tickets/FA-198.md) fix: a node floor's answered question stays closed (ready, priority 1)
