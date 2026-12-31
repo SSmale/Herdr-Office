@@ -527,6 +527,8 @@ def start_argv(floor, role, model, effort, prompt):
     claude = ["sh", f"{node_factory(floor)}/gateway-env.sh", "claude", "--name", name, "--model", model, *(["--effort", effort] if effort else []),
               "--permission-mode", "auto", "--settings", f"{node_factory(floor)}/claude-hooks.json",
               "--strict-mcp-config", "--append-system-prompt", prompt]
+    if role == "MGR" and floor.get("gitea") and floor.get("merge"):  # auto mode blocks a merge unless allowed, as start-floor.sh does here
+        claude[-3:-3] = [a for cmd in ("tea pulls merge", "gt pulls merge", "gt pr merge") for a in ("--allowedTools", f"Bash(*{cmd}*)")]
     return ["run", "--bg", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "--name", name,
             "--label", f"floor={floor['id']}", "--label", f"role={role.rstrip('0123456789')}", *claude]
 
@@ -684,12 +686,12 @@ def main(argv):
             run = hc_runner(f.get("via", ()))
             quick = hc_runner(f.get("via", ()), VIA_TIMEOUT)  # FA-108: reads that feed the panel
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
+            pull(f, run)  # first: what the human acts on (to-dos, questions) must not wait behind the slow reads or a timeout
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(quick), quick)))
             write_reason(FACTORY, f["id"], card_reason(f, quick, listing_of(quick), machines_of(hc_runner(timeout=VIA_TIMEOUT))))
             put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
-            pull(f, run)
             if f.get("node_agents") is True:
                 listing = listing_of(run)
                 if not any(t.get("name") == "building-manager" and on(f["machine"], t["address"]) for t in listing.get("terminals", [])):

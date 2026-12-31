@@ -172,6 +172,12 @@ refuses to start it without an `ssh_key`.
 **The agent can read its own key**, as it can its own token, and the guard cannot stop a script reading a file. Use a
 key for one repository and nothing else. HTTPS pushes use the token rule above.
 
+**Other secrets as environment variables** (a Cloudflare or GitLab token a floor's tools read). Store each in the Keychain
+(`security add-generic-password -s herdr-<name> -a "$USER" -w`, which prompts, so nothing is in your history), then give the
+floor `"env": {"CLOUDFLARE_API_TOKEN": "keychain:herdr-<name>"}` (or `op://vault/item/field`) in `factory/my/floors.json`.
+`gh-env.sh` exports them inside each agent's terminal when the agent starts (`envvars.py`), so you do not export anything
+yourself. Restart the floor's agents to pick up a change. A reference that does not resolve warns and is left unset.
+
 Never put a token in `floors.json`, a ticket or a message to an agent: the file holds the Keychain name only.
 
 **Who decides.** The BA settles a ticket's detail itself, or with its manager, who may ask ux or dev, and writes
@@ -190,6 +196,7 @@ three agents, and the manager decides. The file has a fixed shape (topic, chair,
 under the building) and tells the caretaker when the disk is 90% full or the load is
 over twice the cores, or the Go build cache passes 15 GB (Go only drops entries unused for five days). At 90% disk it runs `factory/clean.sh --yes`, which removes only rebuildable caches (CI runners, Docker build, Go build); no agent may delete
 anything else in Docker. Run the script without `--yes` to see what it would remove.
+It also removes Docker test leftovers (`qa-*` compose projects, test database containers named in a to-do), never the demo nodes, the trial stack or a dev database; and the test database volumes `budget-dev-*qa-data` and `budget-mgr-*-data` (guard: the caretaker alone, `docker volume rm` as a command on its own). Other named volumes outside `down -v` still need you.
 
 **Team:** `floors.json` may list a floor's `roles`; by default it gets all of them. Idle agents use no tokens.
 
@@ -206,6 +213,7 @@ running floors' open questions in the question box, four at a time, each startin
 your answers back as the panel does. Each question says why it matters and what follows from each choice;
 "(Recommended)" is the asker's mark; the panel ticks it when the question opens, but nothing is sent until you press Send. `report.py` refuses a question without
 the why line or a choice without its consequence once, naming what is missing; sent again unchanged, it goes through.
+A question about a pull request or branch the same agent already asked about (open or answered, even reworded) is refused once too, pointing at the ANSWER files.
 Switched-on floors come first, then security, production and failing builds, then
 merges and blocks; planning questions last.
 The desk also sits in the building manager's office on the panel; ⚠ there means a box is open.
