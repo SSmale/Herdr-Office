@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.1 (2026-12-31)
+
+### Other
+- Merge pull request #617 from SSmale/manager/fa183-fa184-done
+- Merge remote-tracking branch 'origin/main' into manager/fa183-fa184-done
+- FA-183 and FA-184 done
+
 ## 0.175.0 (2026-12-30)
 
 ### Features
