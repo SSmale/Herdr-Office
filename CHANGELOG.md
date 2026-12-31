@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.29 (2026-12-31)
+
+### Other
+- Merge pull request #645 from SSmale/sync/2026-12-31
+- publish factory/guard.py, factory/test_rules.py, factory/roles/caretaker.md, docs/running-agents.md
+
 ## 0.175.28 (2026-12-31)
 
 ### Other
