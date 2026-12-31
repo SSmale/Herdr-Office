@@ -27,9 +27,14 @@ elif a[:1] == ["ls"]:
 DOCKER = r'''#!/usr/bin/env python3
 import hashlib, os, subprocess, sys
 d = os.environ["FAKE"]; a = sys.argv[1:]
+if "CLAUDE_CODE_OAUTH_TOKEN" in os.environ: open(d + "/calls.log", "a").write("leak docker " + " ".join(a) + "\n")
 node = next((x for x in a if x.startswith("node")), "")
 cmd = a[-1] if a and a[-2:-1] == ["-c"] else ""
 home = d + "/" + node
+if "claude-oauth-token" in cmd:
+    open(d + "/calls.log", "a").write("docker " + " ".join(a) + "\n")
+    os.makedirs(home, exist_ok=True)
+    sys.exit(subprocess.run(["sh", "-c", cmd], env={"PATH": os.environ["PATH"], "HOME": home}).returncode)
 if "sha256sum" in cmd:
     paths = [home + "/factory/" + n for n in ("guard.py", "permit.py")]
     print(hashlib.sha256("".join(open(p).read() for p in paths if os.path.exists(p)).encode()).hexdigest()); sys.exit(0)
@@ -76,6 +81,7 @@ class SetupAll(unittest.TestCase):
         (t / "ssh").mkdir()
         self.env = {**os.environ, "FAKE": str(t), "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "HC": "hc", "SETUP_BUILDING": str(t / "building"),
                     "SETUP_SCRIPTS": str(t / "scripts"), "SETUP_VENDOR": str(t / "vendor"), "SETUP_KEY": str(t / "ssh" / "herdr-demo"), "HOME": str(t)}
+        self.env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
 
     def run_script(self, **extra):
         return subprocess.run(["sh", str(SCRIPT)], env={**self.env, **extra}, capture_output=True, text=True, timeout=60)
@@ -106,6 +112,39 @@ class SetupAll(unittest.TestCase):
         for floor in ("alpha: connected", "beta: connected", "gamma: connected"):
             self.assertIn(floor, done.stdout)
         self.assertIn("Claude login still needed", done.stdout)
+
+    def test_a_supplied_token_logs_each_node_in_and_is_never_printed(self):
+        token = "fake-" + "oauth-" + "value"
+        first = self.run_script(CLAUDE_CODE_OAUTH_TOKEN=token)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        for node in ("node1", "node2", "node3"):
+            f = self.tmp / node / ".claude-oauth-token"
+            self.assertEqual(f.read_text(), token)
+            self.assertEqual(f.stat().st_mode & 0o777, 0o600)
+            self.assertIn(f"{node}: Claude token written", first.stdout)
+        self.assertNotIn("Claude login still needed", first.stdout)
+        second = self.run_script(CLAUDE_CODE_OAUTH_TOKEN=token)
+        for node in ("node1", "node2", "node3"):
+            self.assertIn(f"{node}: Claude token already there", second.stdout)
+        for text in (first.stdout, first.stderr, second.stdout, second.stderr, "\n".join(self.calls())):
+            self.assertNotIn(token, text)
+
+    def test_the_token_never_reaches_demo_sh_or_docker_in_the_environment(self):
+        (self.tmp / "scripts" / "demo.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak demo.sh" >> "$FAKE/calls.log"\n')
+        done = self.run_script(CLAUDE_CODE_OAUTH_TOKEN="fake-" + "oauth-" + "value")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
+        self.assertIn("node1: Claude token written", done.stdout)
+
+    def test_without_a_token_it_names_the_nodes_that_need_login(self):
+        self.run_script()
+        (self.tmp / "node2" / ".claude-oauth-token").write_text("kept-from-before")
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        for node in ("node1", "node2", "node3"):
+            self.assertIn(f"{node}: no Claude token supplied", done.stdout)
+        self.assertIn("Claude login still needed (once per node): node1 node3:", done.stdout)
+        self.assertEqual((self.tmp / "node2" / ".claude-oauth-token").read_text(), "kept-from-before")
 
     def test_the_second_run_changes_nothing(self):
         self.run_script()
