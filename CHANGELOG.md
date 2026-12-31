@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.2 (2026-12-31)
+
+### Other
+- Merge pull request #618 from SSmale/manager/docs-backlog
+- Merge remote-tracking branch 'origin/main' into manager/docs-backlog
+- list FA-183, FA-184 and FA-185
+
 ## 0.175.1 (2026-12-31)
 
 ### Other
