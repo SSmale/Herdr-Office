@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.9 (2026-12-31)
+
+### Other
+- Merge pull request #625 from SSmale/manager/ux-144-done
+- UX-144 done, the human's mouse check passed
+
 ## 0.175.8 (2026-12-31)
 
 ### Other
