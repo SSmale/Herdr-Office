@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.14 (2026-12-31)
+
+### Other
+- Merge pull request #630 from SSmale/docs/plans-fa187-fa199
+- plan for holding Gitea merges to the gh rules (FA-199)
+- plan for FA-187, nodes get only public keys
+
 ## 0.175.13 (2026-12-31)
 
 ### Other
