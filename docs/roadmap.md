@@ -63,6 +63,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [UX-186](tickets/UX-186.md) fix: the roof's top tip is cut off in the Building overview (ready, priority 1)
 - [FA-203](tickets/FA-203.md) fix: flaky panel e2e tests (ready, priority 1)
 - [FA-204](tickets/FA-204.md) fix: a review send-back is not reported as blocked (ready, priority 1; not in this week's plan)
+- [FA-205](tickets/FA-205.md) safety: one setting decides the human's merge approval (refine, waits on sign-off; priority 1; not in this week's plan)
 - [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
 - [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (plan waits on approval, priority 1)
 - [FA-202](tickets/FA-202.md) fix: the sync check compares node start flags (ready, priority 1)
