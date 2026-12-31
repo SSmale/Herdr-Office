@@ -29,6 +29,10 @@ DEPLOY = re.compile(r"\bargocd app (sync|set|delete|rollback|patch)|RENDER_DEPLO
                     r"|\bhelm (install|upgrade|uninstall)\b|\bdocker (image )?push\b|\bmake [\w-]*deploy|\b(flyctl|fly) deploy\b")
 
 
+# test databases the caretaker may delete (the human, 2026-12-31): named in full, so no variable, glob or second command fits
+TEST_VOLUMES = re.compile(r"docker volume rm( (-f|--force))?( (budget-dev-[\w.-]*qa-data|budget-mgr-[\w.-]*-data))+")
+
+
 def destroys(words, i):
     """Whether the command at words[i] deletes data only the human may delete."""
     name, args = os.path.basename(words[i]), words[i + 1:]
@@ -483,13 +487,14 @@ ASK = re.compile(rf"python3 -I {re.escape(str(permit.SCRIPT))} ask '[^'\n]*' '[^
 GRANTS = re.compile(r"permits\.(json|lock|log)|\bpermit\.py[\"']?\s+(ask|answered|check)\b|\bimport\b[^\n]*\bpermit\b|(^|[;&|(\n]\s*|\b(python3?|sh|bash|zsh|env|exec|xargs)\s+(-\S+\s+)*)[^\s;&|]*desk\.py[\"']?\s+(give|answer|dismiss)\b"
                     r"|HC_TERMINAL_ID=|(\bunset|\s-u)\s+HC_TERMINAL_ID|\bimport\b[^\n]*\bsignoff\b")
 def may_write(path):
-    """Whether an agent may change this file: of the running factory only notes under state/<floor>/, inbox/ and tickets under my/tickets/<floor>/."""
+    """Whether an agent may change this file: of the running factory only notes under state/<floor>/, inbox/ tickets under my/tickets/<floor>/ and a cabinet's own notes under my/cabinets/<slug>/ (never its cabinet.json or .mcp.json, which decide what it may read)."""
     try:
         inside = Path(os.path.realpath(path)).relative_to(FACTORY).parts
     except ValueError:
         return True
     return not Path(path).name.startswith("permits.") and (inside[:1] == ("inbox",) or inside[:1] == ("state",) and len(inside) > 2
-                                                         or inside[:2] == ("my", "tickets") and len(inside) > 3)
+                                                         or inside[:2] == ("my", "tickets") and len(inside) > 3
+                                                         or inside[:2] == ("my", "cabinets") and len(inside) > 3 and inside[-1] not in ("cabinet.json", ".mcp.json"))
 
 
 def writes_rules(words, cwd):
@@ -531,6 +536,8 @@ def refusal(command, manager, cwd=".", green=pipeline_green, support=False, may_
     """Why the command is not allowed, or None."""
     # the caretaker may run the cache cleanup, as a command on its own
     if caretaker and re.fullmatch(r"([\w.~/-]*/)?clean\.sh --yes", command.strip()):
+        return None
+    if caretaker and TEST_VOLUMES.fullmatch(command.strip()):
         return None
     # asking quotes the command, so it is read before the rules; single quotes mean the shell runs none of it
     if ASK.fullmatch(command.strip()):
