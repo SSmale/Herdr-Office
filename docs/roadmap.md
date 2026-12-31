@@ -89,7 +89,7 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, ready, priority 1; guard and hooks need the human's OK)
 - [FA-157](tickets/FA-157.md) the Gitea demo's pull request page 404s and the agent's reply is not shown in Gitea (fix, ready, priority 1; found by the FA-140 demo)
-- [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, review, priority 2; agreed by the human; guard or permission edits still need their OK)
+- [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, done, priority 2; agreed by the human; guard or permission edits still need their OK)
 - [FA-142](tickets/FA-142.md) GitLab parity (flow, ready, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
