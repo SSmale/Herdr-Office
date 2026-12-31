@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.27 (2026-12-31)
+
+### Other
+- Merge pull request #643 from SSmale/docs/plans-fa-198-201
+- Merge branches 'fix/fa-198-node-answers' and 'fix/fa-201-timer-steps' into docs/plans-fa-198-201
+- plan for isolating the timer's steps (FA-201)
+- plan for keeping a node floor's answered question closed (FA-198)
+
 ## 0.175.26 (2026-12-31)
 
 ### Other
