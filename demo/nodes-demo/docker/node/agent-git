@@ -15,6 +15,14 @@ repo=$(cat $T/repo)  # <owner>/<name>, root-only config written by the entrypoin
 printf '%s' "$repo" | grep -Eq '^[a-z0-9_-]+/[a-z0-9_-]+$' || { echo "bad repo path in $T/repo" >&2; exit 1; }
 REPO=$GITEA/$repo.git
 BRANCH=change
+# FA-144: each agent acts as its own Gitea user <floor>-<role> when that account's token file exists; otherwise (and for any role
+# not on the list) as the floor's single write token, and the notice below says so. The role comes from the agent's terminal.
+WT=write; NOTICE=""
+case "${AGENT_ROLE:-}" in manager|ba|dev|qa|sec|infra)
+  if [ ! -s $T/write ]; then :  # replies are off: no role token either
+  elif [ -s "$T/$floor-$AGENT_ROLE" ]; then WT="$floor-$AGENT_ROLE"; else NOTICE="note: $floor-$AGENT_ROLE has no account yet: acting as the floor's bot"; fi ;;
+esac
+[ -z "$NOTICE" ] || echo "$NOTICE" >&2
 cmd=${1:-}; [ $# -gt 0 ] && shift
 
 die() { echo "$*" >&2; exit 1; }
@@ -52,35 +60,35 @@ case "$cmd" in
     fetch_all ;;
   sync) no_nested_git; fetch_all ;;
   push) # push the agent's new commits to origin/change, as the person the write token belongs to
-    [ -s $T/write ] || die "replies are off for floor $floor: nothing pushed"
+    [ -s $T/$WT ] || die "replies are off for floor $floor: nothing pushed"
     no_nested_git
     git init -q --bare "$tmp/r"
-    (auth write; git -C "$tmp/r" fetch -q "$REPO" "+refs/heads/$BRANCH:refs/heads/$BRANCH") || die "could not fetch $BRANCH"
+    (auth $WT; git -C "$tmp/r" fetch -q "$REPO" "+refs/heads/$BRANCH:refs/heads/$BRANCH") || die "could not fetch $BRANCH"
     # the bundle comes through a pipe straight into a file we created in our own root-owned temp dir: no path the agent owns is ever opened by root
     asherdr git -C "$W" bundle create - "origin/$BRANCH..HEAD" > "$tmp/bundle" 2>/dev/null || die "nothing to push (commit your changes on branch $BRANCH first)"
     [ -f "$tmp/bundle" ] && [ ! -L "$tmp/bundle" ] || die "bad bundle"
     git -C "$tmp/r" fetch -q "$tmp/bundle" HEAD:refs/heads/incoming 2>/dev/null || die "bad bundle"
     git -C "$tmp/r" merge-base --is-ancestor "refs/heads/$BRANCH" refs/heads/incoming || die "your commits do not build on origin/$BRANCH: run agent-sync, then git rebase origin/$BRANCH"
-    (auth write; git -C "$tmp/r" push -q "$REPO" "refs/heads/incoming:refs/heads/$BRANCH" 2>&1) | sed 's/token [^ ]*/token ***/' || true
-    (auth write; git -C "$tmp/r" ls-remote "$REPO" "refs/heads/$BRANCH") | grep -q "^$(git -C "$tmp/r" rev-parse refs/heads/incoming)" || die "push was refused by Gitea"
+    (auth $WT; git -C "$tmp/r" push -q "$REPO" "refs/heads/incoming:refs/heads/$BRANCH" 2>&1) | sed 's/token [^ ]*/token ***/' || true
+    (auth $WT; git -C "$tmp/r" ls-remote "$REPO" "refs/heads/$BRANCH") | grep -q "^$(git -C "$tmp/r" rev-parse refs/heads/incoming)" || die "push was refused by Gitea"
     fetch_all
     echo "pushed to $BRANCH" ;;
   comment) # comment <pr> <text...>
     pr=${1:-}; shift || true; text="$*"
     case "$pr" in ''|*[!0-9]*) die "usage: gitea-comment <pr number> <text>" ;; esac
     [ -n "$text" ] || die "empty text"
-    [ -s $T/write ] || die "replies are off for floor $floor (this node has no write token): nothing was posted"
+    [ -s $T/$WT ] || die "replies are off for floor $floor (this node has no write token): nothing was posted"
     body=$(printf '%s' "[agent] $text" | jq -Rs '{body: .}')
-    printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -K - -H 'Content-Type: application/json' -d "$body" \
+    printf 'header = "Authorization: token %s"\n' "$(cat $T/$WT)" | curl -fsS -K - -H 'Content-Type: application/json' -d "$body" \
       "$GITEA/api/v1/repos/$repo/issues/$pr/comments" | jq -r '"posted comment \(.id) as \(.user.login)"' ;;
   pr-open) # pr-open <title> [body]: one pull request change -> main in the floor's own repo, as the person (ND-022). Nothing else is chosen by the caller.
     [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: agent-pr \"<title>\" [\"<body>\"]"
     title=$1; body=${2:-}
-    [ -s $T/write ] || die "replies are off for floor $floor (this node has no write token): no pull request opened"
+    [ -s $T/$WT ] || die "replies are off for floor $floor (this node has no write token): no pull request opened"
     [ -n "$(printf '%s' "$title" | tr -d '[:space:]')" ] || die "empty title"
     [ ${#title} -le 200 ] || die "title too long (max 200 characters)"
     [ ${#body} -le 4000 ] || die "body too long (max 4000 characters)"
-    api() { printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -m 20 -K - -H 'Content-Type: application/json' "$@"; }
+    api() { printf 'header = "Authorization: token %s"\n' "$(cat $T/$WT)" | curl -fsS -m 20 -K - -H 'Content-Type: application/json' "$@"; }
     A=$GITEA/api/v1/repos/$repo
     open=$(api "$A/pulls?state=open&limit=50" | jq -r --arg b "$BRANCH" '[.[]|select(.head.ref==$b and .base.ref=="main")][0].number // empty') || die "could not list pull requests"
     [ -z "$open" ] || { echo "pull request #$open from $BRANCH to main is already open: nothing new opened"; exit 0; }
@@ -92,13 +100,13 @@ $body" jq -n --arg h "$BRANCH" '{head:$h, base:"main", title:env.PR_TITLE, body:
     api --data-binary @"$tmp/pr.json" "$A/pulls" | jq -r '"opened pull request #\(.number) as \(.user.login): \(.html_url)"' ;;
   refresh-tokens) # root only (docker compose exec, never the agent: sudoers does not list it): re-read /tokens into /etc/herdr-tokens without a node restart
     [ "$(id -u)" = 0 ] && [ -z "${SUDO_USER:-}" ] || die "refresh-tokens is for the operator (docker compose exec), not the agent"
-    for k in read write; do
+    for k in read write $(ls /tokens 2>/dev/null | grep -E '^[a-z0-9][a-z0-9_]*-[a-z]+$'); do
       if [ -s /tokens/$k ]; then cat /tokens/$k > $T/$k; else : > $T/$k; fi; chmod 600 $T/$k
     done
     echo "tokens refreshed: $([ -s $T/write ] && echo 'write token present' || echo 'no write token')" ;;
   reply-info) # on<TAB>person | off | unknown<TAB>reason (never the token)
-    [ -s $T/write ] || { printf 'off\n'; exit 0; }
-    login=$(printf 'header = "Authorization: token %s"\n' "$(cat $T/write)" | curl -fsS -m 5 -K - $GITEA/api/v1/user 2>/dev/null | jq -r '.login // empty' 2>/dev/null) || true
+    [ -s $T/$WT ] || { printf 'off\n'; exit 0; }
+    login=$(printf 'header = "Authorization: token %s"\n' "$(cat $T/$WT)" | curl -fsS -m 5 -K - $GITEA/api/v1/user 2>/dev/null | jq -r '.login // empty' 2>/dev/null) || true
     if [ -n "$login" ]; then printf 'on\t%s\n' "$login"; else printf 'unknown\twrite token present but Gitea did not confirm it\n'; fi ;;
   *) die "usage: agent-git clone|sync|push|comment|pr-open|reply-info" ;;
 esac

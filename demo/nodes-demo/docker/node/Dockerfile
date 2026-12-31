@@ -14,7 +14,7 @@ COPY vendor/core/herdr-core /usr/local/bin/herdr-core
 RUN ln -s herdr-core /usr/local/bin/hc
 # No git credentials for the agent user (ND-017): tokens are root-only in /etc/herdr-tokens and used only by agent-git (root, via sudo).
 RUN git config --system --add safe.directory '*' \
- && printf 'herdr ALL=(root) NOPASSWD: /usr/local/sbin/agent-git push, /usr/local/sbin/agent-git sync, /usr/local/sbin/agent-git reply-info, /usr/local/sbin/agent-git comment *, /usr/local/sbin/agent-git pr-open *\n' > /etc/sudoers.d/agent && chmod 440 /etc/sudoers.d/agent
+ && printf 'herdr ALL=(root) NOPASSWD: /usr/local/sbin/agent-git push, /usr/local/sbin/agent-git sync, /usr/local/sbin/agent-git reply-info, /usr/local/sbin/agent-git comment *, /usr/local/sbin/agent-git pr-open *\n' > /etc/sudoers.d/agent && printf 'Defaults:herdr env_keep += "AGENT_ROLE"\n' >> /etc/sudoers.d/agent && chmod 440 /etc/sudoers.d/agent
 # Real floor manager agent (ND-008); used only when ANTHROPIC_API_KEY is given at start.
 RUN npm install -g @anthropic-ai/claude-code
 COPY --from=poller /poller /usr/local/bin/poller

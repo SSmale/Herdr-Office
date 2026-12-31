@@ -24,7 +24,7 @@ ssh-keygen -A >/dev/null
 # floor has REPLIES=on. They are copied to /etc/herdr-tokens (root only): the agent user and its tools cannot read them; only
 # agent-git (root, via sudo) and the poller (root) use them.
 install -d -m 700 /etc/herdr-tokens
-for k in read write; do
+for k in read write $(ls /tokens 2>/dev/null | grep -E '^[a-z0-9][a-z0-9_]*-[a-z]+$'); do  # FA-144: also one file per <floor>-<role> account
   : > /etc/herdr-tokens/$k; chmod 600 /etc/herdr-tokens/$k
   if [ -s /tokens/$k ]; then cat /tokens/$k > /etc/herdr-tokens/$k; fi
 done
@@ -76,6 +76,7 @@ if [ -n "${FLOOR:-}" ]; then
       continue
     fi
     prog="dummy-agent $FLOOR $r"; [ "$r" = manager ] && prog="manager-agent $FLOOR"
+    prog="env AGENT_ROLE=$r $prog"  # FA-144: agent-git acts as <floor>-<role> when that account's token is there
     # ND-018: after a container restart the old terminals are still listed, finished (stopped_by_restart): remove them and start again
     su herdr -c "[ \"\$(hc get $FLOOR-$r 2>/dev/null | jq -r .state)\" = finished ] && hc rm $FLOOR-$r >/dev/null 2>&1; hc get $FLOOR-$r >/dev/null 2>&1 || hc run --bg --no-parent --cwd /home/herdr/work/$FLOOR --name $FLOOR-$r --label floor=$FLOOR --label herdr.space=$FLOOR --label herdr.tab=$r $prog >/dev/null"
     # ND-020: app labels (the human's Herdr app shows a remote terminal only with herdr.space/herdr.tab); also for terminals of an old volume

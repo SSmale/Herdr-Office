@@ -11,6 +11,20 @@ if [ -s "$HOME/.claude-oauth-token" ] && [ -r "$HOME/.claude-oauth-token" ]; the
   CLAUDE_CODE_OAUTH_TOKEN=$(cat "$HOME/.claude-oauth-token")
   export CLAUDE_CODE_OAUTH_TOKEN
 fi
+# FA-144: on a node with per-role Gitea accounts (demo node-role.sh), the agent's name <floor>-<role> picks the account.
+name= prev=
+for a in "$@"; do
+  [ "$prev" != --name ] || { name=$a; break; }
+  prev=$a
+done
+role=$(printf '%s' "${name##*-}" | sed 's/[0-9]*$//')
+account=$HOME/.gitea-roles/$role
+if [ -n "$role" ] && [ -s "$account/account" ]; then
+  AGENT_ROLE=$role
+  GIT_AUTHOR_NAME=$(cat "$account/account") GIT_AUTHOR_EMAIL=$(cat "$account/email")
+  GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+  export AGENT_ROLE GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+fi
 factory=$(cd "$(dirname "$0")" && pwd)
 file=$factory/my/gateway.env
 if [ -r "$file" ]; then

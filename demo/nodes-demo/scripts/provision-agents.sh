@@ -4,6 +4,7 @@
 #
 #   BUILDING=<factory checkout> TEA_BIN=<tea for linux amd64> scripts/provision-agents.sh
 #
+# Agents then act as their own account <floor>-<role> (FA-144, node-role.sh); the person's token is the fallback.
 # DEMO ONLY. The demo owns its Gitea: this script makes a token for the floor's person (person1 on alpha and beta, person2 on
 # gamma; a non-admin, demo password) and keeps it in .tokens/<floor> here (git-ignored, mode 600). It is also written in plain
 # text to ~/.git-credentials on the node, with the copied budget.json (and gateway.env if you have one).
@@ -70,9 +71,19 @@ print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d 
   # Gitea: tea and git log in with the token on stdin
   d sh -c 'cat > /home/herdr/.local/bin/tea.bin && chmod 755 /home/herdr/.local/bin/tea.bin' < "$TEA_BIN"
   # FA-140: tea 0.9.2 crashes at random under qemu without GOGC=off; the wrapper sets it for every caller
-  d sh -c 'printf "#!/bin/sh\nGOGC=off exec \"\$(dirname \"\$0\")/tea.bin\" \"\$@\"\n" > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea'
+  d sh -c 'printf "#!/bin/sh\nd=\$HOME/.gitea-roles/\${AGENT_ROLE:-none}\n[ ! -d \$d/tea ] || export XDG_CONFIG_HOME=\$d\nGOGC=off exec \"\$(dirname \"\$0\")/tea.bin\" \"\$@\"\n" > /home/herdr/.local/bin/tea && chmod 755 /home/herdr/.local/bin/tea'
   d sh -c 'T=$(cat); export PATH=$HOME/.local/bin:$PATH; tea logins delete factory >/dev/null 2>&1; tea login add --name factory --url http://gitea:3000 --token "$T" >/dev/null && umask 077 && printf "http://factory:%s@gitea:3000\n" "$T" > ~/.git-credentials && git config --global credential.helper store' < "$TF"
   d sh -c "git config --global user.name 'factory $floor'; git config --global user.email 'factory@nodes.invalid'"
+  # FA-144: each agent's git and tea act as <floor>-<role>; the tokens come from the node's root-only copies, on stdin
+  d sh -c 'rm -rf "$HOME/.gitea-roles"' < /dev/null
+  roles="manager ba dev qa sec infra"
+  root test -s /etc/herdr-tokens/write < /dev/null || { roles=; echo "node$n: replies are off, no role accounts" >&2; }
+  for role in $roles; do
+    if root test -s "/etc/herdr-tokens/$floor-$role" < /dev/null; then
+      root cat "/etc/herdr-tokens/$floor-$role" < /dev/null |
+        d sh -c "$(cat "$(dirname "$0")/node-role.sh")" node-role "$floor" "$role"
+    else echo "node$n: no account token for $floor-$role, it acts as $person" >&2; fi
+  done
   root sh -c 'mkdir -p /home/herdr/work && chown herdr:herdr /home/herdr/work'
   d sh -c "[ -d /home/herdr/work/$floor/.git ] || git clone -q http://gitea:3000/factory/$floor.git /home/herdr/work/$floor"
 
