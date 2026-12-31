@@ -300,6 +300,16 @@ class Remote(unittest.TestCase):
         argv = remote.start_argv(floor, "MGR", "sonnet", "medium", "p")
         self.assertEqual(argv[argv.index("--name") + 1], "alpha-manager")
 
+    def test_a_gitea_manager_with_merge_on_may_run_tea_pulls_merge(self):
+        floor, _ = self._node()
+        floor = {**floor, "gitea": True, "merge": True}
+        mgr = remote.start_argv(floor, "MGR", "sonnet", "medium", "p")
+        self.assertIn("Bash(*tea pulls merge*)", mgr)
+        for allowed in ("Bash(*gt pulls merge*)", "Bash(*gt pr merge*)"):
+            self.assertIn(allowed, mgr)
+        self.assertNotIn("Bash(*tea pulls merge*)", remote.start_argv(floor, "DEV", "sonnet", "medium", "p"))
+        self.assertNotIn("Bash(*tea pulls merge*)", remote.start_argv({**floor, "merge": False}, "MGR", "sonnet", "medium", "p"))
+
     def test_any_number_of_devs_each_its_own_name_and_the_dev_role(self):
         floor, _ = self._node()
         names = set()
