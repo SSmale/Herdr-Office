@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.35 (2026-12-31)
+
+### Other
+- Merge pull request #651 from SSmale/ba/stale-node-mirror
+- Merge branch 'main' into ba/stale-node-mirror
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add FA-211, a stale node ticket copy is shown and not counted as ready
+
 ## 0.175.34 (2026-12-31)
 
 ### Fixes
