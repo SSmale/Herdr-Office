@@ -71,6 +71,10 @@ esac
         self.assertIn('"includes_all_repositories":false', team[0])
         self.assertEqual([c.split("/teams/7/members/")[1] for c in calls if "/teams/7/members/" in c], ["alpha-manager"])
 
+    def test_the_demo_gitea_counts_forks_against_the_repo_limit(self):
+        s = (DEMO / "docker-compose.yml").read_text()
+        self.assertIn('GITEA__repository__ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT: "false"', s)
+
 
 class RepliesOff(Base):
     def reply_info(self, write):

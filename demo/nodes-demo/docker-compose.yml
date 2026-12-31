@@ -52,6 +52,7 @@ services:
       GITEA__security__MIN_PASSWORD_LENGTH: "4"
       GITEA__server__ROOT_URL: http://localhost:${DEMO_GITEA:-3000}/
       GITEA__database__DB_TYPE: sqlite3
+      GITEA__repository__ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT: "false"  # FA-144: else max_repo_creation 0 does not stop forks
     volumes: [gitea-data:/data]
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:3000/api/healthz"]
