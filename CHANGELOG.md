@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.25 (2026-12-31)
+
+### Other
+- Merge pull request #641 from SSmale/manager/fa-180-done
+- Merge branch 'main' into manager/fa-180-done
+- FA-180 is done
+
 ## 0.175.24 (2026-12-31)
 
 ### Other
