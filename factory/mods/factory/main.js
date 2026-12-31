@@ -3477,7 +3477,7 @@ export default class Factory extends View {
     const rem = this.apps[`remote:${floor.id}`];
     if (rem) {
       const live = this.liveLine(rem).replace(/^ · /, "");
-      return h_flex().flex_none().gap(8).px(10).py(4).bg(C.pale)
+      return h_flex().flex_none().items_start().gap(8).px(10).py(4).bg(C.pale)
         .child(this.barView(floor, [this.remoteLine(floor, rem)]).flex_1())
         .when(!!live, (e) => e.child(label(live, 11, C.ink).flex_none()));
     }
