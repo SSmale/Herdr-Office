@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.31 (2026-12-31)
+
+### Other
+- Merge pull request #647 from SSmale/ba/refine-idle
+- add FA-208, send a message that names a deploy command
+
 ## 0.175.30 (2026-12-31)
 
 ### Other
