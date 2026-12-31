@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.175.34 (2026-12-31)
+
+### Fixes
+- FA-145 setup-all.sh keeps the Claude token out of compose and child environments
+
+### Other
+- Merge pull request #650 from SSmale/dev/fa-145
+- FA-145 checked on a test stack, the real-token run is left to try
+- FA-145 demo setup-all.sh writes a supplied Claude token to each node; restart steps
+
 ## 0.175.33 (2026-12-31)
 
 ### Other
