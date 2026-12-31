@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.7 (2026-12-31)
+
+### Other
+- Merge pull request #623 from SSmale/manager/fa-186-grid
+- drop the stale later line for UX-167
+- refine UX-167, the editable floor rules table, as FA-186's last step
+
 ## 0.175.6 (2026-12-31)
 
 ### Other
