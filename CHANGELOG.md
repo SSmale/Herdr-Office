@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.175.28 (2026-12-31)
+
+### Other
+- Merge pull request #644 from SSmale/ba/refine-idle
+- add FA-206, notice an agent stopped on a pop-up
+- Merge branch 'main' into ba/refine-idle
+- FA-203 leaves the clipboard alone
+- list FA-205 on the roadmap
+
 ## 0.175.27 (2026-12-31)
 
 ### Other
