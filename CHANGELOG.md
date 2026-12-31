@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.18 (2026-12-31)
+
+### Other
+- Merge pull request #634 from SSmale/ba/fa-195-sshkey
+- FA-195 carries sshkey.py to the nodes
+
 ## 0.175.17 (2026-12-31)
 
 ### Other
