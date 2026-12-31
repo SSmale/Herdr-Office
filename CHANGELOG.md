@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.13 (2026-12-31)
+
+### Other
+- Merge pull request #629 from SSmale/ba/fa-199-gitea-guard
+- Merge branch 'main' into ba/fa-199-gitea-guard
+- hold FA-199 at refine until the guard change is approved
+- add FA-199 (guard Gitea merges) and FA-200 (node start flags)
+
 ## 0.175.12 (2026-12-31)
 
 ### Other
