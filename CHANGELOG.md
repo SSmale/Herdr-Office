@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.11 (2026-12-31)
+
+### Other
+- Merge pull request #627 from SSmale/feat/fa-197-stop-ping
+- Merge branch 'main' into feat/fa-197-stop-ping
+- plan for the stop-hook ping filter (FA-197)
+
 ## 0.175.10 (2026-12-31)
 
 ### Other
