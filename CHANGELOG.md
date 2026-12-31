@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.176.2 (2026-12-31)
+
+### Other
+- Merge pull request #655 from SSmale/mgr/ux-187-scroll
+- UX-187 scrolls the Gazette, from the human's report
+
 ## 0.176.1 (2026-12-31)
 
 ### Other
