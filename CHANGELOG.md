@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.176.0 (2026-12-31)
+
+### Features
+- agent-git acts as <floor>-<role> from AGENT_ROLE, bot fallback with a notice (FA-144)
+- agents act as their own Gitea account on the node: docs, plan and tests (FA-144)
+
+### Fixes
+- FA-144 the demo Gitea counts forks against the repo limit, so role accounts cannot fork
+- FA-144 the token job writes the empty write token under its token folder
+- FA-144 no role tokens with replies off; a refused account limit or team add fails the token job
+- FA-144 role accounts cannot create repos or orgs; provisioned node agents act as their role account
+
+### Other
+- Merge pull request #653 from SSmale/dev/fa-144
+- FA-144 in review; criterion 2 moves to FA-194
+- FA-144 criterion 3 re-run passes
+- Merge branch 'qa/fa-144' into dev/fa-144
+- FA-144 re-run, criterion 1 passes, criterion 3 fails on forks
+- FA-144 live check, criterion 3 fails
+- Merge remote-tracking branch 'origin/main' into dev/fa-144
+- FA-144 in review
+
 ## 0.175.36 (2026-12-31)
 
 ### Other
