@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.176.1 (2026-12-31)
+
+### Other
+- Merge pull request #654 from SSmale/mgr/fa-144-qa-fa-179
+- FA-144 back to doing, criteria 4 and 5 open
+- Merge branch 'qa/fa-144' into mgr/fa-179
+- Merge branch 'ba/stale-node-mirror' into mgr/fa-179
+- FA-144 criteria 4 and 5 fail, 7 passes
+- add the 2026-12-31 interrupted trace to FA-179
+
 ## 0.176.0 (2026-12-31)
 
 ### Features
