@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.26 (2026-12-31)
+
+### Other
+- Merge pull request #642 from SSmale/docs/fa-205-roadmap
+- list FA-205 on the roadmap
+
 ## 0.175.25 (2026-12-31)
 
 ### Other
