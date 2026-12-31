@@ -11,9 +11,12 @@
 # a name outside herdr-demo*. Demo Gitea tokens are made by provision-agents.sh into factory/my/demo-tokens (not committed, never printed).
 # Claude login is yours. Either set CLAUDE_CODE_OAUTH_TOKEN in the environment you run this from (a long-lived token from `claude
 # setup-token`): it is written to ~/.claude-oauth-token (mode 600) of each node's herdr user, readable by the agents there, and sent
-# on stdin only. Or `docker compose exec -u herdr nodeN claude` then /login (the script ends by saying which nodes need one).
+# on stdin only, never passed to compose. A node restart empties the file:
+# run this again with the token. Or `docker compose exec -u herdr nodeN claude` then /login (the script ends by saying which nodes need one).
 # Test hooks (fakes on PATH): SETUP_KEY, SETUP_BUILDING, SETUP_SCRIPTS, SETUP_VENDOR, TEA_URL; HC, DOCKER, PYTHON, SSH_KEYGEN.
 set -eu
+# compose stores its environment in the config of any container it creates, so no child may inherit the token
+token=${CLAUDE_CODE_OAUTH_TOKEN:-}; unset CLAUDE_CODE_OAUTH_TOKEN
 here=$(cd "$(dirname "$0")/.." && pwd)
 BUILDING=${SETUP_BUILDING:-$(cd "$here/../.." && pwd)}
 SCRIPTS=${SETUP_SCRIPTS:-$here/scripts}
@@ -102,8 +105,8 @@ done
 
 STEP="5b claude token"
 for n in 1 2 3; do
-  if [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then echo "node$n: no Claude token supplied"; continue; fi
-  did=$(printf %s "$CLAUDE_CODE_OAUTH_TOKEN" | dn $n sh -c 'umask 077; f=$HOME/.claude-oauth-token; t=$(cat); [ -n "$t" ] || exit 1
+  if [ -z "$token" ]; then echo "node$n: no Claude token supplied"; continue; fi
+  did=$(printf %s "$token" | dn $n sh -c 'umask 077; f=$HOME/.claude-oauth-token; t=$(cat); [ -n "$t" ] || exit 1
 if [ "$(cat "$f" 2>/dev/null)" = "$t" ]; then chmod 600 "$f"; echo "already there"; else rm -f "$f"; printf %s "$t" > "$f" && echo written; fi')
   echo "node$n: Claude token $did"
 done

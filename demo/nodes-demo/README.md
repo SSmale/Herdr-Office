@@ -32,7 +32,7 @@ Claude login: run it with a long-lived token (`claude setup-token`) in `CLAUDE_C
 
 ### After a restart
 1. `scripts/readd-machines.sh ~/.ssh/herdr-demo` if a card says `stale core id` (the nodes were rebuilt).
-2. `scripts/setup-all.sh`, with the token again if you use one: a restart empties the token file unless the container was created with `CLAUDE_CODE_OAUTH_TOKEN` set. A `/login` is kept.
+2. `scripts/setup-all.sh`, with the token again if you use one: a restart empties the token file (the script does not put the token in the container's config). A `/login` is kept.
 3. A provisioned node starts its dev and qa agents only when it starts with a login already there. A token written afterwards does not start them: `docker compose restart` does, if the login survives a restart.
 
 Facts that cost time: node terminals are addressed `node2/t6`, not by name; floors whose budget pace is `off` are not started; creating a repo on the demo Gitea needs its admin account (`root`).

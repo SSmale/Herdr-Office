@@ -27,6 +27,7 @@ elif a[:1] == ["ls"]:
 DOCKER = r'''#!/usr/bin/env python3
 import hashlib, os, subprocess, sys
 d = os.environ["FAKE"]; a = sys.argv[1:]
+if "CLAUDE_CODE_OAUTH_TOKEN" in os.environ: open(d + "/calls.log", "a").write("leak docker " + " ".join(a) + "\n")
 node = next((x for x in a if x.startswith("node")), "")
 cmd = a[-1] if a and a[-2:-1] == ["-c"] else ""
 home = d + "/" + node
@@ -127,6 +128,13 @@ class SetupAll(unittest.TestCase):
             self.assertIn(f"{node}: Claude token already there", second.stdout)
         for text in (first.stdout, first.stderr, second.stdout, second.stderr, "\n".join(self.calls())):
             self.assertNotIn(token, text)
+
+    def test_the_token_never_reaches_demo_sh_or_docker_in_the_environment(self):
+        (self.tmp / "scripts" / "demo.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak demo.sh" >> "$FAKE/calls.log"\n')
+        done = self.run_script(CLAUDE_CODE_OAUTH_TOKEN="fake-" + "oauth-" + "value")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
+        self.assertIn("node1: Claude token written", done.stdout)
 
     def test_without_a_token_it_names_the_nodes_that_need_login(self):
         self.run_script()
