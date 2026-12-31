@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.36 (2026-12-31)
+
+### Other
+- Merge pull request #652 from SSmale/ba/ux-187
+- Merge branch 'main' into ba/ux-187
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add UX-187, the Gazette's columns overlap The Building
+
 ## 0.175.35 (2026-12-31)
 
 ### Other
