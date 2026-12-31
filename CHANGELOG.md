@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.176.4 (2026-12-31)
+
+### Other
+- Merge pull request #657 from SSmale/mgr/node-sync-tickets
+- add FA-212 and extend FA-195 for stale files, from the node sync gaps
+
 ## 0.176.3 (2026-12-31)
 
 ### Fixes
