@@ -64,7 +64,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-183](tickets/FA-183.md) node setup gets the current guard to real floors without stopping or wiping them (fix, review, priority 2)
 - [FA-184](tickets/FA-184.md) node floors stay in step with the building without hand copying (flow, review, priority 1)
-- [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md)
+- [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
@@ -204,7 +204,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-182](tickets/UX-182.md): each floor shows pace against actual use and why it is stopped (tokens or no work)
 - [UX-183](tickets/UX-183.md): Layout button on every floor behind a Settings switch, off by default
 - [FA-172](tickets/FA-172.md): new issues, pull requests and comments show in Your messages, new → picked up → dealt with
-- [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
