@@ -65,7 +65,16 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 4. Make `hc` answer at `~/.local/bin/hc` (a symlink is enough): the report scripts call it there.
 5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
-Re-run step 1 after any update of this building: a changed `guard.py` makes the node refuse until it is updated too.
+Re-run step 1 after any update of this building, or let the sync below keep the safety files in step: a changed `guard.py` makes the node refuse until it is updated too.
+
+## Keeping a node in step (FA-184)
+`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, the node's `guard.py`, `permit.py`, hooks and its part of `my/budget.json` (limits, paces, week and its own floor, no other floor's id; never `offline`) with this building's. `--check` only says what differs; the health check names the same differences.
+
+- Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
+- Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.
+- The node's own `factory/my/floors.json` is not synced: what start-floor.sh grants from it (push, merge, roles) stays as the node has it ([FA-185](tickets/FA-185.md)).
+- The timer syncs every floor with a container every 10 minutes; a node that does not answer is skipped. The last report is in `factory/state/<floor>/sync.txt`.
+- If Claude's classifier refuses, type the line yourself: `! python3 -I factory/sync-nodes.py <floor> --check`, then `! python3 -I factory/sync-nodes.py <floor>`.
 
 ## Shrink three nodes to one
 Once the epic is tested you may keep one node and move the other floors onto it. Nothing here deletes anything; the old node, its repo and its volume stay until you remove them by hand, so the undo is to put the floor's entry back in `my/floors.json`.
@@ -80,11 +89,14 @@ Once the epic is tested you may keep one node and move the other floors onto it.
 A test run never uses the default compose project: `DEMO_PROJECT=<name> demo/nodes-demo/scripts/qa-demo.sh up` (own containers, volumes and ports; it refuses the human's `nodes-demo`). See the demo README, "Testing without touching the human's stack".
 
 One command turns the three demo nodes into real remote floors of this building: `demo/nodes-demo/scripts/setup-all.sh` (Docker running; run it again any time, it changes nothing when there is nothing to do).
+A demo web page that never shows its floor is a warning with its URL, and setup goes on.
 In order it makes the demo key `~/.ssh/herdr-demo` (never touches another key), starts the demo, adds `node1`, `node2`, `node3` with `hc machine add`, fetches the Linux `tea`
-(checked against its published sha256, kept under the uncommitted `vendor/`), runs `provision-agents.sh` and copies this building's `guard.py` and `permit.py` to each node whose copy differs
-(so it re-provisions after a guard change; the node's hooks are rebuilt from them by its own `setup.sh`), adds the floors `alpha`, `beta`, `gamma` through the ordinary add path (`add_floor.init_floor`) and prints one line per floor:
+(checked against its published sha256, kept under the uncommitted `vendor/`), runs `provision-agents.sh` for each node without `/home/herdr/factory-src` and copies this building's `guard.py` and `permit.py` to each node whose copy differs
+(the node's hooks are rebuilt from them by its own `setup.sh`; a node that is already a floor keeps its state, settings and manager, and a guard file `herdr` cannot write is left as it is and named in a warning, so that node stays not ready. Any other code update on such a node is a deliberate `provision-agents.sh` run, which wipes its factory folder), adds the floors `alpha`, `beta`, `gamma` through the ordinary add path (`add_floor.init_floor`) and prints one line per floor:
 connected, ready (`remote.py ready`), the attach command and the manager's chat lines. A step that fails stops it with `setup-all: failed at step <n> <name>`.
-Demo Gitea tokens go to `factory/my/demo-tokens` and are never printed. The one human step is `claude /login` once per node (kept in the node's `claudeN` volume, so recreating the containers does not lose it); the script ends by naming the nodes that still need it.
+Demo Gitea tokens go to `factory/my/demo-tokens` and are never printed. The one human step is the Claude login, one of two ways:
+- A long-lived token (`claude setup-token`) in `CLAUDE_CODE_OAUTH_TOKEN` in the environment you run the script from: it is written to `~/.claude-oauth-token` (mode 600) of each node's `herdr` user, and the script says `written` or `already there` per node. It goes on stdin, never on a command line or in the output. The agents on that node can read it, as they can a `/login`. The script does not pass it to `docker compose`, so no container stores it. A node restart empties the file, so run the script with the token again.
+- `claude /login` once per node, kept in the node's `claudeN` volume, so recreating the containers does not lose it. The script ends by naming the nodes that still need it.
 Check in the panel: `herdr-app do factory.floor-state alpha` prints nothing when the floor is connected; `herdr-app do "factory.peek-action node1/<terminal>"` puts the attach command on the clipboard.
 To add an instance of your own see [how-to-remote-instance.md](how-to-remote-instance.md).
 

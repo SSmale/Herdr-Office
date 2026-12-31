@@ -5,7 +5,7 @@ What agents may push and merge, and how you allow more. [Back to the README](../
 **Permissions:** agents start in auto mode, so Claude Code approves most actions itself. Any prompt it still
 raises shows under "Needs you".
 
-**Where your files live:** `factory/my/`, `factory/state/`, `factory/inbox/` and `private/` stay on this machine and out of the public copy; a private instance repository may back up `factory/my/` *(changes with the instance-files decision, [options K](options.md))*. Tokens live in the Keychain only. See [install](install.md#where-each-kind-of-file-lives).
+**Where your files live:** `factory/my/`, `factory/state/`, `factory/inbox/` and `private/` stay on this machine and out of the public copy; a private instance repository may back up `factory/my/` *(changes with the instance-files decision, [options K](options.md))*. Tokens live in the Keychain or 1Password (a floor's app token is also cached for up to 50 minutes, below). See [install](install.md#where-each-kind-of-file-lives).
 
 **Reading:** a manager may read anything in this folder (briefs in `factory/my/briefs/`, docs) except `private/`; other
 agents read only their project, their floor's state and inbox. It applies when an agent is started.
@@ -17,9 +17,17 @@ pipeline). It reads command text, so it is a guard rail, not a sandbox: protect 
 themselves are not checked by anything. After a `cd`, a merge must name its repository (`-R <group/project>`).
 
 Agents push nothing unless their floor has `"push": true` (or `"branches"`). Only you answer questions and allow
-commands, and agents may write only their inbox and state folders inside the factory, not its rules or records. If the
+commands, and inside the factory agents may write only their inbox and state folders, their floor's `my/tickets/`
+and a cabinet's own notes under `my/cabinets/`, not its rules or records. If the
 guard itself fails, the command is refused. The building manager runs without this guard, since it does the pushing
 and pull requests you ask for.
+
+**Always refused to agents, whatever the floor allows:** a push that is forced (except below), deletes, pushes all
+branches or tags, or names no branch or `main`; git aliases; writing through `gh api` or `glab api`; changing project
+settings, releases, schedules or secrets; starting, cancelling or deleting pipelines (only the manager or support retries
+a job); signing off a merge (tester only); posting a community reply (your Send, or autopost below); and deleting Docker
+volumes, `docker system prune`, `go clean -modcache` and `factory/clean.sh --yes` (the caretaker may run the last, and
+remove the named test database volumes).
 
 **Permissions report (FA-137):** `python3 -I factory/permissions.py report` (add `--json` for the panel, `--factory <dir>` to read the
 running factory from a worktree) writes one table of floor-wide rules (push, force, merge, forge) and one table per floor with a row
@@ -27,7 +35,7 @@ per role: tools allowed and denied, MCP, folders it may write, the guard's refus
 the budget ceiling. It only reads files and shows no token, `private/` or `factory/my/` content. Its first line says it is made from
 the files on disk, so restart an agent after a change. Each line under "Findings" names a file and what to compare: a missing or
 out-of-date `claude-hooks.json`, a hook not installed, a role the guard no longer has a rule for, or a setting that only some floors
-have (check that is meant). It never says what is right. The Settings page section follows in a second change.
+have (check that is meant). It never says what is right. The panel does not show it.
 
 **Chat history:** the panel's chat is kept on this machine under `factory/state/<floor>/chat/` (gitignored; `factory/check.sh` fails if anything under `factory/state/` is committed), so it survives `/clear`. It holds what was said to and by the agent, which may be private: tool lines and results go through the token redaction, message text does not. Entries not written to for `CHAT_KEEP_DAYS` days (default 30) are removed. Do not copy `factory/state/` into a public repository.
 
@@ -41,17 +49,16 @@ through the wrapper (read from its launch command, never its environment, which 
 operating-system wall: a file read the guard does not recognise would still reach `~/.config`. Closing that fully needs a
 separate OS user or a sandbox, a later ticket if you want it. A GitLab token's scope does not limit it to one project.
 
-What the guard also refuses: `env -u`/`-i` on the config folders, `cd`, globs and editors (`vim`, `pbcopy`, `source`, `open`) on the
-login folders, `git credential fill|approve|reject` and `git credential-*` helpers, and the Read tool on the login files
-(`guard.read_refusal`; it runs only once `Read` is in the matcher of the guard hook in `factory/examples/claude-hooks.json`, which
-needs your OK). Not done: Claude's `--disallowedTools Read(~/.config/gh/**)` and `Read(~/.config/glab-cli/**)` in `start-floor.sh`
-(a permission change, needs your OK), so until then Read of those files is held back only by the guard hook; and any program
-that reads the files by a path the guard cannot spell out (a script, an interpreter) still reaches them.
+The guard also refuses `env -u`/`-i` on the config folders, `cd`, globs and editors (`vim`, `pbcopy`, `source`, `open`) on the
+login folders, and `git credential fill|approve|reject` and `git credential-*` helpers. **The Read tool is not held back:**
+`guard.py` has a rule for it (`read_refusal`), but it runs only once `Read` is in the matcher of the guard hook in
+`factory/examples/claude-hooks.json`, and `start-floor.sh` denies no Read of the login folders either. Both changes need your
+OK. A program that reads the files by a path the guard cannot spell out (a script, an interpreter) also reaches them.
 
-**Community app token (FA-035):** with `app_key`, `app_id` and `app_installation` set, `factory/community.py` makes its own one-hour installation token (issues and pull requests write only) and keeps it up to 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, gitignored like the rest of `state/`. The guard refuses agents reading that file (the Read tool, `cat`, `jq`, `grep`, `cp`, `base64`, `source`, `< file`, and globs that match it; FA-131). The key is read from the Keychain or 1Password only by the Send, check and label steps, goes to `openssl` through a pipe, and appears in no output, argv or file; the token's redaction is the one above.
+**Community app token (FA-035):** with `app_key`, `app_id` and `app_installation` set, `factory/community.py` makes its own one-hour installation token (issues and pull requests write only) and keeps it up to 50 minutes in `factory/state/app-token-<floor>.json`, mode 600, gitignored like the rest of `state/`. The guard refuses agents reading that file with a command (`cat`, `jq`, `grep`, `cp`, `base64`, `source`, `< file`, and globs that match it; FA-131; not the Read tool, as above). The key is read from the Keychain or 1Password only by the Send, check and label steps, goes to `openssl` through a pipe, and appears in no output, argv or file; the token's redaction is the one above.
 
-**GitHub tokens:** a floor with `gh_token` gives its agents that token, and an agent can read its own (`gh auth token`,
-`echo $GH_TOKEN`): that is the point of it. What is covered: report text, notes, questions, history entries and messages
+**GitHub tokens:** a floor with `gh_token` gives its agents that token in their environment, so `gh` works with it: that is
+the point of it, and it means an agent can reach its own. What is covered: report text, notes, questions, history entries and messages
 between agents have anything shaped like a GitHub token (`ghp_`, `github_pat_` and the like) or the running token's own
 value replaced with `[token removed]` before it is written (`factory/redact.py`), and `factory/check.sh` fails if one is
 committed. The guard also refuses `env` and `printenv` with nothing to run (not as the word `grep` searches for), `export -p`, `echo`/`printf` of
@@ -96,7 +103,8 @@ for example "pipeline fixes only".
 branches and open merge requests and you merge. New floors start with neither: set `push` and `merge` to allow them.
 Before you do, check what merging to `main` deploys. A repository listed in a floor's `merge_repos` is one more
 exception, meant for what is not deployed: the manager merges there after review, with `-R`; no pipeline is needed, but
-one that exists must pass.
+one that exists must pass. A floor with `"no_ci": true` (a private repository with no pipeline) is treated the same way for
+its own requests.
 
 **Merging what deploys** (`merge_tested`, a list of repositories). **This lets agents release to production without
 you.** The manager merges there once the pipeline is green, it has reviewed the change, and the tester has run it and
@@ -109,7 +117,10 @@ off until you add it). The guard lets the manager run `glab mr create -R <group/
 --target-branch main` with a title and description (also `--fill`, `--yes`, `--draft`, `--label`,
 `--remove-source-branch`), only for that project and a branch other than main or master. Every other flag, such as
 `--web`, `--fork`, `--target-project`, `--push` or an assignee, and any other project is refused. Merging is untouched: the
-`merge` flag rules above still apply. The request is opened with the floor's own token. The GitHub equivalent is `open_pr`.
+`merge` flag rules above still apply. The request is opened with the floor's own token. The GitHub equivalent is
+`"open_pr": "<owner/name>"`: the manager may run `gh pr create -R <owner/name> --base main --head <branch>` and no other
+project. A floor with its own branches lists them in `protected`; its requests may then go into any branch, but merging
+into a listed branch, `main` or `master` is not the manager's.
 
 **Community manager autopost** (`"community_autopost": true` on the floor in `factory/my/floors.json`; default off, FA-086).
 Off, every reply stays a draft the human sends and `community.py close` refuses. On, the floor's own community manager may
@@ -119,9 +130,10 @@ pull request; refusals and successes both go to `community/audit.log`). The guar
 The app needs the *Issues* write permission; without it GitHub refuses and nothing is closed. Nobody merges, reopens or edits.
 
 **A floor that merges its own pull requests** (`"merge_token": "keychain:<service>"` with `gh_repo`; GitHub only, off
-until you add both). Only its manager gets that token, and `public.py push` uses it to open the pull request. The guard
+until you add both). Only its manager gets that token (a private instance's `public.py`, not in this repository, also uses it to open the pull request). The guard
 lets the manager run `gh pr merge <number> -R <owner/name> --merge` when the request is open, into `main`, from the same
-repository, opened by the repository owner, every check green, and nothing under `.github/` changed; it refuses opening,
+repository, opened by the repository owner, every check green, and nothing under `.github/` changed (with `protected`, into
+any branch not listed there and not `main` or `master`); it refuses opening (unless `open_pr` allows it),
 editing, reviewing, closing or commenting. It may also run `gh pr update-branch <number> -R <owner/name>` (alone, no flags) on a request that passes the same tests. The token: fine-grained, that one repository, *Contents* and *Pull requests*
 read and write, stored with `security add-generic-password -s <service> -a "$USER" -w` (it prompts for the value).
 Restart the floor afterwards. Starting it also gives the manager the permission rule `Bash(gh pr merge:*)`, without
@@ -145,13 +157,19 @@ At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignor
 (`python3 factory/budget.py week-full` exits 0). Then nothing is exempt:
 - Every message is held, to any agent (building-manager and building-care too; `FIX`, `HUMAN DIRECTION` and `TASK CI`
   too: they stay exempt only from the 5-hour hold). Panel messages are held even with `queue_panel` on. They are
-  delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
+  delivered once, in send order, after the weekly reset. Offline mode (Settings, **Go offline**) does the same until you
+switch it off. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
 - The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
 - Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.
 
 ## The conflict-marker hook (FA-148)
 A git pre-commit hook refuses a commit whose staged change adds a line starting with `<<<<<<< `, `>>>>>>> ` or exactly
-`=======`, and names the file and line. Files under `docs/` and test files (`factory/test_*`) may quote markers; a
+`=======`, and names the file and line. Files under `docs/` and test files (`factory/test_*`, `factory/hooks/test_*`) may quote markers; a
 quoted marker that is indented or not at the line start passes anywhere. `factory/setup.sh` installs it into the
 repository's shared hooks folder, so every worktree has it. In an emergency a human may bypass it with
 `git commit --no-verify`; agents never do: resolve the conflict instead.
+
+## Old history is moved, never deleted (FA-011)
+`factory/ageoff.py` (run by the timer, no model) moves old text and image files from `factory/state/<floor>/` and the floor's
+inbox into `factory/state/archive/<floor>/`, keeping their paths. Handover, notes and json state stay. It deletes nothing;
+`ageoff.py restore <floor> <path>` puts one back. Repository files are never moved by it.

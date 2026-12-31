@@ -31,6 +31,7 @@ import holding
 import budget
 import hourly
 import notify_human
+import parking
 import replies  # noqa: E402
 import say
 
@@ -249,6 +250,14 @@ def chase_blocked(floor, agents, opens, history, now, send, held):
             spell["to"] = f"{floor}-manager"
 
 
+def park(floor, team, lead, now=None):
+    """FA-175: whether the floor is parked now (the mark is updated; nothing is sent, so no token is spent)."""
+    state = FACTORY / "state"
+    sig = json.dumps(read("board.json").get(floor) or {}, sort_keys=True)
+    working = any(s not in QUIET for s in [*team, lead])
+    return parking.update(state, FACTORY / "inbox", floor, sig, open_questions(floor), working, now or time.time())
+
+
 def open_names(floor):
     """Agents with an open ask or to-do on this floor."""
     names = set()
@@ -369,6 +378,8 @@ def tick(histories):
         flags.write(FACTORY / "state", floor, {n: st for n, st in agents.items() if n not in open_names(floor)}, history.get("_blocked", {}))
         if budget.returncode == 0:
             revive(floor, history, time.time())
+        if floor not in red and budget.returncode == 0 and team and park(floor, team, lead):
+            continue  # FA-175: parked, so no nudge, wake or BA grill until something changes
         if fixing and floor not in red:
             continue  # failing builds are started first; the others follow on the next tick
         if floor not in red and not has_work(read("board.json").get(floor)):
@@ -438,12 +449,14 @@ def main():
                 (minute % 2 == 0, "ci.py", (), 600),  # build status, for the panel and support
                 (minute % 5 == 2, "board.py", (), 300),  # todo, doing and done for the panel
                 (minute % remote_every() == 0, "remote.py", ("state",), 120),  # floors on another machine: terminals, git, questions, history
+                (minute % 10 == 8, "sync-nodes.py", ("--all",), 600),  # FA-184: node containers kept in step with the guard, hooks and budget
                 (minute % 3 == 1, "gitea_review.py", ("poll-all",), 120),  # a human's comment on a Gitea pull request, to the dev who answers it
                 (minute % 10 == 6, "update.py", (), 1500),  # an update from `upstream`: checked and told, applied only as the mode in my/auto-update says
                 (minute % 10 == 0, "machine.py", (), 300),  # disk and load, for the panel and the caretaker
                 (minute % 5 == 4, "gateway_usage.py", (), 60),  # a model gateway's budget, as usage numbers (no gateway.env: nothing)
                 (minute % 5 == 0, "treasurer.py", (), 120),  # share the budget out to whoever is working
                 (minute % 10 == 4, "triage.py", (), 600),  # new GitHub issues and pull requests, once a day
+                (minute % 60 == 45, "ageoff.py", ("run",), 300),  # old state files move to the archive, never deleted
                 (minute % 15 == 3, "checkouts.py", (), 600),  # your own checkouts: on main and up to date
                 (minute % 30 == 7, "doccheck.py", (), 600),  # a roadmap that has drifted from its tickets
                 (minute % 30 == 15, "health.py", (), 600),  # trouble the human should not be first to see

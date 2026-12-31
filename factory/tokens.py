@@ -44,6 +44,23 @@ def totals(found):
     return {"used": used, "cached": cached, "opus": opus}
 
 
+def agent_row(role, found):
+    """One agent's day: turns, largest and mean context of a reply (input + cache read + cache creation), cached tokens,
+    fresh tokens (input + output) and the ratio cached to fresh. None without a turn."""
+    if not found:
+        return None
+    ctx = [sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")) for u in found]
+    cached = sum(u.get("cache_read_input_tokens") or 0 for u in found)
+    fresh = sum((u.get("input_tokens") or 0) + (u.get("output_tokens") or 0) for u in found)
+    return {"role": role, "turns": len(found), "max_context": max(ctx), "mean_context": sum(ctx) // len(ctx),
+            "cached": cached, "fresh": fresh, "ratio": round(cached / fresh, 1) if fresh else 0}
+
+
+def worst_first(rows):
+    """Rows ({"floor", "role", ...}) ordered by cached tokens, the most first."""
+    return sorted(rows, key=lambda r: (-r["cached"], r["floor"], r["role"]))
+
+
 def replies(folder, today):
     """Usage of each reply made today in a folder of session logs."""
     midnight = datetime.combine(today, datetime.min.time()).timestamp()
@@ -63,21 +80,27 @@ def main():
             return
     today = date.today()
     floors = {}
+    agents = []
     for floor in json.loads((FACTORY / "my" / "floors.json").read_text())["floors"]:
         used = cached = opus = 0
         unknown = ""
         if floor.get("path"):
             prefix = re.sub(r"[^A-Za-z0-9]", "-", floor["path"] + "/.claude/worktrees/factory-")
             for folder in LOGS.glob(prefix + "*"):
-                for u in replies(folder, today):
+                found = list(replies(folder, today))
+                for u in found:
                     t = totals([u])
                     used, cached, opus = used + t["used"], cached + t["cached"], opus + t["opus"]
+                row = agent_row(folder.name[len(prefix):], found)
+                if row:
+                    agents.append({"floor": floor["id"], **row})
         if floor.get("machine"):  # a floor on another machine: the node's own count, copied by remote.py
             try:
                 mine = json.loads((FACTORY / "state" / floor["id"] / "tokens.json").read_text())
                 if mine.get("date") == today.isoformat():
                     used, cached, opus = mine.get("used", 0), mine.get("cached", 0), mine.get("opus", 0)
                     unknown = mine.get("unknown", "")
+                    agents += [{"floor": floor["id"], **a} for a in mine.get("agents", [])]
                 else:
                     unknown = "no count of today from the node yet"
             except (OSError, ValueError):
@@ -87,8 +110,13 @@ def main():
             floors[floor["id"]]["unknown"] = f"spend unknown: {unknown}"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     part = OUT.with_suffix(f".{os.getpid()}.part")
-    part.write_text(json.dumps({"date": today.isoformat(), "floors": floors}) + "\n")
+    part.write_text(json.dumps({"date": today.isoformat(), "floors": floors, "agents": worst_first(agents)}) + "\n")
     part.replace(OUT)
+    try:  # FA-178: what each role loads at start, for the same screen
+        import startup_weight
+        startup_weight.main([])
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

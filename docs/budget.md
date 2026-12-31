@@ -63,6 +63,20 @@ double its own Opus limit, and the total never exceeds the limits added up. The 
 otherwise it counts today's tokens here from the node's Claude session logs (read with `hc exec`), so the node needs nothing
 extra. Logs that cannot be read show "spend unknown: <reason>" on the floor, never zero.
 
+**Worst agents today (FA-176):** `tokens.py` also writes an `agents` list into `state/tokens.json`, one row per floor and
+agent (the role in its `factory-<role>` worktree), worst first by cached tokens. The panel shows it under Tokens today on
+the Usage screen; `herdr-app do "factory.usage-agents"` opens that screen and returns the same rows. Columns: *turns*
+(replies today); *context max/mean* (input + cache read + cache creation of a reply: what the model had loaded);
+*cached* (cache reads); *fresh* (input + output); *cached per fresh*. Cache reads grow with context times turns, so a high
+ratio with a large context and many turns is the agent to fix (see FA-011, FA-178). A floor on another node reports its
+agents through the copied `tokens.json` like its totals; a node without `tokens.py` shows none. Report only: nothing changes.
+
+**Startup weight (FA-178):** `python3 factory/startup_weight.py <floor>` (no model) lists, per role, the bytes and rough tokens
+(characters / 4, an estimate) of what it loads at start: the floor rules, the role sheet, `CLAUDE.md`, the floor's handover file
+and any file the sheet says to read first, heaviest first with each file's share; a missing file is listed as absent. `tokens.py`
+also writes `state/startup.json`, and the worst-agents rows on the Usage screen end with "starts with ~N". Report only: trimming a
+role sheet is a follow-up. Try it: `herdr-app do usage-agents`.
+
 **Token audit:** `python3 factory/audit.py` (a script, no tokens; `--days 7`) writes `factory/state/audit/<date>.md`:
 spend by floor, agent, model and what started the work, the change since the last report, and what is worth acting on.
 The timer runs it weekly. For a retrospective, ask the building manager to read the latest report and propose changes;
@@ -102,3 +116,6 @@ At the weekly ceiling (`week.max`, default 99%, unless the weekly limit is ignor
   delivered once, in send order, after the weekly reset. **Send now** (`desk.py release <floor>/<name>`) still sends one on purpose.
 - The timer wakes, nudges, restarts and starts nothing; it only waits for the reset in `limits.json`.
 - Running agents finish their step; nothing is killed. The panel shows a banner "Week full" with the reset time and the count held.
+
+## Offline mode
+Settings → Network → **Go offline** (`herdr-app do "factory.settings-set offline on"`, `offline: true` in `factory/my/budget.json`). It holds everything as a full week does (BL-166): no nudges, wakes or starts, every message queued. **Back online** (`offline off`) and work resumes on the next timer minute. A turn already running cannot be paused from outside; it finishes or fails on its own and nothing is killed. While offline, the row says **Safe to disconnect** once every agent is quiet, or lists who is still working (**Check again** re-reads; `factory/offline.py` prints the list). A weekly-limit ignore does not lift it.

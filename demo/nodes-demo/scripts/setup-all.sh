@@ -1,17 +1,22 @@
 #!/bin/sh
 # FA-106: one command makes the three demo nodes real remote floors of THIS building, on this Mac. Run it again any time
-# (after a guard.py change it re-provisions; with nothing to do it changes nothing). Docker must be running.
+# (after a guard.py change it updates only the guard on a node that is already a floor; with nothing to do it changes nothing). Docker must be running.
 #
 #   scripts/setup-all.sh
 #
 # In order: the demo key, the demo stack, the machines node1..3 in your hc, the Linux tea binary, the nodes' agents
-# (provision-agents.sh + this building's guard.py/permit.py), the three floors, then a ready/state line per floor.
+# (provision-agents.sh on a new node; this building's guard.py/permit.py on a stale one), the Claude token, the three floors, then a ready/state line per floor.
 # The key (step 1) comes first so the nodes are started with it once and never restarted for it.
 # DEMO ONLY. Key: ~/.ssh/herdr-demo (made here if missing). The script never reads, copies or changes another key and refuses
 # a name outside herdr-demo*. Demo Gitea tokens are made by provision-agents.sh into factory/my/demo-tokens (not committed, never printed).
-# Claude login is yours: `docker compose exec -u herdr nodeN claude` then /login, once per node (the script ends by saying which).
+# Claude login is yours. Either set CLAUDE_CODE_OAUTH_TOKEN in the environment you run this from (a long-lived token from `claude
+# setup-token`): it is written to ~/.claude-oauth-token (mode 600) of each node's herdr user, readable by the agents there, and sent
+# on stdin only, never passed to compose. A node restart empties the file:
+# run this again with the token. Or `docker compose exec -u herdr nodeN claude` then /login (the script ends by saying which nodes need one).
 # Test hooks (fakes on PATH): SETUP_KEY, SETUP_BUILDING, SETUP_SCRIPTS, SETUP_VENDOR, TEA_URL; HC, DOCKER, PYTHON, SSH_KEYGEN.
 set -eu
+# compose stores its environment in the config of any container it creates, so no child may inherit the token
+token=${CLAUDE_CODE_OAUTH_TOKEN:-}; unset CLAUDE_CODE_OAUTH_TOKEN
 here=$(cd "$(dirname "$0")/.." && pwd)
 BUILDING=${SETUP_BUILDING:-$(cd "$here/../.." && pwd)}
 SCRIPTS=${SETUP_SCRIPTS:-$here/scripts}
@@ -38,7 +43,7 @@ fi
 
 STEP="2 demo stack"
 DEMO_HUMAN_KEY_PUB=$(cat "$DEMO_HUMAN_KEY.pub")
-DEMO_HUMAN_KEY=$DEMO_HUMAN_KEY_PUB sh "$SCRIPTS/demo.sh" >/dev/null # fetches the binaries when vendor/ is missing; a stack that is up stays
+DEMO_HUMAN_KEY=$DEMO_HUMAN_KEY_PUB DEMO_WEB_WARN=1 sh "$SCRIPTS/demo.sh" >/dev/null # fetches the binaries when vendor/ is missing; a stack that is up stays
 pub_key=$(cut -d' ' -f2 "$DEMO_HUMAN_KEY.pub")
 for n in 1 2 3; do # the key may have come after the node started
   dn $n sh -c "grep -qF '$pub_key' /home/herdr/.ssh/authorized_keys || cat >> /home/herdr/.ssh/authorized_keys" < "$DEMO_HUMAN_KEY.pub"
@@ -77,15 +82,34 @@ for n in 1 2 3; do
   mine=$(cat "$BUILDING/factory/guard.py" "$BUILDING/factory/permit.py" | "$PYTHON" -I -c 'import hashlib,sys;print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')
   [ "$theirs" = "$mine" ] || stale="$stale $n"
 done
-if [ -n "$stale" ]; then
+fresh=
+for n in $stale; do # a node with the factory is a running floor: provisioning it would wipe its state and kill its manager
+  has=$(dn $n sh -c 'test -d /home/herdr/factory-src && echo y || echo n')
+  [ "$has" = y ] || fresh="$fresh $n"
+done
+if [ -n "$fresh" ]; then
   [ -r "$BUILDING/factory/my/budget.json" ] || die "factory/my/budget.json is missing: run factory/setup.sh first"
-  BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
-  for n in $stale; do # provision-agents.sh sends the committed files: send the ones in this working tree, then rebuild the node's hooks from them
-    for f in guard.py permit.py; do dn $n sh -c "cat > $NODE_FACTORY/$f" < "$BUILDING/factory/$f"; done
-    dn $n sh -c "cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null"
-    echo "node$n provisioned"
-  done
+  NODES=${fresh# } BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
 fi
+for n in $stale; do # provision-agents.sh sends the committed files: send the ones in this working tree, then rebuild the node's hooks from them
+  kept=
+  for f in guard.py permit.py; do
+    w=$(dn $n sh -c "if [ ! -e $NODE_FACTORY/$f ] || [ -w $NODE_FACTORY/$f ]; then echo y; else echo n; fi")
+    if [ "$w" = y ]; then dn $n sh -c "cat > $NODE_FACTORY/$f" < "$BUILDING/factory/$f"
+    else kept=1; echo "WARNING: node$n: herdr cannot write $NODE_FACTORY/$f, left as it is" >&2; fi
+  done
+  dn $n sh -c "cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null"
+  [ -z "$kept" ] || continue
+  case " $fresh " in *" $n "*) echo "node$n provisioned" ;; *) echo "node$n guard updated" ;; esac
+done
+
+STEP="5b claude token"
+for n in 1 2 3; do
+  if [ -z "$token" ]; then echo "node$n: no Claude token supplied"; continue; fi
+  did=$(printf %s "$token" | dn $n sh -c 'umask 077; f=$HOME/.claude-oauth-token; t=$(cat); [ -n "$t" ] || exit 1
+if [ "$(cat "$f" 2>/dev/null)" = "$t" ]; then chmod 600 "$f"; echo "already there"; else rm -f "$f"; printf %s "$t" > "$f" && echo written; fi')
+  echo "node$n: Claude token $did"
+done
 
 STEP="6 floors"
 "$PYTHON" -I "$here/scripts/add-demo-floors.py" "$BUILDING"
@@ -112,6 +136,6 @@ done
 STEP=done
 login=
 for n in 1 2 3; do
-  [ -n "$(dn $n sh -c 'test -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" && echo y' 2>/dev/null)" ] || login="$login node$n"
+  [ -n "$(dn $n sh -c 'if [ -s "$HOME/.claude-oauth-token" ] || [ -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]; then echo y; fi' 2>/dev/null)" ] || login="$login node$n"
 done
 [ -z "${login:-}" ] || echo "Claude login still needed (once per node):$login: docker compose exec -u herdr nodeN claude, then /login"

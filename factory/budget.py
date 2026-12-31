@@ -56,7 +56,10 @@ def ignored(limit, now):
 
 
 def week_full(config, limits, now):
-    """BL-166: the week is at its ceiling (`week.max`, default 99) and not ignored. The one rule for what stops then."""
+    """BL-166: the week is at its ceiling (`week.max`, default 99) and not ignored. The one rule for what stops then.
+    Offline mode (`offline: true` in budget.json, set by the human) holds everything the same way until it is switched off."""
+    if (config or {}).get("offline") is True:
+        return True
     week, _ = used(limits.get("seven_day"), now)
     limit = (config or {}).get("week", {})
     return week is not None and week >= limit.get("max", 99) and not ignored(limit, now)

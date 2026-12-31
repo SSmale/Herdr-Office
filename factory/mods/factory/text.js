@@ -43,6 +43,7 @@ export function weekBanner(full, reset, held) {
 
 export function parseCommand(text) {
   if (text === "close") return { close: true };
+  if (text === "park-demo") return { parkDemo: true }; // FA-175: show the first floor as parked, or back (display only)
   if (text === "undo") return { undo: true };
   if (text === "chat-up") return { chatScroll: "up" }; // scroll the open chat to its oldest message
   if (text === "chat-fit") return { chatFit: true }; // the chat card's height against the window's
@@ -74,6 +75,7 @@ export function parseCommand(text) {
   if (text === "messages-fold") return { messagesFold: true }; // the Messages heading: fold or open the list (UX-049)
   if (text === "ages-sample") return { agesSample: true }; // demo: questions and to-dos 5m, 3h and 2d old (UX-104)
   if (text === "usage") return { usage: "open" }; // UX-122: the usage pane (disk, 5 hour, week) opens the Usage screen with tokens today
+  if (text === "usage-agents") return { usage: "agents" }; // FA-176: the worst agents today (Usage screen)
   const tp = text.match(/^terminal-press(?: (\S+))?$/); // FA-097: press Terminal as the chat's button does (the open chat's agent), or for an address
   if (tp) return { pressTerminal: tp[1] || true };
   const ol = text.match(/^office-layout(?: (copy)| (\S+) (x|y|scale|flip) (\S+))?$/); // UX-157: the office's layout mode; `copy` copies it; `<sprite> <field> <value>` edits it
@@ -105,6 +107,7 @@ export function parseCommand(text) {
   if (gz) return { gazette: gz[1] };
   if (text === "reload") return { reload: true }; // the building manager's request to reload the panel
   if (text === "draft-count") return { draftCount: true }; // `<floor>: <n>` per floor with drafts waiting, on the clipboard
+  if (text === "finding-count") return { findingCount: true }; // `<floor>: <n>` per floor with convention findings from the last sweep
   if (text === "label-count") return { labelCount: true }; // `<floor>: <n>` per floor whose community manager set labels today, on the clipboard
   if (text === "no-human-gate") return { noGate: true }; // the floors with the human's approval switched off, one per line, on the clipboard
   if (text === "drafts") return { drafts: "open" }; // the community manager's drafts for the floor in view
@@ -177,6 +180,7 @@ export function parseCommand(text) {
   if (text === "storeroom-back" || text === "storeroom-count") return { storeroom: text.slice(10) };
   if (text === "storeroom-scroll-end") return { storeroom: "scroll-end" }; // QA: scroll the open cabinet to its last row
   if (text === "storeroom-start") return { storeroom: "start" }; // UX-158: Start agent in the open cabinet
+  if (text === "storeroom-stop" || text === "storeroom-terminal" || text === "storeroom-state") return { storeroom: text.slice(10) }; // UX-185: Stop, Open terminal, one `<slug>: running|not running` line per cabinet
   const sn = text.match(/^storeroom-new(?:-(.+))?$/); // make a cabinet (named, or from the box)
   if (sn) return { storeroom: "new", name: sn[1] ? sn[1].replace(/-/g, " ") : "" };
   const sr = text.match(/^storeroom-show-(\d+)$/);
@@ -431,13 +435,13 @@ export function peekProblem(address, floors, live) {
 }
 
 // A floor sign's text: every state that applies, "for you" first, none with a count of 0.
-export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "" }) {
+export function signText({ asks = 0, blocked = 0, ci = false, working = 0, staffed = false, why = "", parked = false }) {
   const parts = [];
   if (asks) parts.push(`${asks} for you`);
   if (blocked) parts.push(`${blocked} blocked`);
   if (ci) parts.push("CI failing");
   if (working) parts.push(`${working} working`);
-  return parts.length ? parts.join(" · ") : why ? why : staffed ? "idle" : "empty"; // why: a machine floor's reason it is not ready
+  return parts.length ? parts.join(" · ") : why ? why : staffed ? (parked ? "parked" : "idle") : "empty"; // why: a machine floor's reason it is not ready
 }
 
 // An open chat when its transcript is read again: `first` is the first read since it opened, `atBottom` whether the view
@@ -724,6 +728,7 @@ export const noteShown = (n, now) => (n && (n.failed || now < n.until) ? n : nul
 export const draftsButton = (n) => (n > 0 ? `Drafts (${n})` : "Drafts");
 export const noGateFloors = (floors) => (floors || []).filter((f) => f.human_gate === false).map((f) => f.id).join("\n") || "none";
 export const labelsLine = (n) => `labels today: ${n || 0}`;
+export const findingsLine = (n) => `Convention Findings: ${n || 0}`;
 export const draftCounts = (drafts) => Object.entries(drafts || {}).filter(([, n]) => n > 0).map(([f, n]) => `${f}: ${n}`).join("\n") || "none";
 
 // UX-106: the shell commands a question or to-do asks the human to run, in order, each once. Only a `command:` line, a
@@ -856,10 +861,10 @@ export function demoBarLines(floorId, app) {
   return [said, ...String(app.note || "").split("\n").filter(Boolean)];
 }
 
-// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph a line.
+// UX-144: the bar's text as html: every character shown as written (a password may hold `_`, `*` or `<`), one paragraph, so no gap between the lines.
 export function barHtml(lines) {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return lines.map((l) => `<p>${esc(l)}</p>`).join("");
+  return `<p>${lines.map(esc).join("<br>")}</p>`;
 }
 
 // UX-097: the typing developer. Which seats show it (a working, staffed developer), and the frame for a time.

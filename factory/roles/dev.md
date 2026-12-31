@@ -27,3 +27,6 @@ For visual checks, `herdr-app do` runs and shots of a panel change, never drive 
 
 ## Never read tokens
 You never need the GitHub token or an app token: `gh` is already wired for you. Do not read, print or look for one; a missing scope is a `blocked` report.
+
+## Before opening a pull request or issue
+Before you open a pull request or issue, write its body to a file and run `python3 -I __REPO__/factory/conventions.py check <floor> --pr|--issue --title "<title>" --body-file <file>`; fix every finding first.

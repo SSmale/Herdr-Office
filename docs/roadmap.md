@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-29
+Updated 2026-12-31
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -44,45 +44,53 @@ Built and merged: [UX-101](tickets/UX-101.md) `python3 factory/toolcheck.py` lis
 ## Done: the store room and break room match the human's words (2026-12-29)
 Built and merged: [UX-158](tickets/UX-158.md) the store room as a basement of cabinets, [UX-154](tickets/UX-154.md) and [UX-159](tickets/UX-159.md) the break room door and room, [UX-164](tickets/UX-164.md) scrolling in both rooms, [UX-165](tickets/UX-165.md) every path and link in a question clickable, [UX-174](tickets/UX-174.md) the message reader button row, [UX-176](tickets/UX-176.md) the escalate dialog buttons.
 
-## Now: good issues and pull requests, checked by a script (the human, 2026-12-29)
-Try it: write the rules for a floor, run `factory/conventions.py check` on a draft pull request body and `sweep` on a floor; the community manager drafts the fixed replies.
-Not in it: fixing anything without the human's Send; per-label colours and automations on the forge.
-- [FA-173](tickets/FA-173.md) the rules per forge and per floor, templates and the checker script (flow, in review, priority 2)
-- [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging, the community manager drafts the replies (flow, ready, priority 2; after FA-173)
+## Done: good issues and pull requests, checked by a script (2026-12-29)
+Built: [FA-173](tickets/FA-173.md) the rules per forge and per floor with the checker script, [FA-174](tickets/FA-174.md) agents check before opening, the manager sweeps after merging.
 
-## Next: fewer cached tokens, part of v1 (the human, 2026-12-29)
-Try it: open Tokens today and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored.
+## Done: fewer cached tokens, and two fixes (accepted by you, 2026-12-30)
+Built: open Usage and see each agent's context, turns and cached against fresh tokens, worst first, with what each role loads at start; old state files move to an archive and can be restored; the test panel never takes focus; the break room's Settings label opens Settings at once; a floor with nothing to do shows `parked` and gets no nudges until something changes.
 Not in it: trimming role sheets (a follow-up from the list), deleting anything.
-- [FA-176](tickets/FA-176.md) per-agent token report (cost, ready, priority 1)
-- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, ready, priority 1; after FA-176; was an idea, now in v1)
-- [FA-178](tickets/FA-178.md) the startup diet report (cost, ready, priority 1; after FA-176)
+- [FA-161](tickets/FA-161.md) test instances never take focus (fix, done)
+- [UX-184](tickets/UX-184.md) the Settings label in the break room opens Settings at once (ui, done)
+- [FA-176](tickets/FA-176.md) per-agent token report (cost, done)
+- [FA-011](tickets/FA-011.md) old history is archived: state files older than 30 days (set per floor) move to an archive (cost, done)
+- [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
+- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
-## Next: idle floors stop costing tokens (the human, 2026-12-29)
-Try it: leave a floor with nothing ready; after two idle reports it shows `parked` and gets no more nudges until a ticket changes, a question is answered or you write to it.
-Not in it: changing nudge intervals or budget rules.
-- [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, ready, priority 2)
-
-## Next: fixes and safety (the human, 2026-12-26)
+## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [UX-187](tickets/UX-187.md) fix: the Gazette's columns are drawn over The Building (ready, priority 1; not in this week's plan)
+- [UX-186](tickets/UX-186.md) fix: the roof's top tip is cut off in the Building overview (ready, priority 1)
+- [FA-203](tickets/FA-203.md) fix: flaky panel e2e tests (ready, priority 1)
+- [FA-204](tickets/FA-204.md) fix: a review send-back is not reported as blocked (ready, priority 1; not in this week's plan)
+- [FA-205](tickets/FA-205.md) safety: one setting decides the human's merge approval (refine, waits on sign-off; priority 1; not in this week's plan)
+- [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
+- [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (plan waits on approval, priority 1)
+- [FA-202](tickets/FA-202.md) fix: the sync check compares node start flags (ready, priority 1)
+- [FA-200](tickets/FA-200.md) fix: node managers get the same start flags (ready, priority 1, after FA-199)
+- [FA-198](tickets/FA-198.md) fix: a node floor's answered question stays closed (ready, priority 1)
+- [FA-206](tickets/FA-206.md) fix: an agent stopped on a pop-up is noticed, then cleared or reported (ready, priority 1; not in this week's plan)
+- [FA-208](tickets/FA-208.md) fix: a message that only names a deploy command can be sent (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
+- [FA-210](tickets/FA-210.md) fix: a reply given on a node counts in the building (ready, priority 1; not in this week's plan)
+- [FA-211](tickets/FA-211.md) fix: a node floor's stale ticket copy is shown and not counted as ready (ready, priority 1; not in this week's plan)
+- [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
+- [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
-- [FA-138](tickets/FA-138.md) the README tidied to one true page, first (docs, ready, priority 1)
 - [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
 
 ## Next: see and check how floors are set (the human, 2026-12-26)
 - [UX-166](tickets/UX-166.md) a read-only table of every floor's rules and tools in Settings (ui, ready, priority 3)
-- [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, done, priority 3)
 
 ## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
-- [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, ready, priority 1)
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, ready, priority 1; guard and hooks need the human's OK)
 - [FA-157](tickets/FA-157.md) the Gitea demo's pull request page 404s and the agent's reply is not shown in Gitea (fix, ready, priority 1; found by the FA-140 demo)
 - [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, ready, priority 2; agreed by the human; guard or permission edits still need their OK)
-- [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
+- [FA-142](tickets/FA-142.md) GitLab parity (flow, ready, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
 - assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
@@ -141,8 +149,8 @@ Not in it: the Copy button and manager notes (Next).
 - [UX-119](tickets/UX-119.md): fix, the tower reads as one building and a window pane per seat shows its state (priority 1, epic UX-107, defect on UX-107)
 
 
-**Then, building art (PARKED 2026-12-23 until the human's sprite audit shows which sheets supersede which; UX-129, UX-130 and UX-133 are not started):**
-- Art first, in this order: [UX-133](tickets/UX-133.md) one demo view of all the new art (throwaway mockup, so the human can judge). UX-129 and UX-130 below are polish after UX-133.
+**Then, building art:** UX-133 is ready (week plan); UX-129 and UX-130 stay parked until the human has judged the demo.
+- [UX-133](tickets/UX-133.md) demo view of the new window panes and lanterns (throwaway mockup). UX-129 and UX-130 below are polish after it.
 - [UX-135](tickets/UX-135.md): a separate design-sandbox Herdr window with dummy floors, so design is judged outside the live panel
 - Building art from the human's four sheets (epic UX-107): [UX-129](tickets/UX-129.md) window panes, [UX-130](tickets/UX-130.md) balcony lanterns
 
@@ -153,9 +161,9 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)
 - [UX-169](tickets/UX-169.md): a message box with Send and Escalate in the open to-do dialog (ui, ready, priority 7; after Now and UX-095)
 - [UX-170](tickets/UX-170.md): an Open in <forge> button on a ticket kept in Gitea, GitLab or GitHub (ui, ready, priority 8; the read-only list of foreign issues comes later)
-- [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, refine, priority 2; epic UX-107, after UX-133)
+- [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, ready, priority 2; epic UX-107, after UX-133)
 - [FA-143](tickets/FA-143.md): `remote.py provision` brings a remote host up to one baseline, so the BA runs on the Windows node with no Windows-only code (flow, ready, priority 3; the human confirms each host)
-- [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, ready, priority 3)
+- [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, human, priority 3)
 - [FA-146](tickets/FA-146.md): the front-desk box can escalate a question, never lists an id twice, and can close a moot one (flow, ready, priority 4; needs the human's OK for any `permit.py` change)
 - [FA-147](tickets/FA-147.md): the manager's stop hook counts only the human's own messages (fix, ready, priority 3; needs the human's OK for the hook change)
 - [FA-148](tickets/FA-148.md): a pre-commit hook refuses conflict markers, on every floor (safety, ready, priority 1; the human OK'd the hook; the building manager runs the cross-floor install)
@@ -205,7 +213,6 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-182](tickets/UX-182.md): each floor shows pace against actual use and why it is stopped (tokens or no work)
 - [UX-183](tickets/UX-183.md): Layout button on every floor behind a Settings switch, off by default
 - [FA-172](tickets/FA-172.md): new issues, pull requests and comments show in Your messages, new → picked up → dealt with
-- [UX-167](tickets/UX-167.md): edit a floor's rules from the Settings table (ui, later, priority 40; after UX-166; needs the human's OK for guard and permission rules; see [options X](options.md))
 - [FA-045](tickets/FA-045.md), [FA-043](tickets/FA-043.md), [FA-044](tickets/FA-044.md): run through a model gateway, its usage numbers, skip remote control without a claude.ai login (flow, ready, priority 9 to 11)
 - [UX-160](tickets/UX-160.md): drag and drop or paste an image into the inbox or chat bar (ui, idea, priority 20)
 - [UX-097](tickets/UX-097.md): an animated typing dev at a working agent's desk (ui, ready, priority 3)
@@ -217,7 +224,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [FA-041](tickets/FA-041.md): A clean seam for swapping the usage tracker, and a page on where things can be changed (docs, merged, in check, priority 4)
 - [FA-040](tickets/FA-040.md): A guide to which tool and model suits each agent role (docs, merged, in check, priority 7)
 - Remote herdr instances that provide floors, told apart from local and from each other: idea only. See [options O](options.md).
-- [UX-116](tickets/UX-116.md), [UX-117](tickets/UX-117.md), [UX-118](tickets/UX-118.md): hide names, go to the longest-waiting question, review a branch read-only (ui, refine, priority 8 to 10; see [options S](options.md))
+- [UX-116](tickets/UX-116.md), [UX-117](tickets/UX-117.md), [UX-118](tickets/UX-118.md): hide names, go to the longest-waiting question, review a branch read-only (ui, ready, priority 8 to 10; see [options S](options.md))
 - Review plans before the dev builds, our own version (no Node or d2): ready, [FA-050](tickets/FA-050.md); see [options P](options.md).
 - [FA-059](tickets/FA-059.md): the community manager sets labels through `community.py label`, audited (flow, ready, priority 3; the human OK'd the guard rule)
 - [FA-086](tickets/FA-086.md): the community manager posts its own replies and closes answered issues on floors that switch it on (flow, built and merged in v0.91.0, waiting for the tester; priority 3)

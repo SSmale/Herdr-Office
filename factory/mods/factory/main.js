@@ -3,9 +3,9 @@
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input, TextareaState, Textarea, TextView, Scrollbar, ScrollHandle } from "gpui-base";
 import { props, readTextFile, writeTextFile, checking, run, hc, exec, theme, nextCommand, terminals } from "herdr";
-import { liveAgents, attachShells, floorState, tokensToday, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
+import { liveAgents, attachShells, floorState, tokensToday, tokenAgents, startupWeights, buildStatus, ticketBoard, planUsage, questionOrder, managerHistory, meetingRecords, demoStatus, gazetteEditions, markGazetteRead } from "./status.js";
 import { DESK, OFFICE, slotPlaces, seatAt, deskBox, hitAreas, bubbleBox } from "./hit.js";
-import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
+import { pageColumns, paperSummary, useTimer, typingSeats, typingFrame, TYPING_FRAMES, TYPING_MS, WINDOWS_ART, paneOf, paneBox, withRead, dayName, nextEdition, foldOf, editionLine, Pending, nth, ReloadAsk, draftsOf, hasDrafts, draftsText, restoredDrafts, marksOf, seenAfter, seenText, seenParse, parseCommand, ageOf, stale, stackKey, stackOf, stackView, stackMove, stackAnswered, afterOpening, signText, seatRoles, peekAction, terminalAction, peekProblem, openAttach, pause, machineReason, chatFollow, chatMarkdown, foldLines, capLines, tidy, plainLines, callLine, planRuns, toolRuns, watch, readerButtons, remoteSlabName, remoteSlabBox, SLAB_WINDOWS, slabPaneBox, storeyPlan, towerPlan, hitRows, preselected, layoutEdit, layoutText, OFFICE_LAYOUT, layoutBox, startTarget, resolveFile, linksIn, shownOf, pinReply, pinBody, breakFit, noteFail, noteDone, noteShown, draftsButton, draftCounts, isNarrow, buildingScale, labelsLine, findingsLine, noGateFloors, draftLink, weekBanner, commandsOf, updateOffer, reloadState, demoBarLines, barHtml } from "./text.js";
 
 const C = { navy: "#1B3B4B", cream: "#F6F3E7", surface: "#E4E5D5", ink: "#2F2E27", green: "#2F4B3C", red: "#B44532", gold: "#E3A72E", amber: "#8A5600", muted: "#6F6E66", white: "#FFFFFF", pale: "#FBF0D2", mint: "#E2EFDA", rose: "#F6DED8", link: "#1F5FBF" };
 // a message's time: today `14:32`, older `2026-12-21 14:32`, in local time; "" when the transcript gave none
@@ -78,7 +78,7 @@ const SAMPLE_PINS = [{ id: "a", kind: "answer", floor: "lamp", when: "2026-12-20
 const ARCHIVE_TIMEOUT = 5000; // ms: the store room never waits longer on archive.py (UX-151)
 const SAMPLE_CABINETS = [{ id: "home-automation", label: "home-automation", archive: false, notes: [{ name: "lights.md", text: "Hallway bulbs are on the second hub." }], memory: "# Home automation\n\nThe hub is reset in the spring.", transcript: "You: which hub runs the hallway?\nAgent: the second one." }, { id: "archive", label: "Archive", archive: true, notes: [{ name: "lamp 2026-11-30", text: "Closed floor: the basket report, whole." }], memory: "Old reports and messages of closed floors.", transcript: "" }];
 const BREAK_LINKS = [{ text: "Settings: pace, weight, weekly limit", settings: true }, { text: "Ways of working", path: "docs/how-we-work.md" }, { text: "Roadmap: the increment plan (Shape Up style)", path: "docs/roadmap.md" }, { text: "Using the panel", path: "docs/using.md" }];
-const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, rules: [{ id: "dairy", repo: "GitHub", tool: "claude", push: "branches only", merge: "the human", approval: "yes", green: "n/a", cm: "no", pace: "steady" }, { id: "notes", repo: "local", tool: "claude", push: "nobody", merge: "manager", approval: "no", green: "no", cm: "no", pace: "steady" }, { id: "garden", repo: "GitLab", tool: "codex", push: "branches with force", merge: "manager", approval: "yes", green: "yes", cm: "yes", pace: "steady" }], floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
+const SAMPLE_SETTINGS = { paces: ["off", "manual", "slow", "steady", "fast"], five: 27, week_used: 33, reset: null, offline: false, working: [], week: { max: 95, head_start: 10, ignore: false }, notes_cap: 100, rules: [{ id: "dairy", repo: "GitHub", tool: "claude", push: "branches only", merge: "the human", approval: "yes", green: "n/a", cm: "no", pace: "steady" }, { id: "notes", repo: "local", tool: "claude", push: "nobody", merge: "manager", approval: "no", green: "no", cm: "no", pace: "steady" }, { id: "garden", repo: "GitLab", tool: "codex", push: "branches with force", merge: "manager", approval: "yes", green: "yes", cm: "yes", pace: "steady" }], floors: ["dairy", "notes", "garden", "budget", "recipes"].map((id) => ({ id, pace: "steady", weight: 1 })) };
 // UX-120: true draws the Building's own ornate dark storey under the roof (the human asked for it back); false seats the roof on the top normal storey.
 const BOSS_STOREY = true;
 const BUILDING = { id: "building", name: "Building", roles: ["BOSS", "CARE", "DESK"], also: ["front-desk"] };
@@ -329,6 +329,8 @@ export default class Factory extends View {
         return [key, field];
       }));
     this.tokens = {};
+    this.agentTokens = [];
+    this.startup = {};
     this.meetings = p.demo ? SAMPLE_MEETINGS : []; // every meeting held, newest first; `active` ones are on now
     this.slim = !!p.slim; // building shown as a narrow list of floors
     this.closed = !!p.closed; // floor panel hidden
@@ -405,6 +407,7 @@ export default class Factory extends View {
       try {
         // the factory's own floor always sits right under the building manager (the last floor is the highest)
         this.floors = JSON.parse(text).floors.sort((a, b) => !!a.under_building - !!b.under_building);
+        if (this.demo) this.agentTokens = [{ floor: this.floors[0]?.id ?? "demo", role: "dev", turns: 120, max_context: 150000, mean_context: 90000, cached: 10800000, fresh: 200000, ratio: 54 }];
         if (this.demo) this.tokens = Object.fromEntries(this.floors.map((f, i) => { const [used, cached] = SAMPLE_TOKENS[i % SAMPLE_TOKENS.length]; return [f.id, { used, cached }]; }));
         this.view = this.view ?? this.floors[0]?.id;
         if (this.sandbox) this.apps = { ...SANDBOX_APPS };
@@ -443,6 +446,7 @@ export default class Factory extends View {
     if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; this.leaveScreens(); this.slim = false; this.closed = false; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
+    if (cmd.parkDemo) { this.parkDemo = !this.parkDemo; cx.notify(); return; }
     if (cmd.top) { this.openTop(cx); return; }
     if (cmd.stack) { this.stackGo(cmd.stack, cx); return; }
     if (cmd.marks) { this.marksCmd(cmd.marks, cx); return; }
@@ -478,6 +482,7 @@ export default class Factory extends View {
     if (cmd.drafts) { this.openDrafts(cx); return; }
     if (cmd.noGate) { this.copy(noGateFloors(this.floors), cx); return; } // `no-human-gate`: the floors that merge without the human's approval
     if (cmd.labelCount) { this.copy(draftCounts(this.order?.labels), cx); return; } // `label-count`: `<floor>: <n>` for each floor with labels set today
+    if (cmd.findingCount) { this.copy(draftCounts(this.order?.findings), cx); return; } // `finding-count`: `<floor>: <n>` for each floor with convention findings
     if (cmd.draftCount) { this.copy(draftCounts(this.order?.drafts), cx); return; } // `draft-count`: `<floor>: <n>` for each floor with drafts waiting
     if (cmd.draftsLink) { const l = draftLink(this.cm?.list[cmd.draftsLink - 1]?.link); if (l) this.openDraftLink(l, cx); return; }
     if (cmd.draftsSend) { const d = this.cm?.list[cmd.draftsSend - 1]; if (d) this.pressSend(d, cx); return; }
@@ -624,6 +629,7 @@ export default class Factory extends View {
       return;
     }
     if (cmd.agesSample) { this.agesSample(cx); return; } // `ages-sample` (demo): a question and a to-do of 5m, 3h and 2d, to see the age and the amber
+    if (cmd.usage === "agents") { this.openUsage(cx); this.done(this.agentLines().join("\n") || "no agent turns counted today"); return; } // FA-176: `usage-agents` opens Usage and returns the worst-agent rows
     if (cmd.usage) { if (cmd.usage === "open") this.openUsage(cx); else this.closeNotes(cx); return; } // `usage` presses the usage pane, `usage-back` Back
     if (cmd.messagesFold) { this.msgShut = !this.msgShut; cx.notify(); return; } // `messages-fold` presses the Messages heading
     if (cmd.messagesRead) { const m = (this.order?.sent ?? []).filter((x) => x.listed !== false && !x.cancelled)[cmd.messagesRead - 1]; if (m) this.read(m, cx); return; } // `messages-read-<n>` presses the nth line
@@ -718,12 +724,14 @@ export default class Factory extends View {
   async refresh(cx) {
     if (this.demo || checking() || this.busy) return;
     this.busy = true;
-    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
+    let editions = this.gazette, live = this.live, state = this.state, tokens = this.tokens, agentTokens = this.agentTokens, startup = this.startup, ci = this.ci, board = this.board, usage = this.usage, order = this.order, meetings = this.meetings, apps = this.apps, error = "";
     try {
       live = await liveAgents([...this.floors, BUILDING]);
       live.building = (live.building ?? []).map((a) => ({ ...a, role: STAFF[a.name] ?? "BOSS" }));
       state = await floorState(this.root, [...this.floors, BUILDING]);
       tokens = await tokensToday(this.root);
+      agentTokens = await tokenAgents(this.root);
+      startup = await startupWeights(this.root);
       ci = await buildStatus(this.root);
       apps = await demoStatus(this.root, this.floors);
       board = await ticketBoard(this.root);
@@ -739,12 +747,14 @@ export default class Factory extends View {
     await this.readUpdate(cx);
     await this.loadHistory(cx); // the open history view stays live
     await this.loadChat(cx); // and so does an open chat
-    if (JSON.stringify([live, state, tokens, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
+    if (JSON.stringify([live, state, tokens, agentTokens, startup, ci, board, usage, order, meetings, apps, editions]) !== JSON.stringify([this.live, this.state, this.tokens, this.agentTokens, this.startup, this.ci, this.board, this.usage, this.order, this.meetings, this.apps, this.gazette]) || error !== (this.error ?? "")) {
       this.gazette = withRead(editions, this.readIds);
       this.offer();
       this.live = live;
       this.state = state;
       this.tokens = tokens;
+      this.agentTokens = agentTokens;
+      this.startup = startup;
       this.board = board;
       this.ci = ci;
       this.usage = usage;
@@ -1724,10 +1734,16 @@ export default class Factory extends View {
     const ci = this.ciRed(f);
     const blocked = this.waiting(f, "blocked").filter(({ s }) => s.role !== "CI").length;
     const asks = this.waiting(f, "needs").length;
-    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "" });
+    const text = signText({ asks, blocked, ci, working, staffed: seats.some((s) => s.staffed), why: this.state?.[f.id]?.notReady ?? "", parked: !!this.parkedOf(f) });
     // the colour follows the most urgent state: for you, blocked or failing CI, working, idle
     const color = asks ? "#8A5A00" : blocked || ci ? C.red : working ? C.green : C.muted;
     return { text, color };
+  }
+
+  // FA-175: why and what wakes a floor the timer parked; `park-demo` shows it on the first floor without a real one
+  parkedOf(f) {
+    if (this.parkDemo) return f.id === this.floors[0]?.id ? { why: "reported idle twice with nothing changed", wakes: "a ticket changes, a question is answered, you write to it, or someone starts it" } : null;
+    return this.state?.[f.id]?.parked ?? null;
   }
 
   // the meeting room's one-line state: how many meetings are on now, and what about
@@ -1890,6 +1906,7 @@ export default class Factory extends View {
           .cursor_pointer().on_click((_e, cx) => this.open(f.id, cx))
           .child(label(f.name, 12, C.ink).font_semibold().truncate())
           .child(label(sum.text, 11, sum.color).truncate())
+          .when(!!this.parkedOf(f), (e) => e.child(label(`Parked: ${this.parkedOf(f).why}. Wakes when ${this.parkedOf(f).wakes}.`, 11, C.muted).whitespace_normal()))
           .when(!!this.unread(f.id), (e) => e.child(label(`● ${this.unread(f.id)}`, 11, C.red).font_semibold()))
           .when(!!this.unanswered(f.id), (e) => e.child(label(`◌ ${this.unanswered(f.id)}`, 11, "#8A5A00").font_semibold()))
           .when(!!this.draftCount(f.id), (e) => e.child(label(`✎ ${this.draftCount(f.id)}`, 11, C.link).font_semibold()))
@@ -2669,6 +2686,7 @@ export default class Factory extends View {
           .child(button("drafts-close", "Close", (_e, cx) => { this.cm = null; cx.notify(); })))
         .when(!!note, (e) => e.child(label(note, 11, /^Posted/.test(note) ? C.ink : C.red)))
         .child(label(labelsLine(this.order?.labels?.[this.cm.floor]), 11, C.muted))
+        .child(label(findingsLine(this.order?.findings?.[this.cm.floor]), 11, C.muted))
         .child(v_flex().id("drafts-list").flex_1().min_h(0).gap(8).overflow_y_scrollbar()
           .children(list.length ? list.map((d, i) => v_flex().gap(4).p(10).rounded(8).bg(C.white).border(1).border_color(C.navy)
             .child(h_flex().gap(6).items_center()
@@ -2815,7 +2833,8 @@ export default class Factory extends View {
   }
 
   // Settings (UX-041): factory/settings.py reads and writes my/budget.json; the page rereads it after each change
-  openSettings(cx) {
+  openSettings(cx, from = null) { // UX-184: from "breakroom" (the label) makes Close return there
+    this.settingsBack = from;
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.breakroom = this.storeroom = null;
     this.settings = { data: null, note: "" }; this.rulesDrawn = -1;
     return tracked(cx, async (cx) => { await this.loadSettings(cx); });
@@ -2884,12 +2903,21 @@ export default class Factory extends View {
         .child(h_flex().flex_none().gap(6).items_center()
           .child(label("Settings", 15, C.ink).font_semibold())
           .child(div().flex_1())
-          .child(button("settings-close", "Close", (_e, cx) => { this.settings = null; cx.notify(); })))
+          .child(button("settings-close", "Close", (_e, cx) => { const back = this.settingsBack; this.settings = null; this.settingsBack = null; if (back === "breakroom") this.openBreakroom(cx); else cx.notify(); })))
         .child(label("Saved in factory/my/budget.json on this machine; the timer reads it on its next run. Safety limits, guard rules and permissions are not changed here.", 12, C.muted).w_full().min_w(0).whitespace_normal())
         .when(!!this.settings.note, (e) => e.child(label(this.settings.note, 12, C.ink).font_semibold().w_full().min_w(0).whitespace_normal()))
         .when(!d, (e) => e.child(label("Reading the settings…", 12, C.muted)))
         .when(!!d, (e) => e.child(v_flex().id("settings-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.settingsScroll).overflow_y_scrollbar()
           .child(label(`Use now: 5 hours ${d.five === null ? "not seen yet" : `${Math.round(d.five)}%`}, week ${d.week_used === null ? "not seen yet" : `${Math.round(d.week_used)}%`}`, 13, C.ink))
+          .child(label("Network", 12, C.muted).font_semibold())
+          .child(row(d.offline ? "Offline mode: ON (nothing new starts, messages held)" : "Offline mode: off",
+            ...(d.offline ? [button("offline-refresh", "Check again", (_e, cx) => this.loadSettings(cx))] : []),
+            button("offline-toggle", d.offline ? "Back online" : "Go offline", set("offline", d.offline ? "off" : "on"))))
+          .when(!!d.offline, (e) => e.child(label(!Array.isArray(d.working) ? "Could not tell who is still working: check again before you disconnect."
+              : d.working.length === 0 ? "Safe to disconnect: every agent is quiet."
+              : `Not yet: ${d.working.length} still working (${d.working.slice(0, 6).join(", ")}${d.working.length > 6 ? ", …" : ""}). They finish their turn; press Check again.`,
+            13, !Array.isArray(d.working) || d.working.length ? C.ink : C.navy).font_semibold().w_full().min_w(0).whitespace_normal()))
+          .child(label("Offline stops all nudges and wakes and holds every message, as a full week does; a turn already running cannot be paused and finishes on its own. Turn it off and work resumes by itself.", 11, C.muted))
           .child(label("Week", 12, C.muted).font_semibold())
           .child(row("Weekly ceiling (max, %)", step("week-max", "week.max", d.week.max, 5, 5, 100)))
           .child(row("Head start (points ahead of an even pace)", step("week-head", "week.head_start", d.week.head_start, 5, 0, 100)))
@@ -2966,23 +2994,25 @@ export default class Factory extends View {
     if (!this.breakroom) return;
     if (cmd.breakroom === "unstar") { const p = this.pins[cmd.n - 1]; if (p) { this.breakroom = { ...this.breakroom, open: -1 }; this.star(p.kind, p.floor, p.when, p.text, cx); } return; }
     if (cmd.breakroom === "show") { if (this.pins[cmd.n - 1]) this.breakroom = { ...this.breakroom, open: cmd.n - 1 }; cx.notify(); return; }
+    if (cmd.breakroom === "label" && cmd.name === "settings") return this.openSettings(cx, "breakroom"); // UX-184: one click, no side panel
     if (cmd.breakroom === "label") { const ok = ["starred", "settings", "reference", "resting", ""]; if (ok.includes(cmd.name)) this.breakroom = { ...this.breakroom, room: cmd.name, open: -1 }; cx.notify(); return; } // UX-159: a label on the floor
     if (cmd.breakroom === "scroll-end") { const h = this.breakScroll, spot = () => `offset: ${Math.round(h.offset().y)} content: ${Math.round(h.content_size().height)} view: ${Math.round(h.viewport_size().height)}`, before = spot(); const to = cmd.item ?? this.breakLast ?? 0; h.scroll_to_item(to); cx.notify(); this.paneSpot = { text: `breakroom scroll-end (item ${to}) | before: ${before} | after: `, spot, ticks: 0 }; return; } // UX-164: the clipboard says where the list was and, 1 s later, where it is
     if (cmd.breakroom === "back") { this.breakroom = { ...this.breakroom, open: -1 }; cx.notify(); return; }
     if (cmd.breakroom === "fit") { const p = this.pins[this.breakroom.open]; this.copy(p ? breakFit(this.breakroom.open + 1, p.text, shownOf(p.text), pinReply(p)) : "open: none", cx); return; }
     if (cmd.breakroom === "resting") { const r = this.resting(); this.copy(`resting: ${r.length}${r.length ? ` | ${r.map((a) => `${a.floor} ${a.role}`).join(", ")}` : ""}`, cx); return; } // UX-159
-    if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx); return this.readDoc(`${this.root}/${l.path}`, cx); } }
+    if (cmd.breakroom === "link") { const l = BREAK_LINKS[cmd.n - 1]; if (l) { if (l.settings) return this.openSettings(cx, "breakroom"); return this.readDoc(`${this.root}/${l.path}`, cx); } }
   }
 
   // Store room (UX-158): a basement of filing cabinets, each a subject that is not a repo (cabinets.py); the panel only makes one and starts its agent
   openStoreroom(cx) {
     this.docs = this.ticketList = this.answering = this.opened = this.history = this.chat = this.cm = this.settings = this.notesPage = this.breakroom = null;
-    this.storeroom = { open: -1, note: "", started: {} };
+    this.storeroom = { open: -1, note: "", started: {}, runs: {} };
     cx.notify();
     for (const ms of [250, 1000, 2500]) cx.timer.after(ms, (cx) => cx.notify()); // the sprite loads after the first paint: repaint so it shows on first open
     return tracked(cx, async (cx) => {
       this.archive = await this.readArchive();
       if (this.storeroom && this.archiveWhy) this.storeroom = { ...this.storeroom, note: `The cabinets could not be read: ${this.archiveWhy}` };
+      await this.readRuns(cx);
       cx.notify();
     });
   }
@@ -3022,6 +3052,47 @@ export default class Factory extends View {
     if (cmd.storeroom === "back") { this.storeroom = { ...this.storeroom, open: -1, note: "" }; cx.notify(); return; }
     if (cmd.storeroom === "new") return this.newCabinet(cmd.name || this.cabinetInput.value(), cx);
     if (cmd.storeroom === "start") return this.startCabinet(cx);
+    if (cmd.storeroom === "stop") return this.stopCabinet(cx);
+    if (cmd.storeroom === "terminal") return this.cabinetTerminal(cx);
+    if (cmd.storeroom === "state") return tracked(cx, async (cx) => { await this.readRuns(cx); this.copy(this.archive.filter((c) => !c.archive).map((c) => `${c.id}: ${this.runOf(c).running ? "running" : "not running"}`).join("\n") || "no cabinets", cx); });
+  }
+
+  // UX-185: is each cabinet's agent running? cabinets.py state reads `hc ls`; unreadable is "not running" with the reason (the demo only remembers Start and Stop)
+  runOf(c) {
+    if (this.demo) return { running: !!this.storeroom?.started[c.id], address: "", why: "" };
+    return this.storeroom?.runs?.[c.id] ?? { running: false, address: "", why: "" };
+  }
+
+  async readRuns(cx) {
+    if (!this.storeroom || this.demo) return;
+    let runs = {};
+    try { runs = JSON.parse(await this.py("cabinets.py", ["state"], 20000)); } catch (e) { runs = {}; for (const c of this.archive) runs[c.id] = { running: false, address: "", why: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+    if (this.storeroom) this.storeroom = { ...this.storeroom, runs };
+    cx.notify();
+  }
+
+  // Stop: ends that one cabinet's agent only; its folder, notes and memory stay, and Start brings it back
+  stopCabinet(cx) {
+    const c = this.archive[this.storeroom.open];
+    if (!c || c.archive) return;
+    return tracked(cx, async (cx) => {
+      try {
+        if (!this.demo) await this.py("cabinets.py", ["stop", c.id], 30000);
+        this.storeroom = { ...this.storeroom, started: { ...this.storeroom.started, [c.id]: false }, note: `Stopped the agent in ${c.label}` };
+        await this.readRuns(cx);
+      } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
+      cx.notify();
+    });
+  }
+
+  // Open terminal: the agent's terminal over the panel, the way a desk's Terminal button does it
+  cabinetTerminal(cx) {
+    const c = this.archive[this.storeroom.open];
+    const r = c && !c.archive ? this.runOf(c) : null;
+    if (!r?.running) { this.storeroom = { ...this.storeroom, note: "Start the agent first: no terminal to open" }; cx.notify(); return; }
+    if (this.demo || !r.address) { this.storeroom = { ...this.storeroom, note: `Terminal of cabinet-${c.id} (demo: nothing opens)` }; cx.notify(); return; }
+    this.peek({ address: r.address });
+    cx.notify();
   }
 
   // New cabinet: makes the folder and its memory.md (demo and sandbox: a sample one in memory, never a real folder)
@@ -3048,6 +3119,8 @@ export default class Factory extends View {
       try {
         if (!this.demo) await this.py("cabinets.py", ["start", c.id], 60000);
         this.storeroom = { ...this.storeroom, started: { ...this.storeroom.started, [c.id]: true }, note: `Started the agent in ${c.label}` };
+        await this.readRuns(cx);
+        for (const ms of [1500, 4000, 8000]) cx.timer.after(ms, (cx) => { this.readRuns(cx); }); // the agent takes a moment to appear in `hc ls`
       } catch (e) { this.storeroom = { ...this.storeroom, note: `${e.message ?? e}`.split("\n")[0].slice(0, 160) }; }
       cx.notify();
     });
@@ -3068,9 +3141,11 @@ export default class Factory extends View {
     const drawer = v_flex().id("storeroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#3A3E46")
       .child(h_flex().flex_none().gap(6).items_center()
         .child(label(c ? `Cabinet: ${c.label}` : making ? "New cabinet" : "Cabinets", 14, C.white).font_semibold().flex_1().min_w(0))
-        .when(!!c && !c.archive, (e) => e.child(lit(button("cabinet-start", s.started[c.id] ? "Agent started" : "Start agent", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
+        .when(!!c && !c.archive && this.runOf(c).running, (e) => e.child(lit(button("cabinet-terminal", "Open Terminal", (_e, cx) => this.storeCommand({ storeroom: "terminal" }, cx)))).child(lit(button("cabinet-stop", "Stop", (_e, cx) => this.storeCommand({ storeroom: "stop" }, cx)))))
+        .when(!!c && !c.archive && !this.runOf(c).running, (e) => e.child(lit(button("cabinet-start", "Start", (_e, cx) => this.storeCommand({ storeroom: "start" }, cx)))))
         .when(open, (e) => e.child(lit(button("storeroom-back", "Back", (_e, cx) => this.storeCommand({ storeroom: "back" }, cx))))))
-      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
+      .when(!!c && !c.archive, (e) => e.child(label(this.runOf(c).running ? "running" : `not running${this.runOf(c).why ? `: ${this.runOf(c).why}` : ""}`, 12, this.runOf(c).running ? C.gold : C.white).font_semibold().flex_none().w_full().min_w(0).whitespace_normal()))
+      .child(label(c ? "Read-only: notes, memory and the chat. A shut cabinet runs nothing until you start an agent; Stop loses nothing." : "Shut cabinets cost nothing. Click a label on the floor to read it.", 12, C.white).flex_none().w_full().min_w(0).whitespace_normal())
       .children(note)
       .when(making, (e) => e.child(h_flex().flex_none().gap(6).items_center().child(boxed(Input.new(this.cabinetInput)).h(30).text_size(13).flex_1().min_w(0))
         .child(lit(button("cabinet-new", "Make cabinet", (_e, cx) => this.storeCommand({ storeroom: "new" }, cx))))))
@@ -3084,6 +3159,7 @@ export default class Factory extends View {
         .when(!this.archive.length, (x) => x.child(label(this.archiveWhy ? "Not read: nothing can be shown (see the line above)" : "No cabinets: none made yet", 12, C.white).w_full().min_w(0).whitespace_normal()))
         .children(this.archive.map((x, i) => h_flex().w_full().min_w(0).gap(6).items_center().p(6).rounded(7).bg(C.white)
           .child(label(x.label, 13, C.ink).font_semibold().flex_1().min_w(0))
+          .when(!x.archive, (e) => e.child(label(this.runOf(x).running ? "running" : "not running", 11, C.muted)))
           .child(label(`${x.notes.length} ${x.notes.length === 1 ? "note" : "notes"}`, 11, C.muted))
           .child(button(`cabinet-list-${i}`, "Open", (_e, cx) => { this.storeroom = { ...s, open: i, note: "" }; cx.notify(); }))))));
     // the floor: the basement sprite with the cabinets and racks standing on it, scaled to the room left over
@@ -3156,7 +3232,7 @@ export default class Factory extends View {
     const say = (t, c = C.white) => label(t, 12, c).flex_none().w_full().min_w(0).whitespace_normal();
     this.breakLast = room === "starred" ? Math.max(1, this.pins.length) : room === "resting" ? Math.max(1, byFloor.length) : BREAK_LINKS.length - 1; // the "End of list" row, for `breakroom-scroll-end`
     const end = () => label("End of list", 11, C.white).w_full().py(6);
-    const title = { starred: "Starred", settings: "Settings", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
+    const title = { starred: "Starred", reference: "Reference", resting: `Resting (${resting.length})` }[room] ?? "Break Room";
     const wide = width >= BREAK_WIDE, open = !!room;
     const drawerW = wide ? 340 : Math.max(300, width - 44);
     const drawer = v_flex().id("breakroom-drawer").flex_none().w(drawerW).h_full().min_h(0).gap(8).p(10).rounded(8).bg("#4A3F36")
@@ -3165,10 +3241,7 @@ export default class Factory extends View {
         .when(open, (e) => e.child(lit(button("breakroom-room-back", "Back", (_e, cx) => this.breakCommand({ breakroom: "label", name: "" }, cx))))))
       .child(say("Nothing runs here and no tokens are spent. Stars are kept on this machine only (factory/state/pins.json), never in the repository."))
       .when(!!b.note, (e) => e.child(say(b.note)))
-      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units, Reference on the shelf, Resting on the floor.")))
-      .when(room === "settings", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
-        .child(say("Pace, weight and the weekly limit are set in Settings."))
-        .child(div().flex_none().child(lit(button("break-link-1", "Open Settings", (_e, cx) => this.breakCommand({ breakroom: "link", n: 1 }, cx)))))))
+      .when(!room, (e) => e.child(say("Click a label on the floor: Starred on the board, Settings on the kitchen units (opens Settings), Reference on the shelf, Resting on the floor.")))
       .when(room === "reference", (e) => e.child(v_flex().id("breakroom-body").flex_1().min_h(0).min_w(0).gap(8).track_scroll(this.breakScroll).overflow_y_scrollbar()
         .children(BREAK_LINKS.slice(1).map((l, i) => h_flex().w_full().min_w(0).gap(8).items_center().p(8).rounded(7).bg(C.white)
           .child(label(l.text, 13, C.ink).font_semibold().flex_1().min_w(0))
@@ -3255,7 +3328,27 @@ export default class Factory extends View {
           .child(div().h_full().w(Math.round((of(f).used / most) * 104)).bg(BORDER.working)))
         .child(div().w(36).flex_none().flex().justify_end().child(label(amount(of(f).used), 11, C.ink)))))
       .child(label(`plus ${amount(total("cached"))} read from cache`, 11, C.muted))
+      .child(this.agentTable())
       .child(label(`Opus: ${this.floors.filter((f) => of(f).opus).map((f) => `${f.name} ${amount(of(f).opus)}`).join(", ") || "none today"}`, 11, C.muted));
+  }
+
+  // FA-176: the worst agents today by cached tokens: the same rows `usage-agents` returns
+  agentLines() {
+    const k = (n) => amount(n);
+    return this.agentTokens.slice(0, 8).map((a) => `${a.floor} ${a.role}: ${a.turns} turns · context max ${k(a.max_context)} mean ${k(a.mean_context)} · cached ${k(a.cached)} · fresh ${k(a.fresh)} · ${a.ratio}x${this.startLine(a)}`);
+  }
+
+  // FA-178: what the role loads at start (estimate: chars / 4), from startup.json
+  startLine(a) {
+    const w = this.startup?.[a.floor]?.[a.role] ?? this.startup?.[a.floor]?.[a.role.replace(/\d+$/, "")];
+    return w ? ` · starts with ~${amount(w.tokens)}` : "";
+  }
+
+  agentTable() {
+    const lines = this.agentLines();
+    return v_flex().id("agent-tokens").flex_none().gap(2)
+      .child(label("WORST AGENTS TODAY (turns · context max/mean · cached · fresh · cached per fresh · starts with, estimate)", 11, C.ink).font_semibold())
+      .children(lines.length ? lines.map((t) => label(t, 11, C.ink).w_full().min_w(0).whitespace_normal()) : [label("no agent turns counted today", 11, C.muted)]);
   }
 
   // Send later (snailmail): the toggle beside Send, remembered per box type
@@ -3369,26 +3462,35 @@ export default class Factory extends View {
   }
 
   remoteLine(floor, rem) {
-    return `On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.liveLine(rem)}${this.state?.[floor.id]?.mirrorFrom ? ` · tickets from ${this.state[floor.id].mirrorFrom}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`;
+    return `On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.state?.[floor.id]?.mirrorFrom ? ` · tickets from ${this.state[floor.id].mirrorFrom}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`;
+  }
+
+  // UX-144: selectable text (Cmd+C copies it); the same id and text on a refresh keeps the selection
+  barView(floor, lines) {
+    this.barSelectable = true;
+    return div().min_w(0).text_size(11).line_height("15px")
+      .child(TextView.html(`demo-bar-${floor.id}`, barHtml(lines)).selectable());
   }
 
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) { this.barSelectable = true; return div().flex_none().px(10).py(4).bg(C.pale).child(TextView.html(`demo-bar-${floor.id}`, barHtml([this.remoteLine(floor, rem)])).selectable()); }
+    if (rem) {
+      const live = this.liveLine(rem).replace(/^ · /, "");
+      return h_flex().flex_none().items_start().gap(8).px(10).py(4).bg(C.pale)
+        .child(this.barView(floor, [this.remoteLine(floor, rem)]).flex_1())
+        .when(!!live, (e) => e.child(label(live, 11, C.ink).flex_none()));
+    }
     const app = this.apps[floor.id];
     const lines = demoBarLines(floor.id, app);
     if (!lines) return null;
-    // UX-144: selectable text (Cmd+C copies it); the same id and text on a refresh keeps the selection
-    this.barSelectable = true;
-    return div().flex_none().px(10).py(4).bg(app.status === "failed" ? C.rose : C.pale)
-      .child(TextView.html(`demo-bar-${floor.id}`, barHtml(lines)).selectable());
+    return div().flex_none().px(10).py(4).bg(app.status === "failed" ? C.rose : C.pale).child(this.barView(floor, lines));
   }
 
   // UX-144: what the bar above a floor shows, as plain text (the remote floor's line included)
   barText(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return this.remoteLine(floor, rem);
+    if (rem) return [this.remoteLine(floor, rem), this.liveLine(rem).replace(/^ · /, "")].filter(Boolean).join("\n");
     return (demoBarLines(floor.id, this.apps[floor.id]) ?? []).join("\n");
   }
 

@@ -82,6 +82,12 @@ class Guard(unittest.TestCase):
         self.assertIsNotNone(check("glab mr merge 5 -R g/docs", green=False))
         self.assertIsNotNone(guard.refusal("glab mr merge 5 -R g/docs", False, green=GREEN, may_merge=False, merge_repos=("g/docs",)))
 
+    def test_floor_without_ci_may_merge_a_request_with_no_pipeline(self):
+        seen = []
+        green = guard.without_ci(lambda n, cwd, repo=None, none_ok=False: seen.append(none_ok) or none_ok)
+        self.assertIsNone(guard.refusal("glab mr merge 5", True, green=green))
+        self.assertEqual(seen, [True])
+
     def test_tested_repositories_need_green_and_the_testers_sign_off(self):
         def check(command, green=True, tested=True, manager=True):
             return guard.refusal(command, manager, green=lambda *a: green, may_merge=False, merge_tested=("g/app",), signed=lambda *a: tested)
@@ -212,6 +218,20 @@ class Guard(unittest.TestCase):
         self.assertIsNone(guard.refusal("factory/clean.sh --yes", False, caretaker=True))
         self.assertIsNotNone(guard.refusal("factory/clean.sh --yes && docker volume prune", False, caretaker=True))
 
+    def test_the_caretaker_alone_deletes_test_volumes(self):
+        def check(command, caretaker=True):
+            return guard.refusal(command, False, caretaker=caretaker)
+        for command in ("docker volume rm budget-dev-3-qa-data", "docker volume rm -f budget-mgr-12-data budget-dev-qa-data",
+                        "docker volume rm budget-dev-0022-data budget-qa-0039c-data budget-ux-0097-data"):
+            self.assertIsNone(check(command), command)
+            self.assertIsNotNone(check(command, caretaker=False), command)
+        for command in ("docker volume rm budget-data", "docker volume rm budget-mgr-1-data pgdata",
+                        "docker volume rm budget-postgres-data", "docker volume rm budget-demo-postgres-data",
+                        "docker volume rm budget-qa-main-data", "docker volume rm budget-ux-audit-data", "docker volume rm budget-dev-1-data-x", "docker volume rm budget-mgr-$X-data",
+                        "docker volume rm budget-mgr-*-data", "docker volume rm budget-mgr-1-data && docker volume prune -f",
+                        "docker volume rm $(docker volume ls -q)", "docker volume rm budget-mgr-1-data\ndocker volume rm pgdata"):
+            self.assertIsNotNone(check(command), command)
+
     def test_a_public_floor_pushes_nothing(self):
         for command in ("git push -u origin fix-1", "gh pr create --fill", "gh pr comment 5 -b hi", "gh issue comment 5 -b hi", "gh issue close 5"):
             self.assertIsNotNone(guard.refusal(command, True, may_merge=False, may_push=False), command)
@@ -237,6 +257,20 @@ class Guard(unittest.TestCase):
                         "gh pr create --base main --head a --title t --body b", "gh pr comment 5 -b hi"):
             self.assertIsNotNone(check(command), command)
         self.assertIsNotNone(check('gh pr create -R o/app --base main --head a --title t --body b', manager=False))
+
+    def test_a_floor_with_protected_branches_opens_and_merges_into_any_other(self):
+        def check(command):
+            return guard.refusal(command, True, may_merge=False, may_push="branches", open_pr="o/app", gh_merge="o/app",
+                                 mergeable=lambda *a: True, protected=("release",))
+        self.assertIsNone(check("gh pr create -R o/app --base alpha --head a --title t --body b"))
+        for base in ("main", "master", "release"):  # opening into a protected branch is allowed; merging it is not
+            self.assertIsNone(check(f"gh pr create -R o/app --base {base} --head a --title t --body b"), base)
+        good = {"state": "OPEN", "isCrossRepository": False, "baseRefName": "alpha", "author": {"login": "o"},
+                "files": [{"path": "a.py"}], "statusCheckRollup": [{"conclusion": "SUCCESS"}]}
+        self.assertTrue(guard.fit_to_merge(good, "o/app", ("release",)))
+        self.assertFalse(guard.fit_to_merge(good, "o/app"))  # without a list it is main only
+        for base in ("master", "main", "release"):
+            self.assertFalse(guard.fit_to_merge({**good, "baseRefName": base}, "o/app", ("release",)), base)
 
     def test_a_gitlab_floor_manager_opens_merge_requests_on_its_project_only(self):
         def check(command, manager=True, open_mr="g/app"):

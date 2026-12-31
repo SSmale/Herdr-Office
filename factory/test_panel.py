@@ -406,6 +406,15 @@ class Buttons(unittest.TestCase):
         self.assertIn("if (timer) timer.cancel()", text)
         self.assertIn("useTimer((ms, fn) => cx.timer.after", (SOURCE.parent / "main.js").read_text())
 
+    def test_the_settings_label_opens_settings_at_once(self):  # UX-184
+        panel = (SOURCE.parent / "main.js").read_text()
+        view = panel[panel.index("  breakroomView() {"):panel.index("  // everything the managers reported")]
+        self.assertIn('cmd.breakroom === "label" && cmd.name === "settings") return this.openSettings(cx, "breakroom")', panel)
+        self.assertNotIn('room === "settings"', view)
+        self.assertNotIn("Open Settings", view)
+        self.assertIn('ok = ["starred", "settings", "reference", "resting", ""]', panel)  # the other labels still open their panel
+        self.assertIn('if (back === "breakroom") this.openBreakroom(cx)', panel)
+
     def test_the_break_room_is_a_floor_of_furniture_with_labels_and_scrolling_lists(self):  # UX-159, UX-164
         import re
         panel = (SOURCE.parent / "main.js").read_text()
@@ -429,7 +438,7 @@ class Buttons(unittest.TestCase):
         panel = (SOURCE.parent / "main.js").read_text()
         self.assertIn("if (cmd.storeroom) return this.storeCommand(cmd, cx)", panel)
         self.assertIn('this.py("cabinets.py", ["list"], ARCHIVE_TIMEOUT)', panel)
-        for button in ("storeroom-back", "storeroom-close", "cabinet-show-", "cabinet-new", "cabinet-start"):
+        for button in ("storeroom-back", "storeroom-close", "cabinet-show-", "cabinet-new", "cabinet-start", "cabinet-stop", "cabinet-terminal"):
             self.assertIn(button, panel)
         view = panel[panel.index("  storeroomView() {"):panel.index("  // the command's way to open a reference file")]
         self.assertNotIn("writeTextFile", view)
@@ -597,7 +606,7 @@ class TerminalLast(unittest.TestCase):
         allowed = ['button("chat-terminal"', 'button(`peek-${i}`', "this.peek({ address:", "// peek-allowed: permission prompt", "// peek-allowed: do command"]
         for l in calls:
             self.assertTrue(any(a in l for a in allowed), f"a new path to the terminal: {l}")
-        self.assertEqual(len(calls), 6)
+        self.assertEqual(len(calls), 7)  # UX-185: the open cabinet's Open Terminal
         self.assertNotIn('"now-terminal"', panel)
 
 
@@ -709,6 +718,7 @@ class Commands(unittest.TestCase):
     def test_draft_count_command(self):
         self.assertEqual(self.parse("draft-count"), {"draftCount": True})
         self.assertEqual(self.parse("label-count"), {"labelCount": True})
+        self.assertEqual(self.parse("finding-count"), {"findingCount": True})  # FA-174
         self.assertEqual(self.parse("no-human-gate"), {"noGate": True})
 
     def test_drafts_commands(self):
@@ -967,6 +977,8 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(self.js('parseCommand("storeroom-show-1")'), {"storeroom": "show", "n": 1})
         self.assertEqual(self.js('parseCommand("storeroom-back")'), {"storeroom": "back"})
         self.assertEqual(self.js('parseCommand("storeroom-start")'), {"storeroom": "start"})  # UX-158
+        for c in ("stop", "terminal", "state"):  # UX-185
+            self.assertEqual(self.js(f'parseCommand("storeroom-{c}")'), {"storeroom": c})
         self.assertEqual(self.js('parseCommand("storeroom-new-home-lights")'), {"storeroom": "new", "name": "home lights"})
         self.assertEqual(self.js('parseCommand("storeroom-new")'), {"storeroom": "new", "name": ""})
         self.assertEqual(self.js('parseCommand("storeroom-count")'), {"storeroom": "count"})
@@ -1268,6 +1280,15 @@ class Sign(unittest.TestCase):
 
     def test_idle_and_empty(self):
         self.assertEqual(self.sign({"staffed": True}), "idle")
+    def test_a_parked_floor_says_parked_and_the_panel_reads_the_mark(self):  # FA-175
+        self.assertEqual(self.sign({"staffed": True, "parked": True}), "parked")
+        self.assertEqual(self.sign({"staffed": True, "parked": True, "working": 1}), "1 working")
+        main = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("parked: !!this.parkedOf(f)", main)  # the building view's pane label
+        self.assertIn("Wakes when ${this.parkedOf(f).wakes}", main)  # the card says why and what wakes it
+        self.assertEqual(json.loads(subprocess.run(["node", "-"], input=SOURCE.read_text().replace("export ", "") + "\nconsole.log(JSON.stringify(parseCommand('park-demo')));",
+                                                   capture_output=True, text=True, check=True).stdout), {"parkDemo": True})
+        self.assertIn("parked.json", (SOURCE.parent / "status.js").read_text())
         self.assertEqual(self.sign({}), "empty")
 
 
@@ -1281,6 +1302,9 @@ class DraftBadge(unittest.TestCase):
 
     def test_labels_line_and_clipboard(self):
         self.assertEqual(self.run_js("[labelsLine(0), labelsLine(3), labelsLine(undefined), draftCounts({lamp: 2})]"), ["labels today: 0", "labels today: 3", "labels today: 0", "lamp: 2"])
+
+    def test_findings_line(self):  # FA-174
+        self.assertEqual(self.run_js("[findingsLine(0), findingsLine(2), findingsLine(undefined)]"), ["Convention Findings: 0", "Convention Findings: 2", "Convention Findings: 0"])
 
     def test_clipboard_lists_each_floor(self):
         self.assertEqual(self.run_js("draftCounts({lamp: 2, shop: 0, bakery: 1})"), "lamp: 2\nbakery: 1")
@@ -1477,6 +1501,20 @@ class SideColumn(unittest.TestCase):
         self.assertIn("this.spend()", view[:1500])  # tokens today per floor on that screen
         self.assertIn('button("usage-back"', view[:1500])
 
+    def test_usage_shows_the_worst_agents_and_do_returns_the_same_rows(self):  # FA-176
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("this.agentTable()", panel[panel.index("  spend() {"):][:1800])
+        self.assertIn("tokenAgents(this.root)", panel)
+        self.assertIn('cmd.usage === "agents"', panel)
+        self.assertIn("this.agentLines().join", panel)
+        self.assertIn('"usage-agents"', (SOURCE.parent / "text.js").read_text())
+
+    def test_usage_rows_show_what_each_role_starts_with(self):  # FA-178
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertIn("startupWeights(this.root)", panel)
+        self.assertIn("starts with ~", panel)
+        self.assertIn("startup.json", (SOURCE.parent / "status.js").read_text())
+
 
 class SelfReloadTest(unittest.TestCase):
     def body(self, name):
@@ -1598,14 +1636,27 @@ class DemoBar(unittest.TestCase):  # UX-144
         got = self.lines('[barHtml(["a<b>&_c"]), barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"})) === barHtml(demoBarLines("f", {status: "up", url: "u", note: "n"}))]')
         self.assertEqual(got, ["<p>a&lt;b&gt;&amp;_c</p>", True])
 
+    def test_the_lines_are_one_paragraph_so_no_gap_between_them(self):
+        self.assertEqual(self.lines('barHtml(["a", "b"])'), "<p>a<br>b</p>")
+
+    def test_the_bar_keeps_the_small_text_size(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        body = panel.split("  barView(floor, lines) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".text_size(11)", body)
+
+    def test_the_ticking_age_is_outside_the_selectable_text(self):
+        panel = (SOURCE.parent / "main.js").read_text()
+        self.assertNotIn("liveLine", panel.split("  remoteLine(floor, rem) {", 1)[1].split("\n  }\n", 1)[0])
+
     def test_commands(self):
         self.assertEqual(self.lines('[parseCommand("demo-bar f"), parseCommand("demo-bar-select f")]'), [{"demoBar": "f", "select": False}, {"demoBar": "f", "select": True}])
 
     def test_the_bar_is_a_selectable_text_view_not_a_label(self):
         panel = (SOURCE.parent / "main.js").read_text()
         body = panel.split("  demoLine(floor) {", 1)[1].split("\n  }\n", 1)[0]
-        self.assertEqual(body.count(".selectable()"), 2)  # the remote floor's bar and the demo's
-        self.assertNotIn("label(", body)
+        self.assertEqual(body.count("this.barView("), 2)  # the remote floor's bar and the demo's
+        view = panel.split("  barView(floor, lines) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(".selectable()", view)
 
 
 class TypingDev(unittest.TestCase):

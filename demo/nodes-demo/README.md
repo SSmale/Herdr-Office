@@ -28,6 +28,15 @@ and `hc read` return: each node with its state, floors and terminals, read-only.
 ## Remote floors of your own factory
 `scripts/setup-all.sh` makes the three nodes real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
 
+Claude login: run it with a long-lived token (`claude setup-token`) in `CLAUDE_CODE_OAUTH_TOKEN` and it writes `~/.claude-oauth-token` (mode 600, `herdr` user) on each node, saying `written` or `already there`. With none it says so, and names the nodes that need `docker compose exec -u herdr nodeN claude`, then `/login`. The agents on a node can read either login, and so can anyone who can enter the container.
+
+### After a restart
+1. `scripts/readd-machines.sh ~/.ssh/herdr-demo` if a card says `stale core id` (the nodes were rebuilt).
+2. `scripts/setup-all.sh`, with the token again if you use one: a restart empties the token file (the script does not put the token in the container's config). A `/login` is kept.
+3. A provisioned node starts its dev and qa agents only when it starts with a login already there. A token written afterwards does not start them: `docker compose restart` does, if the login survives a restart.
+
+Facts that cost time: node terminals are addressed `node2/t6`, not by name; floors whose budget pace is `off` are not started; creating a repo on the demo Gitea needs its admin account (`root`).
+
 ## Testing without touching the human's stack (FA-158)
 Cause of the 2026-12-27 loss: a compose project is named after the folder (`nodes-demo`), and a git worktree has the same folder name, so a `docker compose up`
 from a worktree was the human's project and recreated its nodes, and every terminal on alpha, beta and gamma was lost.
@@ -112,7 +121,8 @@ into a private file for the manager and out of the environment (the dev/qa termi
   Check: `scripts/test-agent.sh` (no model needed; stack up).
 
 ## Real agents on the nodes: `scripts/provision-agents.sh` (DEMO ONLY, never run by the factory, never run in CI)
-`BUILDING=<factory checkout> TEA_BIN=<tea, linux amd64: download `tea-<version>-linux-amd64` from https://dl.gitea.com/tea/ and `chmod +x` it> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. Run it again after `guard.py` or `permit.py` change.
+`BUILDING=<factory checkout> TEA_BIN=<tea, linux amd64: download `tea-<version>-linux-amd64` from https://dl.gitea.com/tea/ and `chmod +x` it> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. It removes each node's factory folder (its questions, inbox and history) and its manager; `NODES="2"` limits it to some nodes.
+After a `guard.py` or `permit.py` change run `scripts/setup-all.sh` instead: on a node that already has the factory it sends only those two files and rebuilds the hooks (a file `herdr` cannot write is named in a warning and left). Any other code update on a node is a deliberate run of this script.
 - **No gateway needed.** `factory/my/gateway.env` is copied only if it exists. Without one the node agents use a claude.ai subscription: the script copies **no** credentials. Log in once per node as the `herdr` user: `docker compose exec -u herdr node1 claude`, then `/login` (same for `node2`, `node3`); the script says which nodes are not logged in. This is the safer choice: mounting your host credentials would put your subscription in every container (read-only does not stop an agent reading it). The login lives in the node's `claudeN` volume (`CLAUDE_CONFIG_DIR=/home/herdr/.claude`, which also holds `.claude.json`), so it survives `docker compose up --force-recreate` (only `docker compose down -v` forgets it; FA-109), and anyone who can enter the container can use it.
 - **The Gitea token is made by the demo.** The script uses the demo's API as the floor's person (`person1` for alpha and beta, `person2` for gamma, password `toor`) to make a non-admin token and writes it to `.tokens/<floor>` here (git-ignored, mode 600). It is also written in plain text to `~/.git-credentials` on the node, so it is a throwaway of a demo server. `GITEA_TOKEN_FILE=<file>` uses your own person token instead. A token of `root` or an admin is **refused** before anything is copied.
 - **It copies host files into the containers:** `factory/my/budget.json` (trimmed to the floor), `gateway.env` if you have one, and a copy of the building at HEAD. Anyone who can enter a container can read them.

@@ -191,6 +191,7 @@ def pull(floor, run, local=FACTORY):
     try:
         mine = json.loads(out)["floors"][floor["id"]] if out else None
         if mine:
+            mine["agents"] = [{k: v for k, v in a.items() if k != "floor"} for a in json.loads(out).get("agents", []) if a.get("floor") == floor["id"]]
             put(folder / "tokens.json", json.dumps({"date": json.loads(out)["date"], **mine}))
             return
     except (ValueError, KeyError, TypeError):
@@ -526,8 +527,22 @@ def start_argv(floor, role, model, effort, prompt):
     claude = ["sh", f"{node_factory(floor)}/gateway-env.sh", "claude", "--name", name, "--model", model, *(["--effort", effort] if effort else []),
               "--permission-mode", "auto", "--settings", f"{node_factory(floor)}/claude-hooks.json",
               "--strict-mcp-config", "--append-system-prompt", prompt]
+    if role == "MGR" and floor.get("gitea") and floor.get("merge"):  # auto mode blocks a merge unless allowed, as start-floor.sh does here
+        claude[-3:-3] = [a for cmd in ("tea pulls merge", "gt pulls merge", "gt pr merge") for a in ("--allowedTools", f"Bash(*{cmd}*)")]
     return ["run", "--bg", "--on", floor["machine"], "--cwd", floor.get("checkout") or "/", "--name", name,
             "--label", f"floor={floor['id']}", "--label", f"role={role.rstrip('0123456789')}", *claude]
+
+
+def agent_argv(floor, role, local=FACTORY):
+    """start_argv for one of the floor's roles, with the model and role texts it gets now."""
+    files = {"BA": "business-analyst", "DEV": "dev", "QA": "qa", "UX": "ux-designer", "SEC": "security", "MGR": "manager"}
+    models = json.loads((Path(local) / "models.json").read_text())
+    key = "manager" if role == "MGR" else role.lower()
+    roles = Path(local) / "roles"
+    prompt = "\n".join((roles / f).read_text() for f in prompt_files(floor, files.get(role.rstrip("0123456789"), role.lower())))
+    prompt = prompt.replace("__REPO__", node_factory(floor).rsplit("/", 1)[0])  # the building's folder on the node
+    m = models.get(key) or models.get(key.rstrip("0123456789"), {"model": "sonnet"})
+    return start_argv(floor, role, m["model"], m.get("effort", ""), prompt)
 
 
 def mailbox_path(floor):
@@ -619,7 +634,8 @@ def _ssh_timeouts(via):
 def hc_runner(via=(), timeout=60):
     def run(argv):
         try:
-            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, timeout=timeout)
+            done = subprocess.run([*_ssh_timeouts(via), HC if not via else "hc", *argv], capture_output=True, text=True, errors="replace",
+                                  timeout=timeout)
             return done.stdout if done.returncode == 0 else None
         except (OSError, subprocess.TimeoutExpired):
             return None
@@ -652,17 +668,11 @@ def main(argv):
         why = ready(floor, run)
         if why:
             sys.exit(why)
-        models = json.loads((FACTORY / "models.json").read_text())
-        files = {"BA": "business-analyst", "DEV": "dev", "QA": "qa", "UX": "ux-designer", "SEC": "security", "MGR": "manager"}
         for role in argv[2:]:
             key = "manager" if role == "MGR" else role.lower()
-            roles = FACTORY / "roles"
-            prompt = "\n".join((roles / f).read_text() for f in prompt_files(floor, files.get(role.rstrip("0123456789"), role.lower())))
-            prompt = prompt.replace("__REPO__", node_factory(floor).rsplit("/", 1)[0])  # the building's folder on the node
-            m = models.get(key) or models.get(key.rstrip("0123456789"), {"model": "sonnet"})
             if '"state":"live"' in (run(["get", f"{floor['id']}-{key}", "--json"]) or ""):
                 continue  # left as it is, as on a local floor
-            run(start_argv(floor, role, m["model"], m.get("effort", ""), prompt))
+            run(agent_argv(floor, role))
     elif argv[:1] == ["live"] and len(argv) == 2:
         floor = next(f for f in floors if f["id"] == argv[1] and f.get("machine"))
         print(json.dumps(live(floor, hc_runner(floor.get("via", ()), VIA_TIMEOUT))))
@@ -676,12 +686,12 @@ def main(argv):
             run = hc_runner(f.get("via", ()))
             quick = hc_runner(f.get("via", ()), VIA_TIMEOUT)  # FA-108: reads that feed the panel
             new = init_floor(FACTORY, f)  # a floors.json entry noticed here gets what add_floor.py gives a local one
+            pull(f, run)  # first: what the human acts on (to-dos, questions) must not wait behind the slow reads or a timeout
             (out / f"{f['id']}.json").write_text(json.dumps(state(f, listing_of(quick), quick)))
             write_reason(FACTORY, f["id"], card_reason(f, quick, listing_of(quick), machines_of(hc_runner(timeout=VIA_TIMEOUT))))
             put(FACTORY / "state" / "ci-remote" / f"{f['id']}.json", json.dumps(ci(f, run)))
             if new and f.get("node_agents") is True and not ready(f, run):
                 subprocess.run([sys.executable, "-I", __file__, "start", f["id"], *f.get("roles", ["BA"])], capture_output=True, timeout=300)
-            pull(f, run)
             if f.get("node_agents") is True:
                 listing = listing_of(run)
                 if not any(t.get("name") == "building-manager" and on(f["machine"], t["address"]) for t in listing.get("terminals", [])):

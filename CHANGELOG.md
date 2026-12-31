@@ -1,5 +1,511 @@
 # Changelog
 
+## 0.175.36 (2026-12-31)
+
+### Other
+- Merge pull request #652 from SSmale/ba/ux-187
+- Merge branch 'main' into ba/ux-187
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add UX-187, the Gazette's columns overlap The Building
+
+## 0.175.35 (2026-12-31)
+
+### Other
+- Merge pull request #651 from SSmale/ba/stale-node-mirror
+- Merge branch 'main' into ba/stale-node-mirror
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add FA-211, a stale node ticket copy is shown and not counted as ready
+
+## 0.175.34 (2026-12-31)
+
+### Fixes
+- FA-145 setup-all.sh keeps the Claude token out of compose and child environments
+
+### Other
+- Merge pull request #650 from SSmale/dev/fa-145
+- FA-145 checked on a test stack, the real-token run is left to try
+- FA-145 demo setup-all.sh writes a supplied Claude token to each node; restart steps
+
+## 0.175.33 (2026-12-31)
+
+### Other
+- Merge pull request #649 from SSmale/ba/refine-idle
+- Merge remote-tracking branch 'origin/main' into HEAD
+- add FA-210, a node reply counts in the building
+- Merge branch 'main' into ba/refine-idle
+
+## 0.175.32 (2026-12-31)
+
+### Other
+- Merge pull request #648 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- refile CLI version drift as FA-209, drop done tickets from the roadmap
+
+## 0.175.31 (2026-12-31)
+
+### Other
+- Merge pull request #647 from SSmale/ba/refine-idle
+- add FA-208, send a message that names a deploy command
+
+## 0.175.30 (2026-12-31)
+
+### Other
+- Merge pull request #646 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- drop done FA-180 from the roadmap's Next
+
+## 0.175.29 (2026-12-31)
+
+### Other
+- Merge pull request #645 from SSmale/sync/2026-12-31
+- publish factory/guard.py, factory/test_rules.py, factory/roles/caretaker.md, docs/running-agents.md
+
+## 0.175.28 (2026-12-31)
+
+### Other
+- Merge pull request #644 from SSmale/ba/refine-idle
+- add FA-206, notice an agent stopped on a pop-up
+- Merge branch 'main' into ba/refine-idle
+- FA-203 leaves the clipboard alone
+- list FA-205 on the roadmap
+
+## 0.175.27 (2026-12-31)
+
+### Other
+- Merge pull request #643 from SSmale/docs/plans-fa-198-201
+- Merge branches 'fix/fa-198-node-answers' and 'fix/fa-201-timer-steps' into docs/plans-fa-198-201
+- plan for isolating the timer's steps (FA-201)
+- plan for keeping a node floor's answered question closed (FA-198)
+
+## 0.175.26 (2026-12-31)
+
+### Other
+- Merge pull request #642 from SSmale/docs/fa-205-roadmap
+- list FA-205 on the roadmap
+
+## 0.175.25 (2026-12-31)
+
+### Other
+- Merge pull request #641 from SSmale/manager/fa-180-done
+- Merge branch 'main' into manager/fa-180-done
+- FA-180 is done
+
+## 0.175.24 (2026-12-31)
+
+### Other
+- Merge pull request #640 from SSmale/docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- rejoin a broken sentence in using.md (FA-180)
+- files.md, using.md and safety.md checked against the code (FA-180)
+
+## 0.175.23 (2026-12-31)
+
+### Other
+- Merge pull request #639 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- FA-205 follows the merge script's current rule
+- add FA-205, one setting for the human merge approval
+- add FA-204, a review send-back is not blocked
+
+## 0.175.22 (2026-12-31)
+
+### Other
+- Merge pull request #638 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- add the floors.json read refusal ask to FA-149
+- refine UX-116, UX-117 and UX-118 to ready
+
+## 0.175.21 (2026-12-31)
+
+### Other
+- Merge pull request #637 from SSmale/ba/refine-idle
+- refine UX-186, UX-171 and FA-142 to ready
+
+## 0.175.20 (2026-12-31)
+
+### Other
+- Merge pull request #636 from SSmale/docs/land-ux-133-plan
+- Merge branch 'feat/ux-133-art-mockup' into docs/land-ux-133-plan
+- plan for the art demo mockup (UX-133)
+
+## 0.175.19 (2026-12-31)
+
+### Other
+- Merge pull request #635 from SSmale/docs/land-plans
+- Merge branches 'docs/fa-195-196-plans', 'docs/fa-203-plan' and 'dev/fa-202' into docs/land-plans
+- plan for FA-203
+- plans for FA-195 and FA-196
+- plan for FA-202, compare node start flags
+
+## 0.175.18 (2026-12-31)
+
+### Other
+- Merge pull request #634 from SSmale/ba/fa-195-sshkey
+- FA-195 carries sshkey.py to the nodes
+
+## 0.175.17 (2026-12-31)
+
+### Other
+- Merge pull request #633 from SSmale/ba/fa-203-flaky-e2e
+- add FA-203, flaky panel e2e tests
+
+## 0.175.16 (2026-12-31)
+
+### Other
+- Merge pull request #632 from SSmale/docs/fa201-fa202
+- Merge branch 'main' into docs/fa201-fa202
+- Merge branch 'ba/fa-202-start-floor' into docs/fa201-fa202
+- Merge remote-tracking branch 'origin/main' into docs/fa201-fa202
+- one roadmap line for FA-199
+- Merge branch 'ba/fa-202-start-floor' into docs/fa201-fa202
+- add FA-202, the sync check compares node start flags; split from FA-200
+- add FA-201 (timer survives a bad file); FA-199 covers gt pr merge
+
+## 0.175.15 (2026-12-31)
+
+### Other
+- Merge pull request #631 from SSmale/sync/2026-12-31
+- Merge branch 'main' into sync/2026-12-31
+- publish factory/guard.py, factory/test_rules.py, factory/roles/caretaker.md, docs/running-agents.md, factory/remote.py, factory/test_remote.py
+
+## 0.175.14 (2026-12-31)
+
+### Other
+- Merge pull request #630 from SSmale/docs/plans-fa187-fa199
+- plan for holding Gitea merges to the gh rules (FA-199)
+- plan for FA-187, nodes get only public keys
+
+## 0.175.13 (2026-12-31)
+
+### Other
+- Merge pull request #629 from SSmale/ba/fa-199-gitea-guard
+- Merge branch 'main' into ba/fa-199-gitea-guard
+- hold FA-199 at refine until the guard change is approved
+- add FA-199 (guard Gitea merges) and FA-200 (node start flags)
+
+## 0.175.12 (2026-12-31)
+
+### Other
+- Merge pull request #628 from SSmale/ba/fa-195-guard-config
+- Merge branch 'main' into ba/fa-195-guard-config
+- FA-195 covers the data a node's guard needs, found on three nodes
+
+## 0.175.11 (2026-12-31)
+
+### Other
+- Merge pull request #627 from SSmale/feat/fa-197-stop-ping
+- Merge branch 'main' into feat/fa-197-stop-ping
+- plan for the stop-hook ping filter (FA-197)
+
+## 0.175.10 (2026-12-31)
+
+### Other
+- Merge pull request #626 from SSmale/ba/fa-198-node-answers
+- add FA-198, a node floor's answered question stays closed
+
+## 0.175.9 (2026-12-31)
+
+### Other
+- Merge pull request #625 from SSmale/manager/ux-144-done
+- UX-144 done, the human's mouse check passed
+
+## 0.175.8 (2026-12-31)
+
+### Other
+- Merge pull request #624 from SSmale/manager/fa-186-handover
+- fold the node floors hand steps into FA-186; add FA-197
+
+## 0.175.7 (2026-12-31)
+
+### Other
+- Merge pull request #623 from SSmale/manager/fa-186-grid
+- drop the stale later line for UX-167
+- refine UX-167, the editable floor rules table, as FA-186's last step
+
+## 0.175.6 (2026-12-31)
+
+### Other
+- Merge pull request #622 from SSmale/manager/fa-186-stacks
+- Merge branch 'main' into manager/fa-186-stacks
+- Merge branch 'ba/fa-186-stacks' into manager/fa-186-stacks
+- FA-186 gains FA-195 (files a start needs) and FA-196 (real floors apart from the demo)
+
+## 0.175.5 (2026-12-31)
+
+### Fixes
+- the remote floor's age lines up with the first line of its bar (UX-144)
+- the demo bar keeps its height and a remote floor's ticking age is outside the selectable text (UX-144)
+
+### Other
+- Merge pull request #621 from SSmale/manager/ux-144
+- UX-144 passed QA, mouse check left for the human
+- Merge branch 'ux/ux-144-audit' into manager/ux-144
+
+## 0.175.4 (2026-12-31)
+
+### Other
+- Merge pull request #620 from SSmale/manager/fa-186-decided
+- record the FA-186 decisions: stack password step FA-193, enforcement later as FA-194
+
+## 0.175.3 (2026-12-31)
+
+### Other
+- Merge pull request #619 from SSmale/manager/node-floors
+- FA-186 epic and steps FA-187 to FA-192 from the node floors retro
+
+## 0.175.2 (2026-12-31)
+
+### Other
+- Merge pull request #618 from SSmale/manager/docs-backlog
+- Merge remote-tracking branch 'origin/main' into manager/docs-backlog
+- list FA-183, FA-184 and FA-185
+
+## 0.175.1 (2026-12-31)
+
+### Other
+- Merge pull request #617 from SSmale/manager/fa183-fa184-done
+- Merge remote-tracking branch 'origin/main' into manager/fa183-fa184-done
+- FA-183 and FA-184 done
+
+## 0.175.0 (2026-12-30)
+
+### Features
+- keep node floors in step with the building's guard, hooks and budget (FA-184)
+
+### Fixes
+- copy no other floor's id in a node's budget (FA-184)
+- compare every repeated start flag and keep a timed-out kill for recovery (FA-184)
+- sync node containers only, restart through start-floor.sh, never weaker (FA-184)
+
+### Other
+- Merge pull request #616 from SSmale/dev/fa-184
+- Merge branch 'main' into dev/fa-184
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge remote-tracking branch 'origin/main' into dev/fa-184
+
+## 0.174.3 (2026-12-30)
+
+### Fixes
+- node setup warns about a guard file it cannot write and goes on (FA-183)
+- node setup updates only the guard on a running floor and goes past a dead web page (FA-183)
+
+### Other
+- Merge pull request #615 from SSmale/dev/fa-183
+- Merge remote-tracking branch 'origin/main' into HEAD
+- FA-183 ticket and plan
+
+## 0.174.2 (2026-12-30)
+
+### Other
+- Merge pull request #614 from SSmale/ba/roadmap-drift
+- drop FA-138 from Next; list FA-182 and UX-186 in options
+
+## 0.174.1 (2026-12-30)
+
+### Other
+- Merge pull request #613 from SSmale/manager/docs-backlog
+- UX-147 done
+- Merge branches 'ux/ux-147-check', 'qa/ux-144-check', 'ba/ux-133-rescope' and 'dev/fa-182' into manager/docs-backlog
+- UX-147 UX check says aligned; file UX-186 for the clipped roof tip
+- UX-144 check fails on bar height, back to ready
+- re-scope UX-133 to the art not yet in the building
+- FA-182 to the backlog
+- FA-182 ticket and plan
+
+## 0.174.0 (2026-12-30)
+
+### Features
+- offline mode holds all agents and says when it is safe to disconnect (FA-181)
+
+### Other
+- Merge pull request #611 from SSmale/dev/fa-181
+- FA-181 status
+- merge main into FA-181
+- name the offline ticket FA-181 in code and docs
+
+## 0.173.8 (2026-12-30)
+
+### Other
+- Merge pull request #610 from SSmale/mgr/fa-181-ticket
+- FA-181 offline mode ticket, first in Now
+- FA-175 stays in review on the roadmap
+
+## 0.173.7 (2026-12-30)
+
+### Other
+- Merge pull request #609 from SSmale/mgr/roadmap-tidy
+- roadmap drops done UX-185; FA-179 listed in options as withdrawn
+
+## 0.173.6 (2026-12-30)
+
+### Other
+- Merge pull request #608 from SSmale/ba/roadmap-now
+- merge main into roadmap branch
+- roadmap Done lines match ticket status
+- roadmap accepts the cached-tokens block; fixes and safety is Now
+- roadmap lists FA-180
+- FA-180 docs pass ticket; FA-139 gates 1 and 4 decided
+- roadmap shows UX-185 done
+- FA-142 glab and wait for FA-140 and FA-141 recorded
+- FA-142 is fake-tested plus a docs note, no container
+
+## 0.173.5 (2026-12-29)
+
+### Other
+- Merge pull request #607 from SSmale/qa/ux-184-checked
+- UX-184 checked, done
+
+## 0.173.4 (2026-12-29)
+
+### Other
+- Merge pull request #606 from SSmale/sync/2026-12-29
+- publish factory/roles/_floor-rules.md
+
+## 0.173.3 (2026-12-29)
+
+### Other
+- Merge pull request #599 from SSmale/ba/roadmap-now
+- Merge branch 'main' into ba/roadmap-now
+- Merge branch 'ba/roadmap-now' into mgr/roadmap-push
+- FA-179 withdrawn, status later
+- FA-179 is ours to fix, the app included
+- FA-179 reopened at priority 1, find the cause of the interrupted banner
+- Merge remote-tracking branch 'origin/main' into ba/roadmap-now
+- FA-175 has a plan file, no plan: none
+- FA-175 built, in review; roadmap Now
+- FA-175 built, in review; roadmap Now
+
+## 0.173.2 (2026-12-29)
+
+### Other
+- Merge pull request #605 from SSmale/qa/fa-176-batch
+- Merge branch 'main' into qa/fa-176-batch
+- FA-176, FA-011, FA-178, FA-175 checked, done; FA-161 to human
+
+## 0.173.1 (2026-12-29)
+
+### Other
+- Merge pull request #604 from SSmale/qa/ux-185-checked
+- Merge branch 'main' into qa/ux-185-checked
+- UX-185 checked, done
+
+## 0.173.0 (2026-12-29)
+
+### Features
+- each cabinet shows if its agent runs, with Open terminal, Start and Stop (UX-185)
+
+### Fixes
+- Title Case for the cabinet's Open Terminal button (UX-185)
+
+### Other
+- Merge pull request #603 from SSmale/dev/ux-185
+
+## 0.172.1 (2026-12-29)
+
+### Other
+- Merge pull request #602 from SSmale/ba/ticket-cabinet-link
+- Merge branch 'main' into ba/ticket-cabinet-link
+- UX-185 adds the running state and Stop
+- UX-185 open a cabinet agent's terminal from the store room
+
+## 0.172.0 (2026-12-29)
+
+### Features
+- the break room Settings label opens Settings at once (UX-184)
+
+### Other
+- Merge pull request #601 from SSmale/dev/ux-184
+- Merge branch 'main' into dev/ux-184
+- plan for UX-184
+
+## 0.171.1 (2026-12-29)
+
+### Other
+- Merge pull request #600 from SSmale/ba/roadmap-fa175
+- roadmap Now takes FA-175, built and in review
+
+## 0.171.0 (2026-12-29)
+
+### Features
+- the timer parks a floor that reports idle twice on an unchanged board (FA-175)
+
+### Other
+- Merge pull request #598 from SSmale/dev/fa-175
+- Merge branch 'main' into dev/fa-175
+
+## 0.170.1 (2026-12-29)
+
+### Other
+- Merge pull request #597 from SSmale/ba/roadmap-now
+- FA-176, FA-011, FA-178 plan none (built before the plan rule)
+- FA-176, FA-011, FA-178 status review
+- FA-176, FA-011, FA-178 back to review (qa moves them on)
+- FA-173 done, FA-176/011/178 in check; roadmap Now is the cached-token increment
+- UX-184 Settings label opens Settings at once, UX-134 on hold
+- FA-179 on hold, the red banner is the app's own error
+- FA-161 covers every test instance and goes first, FA-179 limits the reload banner
+- FA-171 names gt and waits on the Gitea upgrade (BL-195 folded in)
+
+## 0.170.0 (2026-12-29)
+
+### Features
+- sandbox opens in the background; focus-check proves the front app is unchanged (FA-161)
+
+### Other
+- Merge pull request #596 from SSmale/dev/fa-161
+- Merge branch 'main' into dev/fa-161
+- Merge branch 'main' into dev/fa-161
+- focus-check in files.md and plan; FA-161 in review
+- FA-161 sandbox work in progress
+
+## 0.169.0 (2026-12-29)
+
+### Features
+- startup_weight.py reports what each role loads at start, heaviest first, on the Usage screen (FA-178)
+
+### Other
+- Merge pull request #595 from SSmale/dev/fa-178
+- Merge branch 'main' into dev/fa-178
+
+## 0.168.0 (2026-12-29)
+
+### Features
+- old state and inbox files move to a per-floor archive, never deleted (FA-011)
+
+### Other
+- Merge pull request #594 from SSmale/dev/fa-011
+- Merge branch 'main' into dev/fa-011
+
+## 0.167.0 (2026-12-29)
+
+### Features
+- per-agent token report (turns, context, cached, fresh) worst first in tokens.json and the Usage screen (FA-176)
+
+### Other
+- Merge pull request #593 from SSmale/dev/fa-176
+
+## 0.166.1 (2026-12-29)
+
+### Other
+- Merge pull request #592 from SSmale/qa/fa-174
+- merge main into qa/fa-174
+- FA-174 status done
+- FA-174 checked, done
+
+## 0.166.0 (2026-12-29)
+
+### Features
+- sweep --commands prints label removals for the community manager (FA-174)
+- roles run the conventions check; community manager drafts fixed-text findings; sweep count on the drafts screen (FA-174)
+
+### Fixes
+- Title Case for the convention findings line (FA-174)
+
+### Other
+- Merge pull request #591 from SSmale/ux/fa-174-audit
+- Merge branch 'main' into ux/fa-174-audit
+
 ## 0.165.3 (2026-12-29)
 
 ### Other

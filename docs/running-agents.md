@@ -118,9 +118,17 @@ is not a vault.
    floor's `-cm` agent run them (`gh issue edit`, `gh label`, `gh api` writes and `community.py send` stay refused for it).
    The App needs the permission **Issues: read and write** (GitHub, the App's settings, Permissions); without it the command says "GitHub refused (HTTP 403)".
    Comments stay drafts: only Send posts one.
+   Convention findings (FA-174): the community manager also runs `conventions.py draft <floor>` and `sweep <floor>`; a finding becomes a fixed-text draft, never a post (see `docs/conventions.md`).
 7. Test post: put a draft in `factory/state/<floor>/community/test.md` (first line the test repository's issue link, then the
    reply), open **Drafts**, press the link to check it opens the issue, then press **Send** twice. The comment shows the app's name. A token that has expired answers
    "GitHub refused the token": store a fresh one (step 3).
+
+### Old history leaves the live folders (FA-011)
+
+Once an hour the timer runs `factory/ageoff.py run`, which moves files older than the floor's `archive_days` (default 30; set it in
+the floor's entry of the floors config) from `factory/state/<floor>/` and its inbox to `factory/state/archive/<floor>/`, and logs each
+to `state/<floor>/ageoff.log`. Nothing is deleted. Try `python3 factory/ageoff.py plan <floor>` (moves nothing; also lists done
+tickets the BA can move to `docs/archive/`) and `restore <floor> <path>`. Agents never read the archive at start.
 
 ### Watching a repository for new issues and pull requests
 
@@ -164,6 +172,12 @@ refuses to start it without an `ssh_key`.
 **The agent can read its own key**, as it can its own token, and the guard cannot stop a script reading a file. Use a
 key for one repository and nothing else. HTTPS pushes use the token rule above.
 
+**Other secrets as environment variables** (a Cloudflare or GitLab token a floor's tools read). Store each in the Keychain
+(`security add-generic-password -s herdr-<name> -a "$USER" -w`, which prompts, so nothing is in your history), then give the
+floor `"env": {"CLOUDFLARE_API_TOKEN": "keychain:herdr-<name>"}` (or `op://vault/item/field`) in `factory/my/floors.json`.
+`gh-env.sh` exports them inside each agent's terminal when the agent starts (`envvars.py`), so you do not export anything
+yourself. Restart the floor's agents to pick up a change. A reference that does not resolve warns and is left unset.
+
 Never put a token in `floors.json`, a ticket or a message to an agent: the file holds the Keychain name only.
 
 **Who decides.** The BA settles a ticket's detail itself, or with its manager, who may ask ux or dev, and writes
@@ -182,6 +196,7 @@ three agents, and the manager decides. The file has a fixed shape (topic, chair,
 under the building) and tells the caretaker when the disk is 90% full or the load is
 over twice the cores, or the Go build cache passes 15 GB (Go only drops entries unused for five days). At 90% disk it runs `factory/clean.sh --yes`, which removes only rebuildable caches (CI runners, Docker build, Go build); no agent may delete
 anything else in Docker. Run the script without `--yes` to see what it would remove.
+It also removes Docker test leftovers (`qa-*` compose projects, test database containers named in a to-do), never the demo nodes, the trial stack or a dev database; and the test database volumes `budget-dev-*qa-data`, `budget-mgr-*-data` and numbered `budget-(dev|qa|ux)-N-data` (guard: the caretaker alone, `docker volume rm` as a command on its own). Other named volumes outside `down -v` still need you.
 
 **Team:** `floors.json` may list a floor's `roles`; by default it gets all of them. Idle agents use no tokens.
 
@@ -198,6 +213,7 @@ running floors' open questions in the question box, four at a time, each startin
 your answers back as the panel does. Each question says why it matters and what follows from each choice;
 "(Recommended)" is the asker's mark; the panel ticks it when the question opens, but nothing is sent until you press Send. `report.py` refuses a question without
 the why line or a choice without its consequence once, naming what is missing; sent again unchanged, it goes through.
+A question about a pull request or branch the same agent already asked about (open or answered, even reworded) is refused once too, pointing at the ANSWER files.
 Switched-on floors come first, then security, production and failing builds, then
 merges and blocks; planning questions last.
 The desk also sits in the building manager's office on the panel; ⚠ there means a box is open.
@@ -215,6 +231,13 @@ under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 
 ## The Stop hook (FA-056)
 `factory/stop-check.py` runs on every stop, before `on-stop.sh`. If the agent has a message of the human's with no reply, or its last report was `blocked` with no open ask or to-do, it blocks the stop once with the reason and the one `report.py` command to run. It asks once: while the agent is continuing because of the hook (`stop_hook_active`) it lets it stop. Managers, terminals outside a floor and any error in the check are left alone.
+
+## Parking (FA-175)
+A floor whose manager reports `idle` twice, with its board unchanged between the two reports, is **parked**: the timer
+sends it no `NEXT`, no wake and no BA grill, so an idle floor costs no tokens. It wakes (and counts again from nothing) when
+a ticket on its board changes, one of its questions is answered or dismissed, you write to it (a message or the panel's
+Send), or one of its agents is started. The mark is `factory/state/<floor>/parked.json` (never in the repository); a
+`done` or `blocked` report, a floor over its limit or on a weekly hold are never parked. `factory/parking.py` holds the rule.
 
 ## What the timer chases (FA-055)
 - A message from the human with no reply after 15 minutes: the floor manager is asked to review it, again after another 15 minutes, at most twice in all.

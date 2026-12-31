@@ -149,7 +149,7 @@ From the human's ideas on 2026-12-21: [UX-093](tickets/UX-093.md) click off a di
 ## R. A Stop hook against unanswered messages (decided: go, one retry)
 From `docs/research/unanswered-and-unflagged.md` option D: [FA-056](tickets/FA-056.md), ready. The human OK'd the hook change (one retry, `stop_hook_active` loop guard) on 2026-12-22. It catches an agent that stops without reporting, which [FA-054](tickets/FA-054.md) and [FA-055](tickets/FA-055.md) cannot.
 
-## S. Ideas taken from a third-party Herdr mod pack (idea; tickets drafted, not refined)
+## S. Ideas taken from a third-party Herdr mod pack (tickets ready, not in the week plan)
 Ideas only, no code (it is untrusted and built for another version). In order: [UX-116](tickets/UX-116.md) hide names, [UX-117](tickets/UX-117.md) go to the longest-waiting question, [UX-118](tickets/UX-118.md) review a branch read-only. Not wanted: editor, file explorer, search, database explorer, music, machine stats. Usage and cost per agent we already have (budget, Settings).
 
 ## T. Four backlog ideas (2026-12-23; the human says not for now; not refined, nothing asked)
@@ -168,8 +168,20 @@ Each remote is a project; a team member may have read, write or no access, set b
 ## W. Host idea: an "ignore detection" label for the attach shell (later; not refined)
 [FA-130](tickets/FA-130.md): the host app shows a "finished" pop-up for the shell the Terminal button opens, and has no way to mark a terminal as not an agent. Needs a host change (a label such as `detect=ignore`); FA-119 stays parked until then.
 
-## X. Edit a floor's rules from the Settings table (idea; not refined)
-[UX-167](tickets/UX-167.md): after the read-only table (UX-166), cells become editable and the building manager applies the change. Editing who can push or merge changes what the guard allows, so it needs the human's OK; which cells are safe from the panel, and a before-and-after with a way back, are open.
-
 ## Y. A read-only list of a forge's own issues in the panel (idea; not refined)
 After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that have no ticket file, for a GitHub or GitLab floor without the Gitea mirroring of FA-075. Needs a read path per forge and a read-only token; which forges and how fresh are open.
+
+## Z. The red "interrupted" banner (withdrawn; not refined)
+[FA-179](tickets/FA-179.md): the red banner in the live panel is the host app's own, so no work is done here. Reopen only if the human asks.
+
+## AA. Go offline holds this Mac's agents only (later; priority 2)
+[FA-182](tickets/FA-182.md): going offline holds the agents on this Mac and its Docker demo nodes; floors on remote machines carry on.
+
+## BB. The roof's back corner is cut off (idea; priority 3)
+[UX-186](tickets/UX-186.md): in the Building overview with many floors, the roof's top tip is clipped under the header. Follow-up to UX-147.
+
+## CC. Sync a node's floors.json settings from the building (idea; priority 3)
+[FA-185](tickets/FA-185.md): follow-up to FA-184, which syncs guard, permit, hooks and budget but not `floors.json`.
+
+## DD. Enforce that only the manager merges on a node (later; priority 3)
+[FA-194](tickets/FA-194.md): the node manager runs as its own system user; get the security view before refining.
