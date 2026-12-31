@@ -71,10 +71,8 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-198](tickets/FA-198.md) fix: a node floor's answered question stays closed (ready, priority 1)
 - [FA-206](tickets/FA-206.md) fix: an agent stopped on a pop-up is noticed, then cleared or reported (ready, priority 1; not in this week's plan)
 - [FA-208](tickets/FA-208.md) fix: a message that only names a deploy command can be sent (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
-- [FA-181](tickets/FA-181.md) offline mode: a Settings toggle holds all agents and says when it is safe to disconnect (flow, ready, priority 1, first)
+- [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
-- [FA-183](tickets/FA-183.md) node setup gets the current guard to real floors without stopping or wiping them (fix, review, priority 2)
-- [FA-184](tickets/FA-184.md) node floors stay in step with the building without hand copying (flow, review, priority 1)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
@@ -83,11 +81,9 @@ Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothi
 
 ## Next: see and check how floors are set (the human, 2026-12-26)
 - [UX-166](tickets/UX-166.md) a read-only table of every floor's rules and tools in Settings (ui, ready, priority 3)
-- [FA-136](tickets/FA-136.md) the UX role reads the human's UI foundation before designing (flow, done, priority 3)
 
 ## Next: Gitea and GitLab merge requests and tickets work for real (the human, 2026-12-26)
 Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: demo forges use throwaway tokens the demo makes; real floors use a bot account the human creates and keeps in the keychain.
-- [FA-140](tickets/FA-140.md) Gitea end to end in the demo (flow, ready, priority 1)
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, ready, priority 1; guard and hooks need the human's OK)
 - [FA-157](tickets/FA-157.md) the Gitea demo's pull request page 404s and the agent's reply is not shown in Gitea (fix, ready, priority 1; found by the FA-140 demo)
 - [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, ready, priority 2; agreed by the human; guard or permission edits still need their OK)
