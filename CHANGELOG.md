@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.15 (2026-12-31)
+
+### Other
+- Merge pull request #631 from SSmale/sync/2026-12-31
+- Merge branch 'main' into sync/2026-12-31
+- publish factory/guard.py, factory/test_rules.py, factory/roles/caretaker.md, docs/running-agents.md, factory/remote.py, factory/test_remote.py
+
 ## 0.175.14 (2026-12-31)
 
 ### Other
