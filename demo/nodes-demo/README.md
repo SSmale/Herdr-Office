@@ -28,6 +28,15 @@ and `hc read` return: each node with its state, floors and terminals, read-only.
 ## Remote floors of your own factory
 `scripts/setup-all.sh` makes the three nodes real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
 
+Claude login: run it with a long-lived token (`claude setup-token`) in `CLAUDE_CODE_OAUTH_TOKEN` and it writes `~/.claude-oauth-token` (mode 600, `herdr` user) on each node, saying `written` or `already there`. With none it says so, and names the nodes that need `docker compose exec -u herdr nodeN claude`, then `/login`. The agents on a node can read either login, and so can anyone who can enter the container.
+
+### After a restart
+1. `scripts/readd-machines.sh ~/.ssh/herdr-demo` if a card says `stale core id` (the nodes were rebuilt).
+2. `scripts/setup-all.sh`, with the token again if you use one: a restart empties the token file unless the container was created with `CLAUDE_CODE_OAUTH_TOKEN` set. A `/login` is kept.
+3. A provisioned node starts its dev and qa agents only when it starts with a login already there. A token written afterwards does not start them: `docker compose restart` does, if the login survives a restart.
+
+Facts that cost time: node terminals are addressed `node2/t6`, not by name; floors whose budget pace is `off` are not started; creating a repo on the demo Gitea needs its admin account (`root`).
+
 ## Testing without touching the human's stack (FA-158)
 Cause of the 2026-12-27 loss: a compose project is named after the folder (`nodes-demo`), and a git worktree has the same folder name, so a `docker compose up`
 from a worktree was the human's project and recreated its nodes, and every terminal on alpha, beta and gamma was lost.

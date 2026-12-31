@@ -5,11 +5,13 @@
 #   scripts/setup-all.sh
 #
 # In order: the demo key, the demo stack, the machines node1..3 in your hc, the Linux tea binary, the nodes' agents
-# (provision-agents.sh on a new node; this building's guard.py/permit.py on a stale one), the three floors, then a ready/state line per floor.
+# (provision-agents.sh on a new node; this building's guard.py/permit.py on a stale one), the Claude token, the three floors, then a ready/state line per floor.
 # The key (step 1) comes first so the nodes are started with it once and never restarted for it.
 # DEMO ONLY. Key: ~/.ssh/herdr-demo (made here if missing). The script never reads, copies or changes another key and refuses
 # a name outside herdr-demo*. Demo Gitea tokens are made by provision-agents.sh into factory/my/demo-tokens (not committed, never printed).
-# Claude login is yours: `docker compose exec -u herdr nodeN claude` then /login, once per node (the script ends by saying which).
+# Claude login is yours. Either set CLAUDE_CODE_OAUTH_TOKEN in the environment you run this from (a long-lived token from `claude
+# setup-token`): it is written to ~/.claude-oauth-token (mode 600) of each node's herdr user, readable by the agents there, and sent
+# on stdin only. Or `docker compose exec -u herdr nodeN claude` then /login (the script ends by saying which nodes need one).
 # Test hooks (fakes on PATH): SETUP_KEY, SETUP_BUILDING, SETUP_SCRIPTS, SETUP_VENDOR, TEA_URL; HC, DOCKER, PYTHON, SSH_KEYGEN.
 set -eu
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -98,6 +100,14 @@ for n in $stale; do # provision-agents.sh sends the committed files: send the on
   case " $fresh " in *" $n "*) echo "node$n provisioned" ;; *) echo "node$n guard updated" ;; esac
 done
 
+STEP="5b claude token"
+for n in 1 2 3; do
+  if [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then echo "node$n: no Claude token supplied"; continue; fi
+  did=$(printf %s "$CLAUDE_CODE_OAUTH_TOKEN" | dn $n sh -c 'umask 077; f=$HOME/.claude-oauth-token; t=$(cat); [ -n "$t" ] || exit 1
+if [ "$(cat "$f" 2>/dev/null)" = "$t" ]; then chmod 600 "$f"; echo "already there"; else rm -f "$f"; printf %s "$t" > "$f" && echo written; fi')
+  echo "node$n: Claude token $did"
+done
+
 STEP="6 floors"
 "$PYTHON" -I "$here/scripts/add-demo-floors.py" "$BUILDING"
 
@@ -123,6 +133,6 @@ done
 STEP=done
 login=
 for n in 1 2 3; do
-  [ -n "$(dn $n sh -c 'test -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" && echo y' 2>/dev/null)" ] || login="$login node$n"
+  [ -n "$(dn $n sh -c 'if [ -s "$HOME/.claude-oauth-token" ] || [ -s "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json" ]; then echo y; fi' 2>/dev/null)" ] || login="$login node$n"
 done
 [ -z "${login:-}" ] || echo "Claude login still needed (once per node):$login: docker compose exec -u herdr nodeN claude, then /login"
