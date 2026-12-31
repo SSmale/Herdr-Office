@@ -1,8 +1,10 @@
 """Per-agent Gitea accounts (FA-144): one user per floor and role, named `<floor>-<role>`, each with only the rights its role needs.
 
   gitea_roles.py names <floor>     the account, collaborator permission and token scopes of each role
+  gitea_roles.py refused <account> why that account's merge was refused, from the floor's merge mode (the node's `tea` prints it)
 
 Pure rules, standard library only; the scripts that talk to Gitea (demo gitea-tokens.sh, docs/gitea-floor-brief.md) follow them."""
+import json
 import os
 import re
 import sys
@@ -75,6 +77,16 @@ def may_merge(floor, floor_name, role):
     return True, "ok"
 
 
+def refusal(floors, account_name):
+    """What to tell the agent of `account_name` (<floor>-<role>) whose merge the server refused."""
+    floor, role = account_name.rsplit("-", 1)
+    entry = next((f for f in floors if f["id"].lower() == floor), {})
+    ok, reason = may_merge(entry, floor, role)
+    if ok:
+        reason = "the merge mode allows the manager, but the server refused: check main's merge whitelist"
+    return f"merge refused for {account_name}: {reason}"
+
+
 def account(floor, role, existing, bot):
     """(login, notice): the role's own account if it exists, else the floor's bot and a notice saying so."""
     name = username(floor, role)
@@ -107,6 +119,9 @@ def assignee_payload(floor, role):
 
 
 def main(argv):
+    if len(argv) == 3 and argv[1] == "refused":
+        print(refusal(json.loads((Path(__file__).parent / "my" / "floors.json").read_text())["floors"], argv[2]))
+        return 0
     if len(argv) != 3 or argv[1] != "names":
         print(__doc__)
         return 2
