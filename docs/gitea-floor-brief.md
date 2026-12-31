@@ -35,13 +35,92 @@ Rules your agents get: [roles/_gitea.md](../factory/roles/_gitea.md). Demo setup
   (`--add-assignees <floor>-dev`). A Gitea APPROVED review from a role's account counts as that role's approval
   (`merge_rules.approvals_from(..., role_accounts=)`); the `approved-by:` bot comment stays for floors without accounts.
   Merge: human gate on, only the human; off, only `<floor>-manager`.
-- **Real setup, scripted** (the human makes and keeps the tokens): as a Gitea admin, for each role run
-  `gitea admin user create --username <floor>-<role> --email <floor>-<role>@example.invalid --random-password --must-change-password=false`,
-  then add it to the repo (`PUT /repos/<org>/<floor>/collaborators/<user>` with `{"permission":"write"}` for manager and dev, `"read"` for
-  the rest), then as that user create a token (`gitea admin user generate-access-token --username <user> --scopes <scopes from the
-  names command> --token-name <user>`), and put it root-only (mode 600) in the node's token folder as `<user>`. The demo does all
-  this in `demo/nodes-demo/docker/gitea-tokens.sh`.
+- **Real setup:** the numbered steps in "Real setup, step by step" below. The human runs them and keeps the tokens.
+- **A refused merge:** on a node the `tea` wrapper adds why: the role and the floor's merge mode (`gitea_roles.may_merge`).
 - A leaked token is a to-do for the human (revoke and re-issue), not something you fix quietly.
+
+## Real setup, step by step
+For the human: run these once per floor, in one shell, as a Gitea admin. Set the values first. `auth` holds your admin token
+(Gitea: Settings, Applications), so it never appears in a command line.
+
+```sh
+GITEA=${GITEA:-https://gitea.example.invalid} ORG=${ORG:-factory} FLOOR=${FLOOR:-myfloor} HUMAN=${HUMAN:-your-gitea-user}
+API=$GITEA/api/v1
+[ -s auth ] || (umask 077; printf 'Authorization: token %s\n' "${ADMIN_TOKEN:-paste-it-here}" > auth)
+ROLES="manager dev ba qa sec infra"
+call() { curl -fsS -H @auth -H 'Content-Type: application/json' "$@"; }
+```
+
+### 1. Count forks against the repository limit
+In `app.ini` add the lines below (or set the environment variable `GITEA__repository__ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT=false`), then restart Gitea.
+It is `true` by default, and then an account limited to 0 repositories can still fork.
+
+```ini
+[repository]
+ALLOW_FORK_WITHOUT_MAXIMUM_LIMIT = false
+```
+
+### 2. Make the organisation and the floor's repository
+Skip what exists (the command then answers 409 or 422).
+
+```sh
+call -d "{\"username\":\"$ORG\",\"visibility\":\"private\"}" $API/orgs || true
+call -d "{\"name\":\"$FLOOR\",\"auto_init\":true,\"private\":true,\"default_branch\":\"main\"}" $API/orgs/$ORG/repos || true
+```
+
+### 3. Make one account per role
+Run on the Gitea server, as the user Gitea runs as.
+
+```sh
+for r in $ROLES; do
+  gitea admin user create --username $FLOOR-$r --email $FLOOR-$r@example.invalid --random-password --must-change-password=false
+done
+```
+
+### 4. Limit the accounts: no repository or organisation of their own
+
+```sh
+for r in $ROLES; do
+  call -X PATCH -d "{\"login_name\":\"$FLOOR-$r\",\"source_id\":0,\"max_repo_creation\":0,\"allow_create_organization\":false}" $API/admin/users/$FLOOR-$r
+done
+```
+
+### 5. Add them to the repository
+Manager and dev write, the others read.
+
+```sh
+for r in $ROLES; do
+  case $r in manager|dev) p=write ;; *) p=read ;; esac
+  call -X PUT -d "{\"permission\":\"$p\"}" $API/repos/$ORG/$FLOOR/collaborators/$FLOOR-$r
+done
+```
+
+### 6. Let the manager alone create repositories in the organisation
+Gitea cannot limit this right to one repository: the manager can create others in this organisation.
+
+```sh
+call -d "{\"name\":\"$FLOOR-managers\",\"permission\":\"read\",\"can_create_org_repo\":true,\"includes_all_repositories\":false,\"units\":[\"repo.code\",\"repo.issues\",\"repo.pulls\"]}" $API/orgs/$ORG/teams || true
+team=$(call "$API/orgs/$ORG/teams/search?q=$FLOOR-managers" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["data"][0]["id"])')
+call -X PUT $API/teams/$team/members/$FLOOR-manager
+```
+
+### 7. Make one token per account
+Run on the Gitea server. Each file goes to the node's root-only token folder (mode 600) under the account's name; delete it here after.
+
+```sh
+for r in $ROLES; do
+  case $r in manager) s=write:repository,write:issue,read:user,write:organization ;; dev|qa|sec) s=write:repository,write:issue,read:user ;; *) s=read:repository,write:issue,read:user ;; esac
+  (umask 077; gitea admin user generate-access-token --username $FLOOR-$r --token-name $FLOOR-$r --scopes $s --raw > $FLOOR-$r)
+done
+```
+
+### 8. Protect main
+Nobody pushes; only you merge. With the floor's human gate off, add `"$FLOOR-manager"` to `merge_whitelist_usernames`.
+
+```sh
+call -d "{\"rule_name\":\"main\",\"enable_push\":false,\"enable_merge_whitelist\":true,\"merge_whitelist_usernames\":[\"$HUMAN\"]}" $API/repos/$ORG/$FLOOR/branch_protections
+rm auth
+```
 
 ## Commands that exist
 - `hc exec --on <node> ...` runs on the node; `hc machine add|ls`; `hc send <floor>-<role> "<KEYWORD> ..."`; `hc label`.
