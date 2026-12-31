@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.32 (2026-12-31)
+
+### Other
+- Merge pull request #648 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- refile CLI version drift as FA-209, drop done tickets from the roadmap
+
 ## 0.175.31 (2026-12-31)
 
 ### Other
