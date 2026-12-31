@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.175.22 (2026-12-31)
+
+### Other
+- Merge pull request #638 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- add the floors.json read refusal ask to FA-149
+- refine UX-116, UX-117 and UX-118 to ready
+
+## 0.175.21 (2026-12-31)
+
+### Other
+- Merge pull request #637 from SSmale/ba/refine-idle
+- refine UX-186, UX-171 and FA-142 to ready
+
 ## 0.175.20 (2026-12-31)
 
 ### Other
