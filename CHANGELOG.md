@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.12 (2026-12-31)
+
+### Other
+- Merge pull request #628 from SSmale/ba/fa-195-guard-config
+- Merge branch 'main' into ba/fa-195-guard-config
+- FA-195 covers the data a node's guard needs, found on three nodes
+
 ## 0.175.11 (2026-12-31)
 
 ### Other
