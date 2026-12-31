@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.3 (2026-12-31)
+
+### Other
+- Merge pull request #619 from SSmale/manager/node-floors
+- FA-186 epic and steps FA-187 to FA-192 from the node floors retro
+
 ## 0.175.2 (2026-12-31)
 
 ### Other
