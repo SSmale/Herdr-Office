@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.175.30 (2026-12-31)
+
+### Other
+- Merge pull request #646 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- drop done FA-180 from the roadmap's Next
+
 ## 0.175.29 (2026-12-31)
 
 ### Other
