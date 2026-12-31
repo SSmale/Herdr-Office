@@ -1,5 +1,58 @@
 # Changelog
 
+## 0.175.27 (2026-12-31)
+
+### Other
+- Merge pull request #643 from SSmale/docs/plans-fa-198-201
+- Merge branches 'fix/fa-198-node-answers' and 'fix/fa-201-timer-steps' into docs/plans-fa-198-201
+- plan for isolating the timer's steps (FA-201)
+- plan for keeping a node floor's answered question closed (FA-198)
+
+## 0.175.26 (2026-12-31)
+
+### Other
+- Merge pull request #642 from SSmale/docs/fa-205-roadmap
+- list FA-205 on the roadmap
+
+## 0.175.25 (2026-12-31)
+
+### Other
+- Merge pull request #641 from SSmale/manager/fa-180-done
+- Merge branch 'main' into manager/fa-180-done
+- FA-180 is done
+
+## 0.175.24 (2026-12-31)
+
+### Other
+- Merge pull request #640 from SSmale/docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- rejoin a broken sentence in using.md (FA-180)
+- files.md, using.md and safety.md checked against the code (FA-180)
+
+## 0.175.23 (2026-12-31)
+
+### Other
+- Merge pull request #639 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- FA-205 follows the merge script's current rule
+- add FA-205, one setting for the human merge approval
+- add FA-204, a review send-back is not blocked
+
+## 0.175.22 (2026-12-31)
+
+### Other
+- Merge pull request #638 from SSmale/ba/refine-idle
+- Merge branch 'main' into ba/refine-idle
+- add the floors.json read refusal ask to FA-149
+- refine UX-116, UX-117 and UX-118 to ready
+
+## 0.175.21 (2026-12-31)
+
+### Other
+- Merge pull request #637 from SSmale/ba/refine-idle
+- refine UX-186, UX-171 and FA-142 to ready
+
 ## 0.175.20 (2026-12-31)
 
 ### Other
