@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.175.8 (2026-12-31)
+
+### Other
+- Merge pull request #624 from SSmale/manager/fa-186-handover
+- fold the node floors hand steps into FA-186; add FA-197
+
 ## 0.175.7 (2026-12-31)
 
 ### Other
