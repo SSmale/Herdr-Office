@@ -62,6 +62,7 @@ Try it: FA-135: a command that only mentions the desk script's give, answer or d
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [UX-186](tickets/UX-186.md) fix: the roof's top tip is cut off in the Building overview (ready, priority 1)
 - [FA-203](tickets/FA-203.md) fix: flaky panel e2e tests (ready, priority 1)
+- [FA-204](tickets/FA-204.md) fix: a review send-back is not reported as blocked (ready, priority 1; not in this week's plan)
 - [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
 - [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (plan waits on approval, priority 1)
 - [FA-202](tickets/FA-202.md) fix: the sync check compares node start flags (ready, priority 1)
