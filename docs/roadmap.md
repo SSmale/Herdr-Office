@@ -60,6 +60,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [UX-186](tickets/UX-186.md) fix: the roof's top tip is cut off in the Building overview (ready, priority 1)
 - [FA-203](tickets/FA-203.md) fix: flaky panel e2e tests (ready, priority 1)
 - [FA-201](tickets/FA-201.md) fix: one bad file does not stop the timer (ready, priority 1)
 - [FA-199](tickets/FA-199.md) safety: the guard holds Gitea merges (plan waits on approval, priority 1)
@@ -87,7 +88,7 @@ Order: Gitea proof first, then GitLab parity. Decided by the human 2026-12-26: d
 - [FA-141](tickets/FA-141.md) forge comment rules and role approvals (flow, ready, priority 1; guard and hooks need the human's OK)
 - [FA-157](tickets/FA-157.md) the Gitea demo's pull request page 404s and the agent's reply is not shown in Gitea (fix, ready, priority 1; found by the FA-140 demo)
 - [FA-144](tickets/FA-144.md) each agent its own Gitea account and token, the manager may create its floor's repo (safety, ready, priority 2; agreed by the human; guard or permission edits still need their OK)
-- [FA-142](tickets/FA-142.md) GitLab parity (flow, refine, priority 2)
+- [FA-142](tickets/FA-142.md) GitLab parity (flow, ready, priority 2)
 - assumed: run the existing Gitea flow end to end (tickets FA-075, review FA-076, merge rules FA-077) and fix what breaks, then GitLab parity (from product page)
 - assumed: a self-hosted GitLab CE container in the demo, like Gitea; if too heavy for this Mac, GitLab stays fake-tested with a docs note (from product page)
 - assumed: the open try-it tickets FA-106, FA-115, FA-116 and FA-129 become one to-do for the human with steps (from product page)
@@ -158,7 +159,7 @@ Not refined, nothing asked about them. Order of work is each ticket's `priority:
 - [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)
 - [UX-169](tickets/UX-169.md): a message box with Send and Escalate in the open to-do dialog (ui, ready, priority 7; after Now and UX-095)
 - [UX-170](tickets/UX-170.md): an Open in <forge> button on a ticket kept in Gitea, GitLab or GitHub (ui, ready, priority 8; the read-only list of foreign issues comes later)
-- [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, refine, priority 2; epic UX-107, after UX-133)
+- [UX-171](tickets/UX-171.md): new store room and break room door sprites from the human's reference, mockup first (ui, ready, priority 2; epic UX-107, after UX-133)
 - [FA-143](tickets/FA-143.md): `remote.py provision` brings a remote host up to one baseline, so the BA runs on the Windows node with no Windows-only code (flow, ready, priority 3; the human confirms each host)
 - [FA-145](tickets/FA-145.md): the demo floors' restart steps are true: setup-all.sh logs nodes in with a supplied token (docs, ready, priority 3)
 - [FA-146](tickets/FA-146.md): the front-desk box can escalate a question, never lists an id twice, and can close a moot one (flow, ready, priority 4; needs the human's OK for any `permit.py` change)
