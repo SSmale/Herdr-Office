@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.175.6 (2026-12-31)
+
+### Other
+- Merge pull request #622 from SSmale/manager/fa-186-stacks
+- Merge branch 'main' into manager/fa-186-stacks
+- Merge branch 'ba/fa-186-stacks' into manager/fa-186-stacks
+- FA-186 gains FA-195 (files a start needs) and FA-196 (real floors apart from the demo)
+
 ## 0.175.5 (2026-12-31)
 
 ### Fixes
