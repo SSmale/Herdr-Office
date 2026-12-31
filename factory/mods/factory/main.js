@@ -3462,26 +3462,35 @@ export default class Factory extends View {
   }
 
   remoteLine(floor, rem) {
-    return `On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.liveLine(rem)}${this.state?.[floor.id]?.mirrorFrom ? ` · tickets from ${this.state[floor.id].mirrorFrom}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`;
+    return `On ${rem.machine}${floor.node_agents ? "" : ", read-only"} · ${rem.terminals.length} terminals (${rem.terminals.filter((t) => t.state === "live").length} live)${rem.branch ? ` · ${rem.branch}: ${rem.commit}` : ""}${this.state?.[floor.id]?.mirrorFrom ? ` · tickets from ${this.state[floor.id].mirrorFrom}` : ""}${this.ci[floor.id]?.note ? ` · ${this.ci[floor.id].note}` : ""}${this.state?.[floor.id]?.notReady ? ` · Start floor will say: ${this.state[floor.id].notReady}` : ""}`;
+  }
+
+  // UX-144: selectable text (Cmd+C copies it); the same id and text on a refresh keeps the selection
+  barView(floor, lines) {
+    this.barSelectable = true;
+    return div().min_w(0).text_size(11).line_height("15px")
+      .child(TextView.html(`demo-bar-${floor.id}`, barHtml(lines)).selectable());
   }
 
   // the line above the floor while its demo is starting, up or broken: address and sign-in
   demoLine(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) { this.barSelectable = true; return div().flex_none().px(10).py(4).bg(C.pale).child(TextView.html(`demo-bar-${floor.id}`, barHtml([this.remoteLine(floor, rem)])).selectable()); }
+    if (rem) {
+      const live = this.liveLine(rem).replace(/^ · /, "");
+      return h_flex().flex_none().gap(8).px(10).py(4).bg(C.pale)
+        .child(this.barView(floor, [this.remoteLine(floor, rem)]).flex_1())
+        .when(!!live, (e) => e.child(label(live, 11, C.ink).flex_none()));
+    }
     const app = this.apps[floor.id];
     const lines = demoBarLines(floor.id, app);
     if (!lines) return null;
-    // UX-144: selectable text (Cmd+C copies it); the same id and text on a refresh keeps the selection
-    this.barSelectable = true;
-    return div().flex_none().px(10).py(4).bg(app.status === "failed" ? C.rose : C.pale)
-      .child(TextView.html(`demo-bar-${floor.id}`, barHtml(lines)).selectable());
+    return div().flex_none().px(10).py(4).bg(app.status === "failed" ? C.rose : C.pale).child(this.barView(floor, lines));
   }
 
   // UX-144: what the bar above a floor shows, as plain text (the remote floor's line included)
   barText(floor) {
     const rem = this.apps[`remote:${floor.id}`];
-    if (rem) return this.remoteLine(floor, rem);
+    if (rem) return [this.remoteLine(floor, rem), this.liveLine(rem).replace(/^ · /, "")].filter(Boolean).join("\n");
     return (demoBarLines(floor.id, this.apps[floor.id]) ?? []).join("\n");
   }
 
