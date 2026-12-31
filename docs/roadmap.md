@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 2026-12-30
+Updated 2026-12-31
 
 Bug fixes (category `fix`) rank high: they go before everything below, at priority 1.
 
@@ -62,6 +62,8 @@ Try it: FA-135: a command that only mentions the desk script's give, answer or d
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
 - [FA-181](tickets/FA-181.md) offline mode: a Settings toggle holds all agents and says when it is safe to disconnect (flow, ready, priority 1, first)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
+- [FA-183](tickets/FA-183.md) node setup gets the current guard to real floors without stopping or wiping them (fix, review, priority 2)
+- [FA-184](tickets/FA-184.md) node floors stay in step with the building without hand copying (flow, review, priority 1)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.

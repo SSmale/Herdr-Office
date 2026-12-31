@@ -182,3 +182,6 @@ After [UX-170](tickets/UX-170.md) (the Open in forge button): show issues that h
 
 ## BB. The roof's back corner is cut off (idea; priority 3)
 [UX-186](tickets/UX-186.md): in the Building overview with many floors, the roof's top tip is clipped under the header. Follow-up to UX-147.
+
+## CC. Sync a node's floors.json settings from the building (idea; priority 3)
+[FA-185](tickets/FA-185.md): follow-up to FA-184, which syncs guard, permit, hooks and budget but not `floors.json`.
