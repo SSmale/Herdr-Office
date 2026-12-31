@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.175.24 (2026-12-31)
+
+### Other
+- Merge pull request #640 from SSmale/docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- Merge branch 'main' into docs/fa-180-docs-pass
+- rejoin a broken sentence in using.md (FA-180)
+- files.md, using.md and safety.md checked against the code (FA-180)
+
 ## 0.175.23 (2026-12-31)
 
 ### Other
