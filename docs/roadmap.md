@@ -60,6 +60,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
+- [UX-188](tickets/UX-188.md) fix: a to-do that asks for a plan approval has a button that opens the plan (ready, priority 1; not in this week's plan)
 - [UX-187](tickets/UX-187.md) fix: the Gazette scrolls and nothing on it overlaps (ready, priority 1; not in this week's plan)
 - [UX-186](tickets/UX-186.md) fix: the roof's top tip is cut off in the Building overview (ready, priority 1)
 - [FA-203](tickets/FA-203.md) fix: flaky panel e2e tests (ready, priority 1)
