@@ -67,7 +67,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 
 Shared across lanes: `health.py` (FA-201, FA-209, FA-211), `desk.py` (FA-198, UX-172), `sync-nodes.py` (FA-202 with FA-188 in flight).
 
-Can start without approval: FA-203, FA-199, FA-201, UX-187, FA-202, UX-188, FA-198, FA-215, UX-133. The other 15 need their plan (`tickets/<ID>.plan.md`) approved by Saturday 2 Jan; FA-208 and FA-218 are also the OK to change `guard.py`.
+Can start without approval: FA-203, FA-199, FA-201, UX-187, FA-202, UX-188, FA-198, FA-215, UX-133. The other 15 plans were approved by the human on 2027-01-01, with the OK to change `guard.py` for FA-208 and FA-218.
 
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
@@ -175,6 +175,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [UX-190](tickets/UX-190.md): the ticket screen shows epics, subtasks, links and depends-on; workflow, backlog, roadmap and options overlap (idea)
 - [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
