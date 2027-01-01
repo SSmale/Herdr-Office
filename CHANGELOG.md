@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.9 (2027-01-01)
+
+### Other
+- Merge pull request #674 from SSmale/mgr/fa-218-ok
+- FA-218 record the sign-off for the guard change
+
 ## 0.177.8 (2027-01-01)
 
 ### Fixes
