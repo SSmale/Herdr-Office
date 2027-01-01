@@ -77,6 +77,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-211](tickets/FA-211.md) fix: a node floor's stale ticket copy is shown and not counted as ready (ready, priority 1; not in this week's plan)
 - [FA-213](tickets/FA-213.md) fix: a to-do that is a decision, an unrunnable command or a repeat is caught when filed (ready, priority 1; not in this week's plan)
 - [FA-214](tickets/FA-214.md) fix: a to-do already done closes itself (ready, priority 1; not in this week's plan)
+- [FA-215](tickets/FA-215.md) fix: a question waiting at the front desk pings the phone (ready, priority 1; not in this week's plan)
 - [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md)
