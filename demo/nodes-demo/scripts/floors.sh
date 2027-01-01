@@ -26,6 +26,9 @@ fi
 
 # The source is only stopped and read: its volumes are mounted read-only and its containers only copied from.
 SRC=${MOVE_FROM:-nodes-demo}
+if [ "$FLOORS_PROJECT" != nodes-floors ]; then
+  case ${MOVE_FROM:-} in ''|nodes-demo|nodes-floors) die "a test copy moves only out of a test stack: set MOVE_FROM to its project (not nodes-demo or nodes-floors)" ;; esac
+fi
 HC=${HC:-hc}
 ids() { docker ps -aq --filter "label=com.docker.compose.project=$1" ${2:+--filter "label=com.docker.compose.service=$2"}; }
 ! docker volume inspect "$SRC-kept" >/dev/null 2>&1 || die "already moved out of $SRC; finish with scripts/floors.sh setup"

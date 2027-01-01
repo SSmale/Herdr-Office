@@ -72,8 +72,8 @@ from a worktree was the human's project and recreated its nodes, and every termi
 - A test or QA run: `DEMO_PROJECT=qa-x scripts/qa-demo.sh up` (and `down` when done; `ps` to look). Its own containers, volumes and network, and every host port
   moved by `DEMO_PORT_OFFSET` (default 1..899 worked out from the name), so it cannot clash with the default stack. The script refuses the default project.
   `scripts/demo-env.sh` holds the logic (`DEMO_DRY_RUN=1 DEMO_PROJECT=qa-x scripts/qa-demo.sh up` prints the command); `factory/test_demo_project.py` tests it.
-- The test scripts that act on a running stack (`test-agent`, `-demo-pr`, `-facts`, `-observer`, `-restart`, `-tokens`, and `replies-live.sh`) pick the project as `demo.sh` does (`DEMO_PROJECT`, or `COMPOSE_PROJECT_NAME`) and refuse what it refuses: a `nodes-demo` that still holds the real floors or their old copies (`scripts/demo-only.sh`). `test-facts.sh` takes back the commit it makes.
-- A test copy of the real floors' stack (`FLOORS_PROJECT=qa-f scripts/floors.sh ...`) adds its machines to `hc` as `qa-f-node1..3`, runs `setup` only from a building without the real floors (`SETUP_BUILDING=<checkout>`) and never runs `remote.py state`.
+- The test scripts that act on a running stack (`test-agent`, `-demo-pr`, `-facts`, `-observer`, `-restart`, `-tokens`, and `replies-live.sh`) pick the project as `demo.sh` does (`DEMO_PROJECT`, or `COMPOSE_PROJECT_NAME`) and refuse what it refuses: a `nodes-demo` that still holds the real floors or their old copies (`scripts/demo-only.sh`). `test-facts.sh` takes back the commit it makes. `provision-agents.sh`, `web-stop.sh`, `web-start.sh`, `ensure-poller.sh`, `seed-demo-pr.sh`, `gitea-e2e.py`, `add-to-my-app.sh` and `readd-machines.sh` run by hand do the same.
+- A test copy of the real floors' stack (`FLOORS_PROJECT=qa-f scripts/floors.sh ...`) adds its machines to `hc` as `qa-f-node1..3`, runs `setup` only with a building without the real floors (`SETUP_BUILDING=<checkout>`) and never runs `remote.py state`; `floors.sh move` for it needs `MOVE_FROM=<a test project>`.
 - Never run a bare `docker compose up` from a worktree: use `qa-demo.sh`.
 - dev and qa terminals: real agents when a Claude login is supplied (`CLAUDE_CODE_OAUTH_TOKEN`, or `/login` in the node) and the node is provisioned
   (`scripts/floors.sh setup`); they are started again by the node itself after a restart. Without a login the dummy stays and its first line says `DUMMY agent`.
@@ -107,13 +107,13 @@ Put your Anthropic key in a file `.env` at the repo root (gitignored, never comm
 into a private file for the manager and out of the environment (the dev/qa terminals never see it).
 - **With the key:** each floor's `<floor>-manager` terminal runs real Claude Code (sonnet) in the floor's repo. The agent answers with
   `gitea-comment <pr> <text>`, the only thing that writes to Gitea (comment starts with `[agent]`, which the poller ignores).
-  `floors.sh setup` opens one pull request, "Demo: say hello", in `factory/alpha` and prints its URL (`scripts/seed-demo-pr.sh` prints it again; reused, never made twice). The repos are private: log in as root / toor first, or the page is a 404.
+  `floors.sh setup` opens one pull request, "Demo: say hello", in `factory/alpha` and prints its URL (`scripts/floors.sh setup` prints it again; reused, never made twice). The repos are private: log in as root / toor first, or the page is a 404.
 - **The poller (FA-115):** a small Go program (`poller/`, standard library), started whenever the Gitea read token exists (no model key
   needed), checks the floor's repo every 30 s (`INTERVAL`) for new issues, pull requests and comments. It types a number and a link, never the
   text, into a terminal: `ISSUE #n <link>` to manager, `REVIEW PR #n <link>` to qa, `COMMENT PR #n <link>` to dev (`COMMENT ISSUE` to manager); a role the floor lacks falls back to manager.
   Comments count only from `root` (`DEMO_COMMENTERS_<FLOOR>`). It remembers what it announced in `/home/herdr/.poller/state-*`.
   Try it: log in at http://localhost:3000 (root / toor), open the URL `scripts/seed-demo-pr.sh` prints (the list is http://localhost:3000/factory/alpha/pulls), comment, watch alpha-dev (the page also shows the last comment seen).
-  Poller dead (Go's GC can crash it under qemu, and the restart loop with it)? `scripts/ensure-poller.sh` starts it where it is down; `floors.sh setup` runs it.
+  Poller dead (Go's GC can crash it under qemu, and the restart loop with it)? `scripts/floors.sh setup` starts it where it is down (`scripts/ensure-poller.sh` does it for the demo).
   Check both steps (page opens, the agent's `[agent]` reply appears as a comment on the PR): `scripts/test-demo-pr.sh [seconds]` (demo up, an agent logged in on node1).
   Test the poller: `docker run --rm -v $PWD/poller:/w -w /w golang:1.20 go test ./...`; after a restart: `scripts/test-restart.sh`.
 - **Without the key:** nothing breaks; all terminals, including the managers, are the dummy agent (the poller still runs).

@@ -4,6 +4,9 @@
 #   scripts/seed-demo-pr.sh          prints:  http://localhost:3000/factory/alpha/pulls/<n>
 # Test hooks: DEMO_GITEA (port, default 3000), DEMO_REPO_ALPHA (default factory/alpha), CURL.
 set -eu
+cd "$(dirname "$0")/.."
+# run by hand it picks and refuses a stack as demo.sh does; setup-all.sh and stack-up.sh say STACK_CALL=1 and have chosen already
+[ "${STACK_CALL:-}" = 1 ] || . scripts/demo-only.sh
 DEMO_USER=${DEMO_ADMIN_USER:-root}; DEMO_PW=${DEMO_ADMIN_PW:-$(printf "to%s" or)}  # demo admin login; override with DEMO_ADMIN_USER/DEMO_ADMIN_PW
 PORT=${DEMO_GITEA:-3000}; REPO=${DEMO_REPO_ALPHA:-factory/alpha}; CURL=${CURL:-curl}
 API=http://localhost:$PORT/api/v1; BRANCH=demo-hello; TITLE="Demo: say hello"

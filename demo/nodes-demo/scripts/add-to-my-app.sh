@@ -4,8 +4,10 @@
 # its manager/dev/qa terminals under that machine. Idempotent. Usage: scripts/add-to-my-app.sh [private-key (default ~/.ssh/id_ed25519)]
 # The floors are named "<floor> (remote)" (space.rename) only when the app is open and the name does not already end in (remote). Tabs still named 1/2/3 are named Manager/Dev/QA.
 set -eu
-. "$(dirname "$0")/not-floors.sh"
 key=${1:-$HOME/.ssh/id_ed25519}
+case $key in /*) ;; *) key=$PWD/$key ;; esac
+cd "$(dirname "$0")/.."
+. scripts/demo-only.sh
 [ -f "$key" ] || { echo "no private key $key (pass it as the first argument; its .pub must be the DEMO_HUMAN_KEY given to demo.sh)" >&2; exit 1; }
 HC=${HC:-hc}; APP=${APP:-herdr-app}
 i=0; fail=0

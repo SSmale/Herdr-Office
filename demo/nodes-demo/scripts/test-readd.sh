@@ -15,7 +15,7 @@ F
 chmod +x "$d/bin/hc"
 SECRET="ssh-ed25519 AAAAsecretbodyxyz"
 printf '%s\n' "$SECRET" > "$d/key"
-LOG="$d/log" PATH="$d/bin:$PATH" HC=hc APP=/nonexistent sh "$here/readd-machines.sh" "$d/key" > "$d/out" 2>&1 || true
+DEMO_PROJECT=nd-readd LOG="$d/log" PATH="$d/bin:$PATH" HC=hc APP=/nonexistent sh "$here/readd-machines.sh" "$d/key" > "$d/out" 2>&1 || true
 grep -q "machine rm demo2" "$d/log" && grep -q "machine rm demo3" "$d/log" || { echo "FAIL: stale entries not forgotten"; exit 1; }
 ! grep -q "machine rm demo1" "$d/log" || { echo "FAIL: connected entry forgotten"; exit 1; }
 ! grep -rq "AAAAsecretbodyxyz" "$d/out" "$d/log" || { echo "FAIL: key text leaked"; exit 1; }

@@ -62,9 +62,9 @@ class Fake(unittest.TestCase):
         p = self.tmp / "calls.log"
         return p.read_text().splitlines() if p.exists() else []
 
-    def live(self, volumes=("nodes-demo_claude1", "nodes-demo_gitea-data")):
+    def live(self, volumes=("nodes-demo_claude1", "nodes-demo_gitea-data"), project="nodes-demo"):
         """Today: the real floors run in the nodes-demo project."""
-        (self.tmp / "containers").write_text("".join(f"old{n} nodes-demo node{n}\n" for n in (1, 2, 3)))
+        (self.tmp / "containers").write_text("".join(f"old{n} {project} node{n}\n" for n in (1, 2, 3)))
         (self.tmp / "volumes").write_text("".join(v + "\n" for v in volumes))
 
 
@@ -166,10 +166,68 @@ class DemoTests(Fake):
 
 class TestCopyMove(Fake):
     def test_a_test_copy_never_forgets_the_real_machines(self):
-        self.live()
-        r = self.sh("floors.sh", "move", FLOORS_PROJECT="qa-f")
+        self.live(volumes=("qa-src_claude1",), project="qa-src")
+        r = self.sh("floors.sh", "move", FLOORS_PROJECT="qa-f", MOVE_FROM="qa-src")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual([c for c in self.calls() if c.startswith("hc")], [f"hc machine rm qa-f-node{n}" for n in (1, 2, 3)])
+
+
+    def test_a_test_copy_never_takes_a_real_stack_as_its_source(self):
+        self.live()
+        for env in ({}, {"MOVE_FROM": "nodes-demo"}, {"MOVE_FROM": "nodes-floors"}):
+            r = self.sh("floors.sh", "move", FLOORS_PROJECT="qa-f", **env)
+            self.assertNotEqual(r.returncode, 0, env)
+            self.assertIn("MOVE_FROM", r.stderr)
+        self.assertEqual(self.calls(), [])
+
+
+BY_HAND = (("sh", "provision-agents.sh"), ("sh", "web-stop.sh"), ("sh", "web-start.sh"), ("sh", "ensure-poller.sh"), ("sh", "seed-demo-pr.sh"),
+           ("sh", "add-to-my-app.sh"), ("sh", "readd-machines.sh"), ("python3", "gitea-e2e.py"))
+
+
+class ByHand(Fake):
+    def setUp(self):
+        super().setUp()
+        for name in ("curl", "sleep"):
+            (self.tmp / "bin" / name).write_text('#!/bin/sh\nexit 0\n')
+            (self.tmp / "bin" / name).chmod(0o755)
+        (self.tmp / "key").write_text("not a key")
+        self.env.update({"APP": "/nonexistent", "DEMO_GITEA": "1", "PYTHONDONTWRITEBYTECODE": "1"})
+
+    def run_by_hand(self, shell, name, **env):
+        args = [str(self.tmp / "key")] if name in ("add-to-my-app.sh", "readd-machines.sh") else []
+        return subprocess.run([shell, f"scripts/{name}", *args], cwd=DEMO, env={**self.env, **env}, capture_output=True, text=True, timeout=60)
+
+    def acted(self):
+        return [c for c in self.calls() if not c.startswith("docker volume") and not c.startswith("docker ps") and not c.startswith("docker cp")]
+
+    def test_refused_on_the_real_floors_and_on_the_stack_that_still_holds_them(self):
+        for env, volumes in (({"DEMO_PROJECT": "nodes-floors"}, ()), ({"COMPOSE_PROJECT_NAME": "nodes-floors"}, ()),
+                             ({}, ("nodes-demo_claude1",)), ({}, ("nodes-demo-kept",))):
+            self.live(volumes=volumes)
+            for shell, name in BY_HAND:
+                with self.subTest(script=name, env=env, volumes=volumes):
+                    r = self.run_by_hand(shell, name, **env)
+                    self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+                    self.assertRegex(r.stderr, "real floors|nodes-floors")
+        self.assertEqual(self.acted(), [])
+
+    def test_the_named_demo_project_is_the_one_acted_on(self):
+        self.live()
+        (self.tmp / "bin" / "docker").write_text('#!/bin/sh\necho "$COMPOSE_PROJECT_NAME $*" >> "$FAKE/calls.log"\n')
+        self.run_by_hand("sh", "web-stop.sh", DEMO_PROJECT="qa-x")
+        self.assertTrue(self.calls())
+        self.assertEqual({c.split()[0] for c in self.calls()}, {"qa-x"})
+
+    def test_the_stacks_own_scripts_can_still_call_them(self):
+        self.live()
+        r = self.run_by_hand("sh", "web-stop.sh", STACK_CALL="1", COMPOSE_PROJECT_NAME="nodes-floors")
+        self.assertNotIn("refused", r.stderr)
+        self.assertTrue(self.acted())
+        setup = (DEMO / "scripts/setup-all.sh").read_text()
+        for name in ("provision-agents.sh", "seed-demo-pr.sh", "ensure-poller.sh"):
+            self.assertRegex(setup, f"STACK_CALL=1 [^\\n]*sh [^\\n]*{name}")
+        self.assertIn("STACK_CALL=1 sh scripts/web-start.sh", (DEMO / "scripts/stack-up.sh").read_text())
 
 
 class DemoReset(Fake):

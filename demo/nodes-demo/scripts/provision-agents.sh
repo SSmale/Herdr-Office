@@ -17,6 +17,9 @@
 # Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
 # BUILDING needs factory/my/budget.json; factory/my/gateway.env is copied only if it exists (never committed).
 set -eu
+cd "$(dirname "$0")/.."
+# run by hand it picks and refuses a stack as demo.sh does; setup-all.sh and stack-up.sh say STACK_CALL=1 and have chosen already
+[ "${STACK_CALL:-}" = 1 ] || . scripts/demo-only.sh
 : "${BUILDING:?path of the factory checkout}" "${TEA_BIN:?tea binary for linux amd64}"
 GITEA=http://localhost:${DEMO_GITEA:-3000}/api/v1
 TOKEN_DIR=${TOKEN_DIR:-.tokens} # setup-all.sh keeps them under factory/my

@@ -248,6 +248,19 @@ class SetupAll(unittest.TestCase):
         self.assertEqual(floors.read_text(), before)
         self.assertEqual([c for c in self.calls()[calls:] if c.startswith("remote")], [])
 
+    def test_a_test_copy_without_a_building_of_its_own_does_nothing(self):
+        scripts = self.tmp / "repo" / "demo" / "nodes-demo" / "scripts"  # a copy: the default building is then inside tmp
+        scripts.mkdir(parents=True)
+        for name in ("setup-all.sh", "floors-env.sh", "stacks.sh"):
+            shutil.copy(SCRIPT.parent / name, scripts / name)
+        env = {**self.env, "FLOORS_PROJECT": "qa-f"}
+        del env["SETUP_BUILDING"]
+        done = subprocess.run(["sh", str(scripts / "setup-all.sh")], env=env, capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("SETUP_BUILDING", done.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.tmp / "ssh" / "herdr-demo").exists())
+
     def test_the_state_reader_is_given_the_same_hc(self):
         (self.tmp / "building" / "factory" / "remote.py").write_text("import os\nopen(os.environ['FAKE'] + '/calls.log', 'a').write('remote-hc ' + os.environ.get('HC', '') + '\\n')\n")
         self.env.pop("HC")

@@ -35,6 +35,7 @@ case $(basename "$DEMO_HUMAN_KEY") in herdr-demo*) ;; *) STEP=key; die "refused:
 cd "$here"
 . "$here/scripts/floors-env.sh"
 . "$here/scripts/stacks.sh"
+[ -z "$FLOORS_NODE_PREFIX" ] || [ -n "${SETUP_BUILDING:-}" ] || die "a test copy needs a building of its own: set SETUP_BUILDING=<checkout without the real floors>"
 compose() { "$DOCKER" compose "$@"; }
 dn() { n=$1; shift; compose exec -T -u herdr "node$n" "$@"; } # run as herdr on node N
 
@@ -100,7 +101,7 @@ done
 for n in $fresh; do case " $stale " in *" $n "*) ;; *) stale="$stale $n" ;; esac; done
 if [ -n "$fresh" ]; then
   [ -r "$BUILDING/factory/my/budget.json" ] || die "factory/my/budget.json is missing: run factory/setup.sh first"
-  NODES=${fresh# } BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
+  STACK_CALL=1 NODES=${fresh# } BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null
 fi
 for n in $stale; do # provision-agents.sh sends the committed files: send the ones in this working tree, then rebuild the node's hooks from them
   kept=
@@ -126,10 +127,10 @@ STEP="6 floors"
 "$PYTHON" -I "$here/scripts/add-demo-floors.py" "$BUILDING"
 
 STEP="6b demo pull request"  # FA-157: one open pull request to comment on, so the README link opens
-pr=$(sh "$here/scripts/seed-demo-pr.sh" 2>&1) && echo "Demo pull request: $pr (log in first: root / toor)" || echo "No demo pull request: $pr"
+pr=$(STACK_CALL=1 sh "$here/scripts/seed-demo-pr.sh" 2>&1) && echo "Demo pull request: $pr (log in first: root / toor)" || echo "No demo pull request: $pr"
 
 STEP="6c pollers"  # FA-157: a dead poller means no agent reply in Gitea
-sh "$here/scripts/ensure-poller.sh" || echo "A poller is down: see scripts/ensure-poller.sh"
+STACK_CALL=1 sh "$here/scripts/ensure-poller.sh" || echo "A poller is down: run scripts/floors.sh setup again"
 
 STEP="7 ready and state"
 remote() { (cd "$BUILDING" && HC="$HC" "$PYTHON" -I factory/remote.py "$@"); }

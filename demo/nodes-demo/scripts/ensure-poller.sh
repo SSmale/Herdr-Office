@@ -4,6 +4,8 @@
 #   scripts/ensure-poller.sh [nodes...]     default: node1 node2 node3; prints one line per node; exit 1 if one is still down
 # Same command line as docker/node/entrypoint.sh; no GC (GOGC=off, no memory limit: the limit is what triggers the crashing GC).
 cd "$(dirname "$0")/.." || exit 1
+# run by hand it picks and refuses a stack as demo.sh does; setup-all.sh and stack-up.sh say STACK_CALL=1 and have chosen already
+[ "${STACK_CALL:-}" = 1 ] || . scripts/demo-only.sh
 nodes=${*:-node1 node2 node3}; fail=0
 for n in $nodes; do
   docker compose exec -T "$n" sh -c '
