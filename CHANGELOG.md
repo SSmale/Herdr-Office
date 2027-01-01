@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.6 (2027-01-01)
+
+### Other
+- Merge pull request #670 from SSmale/ba/guard-echo-env
+- add FA-218, the guard refuses echo env
+
 ## 0.177.5 (2027-01-01)
 
 ### Other
