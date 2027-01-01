@@ -57,6 +57,18 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
 - [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
+## Sunday window: 3 Jan, 20:00 to 00:00 UK
+24 tickets (22 asked, 2 spare). Number = `order:`. Run the lanes side by side, one ticket at a time in each. FA-196, FA-188 and FA-189 are left out (in flight).
+- Panel (`mods/factory/main.js`, `text.js`, `test_panel.py`): 4 [UX-187](tickets/UX-187.md), 6 [UX-188](tickets/UX-188.md), 9 [UX-133](tickets/UX-133.md), 10 [UX-186](tickets/UX-186.md), 15 [UX-178](tickets/UX-178.md), 19 [UX-177](tickets/UX-177.md), 21 [UX-172](tickets/UX-172.md), 23 [UX-181](tickets/UX-181.md), 24 [UX-182](tickets/UX-182.md)
+- Guard (`guard.py`, `test_rules.py`): 2 [FA-199](tickets/FA-199.md), 11 [FA-208](tickets/FA-208.md), 16 [FA-218](tickets/FA-218.md)
+- Nodes and health (`remote.py`, `sync-nodes.py`, `health.py`): 5 [FA-202](tickets/FA-202.md), 12 [FA-210](tickets/FA-210.md), 17 [FA-211](tickets/FA-211.md), 20 [FA-209](tickets/FA-209.md)
+- Timer and reports (`timer.py`, `desk.py`, `report.py`): 3 [FA-201](tickets/FA-201.md), 7 [FA-198](tickets/FA-198.md), 13 [FA-206](tickets/FA-206.md), 18 [FA-213](tickets/FA-213.md)
+- Apart: 1 [FA-203](tickets/FA-203.md), 8 [FA-215](tickets/FA-215.md), 14 [FA-204](tickets/FA-204.md), 22 [FA-152](tickets/FA-152.md)
+
+Shared across lanes: `health.py` (FA-201, FA-209, FA-211), `desk.py` (FA-198, UX-172), `sync-nodes.py` (FA-202 with FA-188 in flight).
+
+Can start without approval: FA-203, FA-199, FA-201, UX-187, FA-202, UX-188, FA-198, FA-215, UX-133. The other 15 need their plan (`tickets/<ID>.plan.md`) approved by Saturday 2 Jan; FA-208 and FA-218 are also the OK to change `guard.py`.
+
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
 Not in it: anything on the never list (merges to protected branches, deploys, secrets, spending, permissions); other guard rules. Everything else with category fix or safety is built and waits on review, QA or the human (FA-056, FA-108, FA-119, FA-107, FA-109, FA-121, FA-122, UX-113, UX-114), so it is not dev work.
