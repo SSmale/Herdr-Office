@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.3 (2027-01-01)
+
+### Other
+- Merge pull request #667 from SSmale/ba/stale-node-mirror
+- file FA-217, the nodes demo web view has no login (idea)
+
 ## 0.177.2 (2027-01-01)
 
 ### Other
