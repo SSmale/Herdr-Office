@@ -306,6 +306,8 @@ export default class Factory extends View {
     this.demo = !!p.demo;
     this.sandbox = !!p.demo && !!p.sandbox; // the design sandbox: sample floors only, plus a remote one fine and one broken
     this.ask = p.ask; // sample question, to look at the dialog
+    this.report = this.demo ? p.report ?? null : null; // the e2e tests' file: answers go there, never to the clipboard (FA-203)
+    this.reporting = Promise.resolve(); this.asked = null; this.seq = 0;
     this.live = {};
     this.state = {};
     this.ci = {};
@@ -421,13 +423,14 @@ export default class Factory extends View {
       cx.notify();
       await this.restore(cx);
       await this.loadSeen(cx);
+      this.post({ ready: true });
       await this.refresh(cx);
     });
     useTimer((ms, fn) => cx.timer.after(ms, () => fn())); // the shell has no global timers (the floor reads of FA-108 use this)
     cx.timer.every(3000, (cx) => cx.spawn((cx) => this.refresh(cx)));
     cx.timer.every(3000, (cx) => this.saveDrafts(cx));
     cx.timer.every(TYPING_MS, (cx) => { if (this.typing) cx.notify(); }); // UX-097: one repaint timer for every typing desk; floorView sets `typing`, so nothing repaints while no developer works
-    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.paneSpot && ++this.paneSpot.ticks >= 2) { const s = this.paneSpot; this.paneSpot = null; this.copy(s.text + s.spot(), cx); } if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
+    cx.timer.every(1000, (cx) => { this.flush(cx); this.noteTick(cx); this.dropCancels(cx); this.countdown(cx); if (this.paneSpot && ++this.paneSpot.ticks >= 2) { const s = this.paneSpot; this.paneSpot = null; this.copy(s.text + s.spot(), cx, s.asked); } if (this.spotBefore && ++this.spotTicks >= 3) { const b = this.spotBefore; this.spotBefore = null; this.spotTicks = 0; this.copy(`before: ${b.split(" | ")[0]} | ${b.split(" | ")[1] ?? "chat-add"} | after: ${this.chatSpot()}`, cx); } if (this.chat?.running || this.chat?.newBelow || this.chatJump || this.pending.items.size || this.cancels.size) cx.notify(); }); // the running tool's time counts up
     cx.spawn(async (cx) => {
       for (;;) {
         this.command(await nextCommand(), cx);
@@ -443,6 +446,29 @@ export default class Factory extends View {
   command(text, cx) {
     const cmd = parseCommand(text);
     if (!cmd) return;
+    const asked = this.asked = { n: ++this.seq, cmd: text };
+    this.handle(cmd, cx);
+    if (this.paneSpot) this.paneSpot.asked ??= asked;
+    this.asked = null;
+    this.post({ ...asked, done: true });
+  }
+
+  post(record) {
+    const path = this.report;
+    if (!path) return;
+    this.reporting = this.reporting.then(async () => {
+      const had = await readTextFile(path);
+      await writeTextFile(path, `${had ?? ""}${JSON.stringify(record)}\n`, had);
+    }).catch((e) => this.fail(`report: ${e.message}`));
+  }
+
+  // an answer for whoever sent a check command
+  put(text, cx, asked = this.asked) {
+    if (this.report) this.post({ ...asked, text });
+    else cx.write_to_clipboard(text);
+  }
+
+  handle(cmd, cx) {
     if (cmd.remoteDemo) { this.towerDemo = { floors: 2, red: false, seats: 4, remote: cmd.remoteDemo }; this.leaveScreens(); this.slim = false; this.closed = false; cx.notify(); return; } // UX-132: floor 1 is a remote floor, fine or broken
     if (cmd.tower !== undefined) { this.towerDemo = cmd.tower; cx.notify(); return; }
     if (cmd.building) { this.towerDemo = null; this.leaveScreens(); cx.notify(); return; }
@@ -2719,7 +2745,7 @@ export default class Factory extends View {
 
   // UX-106: a command is copied, never run; the button reads Copied until the dialog changes
   copyCommand(n, command, cx) {
-    cx.write_to_clipboard(command);
+    this.put(command, cx);
     this.copied = `${this.draftKey(this.answering)}#${n}`;
     cx.notify();
   }
@@ -2728,8 +2754,8 @@ export default class Factory extends View {
     return resolveFile(text, this.root);
   }
 
-  copy(text, cx) {
-    cx.write_to_clipboard(text);
+  copy(text, cx, asked) {
+    this.put(text, cx, asked);
     this.done("Copied");
     cx.notify();
   }
