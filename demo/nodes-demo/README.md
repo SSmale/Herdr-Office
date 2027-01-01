@@ -3,12 +3,30 @@
 Working demo of ADR 0004 (several nodes, per-user access): 3 nodes, 2 people, a Gitea git server.
 Everything is built as linux/amd64 (the only Linux Herdr build there is), so on an arm64 Mac it runs under qemu.
 
+## Two stacks: the demo and your real floors (FA-196)
+The same files run as two compose projects with their own names, volumes, ports and `hc` machine names. Nothing done to one changes the other.
+
+| | Demo (throwaway) | Your real floors |
+|---|---|---|
+| Project | `nodes-demo` | `nodes-floors` |
+| Command | `scripts/demo.sh [down [-v]]` | `scripts/floors.sh up\|setup\|recreate\|move` |
+| `hc` machines | `demo1..3` (`scripts/add-to-my-app.sh`) | `node1..3` (`floors.sh setup`) |
+| ssh, web, noVNC, Gitea | 2201-2203, 8081/8082, 6081/6082, 3000 | 2211-2213, 8091/8092, 6091/6092, 3010 |
+| Kept over a recreate | keys, logins, checkouts, Gitea | the same, and each node's factory folder (state, inbox, settings) |
+
+- **Set up real floors** (anyone with the repo; Docker running, `factory/setup.sh` done): `scripts/floors.sh setup`. Run it again any time, and after a restart.
+- **New image or a broken container:** `scripts/floors.sh recreate`.
+- **Floors that still run in `nodes-demo`** (set up before FA-196): `scripts/floors.sh move`, once. It stops the old containers, copies their volumes, factory folders and
+  checkouts into `nodes-floors`, points `node1..3` at it and deletes nothing. Until you remove the old copies with the command it prints, `demo.sh` is refused.
+- The demo scripts refuse `nodes-floors`. Never run `docker compose ... down -v` with `-p nodes-floors`: it forgets your floors.
+
 ## Start
+The demo:
 ```sh
 export DOCKER_CONTEXT=rancher-desktop        # only if you use Rancher Desktop
 scripts/fetch-binaries.sh [folder]               # unpacks the two Linux tarballs into ./vendor (not committed); any missing from the folder (default ~/Downloads) is downloaded from releases.herdr.dev and its sha256 checked
 docker compose up -d --build --no-recreate   # about 2 minutes the first time; --no-recreate: a running node is never recreated by accident
-docker compose down                          # stop (add -v to also forget keys and Gitea data)
+scripts/demo.sh down                          # stop (add -v to also forget the demo's keys, checkouts and Gitea data)
 ```
 
 | What | Where |
@@ -29,19 +47,19 @@ relays, or `host.docker.internal`), so a screen asks for a password no node can 
 `docker compose exec user1 cat /keys/vnc` (`user2` for the other). The read-only web views have no password. A stack made before this change had
 nodes that could read every private key: run `docker compose up -d --build --force-recreate` (new keys are made), remove the old
 volume with `docker volume rm nodes-demo_keys` (`<project>_keys` for another project) and, if its nodes are floors of your building,
-run `scripts/readd-machines.sh ~/.ssh/herdr-demo` then `scripts/setup-all.sh`.
+run `scripts/readd-machines.sh ~/.ssh/herdr-demo` then `scripts/demo.sh`.
 
 The web view (`web/`, Go standard library) runs inside each user container and shows what that user's own `hc ls`
 and `hc read` return: each node with its state, floors and terminals, read-only. Open one browser tab per user. Test: `docker run --rm -v $PWD/web:/w -w /w golang:1.20 go test ./...`.
 
 ## Remote floors of your own factory
-`scripts/setup-all.sh` makes the three nodes real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
+`scripts/floors.sh setup` makes the three nodes of `nodes-floors` real remote floors on this Mac in one repeatable command; see [docs/remote-nodes.md](../../docs/remote-nodes.md) ("Try remote floors on this Mac") and [docs/how-to-remote-instance.md](../../docs/how-to-remote-instance.md).
 
 Claude login: run it with a long-lived token (`claude setup-token`) in `CLAUDE_CODE_OAUTH_TOKEN` and it writes `~/.claude-oauth-token` (mode 600, `herdr` user) on each node, saying `written` or `already there`. With none it says so, and names the nodes that need `docker compose exec -u herdr nodeN claude`, then `/login`. The agents on a node can read either login, and so can anyone who can enter the container.
 
 ### After a restart
-1. `scripts/readd-machines.sh ~/.ssh/herdr-demo` if a card says `stale core id` (the nodes were rebuilt).
-2. `scripts/setup-all.sh`, with the token again if you use one: a restart empties the token file (the script does not put the token in the container's config). A `/login` is kept.
+1. Demo: `scripts/readd-machines.sh ~/.ssh/herdr-demo` if a card says `stale core id` (the nodes were rebuilt). Real floors: step 2 does it.
+2. Real floors: `scripts/floors.sh setup`, with the token again if you use one: a restart empties the token file (the script does not put the token in the container's config). A `/login` is kept.
 3. A provisioned node starts its dev and qa agents only when it starts with a login already there. A token written afterwards does not start them: `docker compose restart` does, if the login survives a restart.
 
 Facts that cost time: node terminals are addressed `node2/t6`, not by name; floors whose budget pace is `off` are not started; creating a repo on the demo Gitea needs its admin account (`root`).
@@ -49,14 +67,14 @@ Facts that cost time: node terminals are addressed `node2/t6`, not by name; floo
 ## Testing without touching the human's stack (FA-158)
 Cause of the 2026-12-27 loss: a compose project is named after the folder (`nodes-demo`), and a git worktree has the same folder name, so a `docker compose up`
 from a worktree was the human's project and recreated its nodes, and every terminal on alpha, beta and gamma was lost.
-- The human's stack is project `nodes-demo` (the default, today's names and ports). `scripts/demo.sh` uses `up -d --build --no-recreate`: a running node is left alone.
+- The demo is project `nodes-demo` (the default names and ports); the real floors are `nodes-floors` (above). `scripts/demo.sh` uses `up -d --build --no-recreate`: a running node is left alone.
   To apply a new image on purpose: `docker compose up -d --force-recreate`, then `scripts/readd-machines.sh`.
 - A test or QA run: `DEMO_PROJECT=qa-x scripts/qa-demo.sh up` (and `down` when done; `ps` to look). Its own containers, volumes and network, and every host port
   moved by `DEMO_PORT_OFFSET` (default 1..899 worked out from the name), so it cannot clash with the default stack. The script refuses the default project.
   `scripts/demo-env.sh` holds the logic (`DEMO_DRY_RUN=1 DEMO_PROJECT=qa-x scripts/qa-demo.sh up` prints the command); `factory/test_demo_project.py` tests it.
 - Never run a bare `docker compose up` from a worktree: use `qa-demo.sh`.
 - dev and qa terminals: real agents when a Claude login is supplied (`CLAUDE_CODE_OAUTH_TOKEN`, or `/login` in the node) and the node is provisioned
-  (`scripts/setup-all.sh`); they are started again by the node itself after a restart. Without a login the dummy stays and its first line says `DUMMY agent`.
+  (`scripts/floors.sh setup`); they are started again by the node itself after a restart. Without a login the dummy stays and its first line says `DUMMY agent`.
 
 ## Floor demo
 One command: `scripts/demo.sh` builds and starts everything, waits until both web views show their floors and prints
@@ -87,14 +105,14 @@ Put your Anthropic key in a file `.env` at the repo root (gitignored, never comm
 into a private file for the manager and out of the environment (the dev/qa terminals never see it).
 - **With the key:** each floor's `<floor>-manager` terminal runs real Claude Code (sonnet) in the floor's repo. The agent answers with
   `gitea-comment <pr> <text>`, the only thing that writes to Gitea (comment starts with `[agent]`, which the poller ignores).
-  `setup-all.sh` opens one pull request, "Demo: say hello", in `factory/alpha` and prints its URL (`scripts/seed-demo-pr.sh` prints it again; reused, never made twice). The repos are private: log in as root / toor first, or the page is a 404.
+  `floors.sh setup` opens one pull request, "Demo: say hello", in `factory/alpha` and prints its URL (`scripts/seed-demo-pr.sh` prints it again; reused, never made twice). The repos are private: log in as root / toor first, or the page is a 404.
 - **The poller (FA-115):** a small Go program (`poller/`, standard library), started whenever the Gitea read token exists (no model key
   needed), checks the floor's repo every 30 s (`INTERVAL`) for new issues, pull requests and comments. It types a number and a link, never the
   text, into a terminal: `ISSUE #n <link>` to manager, `REVIEW PR #n <link>` to qa, `COMMENT PR #n <link>` to dev (`COMMENT ISSUE` to manager); a role the floor lacks falls back to manager.
   Comments count only from `root` (`DEMO_COMMENTERS_<FLOOR>`). It remembers what it announced in `/home/herdr/.poller/state-*`.
   Try it: log in at http://localhost:3000 (root / toor), open the URL `scripts/seed-demo-pr.sh` prints (the list is http://localhost:3000/factory/alpha/pulls), comment, watch alpha-dev (the page also shows the last comment seen).
-  Poller dead (Go's GC can crash it under qemu, and the restart loop with it)? `scripts/ensure-poller.sh` starts it where it is down; `setup-all.sh` runs it.
-  Check both steps (page opens, the agent's `[agent]` reply appears as a comment on the PR): `scripts/test-demo-pr.sh [seconds]` (stack up, setup done, agent logged in).
+  Poller dead (Go's GC can crash it under qemu, and the restart loop with it)? `scripts/ensure-poller.sh` starts it where it is down; `floors.sh setup` runs it.
+  Check both steps (page opens, the agent's `[agent]` reply appears as a comment on the PR): `scripts/test-demo-pr.sh [seconds]` (demo up, an agent logged in on node1).
   Test the poller: `docker run --rm -v $PWD/poller:/w -w /w golang:1.20 go test ./...`; after a restart: `scripts/test-restart.sh`.
 - **Without the key:** nothing breaks; all terminals, including the managers, are the dummy agent (the poller still runs).
 - **Cost:** every comment is one message to a sonnet agent told to use at most 20 tool calls
@@ -130,7 +148,7 @@ into a private file for the manager and out of the environment (the dev/qa termi
   Check: `scripts/test-agent.sh` (no model needed; stack up).
 
 ## Real agents on the nodes: `scripts/provision-agents.sh` (DEMO ONLY, never run by the factory, never run in CI)
-`BUILDING=<factory checkout> TEA_BIN=<tea, linux amd64: download `tea-<version>-linux-amd64` from https://dl.gitea.com/tea/ and `chmod +x` it> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. It removes each node's factory folder (its questions, inbox and history) and its manager; `NODES="2"` limits it to some nodes.
+`BUILDING=<factory checkout> TEA_BIN=<tea, linux amd64: download `tea-<version>-linux-amd64` from https://dl.gitea.com/tea/ and `chmod +x` it> [MERGE=true] [GO_TARBALL=...] scripts/provision-agents.sh`, from this folder with the stack up. It writes the building over the node's copy (its questions, inbox, history, floor list and budget are kept) and removes its manager; `NODES="2"` limits it to some nodes.
 After a code change run `python3 -I factory/sync-nodes.py <floor>` instead ([remote nodes](../../docs/remote-nodes.md)): it sends every file a start needs that is missing or differs and keeps the node's state and floor list.
 - **No gateway needed.** `factory/my/gateway.env` is copied only if it exists. Without one the node agents use a claude.ai subscription: the script copies **no** credentials. Log in once per node as the `herdr` user: `docker compose exec -u herdr node1 claude`, then `/login` (same for `node2`, `node3`); the script says which nodes are not logged in. This is the safer choice: mounting your host credentials would put your subscription in every container (read-only does not stop an agent reading it). The login lives in the node's `claudeN` volume (`CLAUDE_CONFIG_DIR=/home/herdr/.claude`, which also holds `.claude.json`), so it survives `docker compose up --force-recreate` (only `docker compose down -v` forgets it; FA-109), and anyone who can enter the container can use it.
 - **The Gitea token is made by the demo.** The script uses the demo's API as the floor's person (`person1` for alpha and beta, `person2` for gamma, password `toor`) to make a non-admin token and writes it to `.tokens/<floor>` here (git-ignored, mode 600). It is also written in plain text to `~/.git-credentials` on the node, so it is a throwaway of a demo server. `GITEA_TOKEN_FILE=<file>` uses your own person token instead. A token of `root` or an admin is **refused** before anything is copied.
@@ -218,12 +236,12 @@ The nodes' terminals carry the labels the app needs (`herdr.space=<floor>`, `her
 `scripts/who-sees-what.sh` lists you as `human` when it is set), start the demo, then on your own computer add the nodes and open the app:
 ```sh
 DEMO_HUMAN_KEY=~/.ssh/id_ed25519.pub scripts/demo.sh
-scripts/add-to-my-app.sh ~/.ssh/id_ed25519     # idempotent: adds node1-3 as machines, lists node1/tN, names the floors "<floor> (remote)" if the app is open
+scripts/add-to-my-app.sh ~/.ssh/id_ed25519     # idempotent: adds demo1-3 as machines, lists demo1/tN, names the floors "<floor> (remote)" if the app is open
 ```
 After `docker compose up -d --build` (FA-116): your key is kept in the `humankey` volume (set `DEMO_HUMAN_KEY` once; a rebuild without it reuses the stored one; `docker compose down -v` forgets it). Each rebuilt node has a new core id, so
-the panel's entries go stale (the card says `machine node1 stale core id`). Run this one command: `scripts/readd-machines.sh ~/.ssh/herdr-demo` (forgets entries that are not connected, adds them again; running it twice changes nothing; `scripts/test-readd.sh` proves it with a fake `hc`).
+the panel's entries go stale (the card says `machine demo1 stale core id`). Run this one command: `scripts/readd-machines.sh ~/.ssh/herdr-demo` (forgets entries that are not connected, adds them again; running it twice changes nothing; `scripts/test-readd.sh` proves it with a fake `hc`).
 
-The app shows a space per floor under its machine, with the three terminals. Run the script again after opening the app so the names get "(remote)". `hc ls` shows `node1/tN`.
+The app shows a space per floor under its machine, with the three terminals. Run the script again after opening the app so the names get "(remote)". `hc ls` shows `demo1/tN`.
 
 ## Which repo each floor uses (ND-021)
 Alpha, beta and gamma use `factory/alpha|beta|gamma` on the demo Gitea (private; `main` protected, push only by root; branch `change` for the agent's pushes; no seed pull request:
@@ -233,7 +251,7 @@ open one from `change` when there is something to review, the poller delivers it
 
 `scripts/web-stop.sh` stops only the two web views (nodes, Gitea, the Herdr apps and noVNC keep running; exit 0 if already stopped); `scripts/web-start.sh` (and `scripts/demo.sh`) bring them back.
 
-A node whose `/home/herdr/factory-src` exists (real agents provisioned) does not start the dummy dev/qa terminals at container start; the manager terminal is unchanged and what does start keeps its `herdr.space`/`herdr.tab` labels.
+A node whose `/home/herdr/factory-src/factory` exists (real agents provisioned) does not start the dummy dev/qa terminals at container start; the manager terminal is unchanged and what does start keeps its `herdr.space`/`herdr.tab` labels.
 
 ## Agents may open pull requests (ND-022)
 Replies/write tokens are on for all three floors by default (`DEMO_REPLIES_<FLOOR>=off` still means no write token: no push, no reply, no PR). On a **running** stack switch without recreating the nodes
