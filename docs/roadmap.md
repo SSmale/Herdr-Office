@@ -67,7 +67,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 
 Shared across lanes: `health.py` (FA-201, FA-209, FA-211), `desk.py` (FA-198, UX-172), `sync-nodes.py` (FA-202 with FA-188 in flight).
 
-Can start without approval: FA-203, FA-199, FA-201, UX-187, FA-202, UX-188, FA-198, FA-215, UX-133. The other 15 need their plan (`tickets/<ID>.plan.md`) approved by Saturday 2 Jan; FA-208 and FA-218 are also the OK to change `guard.py`.
+Can start without approval: FA-203, FA-199, FA-201, UX-187, FA-202, UX-188, FA-198, FA-215, UX-133. The other 15 plans were approved by the human on 2027-01-01, with the OK to change `guard.py` for FA-208 and FA-218.
 
 ## Now: fixes and safety (the human, 2026-12-26)
 Try it: FA-135: a command that only mentions the desk script's give, answer or dismiss words (a grep, a heredoc) is no longer refused; running the script still is.
@@ -92,6 +92,8 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-215](tickets/FA-215.md) fix: a question waiting at the front desk pings the phone (ready, priority 1; not in this week's plan)
 - [FA-216](tickets/FA-216.md) fix: a held floor is not reported as idle, and a changed count is not new (ready, priority 1, after FA-167; not in this week's plan)
 - [FA-218](tickets/FA-218.md) fix: the guard lets `env` be a plain word (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
+- [FA-222](tickets/FA-222.md) fix: a Gitea floor is not warned about a GitLab token (ready, priority 1; not in this week's plan)
+- [FA-221](tickets/FA-221.md) fix: a node sends no digest or health message of its own (ready, priority 1; not in this week's plan)
 - [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-219](tickets/FA-219.md), [FA-220](tickets/FA-220.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md) (merged, in review: idea files still ping)
@@ -175,6 +177,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [UX-190](tickets/UX-190.md): the ticket screen shows epics, subtasks, links and depends-on; workflow, backlog, roadmap and options overlap (idea)
 - [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
