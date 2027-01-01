@@ -44,6 +44,7 @@ if "/home/herdr/factory-src" in cmd and "setup.sh" not in cmd:
             open(d + "/calls.log", "a").write("copy " + node + " " + name + "\n")
     sys.exit(subprocess.run(["sh", "-c", cmd.replace("/home/herdr/factory-src", home)]).returncode)
 open(d + "/calls.log", "a").write("docker " + " ".join(a) + "\n")
+if a[:2] == ["volume", "inspect"]: sys.exit(1)
 '''
 KEYGEN = r'''#!/bin/sh
 echo "ssh-keygen $*" >> "$FAKE/calls.log"
@@ -54,6 +55,7 @@ STUB = '#!/bin/sh\necho "{name} $*" >> "$FAKE/calls.log"\n'
 PROVISION = r'''#!/bin/sh
 echo "provision $NODES" >> "$FAKE/calls.log"
 for n in ${NODES:-1 2 3}; do mkdir -p "$FAKE/node$n/factory"; done
+mkdir -p "$FAKE/.local/bin"; touch "$FAKE/.local/bin/tea"; chmod 755 "$FAKE/.local/bin/tea"
 '''
 
 
@@ -67,7 +69,7 @@ class SetupAll(unittest.TestCase):
             (t / "bin" / name).write_text(body)
             (t / "bin" / name).chmod(0o755)
         (t / "scripts").mkdir()
-        (t / "scripts" / "demo.sh").write_text(STUB.format(name="demo"))
+        (t / "scripts" / "floors.sh").write_text(STUB.format(name="floors"))
         (t / "scripts" / "provision-agents.sh").write_text(PROVISION)
         b = t / "building" / "factory"
         (b / "my").mkdir(parents=True)
@@ -80,7 +82,7 @@ class SetupAll(unittest.TestCase):
         (t / "vendor" / "tea-linux-amd64").chmod(0o755)
         (t / "ssh").mkdir()
         self.env = {**os.environ, "FAKE": str(t), "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "HC": "hc", "SETUP_BUILDING": str(t / "building"),
-                    "SETUP_SCRIPTS": str(t / "scripts"), "SETUP_VENDOR": str(t / "vendor"), "SETUP_KEY": str(t / "ssh" / "herdr-demo"), "HOME": str(t)}
+                    "SETUP_SCRIPTS": str(t / "scripts"), "SETUP_VENDOR": str(t / "vendor"), "SETUP_KEY": str(t / "ssh" / "herdr-demo"), "HOME": str(t), "PYTHONDONTWRITEBYTECODE": "1"}
         self.env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
 
     def run_script(self, **extra):
@@ -130,7 +132,7 @@ class SetupAll(unittest.TestCase):
             self.assertNotIn(token, text)
 
     def test_the_token_never_reaches_demo_sh_or_docker_in_the_environment(self):
-        (self.tmp / "scripts" / "demo.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak demo.sh" >> "$FAKE/calls.log"\n')
+        (self.tmp / "scripts" / "floors.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak floors.sh" >> "$FAKE/calls.log"\n')
         done = self.run_script(CLAUDE_CODE_OAUTH_TOKEN="fake-" + "oauth-" + "value")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
@@ -152,7 +154,7 @@ class SetupAll(unittest.TestCase):
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
         again = self.calls()[before:]
-        for word in ("ssh-keygen", "hc machine add", "provision", "copy ", "demo.sh docker"):
+        for word in ("ssh-keygen", "hc machine add", "provision", "copy ", "floors.sh docker"):
             self.assertEqual([c for c in again if c.startswith(word)], [], word)
 
     def node(self, n, name):
@@ -200,9 +202,9 @@ class SetupAll(unittest.TestCase):
         self.assertIn("gamma: connected", done.stdout)
 
     def dead_web_page(self):
-        """The real demo.sh, with a curl that never answers."""
+        """The real floors.sh up, with a curl that never answers."""
         t = self.tmp
-        for name in ("demo.sh", "demo-env.sh"):
+        for name in ("floors.sh", "floors-env.sh", "stacks.sh", "stack-up.sh", "demo.sh", "demo-env.sh", "not-floors.sh"):
             shutil.copy(SCRIPT.parent / name, t / "scripts" / name)
         (t / "scripts" / "web-start.sh").write_text("")
         (t / "vendor" / "core").mkdir()
@@ -212,13 +214,11 @@ class SetupAll(unittest.TestCase):
             (t / "bin" / name).write_text(f"#!/bin/sh\nexit {code}\n")
             (t / "bin" / name).chmod(0o755)
 
-    def test_a_dead_web_page_warns_once_and_setup_goes_on(self):
+    def test_setting_up_the_floors_waits_for_no_web_page(self):
         self.dead_web_page()
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
-        warnings = [l for l in done.stderr.splitlines() if l.startswith("WARNING")]
-        self.assertEqual(len(warnings), 2, done.stderr)  # one per page
-        self.assertIn("http://localhost:", warnings[0])
+        self.assertNotIn("WARNING", done.stderr)
         self.assertIn("copy node3 guard.py", self.calls())
 
     def test_demo_sh_on_its_own_still_fails_on_a_dead_web_page(self):
@@ -226,6 +226,53 @@ class SetupAll(unittest.TestCase):
         done = subprocess.run(["sh", str(self.tmp / "scripts" / "demo.sh")], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("FAILED", done.stderr)
+
+    def test_a_test_copy_has_its_own_machines_and_leaves_the_others_unread(self):
+        done = self.run_script(FLOORS_PROJECT="qa-f")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        calls = self.calls()
+        self.assertEqual([c.split()[c.split().index("--name") + 1] for c in calls if c.startswith("hc machine add")], ["qa-f-node1", "qa-f-node2", "qa-f-node3"])
+        floors = json.loads((self.tmp / "building" / "factory" / "my" / "floors.json").read_text())["floors"]
+        self.assertEqual([f["machine"] for f in floors], ["qa-f-node1", "qa-f-node2", "qa-f-node3"])
+        self.assertEqual([f["container"] for f in floors], ["qa-f-node1-1", "qa-f-node2-1", "qa-f-node3-1"])
+        self.assertNotIn("remote state", calls)
+        self.assertIn("alpha: connected", done.stdout)
+
+    def test_a_test_copy_refuses_a_building_with_the_real_floors(self):
+        self.run_script()
+        floors = self.tmp / "building" / "factory" / "my" / "floors.json"
+        before, calls = floors.read_text(), len(self.calls())
+        done = self.run_script(FLOORS_PROJECT="qa-f")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("SETUP_BUILDING", done.stderr)
+        self.assertEqual(floors.read_text(), before)
+        self.assertEqual([c for c in self.calls()[calls:] if c.startswith("remote")], [])
+
+    def test_a_test_copy_without_a_building_of_its_own_does_nothing(self):
+        scripts = self.tmp / "repo" / "demo" / "nodes-demo" / "scripts"  # a copy: the default building is then inside tmp
+        scripts.mkdir(parents=True)
+        for name in ("setup-all.sh", "floors-env.sh", "stacks.sh"):
+            shutil.copy(SCRIPT.parent / name, scripts / name)
+        env = {**self.env, "FLOORS_PROJECT": "qa-f"}
+        del env["SETUP_BUILDING"]
+        done = subprocess.run(["sh", str(scripts / "setup-all.sh")], env=env, capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("SETUP_BUILDING", done.stderr)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse((self.tmp / "ssh" / "herdr-demo").exists())
+
+    def test_the_state_reader_is_given_the_same_hc(self):
+        (self.tmp / "building" / "factory" / "remote.py").write_text("import os\nopen(os.environ['FAKE'] + '/calls.log', 'a').write('remote-hc ' + os.environ.get('HC', '') + '\\n')\n")
+        self.env.pop("HC")
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual({c for c in self.calls() if c.startswith("remote-hc")}, {"remote-hc hc"})
+
+    def test_remote_py_uses_the_hc_it_is_given(self):
+        code = "import remote; print(remote.HC)"
+        run = lambda env: subprocess.run(["python3", "-c", code], cwd=ROOT / "factory", env={**self.env, **env}, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(run({"HC": "/fake/hc"}), "/fake/hc")
+        self.assertEqual(run({"HC": ""}), str(self.tmp / ".local/bin/hc"))
 
     def test_a_failure_stops_with_one_line_naming_the_step(self):
         done = self.run_script(FAIL_ADD="1")

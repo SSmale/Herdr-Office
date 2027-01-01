@@ -71,7 +71,7 @@ class QaScript(unittest.TestCase):
 
 class Wiring(unittest.TestCase):
     def test_default_up_never_recreates(self):
-        self.assertIn("up -d --build --no-recreate", (DEMO / "scripts/demo.sh").read_text())
+        self.assertIn("up -d --build --no-recreate", (DEMO / "scripts/stack-up.sh").read_text())
 
     def test_demo_sh_uses_the_project_env(self):
         self.assertIn("scripts/demo-env.sh", (DEMO / "scripts/demo.sh").read_text())

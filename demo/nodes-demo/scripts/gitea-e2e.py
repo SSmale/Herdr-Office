@@ -11,6 +11,7 @@ Exit 0 only if every step held. Findings (FA-140): the node's tea 0.9.2 needs GO
 import base64
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -23,7 +24,7 @@ import gitea_review as review  # noqa: E402
 import gitea_tickets as tickets  # noqa: E402
 import merge_rules as rules  # noqa: E402
 
-BASE = f"http://localhost:{os.environ.get('DEMO_GITEA', '3000')}/api/v1"
+BASE = None  # use_demo_stack()
 ORG, REPO = "factory", f"e2e-{int(time.time())}"
 FAILS = []
 
@@ -70,7 +71,17 @@ def verdict(floor, human, ci_statuses, pr_n, dev, bot):
     return approved, gaps
 
 
+def use_demo_stack():
+    """The project and Gitea port demo.sh would use, and its refusals (demo-only.sh)."""
+    global BASE
+    r = subprocess.run(["sh", "-c", '. scripts/demo-only.sh; echo "$DEMO_GITEA"'], cwd=ROOT / "demo/nodes-demo", stdout=subprocess.PIPE, text=True)
+    if r.returncode:
+        sys.exit(r.returncode)
+    BASE = f"http://localhost:{r.stdout.strip()}/api/v1"
+
+
 def main():
+    use_demo_stack()
     root = ("root", "toor")
     dev, bot = token("person1"), token("person2")
     floor = {"id": "e2e", "gitea": True}

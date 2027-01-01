@@ -5,6 +5,7 @@
 # never recreate the human's stack. `down` removes only this project's containers and volumes. DEMO_DRY_RUN=1 prints the command.
 set -eu
 cd "$(dirname "$0")/.."
+. scripts/not-floors.sh
 [ -n "${DEMO_PROJECT:-}" ] && [ "$DEMO_PROJECT" != nodes-demo ] || { echo "qa-demo: set DEMO_PROJECT=<name> other than nodes-demo (that one is the human's stack)" >&2; exit 2; }
 . scripts/demo-env.sh
 case ${1:-} in

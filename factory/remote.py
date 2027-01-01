@@ -31,7 +31,7 @@ import viapath  # noqa: E402
 viapath.fix()
 
 FACTORY = Path(__file__).resolve().parent
-HC = os.path.expanduser("~/.local/bin/hc")
+HC = os.environ.get("HC") or os.path.expanduser("~/.local/bin/hc")
 
 
 def prefix(name):
@@ -517,7 +517,7 @@ def machine_reason(floor, machines):
         return f"machine {name} needs_login: run hc machine login {name}"
     if state == "unreachable":
         if "core" in (m.get("why") or ""):
-            return f"machine {name} stale core id: the node was rebuilt; run demo/nodes-demo/scripts/readd-machines.sh"
+            return f"machine {name} stale core id: the node was rebuilt; run demo/nodes-demo/scripts/floors.sh setup"
         return f"machine {name} unreachable: check that the node is up, then hc machine login {name}"
     if state != "connected":
         return f"machine {name} is not connected: run hc machine login {name}"

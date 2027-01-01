@@ -1,0 +1,6 @@
+# FA-196: added for the real floors' stack only (scripts/floors-env.sh): the node's factory folder (state, inbox, settings) survives a recreate.
+services:
+  node1: {volumes: ["factory1:/home/herdr/factory-src"]}
+  node2: {volumes: ["factory2:/home/herdr/factory-src"]}
+  node3: {volumes: ["factory3:/home/herdr/factory-src"]}
+volumes: {factory1: {}, factory2: {}, factory3: {}}

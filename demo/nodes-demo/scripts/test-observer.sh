@@ -1,6 +1,8 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-002: proves what the read-only observer (user3 on node2) can and cannot do. Run with the stack up (same DOCKER_CONTEXT / COMPOSE_PROJECT_NAME).
 cd "$(dirname "$0")/.."
+. scripts/demo-only.sh
 fail=0
 ok()  { echo "ok:   $1"; }
 bad() { echo "FAIL: $1"; fail=1; }

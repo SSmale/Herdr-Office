@@ -1,6 +1,8 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-019: floor facts published as labels on <floor>-manager; web reads them without ssh execs. Run with the stack up (same COMPOSE_PROJECT_NAME and ports as the stack; DEMO_PORT_1 default 8081).
 cd "$(dirname "$0")/.."
+. scripts/demo-only.sh
 fail=0; ok() { echo "ok:   $1"; }; bad() { echo "FAIL: $1"; fail=1; }
 lab() { docker compose exec -T "$1" sh -c "hc get $2 | jq -c .labels"; }
 l=$(lab user1 node1/t1)
@@ -17,6 +19,9 @@ done
 docker compose exec -T user2 hc get node1/t1 2>&1 | grep -qi "unknown\|not found\|no such" && ok "user2 cannot read node1 labels" || bad "user2 reads node1"
 # a new commit shows within two writer cycles (10 s each)
 m="facts$$"
+in_alpha() { docker compose exec -T node1 su herdr -c "cd /home/herdr/work/alpha && $1"; }
+# soft, and only while the test's own commit is on top: nothing else in the checkout changes
+trap 'in_alpha "[ \"\$(git log -1 --format=%s)\" != $m ] || git reset -q --soft HEAD~1"' EXIT
 docker compose exec -T node1 su herdr -c "cd /home/herdr/work/alpha && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m $m"
 i=0; until lab user1 node1/t1 | grep -q "$m" || [ $i -ge 24 ]; do sleep 2; i=$((i+2)); done
 lab user1 node1/t1 | grep -q "$m" && ok "new commit visible in the label within ${i}s" || bad "commit not published"

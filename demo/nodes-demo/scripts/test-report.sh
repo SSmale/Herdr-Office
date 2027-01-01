@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-015: tests who-sees-what.sh offline with a fake `docker`: checks the matrix, that revoking a key changes the next run,
 # and that only read commands (cat, hc ls) are ever sent to a node.
 cd "$(dirname "$0")/.."

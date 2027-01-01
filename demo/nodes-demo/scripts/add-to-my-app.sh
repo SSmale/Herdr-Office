@@ -1,14 +1,17 @@
 #!/bin/sh
-# ND-020: run on YOUR computer (where your Herdr app and hc live) after scripts/demo.sh was started with DEMO_HUMAN_KEY.
-# Adds node1..3 (ssh on 127.0.0.1:2201..2203, DEMO_SSH_1..3) as machines of your hc, so the app shows each floor's space with
+# ND-020, the demo's nodes as machines demo1..3 (node1..3 are the real floors', FA-196): run on YOUR computer (where your Herdr app and hc live) after scripts/demo.sh was started with DEMO_HUMAN_KEY.
+# Adds demo1..3 (ssh on 127.0.0.1:2201..2203, DEMO_SSH_1..3) as machines of your hc, so the app shows each floor's space with
 # its manager/dev/qa terminals under that machine. Idempotent. Usage: scripts/add-to-my-app.sh [private-key (default ~/.ssh/id_ed25519)]
 # The floors are named "<floor> (remote)" (space.rename) only when the app is open and the name does not already end in (remote). Tabs still named 1/2/3 are named Manager/Dev/QA.
 set -eu
 key=${1:-$HOME/.ssh/id_ed25519}
+case $key in /*) ;; *) key=$PWD/$key ;; esac
+cd "$(dirname "$0")/.."
+. scripts/demo-only.sh
 [ -f "$key" ] || { echo "no private key $key (pass it as the first argument; its .pub must be the DEMO_HUMAN_KEY given to demo.sh)" >&2; exit 1; }
 HC=${HC:-hc}; APP=${APP:-herdr-app}
 i=0; fail=0
-for n in node1 node2 node3; do
+for n in demo1 demo2 demo3; do
   i=$((i+1)); eval "port=\${DEMO_SSH_$i:-220$i}"
   via="ssh -p $port -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 herdr@127.0.0.1"
   st=$($HC machine ls --json | jq -r --arg n "$n" '.machines[]|select(.name==$n)|.state')
@@ -19,7 +22,7 @@ for n in node1 node2 node3; do
   else echo "machine $n already connected"; fi
 done
 sleep 2
-$HC ls --json | jq -r '.terminals[]|select(.address|test("^node[0-9]/"))|"\(.address)  \(.name)"' | sort
+$HC ls --json | jq -r '.terminals[]|select(.address|test("^demo[0-9]/"))|"\(.address)  \(.name)"' | sort
 # Name the floors "<floor> (remote)" in the app. The app already groups spaces under their machine's name, but only the floor name
 # says "remote" to a person. Only when the window is open, and only for a space on a machine that still has its plain name.
 if $APP ls >/dev/null 2>&1; then

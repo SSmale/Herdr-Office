@@ -1,7 +1,9 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-014: proves the token rules on a running stack (same DOCKER_CONTEXT / COMPOSE_PROJECT_NAME / DEMO_GITEA as the stack).
 # Defaults (ND-022): replies on for all floors; gamma is expected off only when the stack runs with DEMO_REPLIES_GAMMA=off (the off-path tests need that). Posts one test comment on an issue of factory/alpha (ND-021). Tokens are never printed.
 cd "$(dirname "$0")/.."
+. scripts/demo-only.sh
 G=http://localhost:${DEMO_GITEA:-3000}/api/v1
 fail=0
 ok()  { echo "ok:   $1"; }
