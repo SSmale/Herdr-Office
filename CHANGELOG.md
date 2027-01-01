@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.177.16 (2027-01-01)
+
+### Other
+- Merge pull request #681 from SSmale/mgr/branch-cleanup
+- the manager may delete merged branches
+
+## 0.177.15 (2027-01-01)
+
+### Other
+- Merge pull request #680 from SSmale/mgr/docs-batch
+- Merge branch 'ba/node-digest' into mgr/docs-batch
+- FA-188 covers a node whose roles differ but reads in step
+- Merge branch 'ba/node-digest' into mgr/docs-batch
+- nodes send no health messages (FA-221); list FA-222
+- Merge branch 'ba/node-health-noise' into ba/node-digest
+- nodes send no health messages (FA-221); add FA-222, no GitLab warning on Gitea
+- Merge branches 'ba/node-digest', 'ba/plans-approved' and 'res/ticket-view' into mgr/docs-batch
+- options for one ticket view
+- the human approved the Sunday plans; file UX-190 (idea)
+- add FA-221, nodes send no digest of their own
+
 ## 0.177.14 (2027-01-01)
 
 ### Other
