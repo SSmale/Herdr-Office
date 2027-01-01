@@ -36,7 +36,11 @@ class Node:
         for cli in ("hc", "git", "claude"):
             (bin_ / cli).write_text("#!/bin/sh\n")
             (bin_ / cli).chmod(0o755)
-        self.env = {**os.environ, "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}"}
+        home = root / "home"
+        self.hc_path = home / ".local" / "bin" / "hc"
+        self.hc_path.parent.mkdir(parents=True)
+        self.hc_path.symlink_to(bin_ / "hc")
+        self.env = {**os.environ, "HOME": str(home), "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}"}
         (self.local / "guard.py").write_text("new guard\n")
         (self.local / "permit.py").write_text("permit\n")
         (self.local / "examples" / "claude-hooks.json").write_text(HOOKS)
@@ -455,6 +459,21 @@ class SyncNodes(unittest.TestCase):
         made = json.loads((n.node / "my" / "floors.json").read_text())["floors"][0]
         self.assertTrue(made["public"])
         self.assertNotIn("ssh_key", made)
+
+    def test_ready_wants_hc_where_start_floor_calls_it_not_only_on_the_path(self):
+        n = Node(self)
+        n.sync()
+        n.hc_path.unlink()
+        self.assertIn("~/.local/bin/hc not installed on node1", remote.ready(n.floor, n.hc, n.local))
+
+    def test_the_next_sync_removes_what_a_killed_run_left_staged(self):
+        n = Node(self)
+        left = [n.node / ".guard.py.0123456789abcdef", n.node / "my" / ".budget.json.fedcba9876543210"]
+        keep = [n.node / ".guard.py.swp", n.node / ".mine.0123456789abcdef"]
+        for path in left + keep:
+            path.write_text("x")
+        n.sync()
+        self.assertEqual([p.exists() for p in left + keep], [False, False, True, True])
 
 
 class StartFloor(unittest.TestCase):

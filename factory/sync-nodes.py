@@ -11,6 +11,8 @@ Everything is read through the floor's via. Writing is done as root with `docker
 the human approved for containers only: a floor with none recorded is compared and reported, never changed.
 """
 import base64
+import contextlib
+import fcntl
 import json
 import os
 import re
@@ -30,7 +32,7 @@ CONTAINER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 # Both run on the node. They may run as root in folders the node's own user can change, so no link is followed.
 FOLDER = """
-import base64, os, pwd, stat, sys
+import base64, os, pwd, re, stat, sys
 root = os.geteuid() == 0
 def folder_of(path, owner):
     *folders, name = path.strip("/").split("/")
@@ -63,6 +65,9 @@ try:
         sys.exit("not writable")
 except FileNotFoundError:
     pass
+for entry in os.listdir(here):  # what a killed run staged for this file; sync() holds a lock, so no run is using it
+    if re.fullmatch(re.escape("." + name + ".") + "[0-9a-f]{16}", entry):
+        os.unlink(entry, dir_fd=here)
 out = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=here)
 try:
     with os.fdopen(out, "wb", closefd=False) as f:
@@ -262,6 +267,14 @@ def write(floor, docker, files):
     return [], failed or files[-1][0]
 
 
+@contextlib.contextmanager
+def only_writer(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        yield
+
+
 def wrong_container(floor, run, docker):
     """Why root must not write into the floor's `container`, or "" when it shows a nonce just written through the floor's via.
     A hostname is no proof: it is the same in every copy of a compose stack."""
@@ -313,8 +326,9 @@ def sync(floor, run, local=FACTORY, docker=docker_runner, check=False):
             lines.append(why)
     written = []
     if files:
-        written, unwritten = write(floor, docker, [(name, text, "new" if name == nodefiles.FLOOR_LIST else "replace")
-                                                   for name, text in files])
+        with only_writer(local / "state" / fid / "sync.lock"):
+            written, unwritten = write(floor, docker, [(name, text, "new" if name == nodefiles.FLOOR_LIST else "replace")
+                                                       for name, text in files])
         if unwritten:
             failed = True
             lines.append(f"{fid}: could not write {unwritten} on {floor['machine']}{'' if written else ': nothing was changed'}")

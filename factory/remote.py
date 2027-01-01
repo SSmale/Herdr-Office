@@ -379,7 +379,9 @@ def ready(floor, run, local=FACTORY, clis=None):
     if is_windows(floor):
         return ready_windows(floor, run, asked)
     compared = nodefiles.compare(floor, run, node_factory(floor), local,
-                                 f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done")
+                                 f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done; "
+                                 # start-floor.sh and the hooks call hc by this path, whatever the PATH holds
+                                 '[ -x "$HOME/.local/bin/hc" ] || echo "missing:~/.local/bin/hc"')
     if compared is None:
         return f"{floor['id']}: {floor['machine']} is unreachable; check `hc machine ls`, then that it is on and connected"
     wrong = nodefiles.describe(floor, compared)

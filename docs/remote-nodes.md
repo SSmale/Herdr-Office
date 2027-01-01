@@ -52,6 +52,7 @@ with one `hc exec --on <machine>`, that under `node_factory` (default `<checkout
   (what `start-floor.sh`, the hooks, `report.py` and the scripts the building runs there, such as `chat.py`, import or
   name), so a new script needs no entry by hand. `claude-hooks.json` carries the node's own path;
 - `my/budget.json` is there with the node floor's part of this building's, and `my/floors.json` is there;
+- `hc` is at `~/.local/bin/hc`, the path `start-floor.sh` and the hooks call;
 - the CLIs the floor's forge needs are on the node's PATH: always `hc`, `git`, `python3` and `claude` (`codex` on a floor with `"agent": "codex"`), plus `glab` for `"gitlab": true` or `gh` for a floor that pushes or merges on GitHub; a Gitea floor (`"gitea": true`) or a local-merge floor (`"local": true`) needs no `gh` or `glab` (`needed_clis` in `factory/remote.py`);
 - the node answers (otherwise it says `unreachable`).
 
