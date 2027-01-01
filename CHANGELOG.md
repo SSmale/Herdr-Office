@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.176.10 (2027-01-01)
+
+### Other
+- Merge pull request #663 from SSmale/mgr/plans-approved
+- approve the FA-198, FA-201, FA-187, FA-195 and FA-196 plans
+- approve the FA-203, FA-202 and UX-133 plans
+
 ## 0.176.9 (2027-01-01)
 
 ### Other
