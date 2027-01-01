@@ -58,7 +58,7 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
 ## Now: finish remote floors, Windows and Gitea (the human, 2027-01-01)
-Before Monday 4 January 09:00, ahead of the Sunday list. The checklist, who does what and what cannot make it are in [FA-224](tickets/FA-224.md); FA-078 cannot.
+Before Monday 4 January 09:00, ahead of the Sunday list. The checklist, who does what and what cannot make it are in [FA-224](tickets/FA-224.md).
 - [FA-224](tickets/FA-224.md): the focus block (epic, ready, priority 1)
 
 ## Sunday window: 3 Jan, 20:00 to 00:00 UK
@@ -184,6 +184,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-225](tickets/FA-225.md): an AWS EC2 instance as a remote floor (later, nice to have)
 - [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
