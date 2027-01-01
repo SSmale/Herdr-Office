@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.177.10 (2027-01-01)
+
+### Other
+- Merge pull request #675 from SSmale/ba/ux-187-seen-again
+- Merge branch 'main' into ba/ux-187-seen-again
+- UX-187 seen again on v0.177.8
+
 ## 0.177.9 (2027-01-01)
 
 ### Other
