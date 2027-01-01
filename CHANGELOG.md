@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.177.21 (2027-01-01)
+
+### Fixes
+- FA-203 panel e2e tests wait on a report file, not the clipboard and fixed sleeps
+
+### Other
+- Merge pull request #686 from SSmale/dev/fa-203
+- Merge branch 'main' into dev/fa-203
+- FA-203 loaded runs: 1 of 10 passed, panel check fails under load
+- FA-203 checks run, the loaded runs still open
+
 ## 0.177.20 (2027-01-01)
 
 ### Other
