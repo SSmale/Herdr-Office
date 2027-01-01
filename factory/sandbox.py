@@ -37,7 +37,7 @@ def tree_of(ref):
     return found
 
 
-def build(tree, home=HOME):
+def build(tree, home=HOME, report=False):
     """Write the sandbox's app home: the branch's panel as the only mod, its layout in demo mode, nothing of the live setup."""
     if home.exists():
         shutil.rmtree(home)
@@ -46,6 +46,8 @@ def build(tree, home=HOME):
     (home / "mods/factory").symlink_to(tree / "factory/mods/factory")
     layout = json.loads((tree / "factory/examples/factory.json").read_text().replace("__REPO__", str(tree)))
     layout["children"][0]["content"]["props"].update({"demo": True, "sandbox": True})
+    if report:  # the e2e tests: answers go to this file, not the clipboard (FA-203)
+        layout["children"][0]["content"]["props"]["report"] = str(home / "report.jsonl")
     (home / "layouts/factory.json").write_text(json.dumps(layout))
     (home / "shared.json").write_text(json.dumps({"layout": "factory", "frame.welcomed": "finished"}))
     live = pathlib.Path.home() / ".config/herdr-app/update-notes.json"  # the app's "Updated to ..." toast shows once per version: a fresh home would show it over every picture
@@ -115,11 +117,11 @@ def focus_check(ref, front=frontmost, opener=None, closer=None):
     return 0
 
 
-def open_sandbox(ref, run=subprocess.Popen):
+def open_sandbox(ref, run=subprocess.Popen, report=False):
     if running():
         close()
     tree = tree_of(ref)
-    build(tree)
+    build(tree, report=report)
     cmd = launch_command()
     proc = run(cmd, env=env(), stdout=open(HOME / "app.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
     if cmd[0] == "herdr-app":
