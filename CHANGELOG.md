@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.176.7 (2027-01-01)
+
+### Other
+- Merge pull request #660 from SSmale/mgr/ux-189
+- FA-213 keeps UX-188's plan button on the plan question
+- file UX-189, needs-you items in Your messages (idea)
+
 ## 0.176.6 (2027-01-01)
 
 ### Other
