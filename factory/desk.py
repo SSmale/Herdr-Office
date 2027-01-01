@@ -50,6 +50,7 @@ import proxy  # noqa: E402
 import board  # noqa: E402
 import plan  # noqa: E402
 import question as asking  # noqa: E402
+import remote  # noqa: E402
 import replies  # noqa: E402
 import todo  # noqa: E402
 
@@ -171,10 +172,19 @@ def todos(factory, floors):
     return [{**t, "text": t["line"].split(": ", 1)[1]} for t in questions(factory, floors, "todos.md")]
 
 
+def floors_of(factory):
+    try:
+        return json.loads((factory / "my" / "floors.json").read_text())["floors"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 def tick(factory, q, file):
     path = factory / "state" / q["floor"] / file
     ticked = q["line"].replace("- [ ]", "- [x]", 1)  # whole lines: "!1" is not "!12"
     path.write_text("".join(ticked + line[len(q["line"]):] if line.rstrip("\n") == q["line"] else line for line in path.read_text().splitlines(True)))
+    if remote_floor(f"{q['floor']}-manager", floors_of(factory)):  # the next read of the node would open it again
+        remote.closed_here(path.parent, file, q["line"])
 
 
 def park(factory, q):
