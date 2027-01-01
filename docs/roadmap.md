@@ -57,6 +57,10 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
 - [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
+## Now: finish remote floors, Windows and Gitea (the human, 2027-01-01)
+Before Monday 4 January 09:00, ahead of the Sunday list. The checklist, who does what and what cannot make it are in [FA-224](tickets/FA-224.md); FA-078 cannot.
+- [FA-224](tickets/FA-224.md): the focus block (epic, ready, priority 1)
+
 ## Sunday window: 3 Jan, 20:00 to 00:00 UK
 24 tickets (22 asked, 2 spare). Number = `order:`. Run the lanes side by side, one ticket at a time in each. FA-196, FA-188 and FA-189 are left out (in flight).
 - Panel (`mods/factory/main.js`, `text.js`, `test_panel.py`): 4 [UX-187](tickets/UX-187.md), 6 [UX-188](tickets/UX-188.md), 9 [UX-133](tickets/UX-133.md), 10 [UX-186](tickets/UX-186.md), 15 [UX-178](tickets/UX-178.md), 19 [UX-177](tickets/UX-177.md), 21 [UX-172](tickets/UX-172.md), 23 [UX-181](tickets/UX-181.md), 24 [UX-182](tickets/UX-182.md)
