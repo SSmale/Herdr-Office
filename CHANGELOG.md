@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.177.22 (2027-01-01)
+
+### Other
+- Merge pull request #687 from SSmale/ba/fa-226-panel-load
+- Merge branch 'main' into ba/fa-226-panel-load
+- add FA-226, the panel check fails under load
+
 ## 0.177.21 (2027-01-01)
 
 ### Fixes
