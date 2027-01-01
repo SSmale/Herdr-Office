@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.176.8 (2027-01-01)
+
+### Other
+- Merge pull request #661 from SSmale/mgr/roadmap-ux-188
+- list UX-188 on the roadmap
+
 ## 0.176.7 (2027-01-01)
 
 ### Other
