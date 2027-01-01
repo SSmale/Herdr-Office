@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.20 (2027-01-01)
+
+### Other
+- Merge pull request #685 from SSmale/ba/fa-078-no-ec2
+- Merge branch 'main' into ba/fa-078-no-ec2
+- EC2 leaves the focus block; FA-078 is win1
+- add FA-224, the focus block due Monday
+
 ## 0.177.19 (2027-01-01)
 
 ### Other
