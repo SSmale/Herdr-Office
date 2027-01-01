@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.17 (2027-01-01)
+
+### Other
+- Merge pull request #682 from SSmale/ba/fa-203-seen
+- FA-203 seen again on 2027-01-01
+
 ## 0.177.16 (2027-01-01)
 
 ### Other
