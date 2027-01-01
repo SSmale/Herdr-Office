@@ -36,7 +36,11 @@ class Node:
         for cli in ("hc", "git", "claude"):
             (bin_ / cli).write_text("#!/bin/sh\n")
             (bin_ / cli).chmod(0o755)
-        self.env = {**os.environ, "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}"}
+        home = root / "home"
+        self.hc_path = home / ".local" / "bin" / "hc"
+        self.hc_path.parent.mkdir(parents=True)
+        self.hc_path.symlink_to(bin_ / "hc")
+        self.env = {**os.environ, "HOME": str(home), "PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}"}
         (self.local / "guard.py").write_text("new guard\n")
         (self.local / "permit.py").write_text("permit\n")
         (self.local / "examples" / "claude-hooks.json").write_text(HOOKS)
@@ -79,8 +83,14 @@ class Node:
                 return None
             self.agents["node1/t2"] = {"address": "node1/t2", "name": "alpha-ba", "argv": self.ours, "status": {"state": "idle"}}
             return ""
-        if argv[0] == "python3":
+        if argv[0] == "python3" and argv[3] == sync.WRITE:
             self.writes.append((how, Path(argv[4]).name))
+            if Path(argv[4]).name == getattr(self, "breaks", None):
+                return None
+            return self.here([sys.executable, *argv[1:]])
+        if argv[0] == "python3":
+            if getattr(self, "breaks", None) == "the rename" and argv[5] == "rename":
+                return None
             return self.here([sys.executable, *argv[1:]])
         return self.here(argv)
 
@@ -114,7 +124,7 @@ class SyncNodes(unittest.TestCase):
         self.assertEqual((n.node / "guard.py").read_text(), "new guard\n")
         self.assertEqual((n.node / "claude-hooks.json").read_text(), HOOKS.replace("__REPO__", str(n.node.parent)))
         self.assertEqual((n.node / "other.py").read_text(), "untouched\n")
-        self.assertEqual([name for _, name in n.writes], ["guard.py", "claude-hooks.json", "budget.json"])
+        self.assertEqual([name for _, name in n.writes], ["budget.json", "floors.json", "start-floor.sh", "guard.py", "claude-hooks.json"])
         self.assertTrue(any("guard.py" in line for line in lines))
         self.assertEqual(remote.ready(n.floor, n.hc, n.local), "")
 
@@ -365,6 +375,105 @@ class SyncNodes(unittest.TestCase):
                   {"id": "b", "machine": "m", "node_agents": True}, {"id": "c", "path": "/x", "container": "c"},
                   {"id": "d", "machine": "m", "container": "c"}]
         self.assertEqual([f["id"] for f in sync.timed(floors)], ["a"])
+
+    def test_ready_names_a_missing_and_a_stale_file_and_the_sync_repairs_both(self):
+        n = Node(self)
+        (n.local / "start-floor.sh").write_text(START + 'sh "$factory/gateway-env.sh"\n')
+        (n.local / "gateway-env.sh").write_text("gateway\n")
+        why = remote.ready(n.floor, n.hc, n.local)
+        self.assertRegex(why, r"missing on node1: [^;]*gateway-env\.sh")
+        self.assertRegex(why, r"differs from this building's: [^;]*guard\.py")
+        self.assertIn("sync-nodes.py alpha", why)
+        checked = n.sync(check=True)
+        self.assertTrue(any("node1" in line and "gateway-env.sh" in line for line in checked), checked)
+        self.assertEqual(n.writes, [])
+
+    def test_a_deleted_file_comes_back(self):
+        n = Node(self)
+        n.sync()
+        (n.node / "guard.py").unlink()
+        self.assertIn("missing on node1: guard.py", remote.ready(n.floor, n.hc, n.local))
+        self.assertTrue(any("guard.py (was missing)" in line for line in n.sync()))
+        self.assertEqual(remote.ready(n.floor, n.hc, n.local), "")
+
+    def test_a_missing_floor_list_is_made_for_that_floor_only_and_grants_nothing(self):
+        n = Node(self)
+        n.floor.update(merge=True, push=True, gitea=True, gh_token="keychain:x", merge_token="keychain:y", ssh_key="z")
+        self.assertIn("my/floors.json", remote.ready(n.floor, n.hc, n.local))
+        n.sync()
+        made = json.loads((n.node / "my" / "floors.json").read_text())
+        self.assertEqual(made, {"floors": [{"id": "alpha", "name": "alpha", "path": str(n.node.parent), "merge": False,
+                                            "roles": ["BA"], "gitea": True, "push": "branches"}]})
+
+    def test_a_floor_that_may_not_push_gets_no_push(self):
+        n = Node(self)
+        n.sync()
+        self.assertNotIn("push", json.loads((n.node / "my" / "floors.json").read_text())["floors"][0])
+
+    def test_an_existing_floor_list_is_left_byte_for_byte(self):
+        n = Node(self)
+        theirs = b'{"floors": [{"id": "alpha", "merge": false}]}   \n'
+        (n.node / "my" / "floors.json").write_bytes(theirs)
+        n.sync()
+        n.sync()
+        self.assertEqual((n.node / "my" / "floors.json").read_bytes(), theirs)
+        self.assertNotIn("floors.json", [name for _, name in n.writes])
+
+    def test_a_floor_list_made_meanwhile_is_not_replaced(self):
+        n = Node(self)
+        (n.node / "my" / "floors.json").write_text("theirs")
+        self.assertEqual(sync.write(n.floor, n.docker, [("my/floors.json", "ours", "new")]), ([], "my/floors.json"))
+        self.assertEqual((n.node / "my" / "floors.json").read_text(), "theirs")
+        self.assertEqual(sorted(p.name for p in (n.node / "my").iterdir()), ["floors.json"])
+
+    def test_a_failed_or_unfinished_write_never_leaves_a_guard_that_cannot_import(self):
+        for breaks in ("helper.py", "permit.py", "guard.py", "claude-hooks.json", "the rename"):
+            n = Node(self)
+            (n.local / "guard.py").write_text("import helper\nimport permit\nhelper.new\n")
+            (n.local / "helper.py").write_text("new = 1\n")
+            (n.node / "guard.py").write_text("import permit\n")
+            (n.local / "permit.py").write_text("ok = 2\n")
+            (n.node / "permit.py").write_text("ok = 1\n")
+            before = {p.relative_to(n.node): p.read_bytes() for p in n.node.rglob("*") if p.is_file()}
+            n.breaks = breaks
+            lines = n.sync()
+            self.assertTrue(any("could not write" in line for line in lines), (breaks, lines))
+            self.assertFalse(any("wrote" in line for line in lines), lines)
+            self.assertEqual({p.relative_to(n.node): p.read_bytes() for p in n.node.rglob("*") if p.is_file()}, before, breaks)
+            n.breaks = None
+            n.sync()
+            self.assertIsNotNone(n.here([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(n.node)!r}); import guard"]))
+
+    def test_ready_names_a_missing_sshkey_and_chat(self):
+        n = Node(self)
+        (n.local / "start-floor.sh").write_text(START + 'python3 -I "$factory/sshkey.py"\n')
+        (n.local / "sshkey.py").write_text("key\n")
+        (n.local / "chat.py").write_text("chat\n")
+        (n.local / "remote.py").write_text('argv = f"{base}/chat.py"\n')
+        self.assertRegex(remote.ready(n.floor, n.hc, n.local), r"missing on node1: [^;]*chat\.py[^;]*sshkey\.py")
+
+    def test_the_floor_list_keeps_public_and_never_carries_a_key(self):
+        n = Node(self)
+        n.floor.update(public=True, ssh_key="~/.ssh/k")
+        n.sync()
+        made = json.loads((n.node / "my" / "floors.json").read_text())["floors"][0]
+        self.assertTrue(made["public"])
+        self.assertNotIn("ssh_key", made)
+
+    def test_ready_wants_hc_where_start_floor_calls_it_not_only_on_the_path(self):
+        n = Node(self)
+        n.sync()
+        n.hc_path.unlink()
+        self.assertIn("~/.local/bin/hc not installed on node1", remote.ready(n.floor, n.hc, n.local))
+
+    def test_the_next_sync_removes_what_a_killed_run_left_staged(self):
+        n = Node(self)
+        left = [n.node / ".guard.py.0123456789abcdef", n.node / "my" / ".budget.json.fedcba9876543210"]
+        keep = [n.node / ".guard.py.swp", n.node / ".mine.0123456789abcdef"]
+        for path in left + keep:
+            path.write_text("x")
+        n.sync()
+        self.assertEqual([p.exists() for p in left + keep], [False, False, True, True])
 
 
 class StartFloor(unittest.TestCase):

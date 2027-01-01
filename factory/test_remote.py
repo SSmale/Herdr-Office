@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -5,6 +6,7 @@ import unittest
 import nodever
 from pathlib import Path
 
+import nodefiles
 import remote
 
 LISTING = {"machines": [{"name": "node1", "state": "connected"}], "terminals": [
@@ -155,9 +157,15 @@ class Remote(unittest.TestCase):
         floor = {"id": "alpha", "machine": "node1", "checkout": "/w/alpha"}
         if flag:
             floor["node_agents"] = True
-        g = guard or remote.sha(remote.FACTORY / "guard.py")
-        p = permit or remote.sha(remote.FACTORY / "permit.py")
-        out = f"{g}  /w/alpha/factory/guard.py\n{p}  /w/alpha/factory/permit.py\n{hooks}\n"
+        sums = {name: hashlib.sha256(nodefiles.text_for(remote.FACTORY, name, "/w/alpha/factory").encode()).hexdigest()
+                for name in nodefiles.code(remote.FACTORY)}
+        sums.update({name: value for name, value in (("guard.py", guard), ("permit.py", permit)) if value})
+        if not hooks:
+            sums["claude-hooks.json"] = "0" * 64
+        mine = nodefiles.parsed(nodefiles.read(remote.FACTORY / "my" / "budget.json"))
+        out = "".join(f"{value}  {name}\n" for name, value in sums.items()) + "have:floors\nhave:budget\n"
+        if "alpha" in mine.get("floors", {}):
+            out += "budget:" + json.dumps(nodefiles.budget_for("alpha", mine, {})) + "\n"
         return floor, (lambda argv: out)
 
     def test_flag_off_keeps_the_floor_read_only(self):
@@ -215,8 +223,9 @@ class Remote(unittest.TestCase):
             asked.append(argv[-1])
             return run(argv)
         self.assertEqual(remote.ready(floor, fake), "")
-        self.assertNotIn(" gh", asked[0])
-        self.assertNotIn("glab", asked[0])
+        checked = asked[0].split("for c in ")[1].split(";")[0].split()
+        self.assertNotIn("gh", checked)
+        self.assertNotIn("glab", checked)
         floor.pop("gitea")
         floor["gitlab"] = True
         why = remote.ready(floor, lambda argv: run(argv) + "missing:glab\n")

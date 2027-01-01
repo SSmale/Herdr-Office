@@ -18,6 +18,7 @@ ALLOWED = {
     "remote.py": (12, "the access layer: runs on the node through hc exec --on, and writes the mirror; node_ticket_path names the node checkout of a ticket the node edits"),
     "desk.py": (1, "the access layer: names the node's factory folder for hc exec --on"),
     "chat.py": (2, "the access layer: names the node's factory folder for hc exec --on"),
+    "nodefiles.py": (2, "the node's own checkout path, written into the floor list made on that node; reads no floor file"),
     "consolidate.py": (3, "runs on the node through hc exec --on"),
     "audit.py": (2, "builds a transcript folder name from the path; reads no floor file"),
     "tokens.py": (2, "builds a transcript folder name from the path; reads no floor file"),

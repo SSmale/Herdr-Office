@@ -45,13 +45,18 @@ Up, Down, Park and Comment on a node floor's ticket edit the node checkout's fil
 
 `"gitea": true` marks a floor whose repository is on the building's own Gitea: its agents get `roles/_gitea.md` (push branches, open pull requests with `tea`, the manager merges after QA's sign-off) instead of the public-repository branches-only rule. Its tickets are Gitea issues too (one per ticket, labels `status/<x>` and `priority/<n>`, the ticket text in the body, a closed issue is done); `remote.py pull` reads them with `tea issues list` into the copy the Board shows, an issue winning over a file of the same id, and the dev agent picks up only the issue assigned to it. A floor without `"gitea"` keeps ticket files. The `tea` JSON field names are not yet checked against a live Gitea.
 
-Start refuses unless the node runs **the same guard as this building**. `remote.py ready <floor>` checks, with
-`hc exec --on <machine>`, that under `node_factory` (default `<checkout>/factory`):
+Start refuses unless the node has **every file a start needs, the same as this building's**. `remote.py ready <floor>` asks,
+with one `hc exec --on <machine>`, that under `node_factory` (default `<checkout>/factory`):
 
-- `guard.py` and `permit.py` have the same SHA-256 as this building's;
+- every file on the list has this building's SHA-256. The list is worked out from the scripts by `factory/nodefiles.py`
+  (what `start-floor.sh`, the hooks, `report.py` and the scripts the building runs there, such as `chat.py`, import or
+  name), so a new script needs no entry by hand. `claude-hooks.json` carries the node's own path;
+- `my/budget.json` is there with the node floor's part of this building's, and `my/floors.json` is there;
+- `hc` is at `~/.local/bin/hc`, the path `start-floor.sh` and the hooks call;
 - the CLIs the floor's forge needs are on the node's PATH: always `hc`, `git`, `python3` and `claude` (`codex` on a floor with `"agent": "codex"`), plus `glab` for `"gitlab": true` or `gh` for a floor that pushes or merges on GitHub; a Gitea floor (`"gitea": true`) or a local-merge floor (`"local": true`) needs no `gh` or `glab` (`needed_clis` in `factory/remote.py`);
-- the node answers (otherwise it says `unreachable`);
-- `claude-hooks.json` exists and calls that folder's `guard.py`.
+- the node answers (otherwise it says `unreachable`).
+
+It names each missing and each differing file.
 
 Agents there run `claude --permission-mode auto --settings <node_factory>/claude-hooks.json`. No bypass flag, no MCP.
 Roles get the floor rules, their role text, and the push and merge rules the floor's settings allow: no push and no
@@ -63,16 +68,18 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 2. Generate the hooks there: run `factory/setup.sh` on the node, so `claude-hooks.json` carries the node's own paths.
 3. Install the CLIs the floor needs (see above: only its own forge's), sign Claude Code in; set its gateway settings like the local ones (`factory/gateway-env.sh`).
 4. Make `hc` answer at `~/.local/bin/hc` (a symlink is enough): the report scripts call it there.
-5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
+5. Give the node `my/floors.json` (its own floor) and `my/budget.json` trimmed to that floor (this building's `paces`, `week`, Opus limits and that floor's entry, no other floor's id). With a `container` the sync below makes both.
+6. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
-Re-run step 1 after any update of this building, or let the sync below keep the safety files in step: a changed `guard.py` makes the node refuse until it is updated too.
+Re-run step 1 after any update of this building, or let the sync below keep the files in step: any changed file on the list makes the node refuse until it is updated too.
 
 ## Keeping a node in step (FA-184)
-`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, the node's `guard.py`, `permit.py`, hooks and its part of `my/budget.json` (limits, paces, week and its own floor, no other floor's id; never `offline`) with this building's. `--check` only says what differs; the health check names the same differences.
+`python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, every file a start needs (the list above) and the node's part of `my/budget.json` (limits, paces, week and its own floor, no other floor's id; never `offline`) with this building's, and writes each that is missing or differs. `--check` only says what is missing or differs, naming the node; the health check names the same.
 
+- All files are copied beside their targets first and then renamed by one command: a failed or cut-off sync changes nothing on the node, so its guard is never left beside half an update.
 - Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
 - Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.
-- The node's own `factory/my/floors.json` is not synced: what start-floor.sh grants from it (push, merge, roles) stays as the node has it ([FA-185](tickets/FA-185.md)).
+- The node's own `factory/my/floors.json` is never changed once it exists: what start-floor.sh grants from it (push, merge, roles) stays as the node has it ([FA-185](tickets/FA-185.md)). A missing one is made for that floor only: `merge` false, no token reference, push to branches only where the building's entry pushes.
 - The timer syncs every floor with a container every 10 minutes; a node that does not answer is skipped. The last report is in `factory/state/<floor>/sync.txt`.
 - If Claude's classifier refuses, type the line yourself: `! python3 -I factory/sync-nodes.py <floor> --check`, then `! python3 -I factory/sync-nodes.py <floor>`.
 

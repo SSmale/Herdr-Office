@@ -3,7 +3,7 @@
 
   remote.py discover <machine>            the floors that machine runs (terminals named <floor>-<role>) and this panel lacks
   remote.py add <machine> <floor> [dir]   adds one to floors.json with `machine` and `checkout` instead of `path`; starts nothing
-  remote.py ready <floor>                 exit 0 only if the node has this factory's guard installed (see docs/remote-nodes.md)
+  remote.py ready <floor>                 exit 0 only if the node has every file a start needs, as here (see docs/remote-nodes.md)
   remote.py start <floor> <ROLE>...       starts those roles on the node; only for a floor with "node_agents": true and a ready node
   remote.py live <floor>                  reads the floor's questions, to-dos, notes and the node's inbox now (5 s cache), state/<floor>/live.json
   remote.py state                         writes state/remote/<floor>.json for every machine floor: terminals, branch, last commit
@@ -11,7 +11,6 @@
 A floor's `via` (a list, e.g. ["docker", "exec", "box"]) is put in front of hc, for a machine only another hc can reach.
 It reads, except `start` (agents on the node) and the building-manager mailbox terminal, which only appends lines to a file.
 """
-import hashlib
 import json
 import os
 import re
@@ -25,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import add_floor  # noqa: E402
 import gitea_tickets  # noqa: E402
+import nodefiles  # noqa: E402
 import tokens  # noqa: E402
 import viapath  # noqa: E402
 
@@ -365,10 +365,6 @@ def needed_clis(floor):
     return clis
 
 
-def sha(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def node_factory(floor):
     return floor.get("node_factory") or (floor.get("checkout") or "").rstrip("/") + "/factory"
 
@@ -382,24 +378,19 @@ def ready(floor, run, local=FACTORY, clis=None):
     asked = clis if clis is not None else needed_clis(floor)
     if is_windows(floor):
         return ready_windows(floor, run, asked)
-    base = node_factory(floor)
-    out = run(["exec", "--on", floor["machine"], "sh", "-c",
-               f"sha256sum {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')} 2>/dev/null || shasum -a 256 {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/permit.py')}; "
-               f"grep -c {shlex.quote(base + '/guard.py')} {shlex.quote(base + '/claude-hooks.json')}; "
-               f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done"])
-    if out is None:
+    compared = nodefiles.compare(floor, run, node_factory(floor), local,
+                                 f"for c in {' '.join(asked)}; do command -v $c >/dev/null || echo missing:$c; done; "
+                                 # start-floor.sh and the hooks call hc by this path, whatever the PATH holds
+                                 '[ -x "$HOME/.local/bin/hc" ] || echo "missing:~/.local/bin/hc"')
+    if compared is None:
         return f"{floor['id']}: {floor['machine']} is unreachable; check `hc machine ls`, then that it is on and connected"
-    lines = out.strip().split("\n")
-    theirs = {l.split()[1].rsplit("/", 1)[-1]: l.split()[0] for l in lines if len(l.split()) == 2}
-    for name in ("guard.py", "permit.py"):
-        if theirs.get(name) != sha(Path(local) / name):
-            return f"{floor['id']}: {name} on {floor['machine']} is missing or differs from this building's; install it first"
-    missing = [l.split(":", 1)[1] for l in lines if l.startswith("missing:")]
+    wrong = nodefiles.describe(floor, compared)
+    if wrong:
+        hint = f"run factory/sync-nodes.py {floor['id']}" if floor.get("container") else "install them first"
+        return f"{floor['id']}: {'; '.join(wrong)}; {hint}"
+    missing = [l.split(":", 1)[1] for l in compared["rest"] if l.startswith("missing:")]
     if missing:
         return f"{floor['id']}: {', '.join(missing)} not installed on {floor['machine']}; install {'it' if len(missing) == 1 else 'them'} there"
-    lines = [l for l in lines if not l.startswith("missing:")]
-    if not lines or not lines[-1].strip().isdigit() or int(lines[-1]) < 1:
-        return f"{floor['id']}: {base}/claude-hooks.json on {floor['machine']} does not call its guard.py"
     return ""
 
 
