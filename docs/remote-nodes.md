@@ -67,13 +67,15 @@ merge unless it has `"push": "branches"` or `"gitea": true` (push branches), and
 2. Generate the hooks there: run `factory/setup.sh` on the node, so `claude-hooks.json` carries the node's own paths.
 3. Install the CLIs the floor needs (see above: only its own forge's), sign Claude Code in; set its gateway settings like the local ones (`factory/gateway-env.sh`).
 4. Make `hc` answer at `~/.local/bin/hc` (a symlink is enough): the report scripts call it there.
-5. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
+5. Give the node `my/floors.json` (its own floor) and `my/budget.json` trimmed to that floor (this building's `paces`, `week`, Opus limits and that floor's entry, no other floor's id). With a `container` the sync below makes both.
+6. Check: `python3 -I factory/remote.py ready <floor>` prints nothing and exits 0.
 
 Re-run step 1 after any update of this building, or let the sync below keep the files in step: any changed file on the list makes the node refuse until it is updated too.
 
 ## Keeping a node in step (FA-184)
 `python3 -I factory/sync-nodes.py <floor>` compares, through the floor's `via`, every file a start needs (the list above) and the node's part of `my/budget.json` (limits, paces, week and its own floor, no other floor's id; never `offline`) with this building's, and writes each that is missing or differs. `--check` only says what is missing or differs, naming the node; the health check names the same.
 
+- All files are copied beside their targets first and then renamed by one command: a failed or cut-off sync changes nothing on the node, so its guard is never left beside half an update.
 - Writing is for node containers only: the floor needs `"container": "<docker container>"`. The files are written as root with `docker exec`, owned by the node's `herdr` user (`node_user` to change it), and only after the container shows a random value just written through the floor's `via` (a hostname is the same in every copy of a compose stack). A floor with no container is compared and reported, never changed.
 - Then idle agents whose start command differs from what this building's `start-floor.sh` gives over the node's own settings are restarted through it (`start-floor.sh <floor> --print` and `--only=<agent>`). A working agent is left, and so is one the new command would restrict less. An agent stopped but not started again is started by the next run.
 - The node's own `factory/my/floors.json` is never changed once it exists: what start-floor.sh grants from it (push, merge, roles) stays as the node has it ([FA-185](tickets/FA-185.md)). A missing one is made for that floor only: `merge` false, no token reference, push to branches only where the building's entry pushes.

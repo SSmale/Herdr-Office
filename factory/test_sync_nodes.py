@@ -79,8 +79,14 @@ class Node:
                 return None
             self.agents["node1/t2"] = {"address": "node1/t2", "name": "alpha-ba", "argv": self.ours, "status": {"state": "idle"}}
             return ""
-        if argv[0] == "python3":
+        if argv[0] == "python3" and argv[3] == sync.WRITE:
             self.writes.append((how, Path(argv[4]).name))
+            if Path(argv[4]).name == getattr(self, "breaks", None):
+                return None
+            return self.here([sys.executable, *argv[1:]])
+        if argv[0] == "python3":
+            if getattr(self, "breaks", None) == "the rename" and argv[5] == "rename":
+                return None
             return self.here([sys.executable, *argv[1:]])
         return self.here(argv)
 
@@ -412,9 +418,43 @@ class SyncNodes(unittest.TestCase):
     def test_a_floor_list_made_meanwhile_is_not_replaced(self):
         n = Node(self)
         (n.node / "my" / "floors.json").write_text("theirs")
-        self.assertFalse(sync.write(n.floor, n.docker, "my/floors.json", "ours", "new"))
+        self.assertEqual(sync.write(n.floor, n.docker, [("my/floors.json", "ours", "new")]), ([], "my/floors.json"))
         self.assertEqual((n.node / "my" / "floors.json").read_text(), "theirs")
         self.assertEqual(sorted(p.name for p in (n.node / "my").iterdir()), ["floors.json"])
+
+    def test_a_failed_or_unfinished_write_never_leaves_a_guard_that_cannot_import(self):
+        for breaks in ("helper.py", "permit.py", "guard.py", "claude-hooks.json", "the rename"):
+            n = Node(self)
+            (n.local / "guard.py").write_text("import helper\nimport permit\nhelper.new\n")
+            (n.local / "helper.py").write_text("new = 1\n")
+            (n.node / "guard.py").write_text("import permit\n")
+            (n.local / "permit.py").write_text("ok = 2\n")
+            (n.node / "permit.py").write_text("ok = 1\n")
+            before = {p.relative_to(n.node): p.read_bytes() for p in n.node.rglob("*") if p.is_file()}
+            n.breaks = breaks
+            lines = n.sync()
+            self.assertTrue(any("could not write" in line for line in lines), (breaks, lines))
+            self.assertFalse(any("wrote" in line for line in lines), lines)
+            self.assertEqual({p.relative_to(n.node): p.read_bytes() for p in n.node.rglob("*") if p.is_file()}, before, breaks)
+            n.breaks = None
+            n.sync()
+            self.assertIsNotNone(n.here([sys.executable, "-I", "-c", f"import sys; sys.path.insert(0, {str(n.node)!r}); import guard"]))
+
+    def test_ready_names_a_missing_sshkey_and_chat(self):
+        n = Node(self)
+        (n.local / "start-floor.sh").write_text(START + 'python3 -I "$factory/sshkey.py"\n')
+        (n.local / "sshkey.py").write_text("key\n")
+        (n.local / "chat.py").write_text("chat\n")
+        (n.local / "remote.py").write_text('argv = f"{base}/chat.py"\n')
+        self.assertRegex(remote.ready(n.floor, n.hc, n.local), r"missing on node1: [^;]*chat\.py[^;]*sshkey\.py")
+
+    def test_the_floor_list_keeps_public_and_never_carries_a_key(self):
+        n = Node(self)
+        n.floor.update(public=True, ssh_key="~/.ssh/k")
+        n.sync()
+        made = json.loads((n.node / "my" / "floors.json").read_text())["floors"][0]
+        self.assertTrue(made["public"])
+        self.assertNotIn("ssh_key", made)
 
 
 class StartFloor(unittest.TestCase):

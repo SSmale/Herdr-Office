@@ -28,51 +28,74 @@ QUIET = ("idle", "done")
 CHUNK = 60000  # one argument of a Linux command holds at most 128 KiB
 CONTAINER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
-# Runs on the node. It may run as root in folders the node's own user can change, so no link is followed, and the file is
-# made new and renamed into place: a half-written guard.py would let every command through.
-WRITE = """
-import base64, os, pwd, secrets, stat, sys
-path, owner, how, *chunks = sys.argv[1:]
-*folders, name = path.strip("/").split("/")
+# Both run on the node. They may run as root in folders the node's own user can change, so no link is followed.
+FOLDER = """
+import base64, os, pwd, stat, sys
 root = os.geteuid() == 0
-user = pwd.getpwnam(owner) if root else None
-here = os.open("/", os.O_RDONLY)
-for folder in folders:
-    made = False
-    try:
-        os.mkdir(folder, 0o755, dir_fd=here)
-        made = True
-    except FileExistsError:
-        pass
-    here = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=here)
-    if made and root:
-        os.fchown(here, user.pw_uid, user.pw_gid)
+def folder_of(path, owner):
+    *folders, name = path.strip("/").split("/")
+    user = pwd.getpwnam(owner) if root else None
+    here = os.open("/", os.O_RDONLY)
+    for folder in folders:
+        made = False
+        try:
+            os.mkdir(folder, 0o755, dir_fd=here)
+            made = True
+        except FileExistsError:
+            pass
+        here = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=here)
+        if made and root:
+            os.fchown(here, user.pw_uid, user.pw_gid)
+    return here, name, user
+"""
+# puts the new text next to the file it is for, under a hidden name; nothing a node runs changes yet
+WRITE = FOLDER + """
+path, owner, staged, *chunks = sys.argv[1:]
+here, name, user = folder_of(path, owner)
 mode = 0o644
 try:
     found = os.stat(name, dir_fd=here, follow_symlinks=False)
+    if stat.S_ISDIR(found.st_mode):
+        sys.exit("a folder")
     if stat.S_ISREG(found.st_mode):
         mode = stat.S_IMODE(found.st_mode) & 0o777
     if not root and not os.access(name, os.W_OK, dir_fd=here):
         sys.exit("not writable")
 except FileNotFoundError:
     pass
-temp = "." + name + "." + secrets.token_hex(8)
-out = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=here)
+out = os.open(staged, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=here)
 try:
     with os.fdopen(out, "wb", closefd=False) as f:
         f.write(base64.b64decode("".join(chunks)))
     if root:
         os.fchown(out, user.pw_uid, user.pw_gid)
     os.fchmod(out, mode)
-    if how == "new":  # a link fails where a file already is, so one made meanwhile is kept
-        os.link(temp, name, src_dir_fd=here, dst_dir_fd=here)
-        os.unlink(temp, dir_fd=here)
-    else:
-        os.rename(temp, name, src_dir_fd=here, dst_dir_fd=here)
 except BaseException:
-    os.unlink(temp, dir_fd=here)
+    os.unlink(staged, dir_fd=here)
     raise
 print("ok")
+"""
+# renames every staged file into place in one go, in the order given (or, with "drop", removes them)
+COMMIT = FOLDER + """
+owner, what, *items = sys.argv[1:]
+kept = []
+for how, staged, path in zip(items[::3], items[1::3], items[2::3]):
+    here, name, _ = folder_of(path, owner)
+    try:
+        if what == "drop":
+            os.unlink(staged, dir_fd=here)
+        elif how == "new":  # a link fails where a file already is, so one made meanwhile is kept
+            try:
+                os.link(staged, name, src_dir_fd=here, dst_dir_fd=here)
+            except FileExistsError:
+                kept.append(path)
+            os.unlink(staged, dir_fd=here)
+        else:
+            os.rename(staged, name, src_dir_fd=here, dst_dir_fd=here)
+    except FileNotFoundError:
+        if what != "drop":
+            raise
+print("ok " + " ".join(kept))
 """
 
 
@@ -214,12 +237,29 @@ def recover(floor, run, local, stopped):
     return lines
 
 
-def write(floor, docker, name, text, how="replace"):
-    data = base64.b64encode(text.encode()).decode()
-    out = docker(["exec", "-w", "/", "-u", "root", floor["container"], "python3", "-I", "-c", WRITE,
-                  f"{remote.node_factory(floor)}/{name}", floor.get("node_user", "herdr"), how,
-                  *[data[i:i + CHUNK] for i in range(0, len(data), CHUNK)]])
-    return bool(out) and out.strip().endswith("ok")
+def write(floor, docker, files):
+    """(names written, the name that failed or ""). All are staged first and then renamed by one command, so a run that
+    fails or is cut off changes nothing: a guard beside half an update may not import, and that lets every command through."""
+    base, owner = remote.node_factory(floor), floor.get("node_user", "herdr")
+    python = ["exec", "-w", "/", "-u", "root", floor["container"], "python3", "-I", "-c"]
+    tag = secrets.token_hex(8)
+    items, failed = [], ""
+    for name, text, how in files:
+        path = f"{base}/{name}"
+        staged = f".{path.rsplit('/', 1)[-1]}.{tag}"
+        data = base64.b64encode(text.encode()).decode()
+        items += [how, staged, path]
+        out = docker([*python, WRITE, path, owner, staged, *[data[i:i + CHUNK] for i in range(0, len(data), CHUNK)]])
+        if not out or out.strip() != "ok":
+            failed = name
+            break
+    out = None if failed else docker([*python, COMMIT, owner, "rename", *items])
+    if out and out.startswith("ok"):
+        kept = out.split()[1:]
+        names = [name for name, _, _ in files if f"{base}/{name}" not in kept]
+        return names, next((name for name, _, _ in files if f"{base}/{name}" in kept), "")
+    docker([*python, COMMIT, owner, "drop", *items])
+    return [], failed or files[-1][0]
 
 
 def wrong_container(floor, run, docker):
@@ -272,12 +312,12 @@ def sync(floor, run, local=FACTORY, docker=docker_runner, check=False):
             files, failed = [], True
             lines.append(why)
     written = []
-    for name, text in files:
-        if write(floor, docker, name, text, "new" if name == nodefiles.FLOOR_LIST else "replace"):
-            written.append(name)
-        else:
+    if files:
+        written, unwritten = write(floor, docker, [(name, text, "new" if name == nodefiles.FLOOR_LIST else "replace")
+                                                   for name, text in files])
+        if unwritten:
             failed = True
-            lines.append(f"{fid}: could not write {name} on {floor['machine']}")
+            lines.append(f"{fid}: could not write {unwritten} on {floor['machine']}{'' if written else ': nothing was changed'}")
     if written:
         was = [f"{name} (was missing)" if name in compared["missing"] else name for name in written]
         lines.append(f"{fid}: wrote on {floor['machine']}: {', '.join(was)}")

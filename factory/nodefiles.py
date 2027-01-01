@@ -94,7 +94,7 @@ def floor_list(floor):
     """A floor list for a node that has none: this floor only, no token reference, never a merge, and no wider a push."""
     entry = {"id": floor["id"], "name": floor.get("name") or floor["id"], "path": floor["checkout"],
              "merge": False, "roles": floor.get("roles") or ["BA"]}
-    entry.update({key: True for key in ("gitea", "gitlab", "local") if floor.get(key) is True})
+    entry.update({key: True for key in ("gitea", "gitlab", "local", "public") if floor.get(key) is True})
     if floor.get("push") in (True, "branches"):
         entry["push"] = "branches"
     return json.dumps({"floors": [entry]}) + "\n"
