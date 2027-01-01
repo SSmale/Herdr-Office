@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.11 (2027-01-01)
+
+### Other
+- Merge pull request #676 from SSmale/ba/bl-201-node-repo
+- add FA-219, node floor repos come from config; note a missing tea login on FA-190
+
 ## 0.177.10 (2027-01-01)
 
 ### Other
