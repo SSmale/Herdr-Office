@@ -114,7 +114,7 @@ class SyncNodes(unittest.TestCase):
         self.assertEqual((n.node / "guard.py").read_text(), "new guard\n")
         self.assertEqual((n.node / "claude-hooks.json").read_text(), HOOKS.replace("__REPO__", str(n.node.parent)))
         self.assertEqual((n.node / "other.py").read_text(), "untouched\n")
-        self.assertEqual([name for _, name in n.writes], ["guard.py", "claude-hooks.json", "budget.json"])
+        self.assertEqual([name for _, name in n.writes], ["budget.json", "floors.json", "start-floor.sh", "guard.py", "claude-hooks.json"])
         self.assertTrue(any("guard.py" in line for line in lines))
         self.assertEqual(remote.ready(n.floor, n.hc, n.local), "")
 
@@ -365,6 +365,56 @@ class SyncNodes(unittest.TestCase):
                   {"id": "b", "machine": "m", "node_agents": True}, {"id": "c", "path": "/x", "container": "c"},
                   {"id": "d", "machine": "m", "container": "c"}]
         self.assertEqual([f["id"] for f in sync.timed(floors)], ["a"])
+
+    def test_ready_names_a_missing_and_a_stale_file_and_the_sync_repairs_both(self):
+        n = Node(self)
+        (n.local / "start-floor.sh").write_text(START + 'sh "$factory/gateway-env.sh"\n')
+        (n.local / "gateway-env.sh").write_text("gateway\n")
+        why = remote.ready(n.floor, n.hc, n.local)
+        self.assertRegex(why, r"missing on node1: [^;]*gateway-env\.sh")
+        self.assertRegex(why, r"differs from this building's: [^;]*guard\.py")
+        self.assertIn("sync-nodes.py alpha", why)
+        checked = n.sync(check=True)
+        self.assertTrue(any("node1" in line and "gateway-env.sh" in line for line in checked), checked)
+        self.assertEqual(n.writes, [])
+
+    def test_a_deleted_file_comes_back(self):
+        n = Node(self)
+        n.sync()
+        (n.node / "guard.py").unlink()
+        self.assertIn("missing on node1: guard.py", remote.ready(n.floor, n.hc, n.local))
+        self.assertTrue(any("guard.py (was missing)" in line for line in n.sync()))
+        self.assertEqual(remote.ready(n.floor, n.hc, n.local), "")
+
+    def test_a_missing_floor_list_is_made_for_that_floor_only_and_grants_nothing(self):
+        n = Node(self)
+        n.floor.update(merge=True, push=True, gitea=True, gh_token="keychain:x", merge_token="keychain:y", ssh_key="z")
+        self.assertIn("my/floors.json", remote.ready(n.floor, n.hc, n.local))
+        n.sync()
+        made = json.loads((n.node / "my" / "floors.json").read_text())
+        self.assertEqual(made, {"floors": [{"id": "alpha", "name": "alpha", "path": str(n.node.parent), "merge": False,
+                                            "roles": ["BA"], "gitea": True, "push": "branches"}]})
+
+    def test_a_floor_that_may_not_push_gets_no_push(self):
+        n = Node(self)
+        n.sync()
+        self.assertNotIn("push", json.loads((n.node / "my" / "floors.json").read_text())["floors"][0])
+
+    def test_an_existing_floor_list_is_left_byte_for_byte(self):
+        n = Node(self)
+        theirs = b'{"floors": [{"id": "alpha", "merge": false}]}   \n'
+        (n.node / "my" / "floors.json").write_bytes(theirs)
+        n.sync()
+        n.sync()
+        self.assertEqual((n.node / "my" / "floors.json").read_bytes(), theirs)
+        self.assertNotIn("floors.json", [name for _, name in n.writes])
+
+    def test_a_floor_list_made_meanwhile_is_not_replaced(self):
+        n = Node(self)
+        (n.node / "my" / "floors.json").write_text("theirs")
+        self.assertFalse(sync.write(n.floor, n.docker, "my/floors.json", "ours", "new"))
+        self.assertEqual((n.node / "my" / "floors.json").read_text(), "theirs")
+        self.assertEqual(sorted(p.name for p in (n.node / "my").iterdir()), ["floors.json"])
 
 
 class StartFloor(unittest.TestCase):

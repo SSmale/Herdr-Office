@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """FA-184: brings a node floor in step with this building.
 
-  sync-nodes.py <floor>           copies guard.py, permit.py, the hooks and the floor's budget to the node, then restarts
-                                  its idle agents whose start flags differ from what start-floor.sh gives now
+  sync-nodes.py <floor>           copies every file a start needs (nodefiles.py) that is missing or differs, makes a missing
+                                  floor list, then restarts its idle agents whose start flags differ from what
+                                  start-floor.sh gives now
   sync-nodes.py <floor> --check   only says what differs
   sync-nodes.py --all             the timer's run: every floor whose node is a container
 
@@ -20,10 +21,10 @@ from pathlib import Path
 
 FACTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(FACTORY))  # -I leaves it out
+import nodefiles  # noqa: E402
 import remote  # noqa: E402
 
 QUIET = ("idle", "done")
-SHARED_BUDGET = ("paces", "week", "opus_daily_tokens", "opus_five_hour_max")
 CHUNK = 60000  # one argument of a Linux command holds at most 128 KiB
 CONTAINER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 
@@ -31,7 +32,7 @@ CONTAINER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 # made new and renamed into place: a half-written guard.py would let every command through.
 WRITE = """
 import base64, os, pwd, secrets, stat, sys
-path, owner, *chunks = sys.argv[1:]
+path, owner, how, *chunks = sys.argv[1:]
 *folders, name = path.strip("/").split("/")
 root = os.geteuid() == 0
 user = pwd.getpwnam(owner) if root else None
@@ -63,7 +64,11 @@ try:
     if root:
         os.fchown(out, user.pw_uid, user.pw_gid)
     os.fchmod(out, mode)
-    os.rename(temp, name, src_dir_fd=here, dst_dir_fd=here)
+    if how == "new":  # a link fails where a file already is, so one made meanwhile is kept
+        os.link(temp, name, src_dir_fd=here, dst_dir_fd=here)
+        os.unlink(temp, dir_fd=here)
+    else:
+        os.rename(temp, name, src_dir_fd=here, dst_dir_fd=here)
 except BaseException:
     os.unlink(temp, dir_fd=here)
     raise
@@ -79,50 +84,7 @@ def docker_runner(argv):
         return None
 
 
-def budget_for(floor_id, mine, theirs):
-    """The node's budget: the building's limits, paces and week with only this floor. `offline` is the node's own.
-    Only the keys named here are copied: any other may hold another floor's id."""
-    want = {k: mine[k] for k in SHARED_BUDGET if k in mine}
-    want["floors"] = {floor_id: mine["floors"][floor_id]}
-    if "backups" in mine:
-        want["backups"] = [name for name in mine["backups"] if name == floor_id]
-    if isinstance(theirs.get("offline"), bool):
-        want["offline"] = theirs["offline"]
-    return want
-
-
-def parsed(text):
-    try:
-        data = json.loads(text)
-        return data if isinstance(data, dict) else {}
-    except (ValueError, RecursionError):
-        return {}
-
-
-def stale(floor, run, local):
-    """([(name, text it should have)], [what cannot be compared]); None when the node cannot be asked."""
-    base = remote.node_factory(floor)
-    hooks = (local / "examples" / "claude-hooks.json").read_text()
-    want = {"guard.py": (local / "guard.py").read_text(), "permit.py": (local / "permit.py").read_text(),
-            "claude-hooks.json": hooks.replace("__REPO__/factory", base).replace("__REPO__", base.rsplit("/", 1)[0])}
-    found, notes = [], []
-    for name, text in want.items():
-        theirs = remote.node_read(floor, run, f"{base}/{name}")
-        if theirs is None:
-            return None
-        if theirs != text:
-            found.append((name, text))
-    mine = parsed((local / "my" / "budget.json").read_text())
-    theirs = remote.node_read(floor, run, f"{base}/my/budget.json")
-    if theirs is None:
-        return None
-    if floor["id"] not in mine.get("floors", {}):
-        notes.append(f"{floor['id']}: no entry in this building's budget, so the node's is left as it is")
-    else:
-        budget = budget_for(floor["id"], mine, parsed(theirs))
-        if parsed(theirs) != budget:
-            found.append(("my/budget.json", json.dumps(budget, indent=2) + "\n"))
-    return found, notes
+parsed = nodefiles.parsed
 
 
 def flags(argv):
@@ -252,10 +214,10 @@ def recover(floor, run, local, stopped):
     return lines
 
 
-def write(floor, docker, name, text):
+def write(floor, docker, name, text, how="replace"):
     data = base64.b64encode(text.encode()).decode()
     out = docker(["exec", "-w", "/", "-u", "root", floor["container"], "python3", "-I", "-c", WRITE,
-                  f"{remote.node_factory(floor)}/{name}", floor.get("node_user", "herdr"),
+                  f"{remote.node_factory(floor)}/{name}", floor.get("node_user", "herdr"), how,
                   *[data[i:i + CHUNK] for i in range(0, len(data), CHUNK)]])
     return bool(out) and out.strip().endswith("ok")
 
@@ -284,14 +246,16 @@ def sync(floor, run, local=FACTORY, docker=docker_runner, check=False):
     if remote.is_windows(floor):
         return [f"{fid}: a Windows node is not synced (docs/windows-node.md)"]
     local = Path(local)
-    compared = stale(floor, run, local)
+    compared = nodefiles.compare(floor, run, remote.node_factory(floor), local)
     if compared is None:
         return [f"{fid}: {floor['machine']} could not be asked: nothing was changed"]
-    files, lines = compared
+    # the hooks and the guard go last: they must not run before what they import is there
+    files = sorted(compared["want"].items(), key=lambda f: (f[0] in ("permit.py", "guard.py", "claude-hooks.json"), f[0] == "claude-hooks.json", f[0]))
+    lines = list(compared["notes"])
     stopped = Stopped(floor, local)
     agents = floor.get("node_agents") is True
     if check or not floor.get("container"):
-        lines += [f"{fid}: {name} on {floor['machine']} differs from this building's" for name, _ in files]
+        lines += [f"{fid}: {line}" for line in nodefiles.describe(floor, compared)]
         if agents:
             found, why = behind(floor, run, local)
             lines += [why] if why else []
@@ -307,12 +271,16 @@ def sync(floor, run, local=FACTORY, docker=docker_runner, check=False):
         if why:
             files, failed = [], True
             lines.append(why)
+    written = []
     for name, text in files:
-        if write(floor, docker, name, text):
-            lines.append(f"{fid}: wrote {name} on {floor['machine']}")
+        if write(floor, docker, name, text, "new" if name == nodefiles.FLOOR_LIST else "replace"):
+            written.append(name)
         else:
             failed = True
             lines.append(f"{fid}: could not write {name} on {floor['machine']}")
+    if written:
+        was = [f"{name} (was missing)" if name in compared["missing"] else name for name in written]
+        lines.append(f"{fid}: wrote on {floor['machine']}: {', '.join(was)}")
     if agents:
         lines += recover(floor, run, local, stopped)
         found, why = behind(floor, run, local)
