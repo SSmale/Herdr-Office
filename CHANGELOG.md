@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.178.0 (2027-01-01)
+
+### Features
+- FA-196 the real node floors get their own stack, nodes-floors, apart from the demo
+
+### Fixes
+- FA-196 hand-run demo scripts and a test copy's move cannot reach the real floors
+- FA-196 demo test scripts and a test copy of the floors leave the real floors alone
+- FA-196 a half-done move counts as not moved, and compose never sees the token
+- FA-196 starting the real floors' stack waits for no demo web page
+
+### Other
+- Merge pull request #688 from SSmale/dev/fa-196
+- Merge remote-tracking branch 'origin/main' into HEAD
+- Merge branch 'qa/fa-203' into HEAD
+- FA-203 QA result for criteria 1, 2, 3 and 5
+- FA-196 QA retest result, and demo.sh reads only DEMO_PROJECT
+- FA-196 QA result, test scripts reach the real floors
+- FA-196 no push rule for a node dev
+- Merge remote-tracking branch 'origin/main' into dev/fa-196
+- FA-196 two stacks, and what was checked
+
 ## 0.177.22 (2027-01-01)
 
 ### Other
