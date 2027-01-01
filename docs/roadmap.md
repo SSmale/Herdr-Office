@@ -79,9 +79,10 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-214](tickets/FA-214.md) fix: a to-do already done closes itself (ready, priority 1; not in this week's plan)
 - [FA-215](tickets/FA-215.md) fix: a question waiting at the front desk pings the phone (ready, priority 1; not in this week's plan)
 - [FA-216](tickets/FA-216.md) fix: a held floor is not reported as idle, and a changed count is not new (ready, priority 1, after FA-167; not in this week's plan)
+- [FA-218](tickets/FA-218.md) fix: the guard lets `env` be a plain word (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
 - [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
-- [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md)
+- [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md) (merged, in review: idea files still ping)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
@@ -162,6 +163,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)

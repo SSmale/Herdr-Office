@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.177.6 (2027-01-01)
+
+### Other
+- Merge pull request #670 from SSmale/ba/guard-echo-env
+- add FA-218, the guard refuses echo env
+
+## 0.177.5 (2027-01-01)
+
+### Other
+- Merge pull request #669 from SSmale/ba/fa-197-status
+- FA-197 is in review, idea files still ping
+
+## 0.177.4 (2027-01-01)
+
+### Other
+- Merge pull request #668 from SSmale/sync/2027-01-01
+- publish factory/on-stop.sh, factory/test_on_stop.py, docs/running-agents.md
+
+## 0.177.3 (2027-01-01)
+
+### Other
+- Merge pull request #667 from SSmale/ba/stale-node-mirror
+- file FA-217, the nodes demo web view has no login (idea)
+
 ## 0.177.2 (2027-01-01)
 
 ### Other
