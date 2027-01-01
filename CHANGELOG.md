@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.12 (2027-01-01)
+
+### Other
+- Merge pull request #677 from SSmale/ba/sunday-window
+- 24 tickets ordered and planned for the Sunday window
+
 ## 0.177.11 (2027-01-01)
 
 ### Other
