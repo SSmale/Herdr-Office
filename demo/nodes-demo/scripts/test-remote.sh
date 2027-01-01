@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-018: remote hc: grant/revoke a key, node restart, observer limit. Starts its OWN stack (project nd018r, own ports) and tears it down.
 # KEEP=1 leaves the stack up. Needs vendor/ (see scripts/demo.sh).
 cd "$(dirname "$0")/.."

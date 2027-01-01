@@ -11,7 +11,7 @@
 # Claude on the node: with no gateway the agents use a claude.ai subscription. The script copies NO credentials. Log in once in
 # each node, as the herdr user: `docker compose exec -u herdr node1 claude` then /login (and likewise node2, node3); the login is kept in the node's claude volume and survives `docker compose up --force-recreate` (FA-109). The safer
 # of the two ways, because mounting your host credentials would put your subscription in every container.
-# Optional: NODES="1 3" provisions only those nodes (default all three). It removes a node's factory folder (state, inbox, settings) and its manager.
+# Optional: NODES="1 3" provisions only those nodes (default all three). It writes the building over the node's copy (state, inbox, floor list and budget are kept) and removes its manager.
 # Optional: TOKEN_DIR=<folder> keeps the tokens there instead of .tokens.
 # Optional: GITEA_TOKEN_FILE=<file> uses your own person* token for all three floors instead of making one.
 # Optional: MERGE=true (node managers merge; DEMO ONLY, default false, a person merges), GO_TARBALL=<go linux amd64 tar.gz>.
@@ -51,11 +51,12 @@ for pair in alpha:1:person1 beta:2:person1 gamma:3:person2; do
   [ -z "${GO_TARBALL:-}" ] || { root sh -c 'rm -rf /usr/local/go && tar -xz -C /usr/local && ln -sf /usr/local/go/bin/go /usr/local/go/bin/gofmt /usr/local/bin/' < "$GO_TARBALL"; }
 
   # the building, at the commit checked out here: the node's guard.py and permit.py must match
-  d sh -c 'rm -rf /home/herdr/factory-src && mkdir -p /home/herdr/factory-src /home/herdr/.local/bin'
+  root sh -c 'mkdir -p /home/herdr/factory-src && chown herdr:herdr /home/herdr/factory-src' < /dev/null
+  d sh -c 'mkdir -p /home/herdr/.local/bin'
   git -C "$BUILDING" archive HEAD | d tar -x -C /home/herdr/factory-src
   d sh -c 'cd /home/herdr/factory-src && sh factory/setup.sh >/dev/null && ln -sf /usr/local/bin/hc /home/herdr/.local/bin/hc'
   printf '{"floors":[{"id":"%s","name":"%s","path":"/home/herdr/work/%s","gitea":true,"push":"branches","merge":%s,"roles":["BA","DEV","QA"]}]}' "$floor" "$floor" "$floor" "$MERGE" |
-    d sh -c 'cat > /home/herdr/factory-src/factory/my/floors.json'
+    d sh -c 'f=/home/herdr/factory-src/factory/my/floors.json; if [ -s $f ]; then cat >/dev/null; else cat > $f; fi'
   if [ -r "$BUILDING/factory/my/gateway.env" ]; then
     d sh -c 'umask 077 && cat > /home/herdr/factory-src/factory/my/gateway.env' < "$BUILDING/factory/my/gateway.env"
   else echo "node$n: no gateway.env here, none copied (the node's claude uses its own login)"; fi
@@ -66,7 +67,7 @@ import json, sys
 c = json.load(open(sys.argv[1]))
 c["floors"] = {sys.argv[2]: c["floors"].get(sys.argv[2], {"pace": "manual", "weight": 1})}
 c["backups"] = []
-print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d sh -c 'cat > /home/herdr/factory-src/factory/my/budget.json'
+print(json.dumps(c, indent=2))' "$BUILDING/factory/my/budget.json" "$floor" | d sh -c 'f=/home/herdr/factory-src/factory/my/budget.json; if [ -s $f ]; then cat >/dev/null; else cat > $f; fi'
 
   # Gitea: tea and git log in with the token on stdin
   d sh -c 'cat > /home/herdr/.local/bin/tea.bin && chmod 755 /home/herdr/.local/bin/tea.bin' < "$TEA_BIN"

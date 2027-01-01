@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # FA-157: the README's demo steps, end to end. Stack up and setup-all.sh done. Needs the floor's agent logged in (setup-all.sh says how).
 #   scripts/test-demo-pr.sh [wait-seconds]     (default 90)  exit 0 only if both steps held
 # 1) the pull request URL seed-demo-pr.sh prints opens when logged in as root; 2) a comment from root on it is answered by a comment

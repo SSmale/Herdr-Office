@@ -1,10 +1,11 @@
 #!/bin/sh
-# FA-106: one command makes the three demo nodes real remote floors of THIS building, on this Mac. Run it again any time
+# FA-106: makes the three nodes of the real floors' stack (project nodes-floors, FA-196; run as scripts/floors.sh setup)
+# real remote floors of THIS building, on this Mac. Run it again any time
 # (after a guard.py change it updates only the guard on a node that is already a floor; with nothing to do it changes nothing). Docker must be running.
 #
-#   scripts/setup-all.sh
+#   scripts/floors.sh setup
 #
-# In order: the demo key, the demo stack, the machines node1..3 in your hc, the Linux tea binary, the nodes' agents
+# In order: the demo key, the floors' stack, the machines node1..3 in your hc, the Linux tea binary, the nodes' agents
 # (provision-agents.sh on a new node; this building's guard.py/permit.py on a stale one), the Claude token, the three floors, then a ready/state line per floor.
 # The key (step 1) comes first so the nodes are started with it once and never restarted for it.
 # DEMO ONLY. Key: ~/.ssh/herdr-demo (made here if missing). The script never reads, copies or changes another key and refuses
@@ -30,8 +31,12 @@ trap 'rc=$?; [ $rc = 0 ] || echo "setup-all: failed at step $STEP" >&2' EXIT
 die() { echo "setup-all: $*" >&2; exit 1; }
 case $(basename "$DEMO_HUMAN_KEY") in herdr-demo*) ;; *) STEP=key; die "refused: the key must be named herdr-demo*, not $(basename "$DEMO_HUMAN_KEY")" ;; esac
 cd "$here"
+. "$here/scripts/floors-env.sh"
+. "$here/scripts/stacks.sh"
 compose() { "$DOCKER" compose "$@"; }
 dn() { n=$1; shift; compose exec -T -u herdr "node$n" "$@"; } # run as herdr on node N
+
+if [ "$FLOORS_PROJECT" = nodes-floors ] && unmoved; then die "the real floors still run in nodes-demo: move them first with scripts/floors.sh move"; fi
 
 STEP="1 demo key"
 if [ ! -f "$DEMO_HUMAN_KEY" ] || [ ! -f "$DEMO_HUMAN_KEY.pub" ]; then
@@ -41,9 +46,9 @@ if [ ! -f "$DEMO_HUMAN_KEY" ] || [ ! -f "$DEMO_HUMAN_KEY.pub" ]; then
   echo "made $DEMO_HUMAN_KEY"
 fi
 
-STEP="2 demo stack"
+STEP="2 floors stack"
 DEMO_HUMAN_KEY_PUB=$(cat "$DEMO_HUMAN_KEY.pub")
-DEMO_HUMAN_KEY=$DEMO_HUMAN_KEY_PUB DEMO_WEB_WARN=1 sh "$SCRIPTS/demo.sh" >/dev/null # fetches the binaries when vendor/ is missing; a stack that is up stays
+DEMO_HUMAN_KEY=$DEMO_HUMAN_KEY_PUB DEMO_WEB_WARN=1 sh "$SCRIPTS/floors.sh" up >/dev/null # fetches the binaries when vendor/ is missing; a stack that is up stays
 pub_key=$(cut -d' ' -f2 "$DEMO_HUMAN_KEY.pub")
 for n in 1 2 3; do # the key may have come after the node started
   dn $n sh -c "grep -qF '$pub_key' /home/herdr/.ssh/authorized_keys || cat >> /home/herdr/.ssh/authorized_keys" < "$DEMO_HUMAN_KEY.pub"
@@ -55,9 +60,12 @@ for m in json.load(sys.stdin)["machines"]:
     if m["name"] == sys.argv[1]: print(m["state"])' "$1"; }
 for n in 1 2 3; do
   name=node$n; st=$(state_of $name)
-  via="ssh -p 220$n -i $DEMO_HUMAN_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 herdr@127.0.0.1"
+  eval "port=\$DEMO_SSH_$n"
+  via="ssh -p $port -i $DEMO_HUMAN_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 herdr@127.0.0.1"
   if [ -z "$st" ]; then "$HC" machine add --name $name --install --via "$via" >/dev/null || die "hc machine add $name failed: is the stack up?"; echo "machine $name added"
-  elif [ "$st" != connected ]; then "$HC" machine login $name >/dev/null 2>&1 || die "machine $name is $st and hc machine login did not help"; fi
+  elif [ "$st" != connected ] && ! "$HC" machine login $name >/dev/null 2>&1; then # a recreated node has a new core id: add it again
+    "$HC" machine rm $name >/dev/null 2>&1 || true
+    "$HC" machine add --name $name --install --via "$via" >/dev/null || die "machine $name is $st and could not be added again"; fi
 done
 i=0; until [ -z "$(for n in 1 2 3; do [ "$(state_of node$n)" = connected ] || echo x; done)" ]; do
   i=$((i+1)); [ $i -gt 30 ] && die "node1-3 are not all connected: see hc machine ls"; sleep 2
@@ -83,10 +91,11 @@ for n in 1 2 3; do
   [ "$theirs" = "$mine" ] || stale="$stale $n"
 done
 fresh=
-for n in $stale; do # a node with the factory is a running floor: provisioning it would wipe its state and kill its manager
-  has=$(dn $n sh -c 'test -d /home/herdr/factory-src && echo y || echo n')
+for n in 1 2 3; do # provisioning kills the node's manager: only a node without the factory, or without its tools (a recreated one)
+  has=$(dn $n sh -c 'cd /home/herdr/factory-src 2>/dev/null && test -d factory && test -x ../.local/bin/tea && echo y || echo n')
   [ "$has" = y ] || fresh="$fresh $n"
 done
+for n in $fresh; do case " $stale " in *" $n "*) ;; *) stale="$stale $n" ;; esac; done
 if [ -n "$fresh" ]; then
   [ -r "$BUILDING/factory/my/budget.json" ] || die "factory/my/budget.json is missing: run factory/setup.sh first"
   NODES=${fresh# } BUILDING=$BUILDING TEA_BIN=$TEA_BIN TOKEN_DIR=$BUILDING/factory/my/demo-tokens sh "$SCRIPTS/provision-agents.sh" >/dev/null

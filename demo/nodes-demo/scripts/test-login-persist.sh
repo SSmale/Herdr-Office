@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # FA-109: the node's Claude login lives in a named volume, so a recreated container keeps it. Builds the node image under a
 # throwaway tag and uses a throwaway volume: it never touches the running demo. Needs Docker; no token or login is read or printed.
 cd "$(dirname "$0")/.." || exit 1

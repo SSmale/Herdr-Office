@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # FA-115: after `docker compose restart`, every floor's agents are back in /home/herdr/work/<floor> (origin: that floor's Gitea repo)
 # and the poller runs. Run with the stack up; it restarts the nodes, so do not run it while someone is using them.
 cd "$(dirname "$0")/.."

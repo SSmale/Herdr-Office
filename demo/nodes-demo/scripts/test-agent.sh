@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-017: proves what the floor agent's tools (agent-push, gitea-comment) can and cannot do, without a real model. Stack up (default: replies on for all floors; with DEMO_REPLIES_GAMMA=off the refusal checks for gamma run instead).
 # Acts as the agent user (herdr) on node1 (alpha, replies on) and node3 (gamma, replies off). Changes `change` on alpha only.
 cd "$(dirname "$0")/.."

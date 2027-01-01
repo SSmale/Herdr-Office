@@ -18,6 +18,8 @@ elif [ -s /humankey/key ]; then HUMAN_KEY=$(cat /humankey/key); fi
 [ -n "${HUMAN_KEY:-}" ] && printf '%s\n' "$HUMAN_KEY" >> /home/herdr/.ssh/authorized_keys
 chown herdr:herdr /home/herdr/.ssh/authorized_keys; chmod 600 /home/herdr/.ssh/authorized_keys
 ssh-keygen -A >/dev/null
+# FA-196: a new named volume is root's; the agents' user owns these folders
+for d in /home/herdr/work /home/herdr/factory-src; do [ ! -d $d ] || chown herdr:herdr $d; done
 # Repo: the floor's repo (same name as the floor) from Gitea into /home/herdr/work/<floor>, which is also the cwd of the
 # floor's terminals. Done in the background (retry until Gitea has the repo); a restart pulls instead of cloning.
 # Tokens (ND-014, ND-017): /tokens is this node's own volume (root only), written by gitea-tokens: "read" always, "write" only if the
@@ -66,7 +68,7 @@ if [ -n "${FLOOR:-}" ]; then
     # FA-158: with a login (CLAUDE_CODE_OAUTH_TOKEN or the Claude volume's credentials) dev and qa are the real agents of the node's copy of the
     # factory, started again here after every restart, once per node start and only when the terminal is missing; without a login the dummy
     # stays (its first line says DUMMY). A node with factory-src and no login has no dev/qa until you log in and restart it.
-    if [ "$r" != manager ] && [ -d /home/herdr/factory-src ]; then
+    if [ "$r" != manager ] && [ -d /home/herdr/factory-src/factory ]; then
       if [ -s /home/herdr/.claude-oauth-token ] || [ -s /home/herdr/.claude/.credentials.json ]; then
         if [ -z "${real_started:-}" ]; then
           real_started=1

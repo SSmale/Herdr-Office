@@ -44,6 +44,7 @@ if "/home/herdr/factory-src" in cmd and "setup.sh" not in cmd:
             open(d + "/calls.log", "a").write("copy " + node + " " + name + "\n")
     sys.exit(subprocess.run(["sh", "-c", cmd.replace("/home/herdr/factory-src", home)]).returncode)
 open(d + "/calls.log", "a").write("docker " + " ".join(a) + "\n")
+if a[:2] == ["volume", "inspect"]: sys.exit(1)
 '''
 KEYGEN = r'''#!/bin/sh
 echo "ssh-keygen $*" >> "$FAKE/calls.log"
@@ -54,6 +55,7 @@ STUB = '#!/bin/sh\necho "{name} $*" >> "$FAKE/calls.log"\n'
 PROVISION = r'''#!/bin/sh
 echo "provision $NODES" >> "$FAKE/calls.log"
 for n in ${NODES:-1 2 3}; do mkdir -p "$FAKE/node$n/factory"; done
+mkdir -p "$FAKE/.local/bin"; touch "$FAKE/.local/bin/tea"; chmod 755 "$FAKE/.local/bin/tea"
 '''
 
 
@@ -67,7 +69,7 @@ class SetupAll(unittest.TestCase):
             (t / "bin" / name).write_text(body)
             (t / "bin" / name).chmod(0o755)
         (t / "scripts").mkdir()
-        (t / "scripts" / "demo.sh").write_text(STUB.format(name="demo"))
+        (t / "scripts" / "floors.sh").write_text(STUB.format(name="floors"))
         (t / "scripts" / "provision-agents.sh").write_text(PROVISION)
         b = t / "building" / "factory"
         (b / "my").mkdir(parents=True)
@@ -130,7 +132,7 @@ class SetupAll(unittest.TestCase):
             self.assertNotIn(token, text)
 
     def test_the_token_never_reaches_demo_sh_or_docker_in_the_environment(self):
-        (self.tmp / "scripts" / "demo.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak demo.sh" >> "$FAKE/calls.log"\n')
+        (self.tmp / "scripts" / "floors.sh").write_text('#!/bin/sh\n[ -z "${CLAUDE_CODE_OAUTH_TOKEN+x}" ] || echo "leak floors.sh" >> "$FAKE/calls.log"\n')
         done = self.run_script(CLAUDE_CODE_OAUTH_TOKEN="fake-" + "oauth-" + "value")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
@@ -152,7 +154,7 @@ class SetupAll(unittest.TestCase):
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
         again = self.calls()[before:]
-        for word in ("ssh-keygen", "hc machine add", "provision", "copy ", "demo.sh docker"):
+        for word in ("ssh-keygen", "hc machine add", "provision", "copy ", "floors.sh docker"):
             self.assertEqual([c for c in again if c.startswith(word)], [], word)
 
     def node(self, n, name):
@@ -200,9 +202,9 @@ class SetupAll(unittest.TestCase):
         self.assertIn("gamma: connected", done.stdout)
 
     def dead_web_page(self):
-        """The real demo.sh, with a curl that never answers."""
+        """The real floors.sh up, with a curl that never answers."""
         t = self.tmp
-        for name in ("demo.sh", "demo-env.sh"):
+        for name in ("floors.sh", "floors-env.sh", "stacks.sh", "stack-up.sh", "demo.sh", "demo-env.sh", "not-floors.sh"):
             shutil.copy(SCRIPT.parent / name, t / "scripts" / name)
         (t / "scripts" / "web-start.sh").write_text("")
         (t / "vendor" / "core").mkdir()

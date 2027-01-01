@@ -1,4 +1,5 @@
 #!/bin/sh
+. "$(dirname "$0")/not-floors.sh"
 # ND-019: floor facts published as labels on <floor>-manager; web reads them without ssh execs. Run with the stack up (same COMPOSE_PROJECT_NAME and ports as the stack; DEMO_PORT_1 default 8081).
 cd "$(dirname "$0")/.."
 fail=0; ok() { echo "ok:   $1"; }; bad() { echo "FAIL: $1"; fail=1; }

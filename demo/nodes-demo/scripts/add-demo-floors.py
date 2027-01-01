@@ -17,12 +17,12 @@ target = mine / "floors.json"
 data = json.loads(target.read_text()) if target.is_file() else {"floors": []}
 have = {f["id"] for f in data["floors"]}
 example = json.loads((Path(__file__).resolve().parent.parent / "floors.example.json").read_text())["floors"]
-project = os.environ.get("COMPOSE_PROJECT_NAME") or os.environ.get("DEMO_PROJECT") or "nodes-demo"
+project = os.environ.get("COMPOSE_PROJECT_NAME") or os.environ.get("DEMO_PROJECT") or "nodes-floors"
 for floor in example:
     container = f"{project}-{floor['machine']}-1"  # FA-184: what sync-nodes.py writes into as root
     if floor["id"] in have:
         mine_now = next(f for f in data["floors"] if f["id"] == floor["id"])
-        if "container" not in mine_now and mine_now.get("machine") == floor["machine"]:
+        if mine_now.get("container", f"-{floor['machine']}-1").endswith(f"-{floor['machine']}-1") and mine_now.get("machine") == floor["machine"]:
             mine_now["container"] = container
             target.write_text(json.dumps(data, indent=2) + "\n")
         print("have", floor["id"])
