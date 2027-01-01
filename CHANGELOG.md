@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.176.9 (2027-01-01)
+
+### Other
+- Merge pull request #662 from SSmale/mgr/fa-215
+- add FA-215, front desk questions ping the phone
+
 ## 0.176.8 (2027-01-01)
 
 ### Other
