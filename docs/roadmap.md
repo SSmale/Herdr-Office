@@ -98,6 +98,9 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-219](tickets/FA-219.md), [FA-220](tickets/FA-220.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md) (merged, in review: idea files still ping)
 
+## Next: one ticket view (the human, 2027-01-01)
+- [UX-190](tickets/UX-190.md): one epic view with subtasks and depends-on, in place of Workflow and Backlog (ready, priority 2, after UX-181; not ahead of the week plan)
+
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
 - [FA-139](tickets/FA-139.md) the v1.0.0 checklist (epic, refine)
@@ -177,7 +180,6 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
-- [UX-190](tickets/UX-190.md): the ticket screen shows epics, subtasks, links and depends-on; workflow, backlog, roadmap and options overlap (idea)
 - [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
