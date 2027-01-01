@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.5 (2027-01-01)
+
+### Other
+- Merge pull request #669 from SSmale/ba/fa-197-status
+- FA-197 is in review, idea files still ping
+
 ## 0.177.4 (2027-01-01)
 
 ### Other
