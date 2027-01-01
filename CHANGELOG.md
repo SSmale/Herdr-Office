@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.7 (2027-01-01)
+
+### Fixes
+- FA-187 a demo node cannot drive a user's desktop or read a private key
+
+### Other
+- Merge pull request #672 from SSmale/dev/fa-187-clean
+
 ## 0.177.6 (2027-01-01)
 
 ### Other
