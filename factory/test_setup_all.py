@@ -214,13 +214,11 @@ class SetupAll(unittest.TestCase):
             (t / "bin" / name).write_text(f"#!/bin/sh\nexit {code}\n")
             (t / "bin" / name).chmod(0o755)
 
-    def test_a_dead_web_page_warns_once_and_setup_goes_on(self):
+    def test_setting_up_the_floors_waits_for_no_web_page(self):
         self.dead_web_page()
         done = self.run_script()
         self.assertEqual(done.returncode, 0, done.stderr)
-        warnings = [l for l in done.stderr.splitlines() if l.startswith("WARNING")]
-        self.assertEqual(len(warnings), 2, done.stderr)  # one per page
-        self.assertIn("http://localhost:", warnings[0])
+        self.assertNotIn("WARNING", done.stderr)
         self.assertIn("copy node3 guard.py", self.calls())
 
     def test_demo_sh_on_its_own_still_fails_on_a_dead_web_page(self):

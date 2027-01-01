@@ -13,6 +13,8 @@ if [ ! -x vendor/core/herdr-core ]; then # fetch the binaries from DEMO_TARBALLS
   sh scripts/fetch-binaries.sh "$src"
 fi
 docker compose up -d --build --no-recreate # FA-158: a running node is never recreated here; recreate on purpose with `docker compose up -d --force-recreate`
+# FA-196: the real floors' pages show no terminals until their agents run, so nothing waits for them
+[ -z "${FLOORS_PROJECT:-}" ] || { echo "Gitea: http://localhost:$DEMO_GITEA"; exit 0; }
 sh scripts/web-start.sh >/dev/null 2>&1 || true # a web-stop.sh from an earlier run must not keep the pages down
 wait_for() { # url, text that must be in the page
   i=0
