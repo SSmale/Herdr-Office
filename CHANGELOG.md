@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.13 (2027-01-01)
+
+### Other
+- Merge pull request #678 from SSmale/ba/node-chromium
+- add FA-220, demo nodes can run a headless browser check
+
 ## 0.177.12 (2027-01-01)
 
 ### Other
