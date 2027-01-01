@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.177.8 (2027-01-01)
+
+### Fixes
+- FA-195 ready names a missing ~/.local/bin/hc, and a sync removes what a killed run left staged
+- FA-195 a failed sync changes nothing on a node, and a made floor list keeps public
+- FA-195 a node gets every file a start needs, and ready names any that is missing or stale
+
+### Other
+- Merge pull request #673 from SSmale/dev/fa-195
+- FA-195 record what QA checked and what is left to try
+
 ## 0.177.7 (2027-01-01)
 
 ### Fixes
