@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.0 (2027-01-01)
+
+### Features
+- building: docs-only merges only update the public checkout
+
+### Other
+- Merge pull request #664 from SSmale/feat/bl-202-docs-only-land
+
 ## 0.176.10 (2027-01-01)
 
 ### Other
