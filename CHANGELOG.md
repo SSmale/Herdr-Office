@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.177.14 (2027-01-01)
+
+### Other
+- Merge pull request #679 from SSmale/ba/node-replies-again
+- Merge branch 'main' into ba/node-replies-again
+- Merge remote-tracking branch 'origin/main' into HEAD
+- FA-210 seen again on beta; FA-171 covers gt on the agents' PATH
+
+## 0.177.13 (2027-01-01)
+
+### Other
+- Merge pull request #678 from SSmale/ba/node-chromium
+- add FA-220, demo nodes can run a headless browser check
+
+## 0.177.12 (2027-01-01)
+
+### Other
+- Merge pull request #677 from SSmale/ba/sunday-window
+- 24 tickets ordered and planned for the Sunday window
+
 ## 0.177.11 (2027-01-01)
 
 ### Other
