@@ -22,6 +22,12 @@ docker compose down                          # stop (add -v to also forget keys 
 Person 1 holds nodes 1 and 2, person 2 holds nodes 2 and 3. Access is the ssh key only: each node's `authorized_keys`
 is built from `ALLOW` in `docker-compose.yml`.
 
+A node holds public keys only (volume `pubkeys`, mounted at `/keys`); the private keys stay in volume `keys`, which only
+`keygen` and the three user containers mount. A stack made before this change has nodes that could read every private key,
+so give it new ones: `docker compose down`, `docker volume rm nodes-demo_keys` (`<project>_keys` for another project), then
+`docker compose up -d --build --force-recreate`, and, if its nodes are floors of your building,
+`scripts/readd-machines.sh ~/.ssh/herdr-demo` then `scripts/setup-all.sh`.
+
 The web view (`web/`, Go standard library) runs inside each user container and shows what that user's own `hc ls`
 and `hc read` return: each node with its state, floors and terminals, read-only. Open one browser tab per user. Test: `docker run --rm -v $PWD/web:/w -w /w golang:1.20 go test ./...`.
 
