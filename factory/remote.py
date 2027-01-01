@@ -74,6 +74,31 @@ MIRRORED = ("questions.md", "todos.md", "notes.md")  # what a node's agents leav
 LIVE_TTL = 5  # seconds a live read of a node floor is reused, so the panel does not hammer the node
 
 
+def closed_here(folder, name, line):
+    """Remembers a question or to-do the human closed on this machine: the node's file still has it open (FA: node floors)."""
+    path = folder / "closed-here.json"
+    try:
+        marks = json.loads(path.read_text())
+    except (OSError, ValueError):
+        marks = {}
+    marks.setdefault(name, []).append(line)
+    put(path, json.dumps(marks))
+
+
+def keep_closed(folder, name, text):
+    """The node's copy of one file, with what was closed here still ticked. A mark goes once the node no longer has the line open."""
+    path = folder / "closed-here.json"
+    try:
+        marks = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return text
+    lines = text.splitlines(True)
+    still = [line for line in marks.get(name, []) if any(x.rstrip("\n") == line for x in lines)]
+    if still != marks.get(name, []):
+        put(path, json.dumps({**marks, name: still}))
+    return "".join(x.replace("- [ ]", "- [x]", 1) if x.rstrip("\n") in still else x for x in lines)
+
+
 def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
     """Reads what you act on (questions, to-dos, notes, and the node's own inbox/) from the node now, into state/<floor>/,
     unless it was read less than ttl seconds ago. state/<floor>/live.json says when, and whether the node answered:
@@ -93,7 +118,7 @@ def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
         if out is None:
             ok = False
         else:
-            put(folder / name, out)
+            put(folder / name, keep_closed(folder, name, out))
     inbox = Path(local) / "inbox" / floor["id"]
     base = f"{node_factory(floor)}/inbox/{floor['id']}"
     if is_windows(floor):
@@ -106,6 +131,7 @@ def live(floor, run, local=FACTORY, now=None, ttl=LIVE_TTL):
     for name, text in mails:
         if re.fullmatch(r"[\w.-]+\.md", name) and ".." not in name and not (inbox / name).exists():
             put(inbox / name, text)  # a message the node's agent wrote; one already here is never replaced
+    pull_replies(floor, run, local)
     pull_history(floor, run, local)  # FA-122: History is read when it is opened, not only on the timer
     seen = {"at": now, "ok": ok, "copy": now if ok else seen.get("copy", seen.get("at", 0))}
     put(mark, json.dumps(seen))
@@ -151,6 +177,19 @@ def node_files(floor, run, base, pattern, name_ok):
     return found
 
 
+def pull_replies(floor, run, local=FACTORY):
+    """A message sent from here and answered on the node is answered: else this machine's timer keeps chasing it."""
+    state_dir = f"{node_factory(floor)}/state/{floor['id']}"
+    folder = Path(local) / "state" / floor["id"]
+    for name, text in fetch(floor, run, state_dir, "sent/*.json", r"sent/[\w.-]+\.json"):
+        try:
+            mine, theirs = json.loads((folder / name).read_text()), json.loads(text)
+        except (OSError, ValueError):
+            continue  # one the node sent itself is not listed here
+        if theirs.get("reply") and not mine.get("reply"):
+            put(folder / name, json.dumps({**mine, "reply": theirs["reply"]}))
+
+
 def pull_history(floor, run, local=FACTORY):
     """The managers' history days of a node floor, so the panel's History view lists its reports like a local floor's."""
     state_dir = f"{node_factory(floor)}/state/{floor['id']}"
@@ -167,7 +206,8 @@ def pull(floor, run, local=FACTORY):
         out = node_read(floor, run, node_factory(floor) + "/state/" + floor["id"] + "/" + name)
         if out is not None:
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / name).write_text(out)
+            (folder / name).write_text(keep_closed(folder, name, out))
+    pull_replies(floor, run, local)
     pull_history(floor, run, local)
     state_dir = f"{node_factory(floor)}/state/{floor['id']}"
     # meetings: meetings.py reads state/<floor>/meetings/, so the Meetings view and the meeting room need nothing more

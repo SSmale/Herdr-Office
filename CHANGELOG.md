@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.177.22 (2027-01-01)
+
+### Other
+- Merge pull request #687 from SSmale/ba/fa-226-panel-load
+- Merge branch 'main' into ba/fa-226-panel-load
+- add FA-226, the panel check fails under load
+
+## 0.177.21 (2027-01-01)
+
+### Fixes
+- FA-203 panel e2e tests wait on a report file, not the clipboard and fixed sleeps
+
+### Other
+- Merge pull request #686 from SSmale/dev/fa-203
+- Merge branch 'main' into dev/fa-203
+- FA-203 loaded runs: 1 of 10 passed, panel check fails under load
+- FA-203 checks run, the loaded runs still open
+
+## 0.177.20 (2027-01-01)
+
+### Other
+- Merge pull request #685 from SSmale/ba/fa-078-no-ec2
+- Merge branch 'main' into ba/fa-078-no-ec2
+- EC2 leaves the focus block; FA-078 is win1
+- add FA-224, the focus block due Monday
+
+## 0.177.19 (2027-01-01)
+
+### Other
+- Merge pull request #684 from SSmale/sync/2027-01-01
+- publish factory/desk.py, factory/remote.py, factory/test_remote.py, factory/roles/building-manager.md
+
+## 0.177.18 (2027-01-01)
+
+### Other
+- Merge pull request #683 from SSmale/ba/ticket-view
+- UX-190 is one epic ticket view, option A chosen
+
+## 0.177.17 (2027-01-01)
+
+### Other
+- Merge pull request #682 from SSmale/ba/fa-203-seen
+- FA-203 seen again on 2027-01-01
+
 ## 0.177.16 (2027-01-01)
 
 ### Other

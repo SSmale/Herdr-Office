@@ -57,6 +57,10 @@ Not in it: trimming role sheets (a follow-up from the list), deleting anything.
 - [FA-178](tickets/FA-178.md) the startup diet report (cost, done)
 - [FA-175](tickets/FA-175.md) the timer parks a floor that reports idle twice on an unchanged board (cost, built, in review, priority 2)
 
+## Now: finish remote floors, Windows and Gitea (the human, 2027-01-01)
+Before Monday 4 January 09:00, ahead of the Sunday list. The checklist, who does what and what cannot make it are in [FA-224](tickets/FA-224.md).
+- [FA-224](tickets/FA-224.md): the focus block (epic, ready, priority 1)
+
 ## Sunday window: 3 Jan, 20:00 to 00:00 UK
 24 tickets (22 asked, 2 spare). Number = `order:`. Run the lanes side by side, one ticket at a time in each. FA-196, FA-188 and FA-189 are left out (in flight).
 - Panel (`mods/factory/main.js`, `text.js`, `test_panel.py`): 4 [UX-187](tickets/UX-187.md), 6 [UX-188](tickets/UX-188.md), 9 [UX-133](tickets/UX-133.md), 10 [UX-186](tickets/UX-186.md), 15 [UX-178](tickets/UX-178.md), 19 [UX-177](tickets/UX-177.md), 21 [UX-172](tickets/UX-172.md), 23 [UX-181](tickets/UX-181.md), 24 [UX-182](tickets/UX-182.md)
@@ -94,9 +98,13 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-218](tickets/FA-218.md) fix: the guard lets `env` be a plain word (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
 - [FA-222](tickets/FA-222.md) fix: a Gitea floor is not warned about a GitLab token (ready, priority 1; not in this week's plan)
 - [FA-221](tickets/FA-221.md) fix: a node sends no digest or health message of its own (ready, priority 1; not in this week's plan)
+- [FA-226](tickets/FA-226.md) fix: the gate's panel check passes on a busy machine (ready, priority 1; not in this week's plan)
 - [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-219](tickets/FA-219.md), [FA-220](tickets/FA-220.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md) (merged, in review: idea files still ping)
+
+## Next: one ticket view (the human, 2027-01-01)
+- [UX-190](tickets/UX-190.md): one epic view with subtasks and depends-on, in place of Workflow and Backlog (ready, priority 2, after UX-181; not ahead of the week plan)
 
 ## Next: the way to v1.0.0 (the human, 2026-12-26)
 Gates and a proposed date (2027-01-09) are in [FA-139](tickets/FA-139.md); nothing cuts a version until the human asks.
@@ -177,7 +185,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
-- [UX-190](tickets/UX-190.md): the ticket screen shows epics, subtasks, links and depends-on; workflow, backlog, roadmap and options overlap (idea)
+- [FA-225](tickets/FA-225.md): an AWS EC2 instance as a remote floor (later, nice to have)
 - [FA-217](tickets/FA-217.md): the nodes demo's web view on :8080 has no login, so a node can read other floors' terminals (safety, idea)
 - [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
