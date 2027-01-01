@@ -72,6 +72,8 @@ from a worktree was the human's project and recreated its nodes, and every termi
 - A test or QA run: `DEMO_PROJECT=qa-x scripts/qa-demo.sh up` (and `down` when done; `ps` to look). Its own containers, volumes and network, and every host port
   moved by `DEMO_PORT_OFFSET` (default 1..899 worked out from the name), so it cannot clash with the default stack. The script refuses the default project.
   `scripts/demo-env.sh` holds the logic (`DEMO_DRY_RUN=1 DEMO_PROJECT=qa-x scripts/qa-demo.sh up` prints the command); `factory/test_demo_project.py` tests it.
+- The test scripts that act on a running stack (`test-agent`, `-demo-pr`, `-facts`, `-observer`, `-restart`, `-tokens`, and `replies-live.sh`) pick the project as `demo.sh` does (`DEMO_PROJECT`, or `COMPOSE_PROJECT_NAME`) and refuse what it refuses: a `nodes-demo` that still holds the real floors or their old copies (`scripts/demo-only.sh`). `test-facts.sh` takes back the commit it makes.
+- A test copy of the real floors' stack (`FLOORS_PROJECT=qa-f scripts/floors.sh ...`) adds its machines to `hc` as `qa-f-node1..3`, runs `setup` only from a building without the real floors (`SETUP_BUILDING=<checkout>`) and never runs `remote.py state`.
 - Never run a bare `docker compose up` from a worktree: use `qa-demo.sh`.
 - dev and qa terminals: real agents when a Claude login is supplied (`CLAUDE_CODE_OAUTH_TOKEN`, or `/login` in the node) and the node is provisioned
   (`scripts/floors.sh setup`); they are started again by the node itself after a restart. Without a login the dummy stays and its first line says `DUMMY agent`.

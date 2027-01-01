@@ -14,6 +14,8 @@
 # setup-token`): it is written to ~/.claude-oauth-token (mode 600) of each node's herdr user, readable by the agents there, and sent
 # on stdin only, never passed to compose. A node restart empties the file:
 # run this again with the token. Or `docker compose exec -u herdr nodeN claude` then /login (the script ends by saying which nodes need one).
+# A test copy (FLOORS_PROJECT) adds its machines as <project>-node1..3, needs a building without the real floors (SETUP_BUILDING)
+# and does not run `remote.py state`.
 # Test hooks (fakes on PATH): SETUP_KEY, SETUP_BUILDING, SETUP_SCRIPTS, SETUP_VENDOR, TEA_URL; HC, DOCKER, PYTHON, SSH_KEYGEN.
 set -eu
 # compose stores its environment in the config of any container it creates, so no child may inherit the token
@@ -59,7 +61,7 @@ state_of() { "$HC" machine ls --json | "$PYTHON" -I -c 'import json,sys
 for m in json.load(sys.stdin)["machines"]:
     if m["name"] == sys.argv[1]: print(m["state"])' "$1"; }
 for n in 1 2 3; do
-  name=node$n; st=$(state_of $name)
+  name=${FLOORS_NODE_PREFIX}node$n; st=$(state_of $name)
   eval "port=\$DEMO_SSH_$n"
   via="ssh -p $port -i $DEMO_HUMAN_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 herdr@127.0.0.1"
   if [ -z "$st" ]; then "$HC" machine add --name $name --install --via "$via" >/dev/null || die "hc machine add $name failed: is the stack up?"; echo "machine $name added"
@@ -67,8 +69,8 @@ for n in 1 2 3; do
     "$HC" machine rm $name >/dev/null 2>&1 || true
     "$HC" machine add --name $name --install --via "$via" >/dev/null || die "machine $name is $st and could not be added again"; fi
 done
-i=0; until [ -z "$(for n in 1 2 3; do [ "$(state_of node$n)" = connected ] || echo x; done)" ]; do
-  i=$((i+1)); [ $i -gt 30 ] && die "node1-3 are not all connected: see hc machine ls"; sleep 2
+i=0; until [ -z "$(for n in 1 2 3; do [ "$(state_of ${FLOORS_NODE_PREFIX}node$n)" = connected ] || echo x; done)" ]; do
+  i=$((i+1)); [ $i -gt 30 ] && die "${FLOORS_NODE_PREFIX}node1-3 are not all connected: see hc machine ls"; sleep 2
 done
 
 STEP="4 tea and tokens"
@@ -130,10 +132,11 @@ STEP="6c pollers"  # FA-157: a dead poller means no agent reply in Gitea
 sh "$here/scripts/ensure-poller.sh" || echo "A poller is down: see scripts/ensure-poller.sh"
 
 STEP="7 ready and state"
-remote() { (cd "$BUILDING" && "$PYTHON" -I factory/remote.py "$@"); }
-remote state >/dev/null 2>&1 || true
+remote() { (cd "$BUILDING" && HC="$HC" "$PYTHON" -I factory/remote.py "$@"); }
+# state reads every floor of the building and relays their mailboxes: never from a test copy
+[ -n "$FLOORS_NODE_PREFIX" ] || remote state >/dev/null 2>&1 || true
 for pair in alpha:node1 beta:node2 gamma:node3; do
-  floor=${pair%%:*}; node=${pair#*:}
+  floor=${pair%%:*}; node=$FLOORS_NODE_PREFIX${pair#*:}
   st=$(state_of $node)
   why=$(remote ready $floor 2>&1) && ok=ready || ok="not ready: $(echo "$why" | tail -1)"
   mgr=$("$HC" ls --json | "$PYTHON" -I -c 'import json,sys

@@ -31,7 +31,7 @@ import viapath  # noqa: E402
 viapath.fix()
 
 FACTORY = Path(__file__).resolve().parent
-HC = os.path.expanduser("~/.local/bin/hc")
+HC = os.environ.get("HC") or os.path.expanduser("~/.local/bin/hc")
 
 
 def prefix(name):

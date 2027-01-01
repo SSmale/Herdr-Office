@@ -82,7 +82,7 @@ class SetupAll(unittest.TestCase):
         (t / "vendor" / "tea-linux-amd64").chmod(0o755)
         (t / "ssh").mkdir()
         self.env = {**os.environ, "FAKE": str(t), "PATH": f"{t / 'bin'}:{os.environ['PATH']}", "HC": "hc", "SETUP_BUILDING": str(t / "building"),
-                    "SETUP_SCRIPTS": str(t / "scripts"), "SETUP_VENDOR": str(t / "vendor"), "SETUP_KEY": str(t / "ssh" / "herdr-demo"), "HOME": str(t)}
+                    "SETUP_SCRIPTS": str(t / "scripts"), "SETUP_VENDOR": str(t / "vendor"), "SETUP_KEY": str(t / "ssh" / "herdr-demo"), "HOME": str(t), "PYTHONDONTWRITEBYTECODE": "1"}
         self.env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)
 
     def run_script(self, **extra):
@@ -226,6 +226,40 @@ class SetupAll(unittest.TestCase):
         done = subprocess.run(["sh", str(self.tmp / "scripts" / "demo.sh")], env=self.env, capture_output=True, text=True, timeout=60)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("FAILED", done.stderr)
+
+    def test_a_test_copy_has_its_own_machines_and_leaves_the_others_unread(self):
+        done = self.run_script(FLOORS_PROJECT="qa-f")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        calls = self.calls()
+        self.assertEqual([c.split()[c.split().index("--name") + 1] for c in calls if c.startswith("hc machine add")], ["qa-f-node1", "qa-f-node2", "qa-f-node3"])
+        floors = json.loads((self.tmp / "building" / "factory" / "my" / "floors.json").read_text())["floors"]
+        self.assertEqual([f["machine"] for f in floors], ["qa-f-node1", "qa-f-node2", "qa-f-node3"])
+        self.assertEqual([f["container"] for f in floors], ["qa-f-node1-1", "qa-f-node2-1", "qa-f-node3-1"])
+        self.assertNotIn("remote state", calls)
+        self.assertIn("alpha: connected", done.stdout)
+
+    def test_a_test_copy_refuses_a_building_with_the_real_floors(self):
+        self.run_script()
+        floors = self.tmp / "building" / "factory" / "my" / "floors.json"
+        before, calls = floors.read_text(), len(self.calls())
+        done = self.run_script(FLOORS_PROJECT="qa-f")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("SETUP_BUILDING", done.stderr)
+        self.assertEqual(floors.read_text(), before)
+        self.assertEqual([c for c in self.calls()[calls:] if c.startswith("remote")], [])
+
+    def test_the_state_reader_is_given_the_same_hc(self):
+        (self.tmp / "building" / "factory" / "remote.py").write_text("import os\nopen(os.environ['FAKE'] + '/calls.log', 'a').write('remote-hc ' + os.environ.get('HC', '') + '\\n')\n")
+        self.env.pop("HC")
+        done = self.run_script()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual({c for c in self.calls() if c.startswith("remote-hc")}, {"remote-hc hc"})
+
+    def test_remote_py_uses_the_hc_it_is_given(self):
+        code = "import remote; print(remote.HC)"
+        run = lambda env: subprocess.run(["python3", "-c", code], cwd=ROOT / "factory", env={**self.env, **env}, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(run({"HC": "/fake/hc"}), "/fake/hc")
+        self.assertEqual(run({"HC": ""}), str(self.tmp / ".local/bin/hc"))
 
     def test_a_failure_stops_with_one_line_naming_the_step(self):
         done = self.run_script(FAIL_ADD="1")

@@ -5,6 +5,7 @@
 # 1) the pull request URL seed-demo-pr.sh prints opens when logged in as root; 2) a comment from root on it is answered by a comment
 # starting [agent] on the same pull request. Demo account  only; nothing is printed except the steps.
 cd "$(dirname "$0")/.." || exit 1
+. scripts/demo-only.sh
 DEMO_USER=${DEMO_ADMIN_USER:-root}; DEMO_PW=${DEMO_ADMIN_PW:-$(printf "to%s" or)}  # demo admin login; override with DEMO_ADMIN_USER/DEMO_ADMIN_PW
 WAIT=${1:-90}; PORT=${DEMO_GITEA:-3000}; fail=0
 ok() { echo "ok   $*"; }; bad() { echo "FAIL $*"; fail=1; }

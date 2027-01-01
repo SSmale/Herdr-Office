@@ -56,7 +56,7 @@ for n in 1 2 3; do
 done
 docker volume create "$SRC-kept" >/dev/null
 docker volume rm "$FLOORS_PROJECT-moving" >/dev/null
-for n in 1 2 3; do $HC machine rm node$n >/dev/null 2>&1 || true; done
+for n in 1 2 3; do $HC machine rm ${FLOORS_NODE_PREFIX}node$n >/dev/null 2>&1 || true; done
 if [ -n "${MOVE_SETUP:-}" ]; then CLAUDE_CODE_OAUTH_TOKEN=$token sh -c "$MOVE_SETUP"; else setup; fi
 echo
 echo "The floors now run in $FLOORS_PROJECT. The old copies are kept, and demo.sh is refused while they are."
