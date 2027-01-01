@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.1 (2027-01-01)
+
+### Fixes
+- building: land.py starts under the timer's isolated python
+
+### Other
+- Merge pull request #665 from SSmale/fix/bl-202-land-timer
+
 ## 0.177.0 (2027-01-01)
 
 ### Features
