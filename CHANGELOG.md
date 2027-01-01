@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.18 (2027-01-01)
+
+### Other
+- Merge pull request #683 from SSmale/ba/ticket-view
+- UX-190 is one epic ticket view, option A chosen
+
 ## 0.177.17 (2027-01-01)
 
 ### Other
