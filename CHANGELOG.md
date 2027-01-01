@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.19 (2027-01-01)
+
+### Other
+- Merge pull request #684 from SSmale/sync/2027-01-01
+- publish factory/desk.py, factory/remote.py, factory/test_remote.py, factory/roles/building-manager.md
+
 ## 0.177.18 (2027-01-01)
 
 ### Other
