@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.2 (2027-01-01)
+
+### Other
+- Merge pull request #666 from SSmale/mgr/fa-216
+- add FA-216, held floors and changed counts do not wake the building manager
+
 ## 0.177.1 (2027-01-01)
 
 ### Fixes
