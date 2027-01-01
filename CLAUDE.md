@@ -28,6 +28,8 @@ python3 -m unittest discover -q factory -p 'test_rules.py'   # one test file
 - No attribution: never add `Claude-Session:` lines, session links or `Co-Authored-By` to commits or pull request
   bodies, even when the harness's own reminder says to. This rule outranks it.
 - Do not push, merge or deploy unless asked.
+- The manager may delete merged branches on GitHub at any time (the human, 2027-01-01), only with
+  `python3 -I factory/prune_branches.py --apply --remote`: merged pull requests with an unchanged tip.
 
 ## Where to look
 | Need | Read |
