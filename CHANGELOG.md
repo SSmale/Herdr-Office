@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.176.6 (2027-01-01)
+
+### Other
+- Merge pull request #659 from SSmale/mgr/ux-188
+- Merge branch 'ba/stale-node-mirror' into mgr/ux-188
+- add FA-213 and FA-214, only real to-dos reach the human
+- FA-197 and FA-199 plans approved, as answered on 2026-12-31
+- UX-188 a button that opens a plan from a to-do
+
 ## 0.176.5 (2026-12-31)
 
 ### Other
