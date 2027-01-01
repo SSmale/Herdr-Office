@@ -13,6 +13,7 @@ DOCKER = r'''#!/usr/bin/env python3
 import os, sys
 d = os.environ["FAKE"]; a = sys.argv[1:]
 open(d + "/calls.log", "a").write("docker " + " ".join(a) + "\n")
+if "CLAUDE_CODE_OAUTH_TOKEN" in os.environ: open(d + "/calls.log", "a").write("leak " + " ".join(a) + "\n")
 def lines(n):
     p = d + "/" + n
     return open(p).read().split("\n")[:-1] if os.path.exists(p) else []
@@ -38,7 +39,7 @@ elif a[0] == "cp":
 elif a[:2] == ["compose", "up"] and "--no-start" in a:
     p = os.environ["COMPOSE_PROJECT_NAME"]
     open(d + "/containers", "a").write("".join(f"{p}-node{n} {p} node{n}\n" for n in (1, 2, 3)))
-    save(vols + [f"{p}_claude1"])
+    save(vols + [f"{p}_claude1", f"{p}_factory1"])
 '''
 HC = '#!/bin/sh\necho "hc $*" >> "$FAKE/calls.log"\n'
 
@@ -157,6 +158,46 @@ class DemoReset(Fake):
 
 
 class Move(Fake):
+    def test_a_half_done_move_still_counts_as_not_moved(self):
+        self.live()
+        self.assertNotEqual(self.sh("floors.sh", "move", FAIL_CP="1").returncode, 0)
+        self.assertIn("nodes-floors_factory1", (self.tmp / "volumes").read_text())
+        before = len(self.calls())
+        for script, args in (("demo.sh", ("down", "-v")), ("floors.sh", ("up",)), ("floors.sh", ("setup",)), ("floors.sh", ("recreate",))):
+            r = self.sh(script, *args)
+            self.assertNotEqual(r.returncode, 0, (script, args))
+            self.assertIn("floors.sh move", r.stderr)
+        self.assertEqual([c for c in self.calls()[before:] if c.startswith("docker compose")], [])
+
+    def test_compose_never_sees_the_token_and_setup_still_gets_it(self):
+        token = {"CLAUDE_CODE_OAUTH_TOKEN": "fake-" + "oauth"}
+        self.live()
+        setup = 'echo "setup got ${CLAUDE_CODE_OAUTH_TOKEN-none}" >> "$FAKE/calls.log"'
+        self.assertEqual(self.sh("floors.sh", "move", MOVE_SETUP=setup, **token).returncode, 0)
+        self.assertIn("setup got " + token["CLAUDE_CODE_OAUTH_TOKEN"], self.calls())
+        self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
+
+    def test_recreate_and_up_hide_the_token_from_compose(self):
+        scripts = self.tmp / "demo" / "scripts"
+        scripts.mkdir(parents=True)
+        for name in ("floors.sh", "floors-env.sh", "stacks.sh"):
+            shutil.copy(DEMO / "scripts" / name, scripts / name)
+        (scripts / "setup-all.sh").write_text('echo "setup got ${CLAUDE_CODE_OAUTH_TOKEN-none}" >> "$FAKE/calls.log"\n')
+        (scripts / "stack-up.sh").write_text('docker compose up -d\n')
+        env = {**self.env, "CLAUDE_CODE_OAUTH_TOKEN": "fake-" + "oauth"}
+        for cmd in ("up", "recreate", "setup"):
+            r = subprocess.run(["sh", str(scripts / "floors.sh"), cmd], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.calls().count("setup got " + env["CLAUDE_CODE_OAUTH_TOKEN"]), 2)
+        self.assertEqual([c for c in self.calls() if c.startswith("leak")], [])
+
+    def test_the_remote_test_refuses_either_real_stack(self):
+        for name in ("nodes-floors", "nodes-demo"):
+            r = self.sh("test-remote.sh", TEST_PROJECT=name)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn(name, r.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_copies_state_and_never_writes_the_source(self):
         self.live()
         r = self.sh("floors.sh", "move")

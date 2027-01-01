@@ -45,7 +45,7 @@ that only `keygen` and that user's container mount. A user container's ports lis
 which no node is on; `door1` and `door2` publish them to your browser. Nodes can still reach published ports (through the
 relays, or `host.docker.internal`), so a screen asks for a password no node can read:
 `docker compose exec user1 cat /keys/vnc` (`user2` for the other). The read-only web views have no password. A stack made before this change had
-nodes that could read every private key: run `docker compose up -d --build --force-recreate` (new keys are made), remove the old
+nodes that could read every private key: run `docker compose up -d --build --force-recreate` (new keys are made; if your floors still run in this stack, only after `scripts/floors.sh move`, or they are lost), remove the old
 volume with `docker volume rm nodes-demo_keys` (`<project>_keys` for another project) and, if its nodes are floors of your building,
 run `scripts/readd-machines.sh ~/.ssh/herdr-demo` then `scripts/demo.sh`.
 
@@ -68,7 +68,7 @@ Facts that cost time: node terminals are addressed `node2/t6`, not by name; floo
 Cause of the 2026-12-27 loss: a compose project is named after the folder (`nodes-demo`), and a git worktree has the same folder name, so a `docker compose up`
 from a worktree was the human's project and recreated its nodes, and every terminal on alpha, beta and gamma was lost.
 - The demo is project `nodes-demo` (the default names and ports); the real floors are `nodes-floors` (above). `scripts/demo.sh` uses `up -d --build --no-recreate`: a running node is left alone.
-  To apply a new image on purpose: `docker compose up -d --force-recreate`, then `scripts/readd-machines.sh`.
+  To apply a new image on purpose: `docker compose up -d --force-recreate`, then `scripts/readd-machines.sh`. If your floors still run in this stack, only after `scripts/floors.sh move`.
 - A test or QA run: `DEMO_PROJECT=qa-x scripts/qa-demo.sh up` (and `down` when done; `ps` to look). Its own containers, volumes and network, and every host port
   moved by `DEMO_PORT_OFFSET` (default 1..899 worked out from the name), so it cannot clash with the default stack. The script refuses the default project.
   `scripts/demo-env.sh` holds the logic (`DEMO_DRY_RUN=1 DEMO_PROJECT=qa-x scripts/qa-demo.sh up` prints the command); `factory/test_demo_project.py` tests it.

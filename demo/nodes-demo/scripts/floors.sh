@@ -8,6 +8,9 @@ set -eu
 cd "$(dirname "$0")/.."
 . scripts/floors-env.sh
 . scripts/stacks.sh
+# compose stores its environment in the containers it creates: only setup-all.sh is handed the token
+token=${CLAUDE_CODE_OAUTH_TOKEN:-}; unset CLAUDE_CODE_OAUTH_TOKEN
+setup() { CLAUDE_CODE_OAUTH_TOKEN=$token sh scripts/setup-all.sh; }
 cmd=${1:-}
 case $cmd in up|setup|recreate|move) ;; *) echo "usage: scripts/floors.sh up|setup|recreate|move" >&2; exit 2 ;; esac
 die() { echo "floors: $*" >&2; exit 1; }
@@ -15,9 +18,10 @@ if [ "$cmd" != move ]; then
   if [ "$FLOORS_PROJECT" = nodes-floors ] && unmoved; then die "the real floors still run in nodes-demo: move them first with scripts/floors.sh move"; fi
   case $cmd in
     up) exec sh scripts/stack-up.sh ;;
-    setup) exec sh scripts/setup-all.sh ;;
-    recreate) docker compose up -d --build --force-recreate; exec sh scripts/setup-all.sh ;;
+    setup) setup ;;
+    recreate) docker compose up -d --build --force-recreate; setup ;;
   esac
+  exit
 fi
 
 # The source is only stopped and read: its volumes are mounted read-only and its containers only copied from.
@@ -53,7 +57,7 @@ done
 docker volume create "$SRC-kept" >/dev/null
 docker volume rm "$FLOORS_PROJECT-moving" >/dev/null
 for n in 1 2 3; do $HC machine rm node$n >/dev/null 2>&1 || true; done
-eval "${MOVE_SETUP:-sh scripts/setup-all.sh}"
+if [ -n "${MOVE_SETUP:-}" ]; then CLAUDE_CODE_OAUTH_TOKEN=$token sh -c "$MOVE_SETUP"; else setup; fi
 echo
 echo "The floors now run in $FLOORS_PROJECT. The old copies are kept, and demo.sh is refused while they are."
 echo "Once the floors work, remove them yourself:  cd $PWD && docker compose -p $SRC down -v && docker volume rm $SRC-kept"
