@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.4 (2027-01-01)
+
+### Other
+- Merge pull request #668 from SSmale/sync/2027-01-01
+- publish factory/on-stop.sh, factory/test_on_stop.py, docs/running-agents.md
+
 ## 0.177.3 (2027-01-01)
 
 ### Other
