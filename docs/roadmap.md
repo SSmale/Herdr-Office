@@ -92,6 +92,7 @@ Not in it: anything on the never list (merges to protected branches, deploys, se
 - [FA-215](tickets/FA-215.md) fix: a question waiting at the front desk pings the phone (ready, priority 1; not in this week's plan)
 - [FA-216](tickets/FA-216.md) fix: a held floor is not reported as idle, and a changed count is not new (ready, priority 1, after FA-167; not in this week's plan)
 - [FA-218](tickets/FA-218.md) fix: the guard lets `env` be a plain word (ready, priority 1; guard.py needs the human's OK; not in this week's plan)
+- [FA-221](tickets/FA-221.md) fix: a node sends no phone digest of its own (ready, priority 1; not in this week's plan)
 - [FA-209](tickets/FA-209.md) the floor check reports a node on another Claude CLI version (fix, ready, priority 2)
 - [FA-135](tickets/FA-135.md) the guard's desk script rule refuses text that only mentions it (fix, ready; guard.py needs the human's OK before it is written)
 - [FA-186](tickets/FA-186.md) node floors come back by themselves after a restart or recreate (epic, ready, priority 1): [FA-187](tickets/FA-187.md), [FA-195](tickets/FA-195.md), [FA-212](tickets/FA-212.md), [FA-219](tickets/FA-219.md), [FA-220](tickets/FA-220.md), [FA-196](tickets/FA-196.md), [FA-188](tickets/FA-188.md), [FA-189](tickets/FA-189.md), [FA-193](tickets/FA-193.md), [FA-190](tickets/FA-190.md), [FA-191](tickets/FA-191.md), [FA-192](tickets/FA-192.md), [UX-167](tickets/UX-167.md), [FA-197](tickets/FA-197.md) (merged, in review: idea files still ping)
