@@ -38,8 +38,11 @@ reconcile() {
 }
 Xvfb :1 -screen 0 1280x800x24 -nolisten tcp &
 sleep 1
-x11vnc -display :1 -forever -shared -nopw -quiet -rfbport 5900 &
-websockify --web /usr/share/novnc 6080 localhost:5900 &
+# FA-187: nodes share this container's default network, so nothing listens there; the published ports arrive on the desk network.
+DESK=$(getent ahostsv4 desk | awk 'NR==1{print $1}')
+[ -n "$DESK" ] || { echo "no desk network address" >&2; exit 1; }
+x11vnc -display :1 -forever -shared -passwdfile /keys/vnc -quiet -localhost -rfbport 5900 &
+websockify --web /usr/share/novnc "$DESK:6080" localhost:5900 &
 dbus-run-session -- herdr-app &
 app=$!
 (while sleep 10; do reconcile; done) &
@@ -50,7 +53,7 @@ while kill -0 "$app" 2>/dev/null; do
   if [ -e /tmp/web-stopped ]; then # scripts/web-stop.sh: stay down until scripts/web-start.sh (or demo.sh) removes the flag
     if kill -0 "$web" 2>/dev/null; then echo "stopping nodesweb"; kill "$web"; wait "$web" 2>/dev/null; fi
   elif ! kill -0 "$web" 2>/dev/null; then
-    echo "starting nodesweb"; nodesweb :8080 & web=$!
+    echo "starting nodesweb"; nodesweb "$DESK:8080" & web=$!
   fi
   sleep 1
 done
