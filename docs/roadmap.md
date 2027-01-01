@@ -159,6 +159,7 @@ Not in it: the Copy button and manager notes (Next).
 ## Future
 Not refined, nothing asked about them. Order of work is each ticket's `priority:` (1 first): after the above, (community manager FA-020 and FA-022, files UX-073), then the rest; parked last: themes and office life, art, the PWA, Linux, videos, sponsor link, charts, counts. The full list is [the ticket list](tickets/README.md).
 
+- [UX-189](tickets/UX-189.md): needs-you items stand out in Your messages with their own mark as read; maybe a full-screen view of the panes (idea)
 - Backlog ideas from the human, 2026-12-23, not for now (see options T): send all for the messages and for one floor; a button that runs the start-all script when the app loads; a better kick-off for a new floor or a large piece of work (give everything upfront, fewer questions); a review of how we ticket and the BA/scrum-master role (refined work gets picked up, show what is accepted and the dependencies).
 - [UX-168](tickets/UX-168.md): Send later as an icon button inline, right of Send (ui, ready, priority 5; after Now)
 - [UX-169](tickets/UX-169.md): a message box with Send and Escalate in the open to-do dialog (ui, ready, priority 7; after Now and UX-095)
