@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.177.14 (2027-01-01)
+
+### Other
+- Merge pull request #679 from SSmale/ba/node-replies-again
+- Merge branch 'main' into ba/node-replies-again
+- Merge remote-tracking branch 'origin/main' into HEAD
+- FA-210 seen again on beta; FA-171 covers gt on the agents' PATH
+
 ## 0.177.13 (2027-01-01)
 
 ### Other
