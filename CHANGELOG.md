@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.178.1 (2027-01-01)
+
+### Other
+- Merge pull request #689 from SSmale/ba/fa-227-demo-sh
+- Merge branch 'main' into ba/fa-227-demo-sh
+- add FA-227, demo.sh ignores COMPOSE_PROJECT_NAME
+
 ## 0.178.0 (2027-01-01)
 
 ### Features
