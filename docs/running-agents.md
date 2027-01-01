@@ -230,7 +230,7 @@ The Claude app shows the agents' chats. A Herdr mobile app can connect over SSH 
 under their agent name. The Mac must be awake: closing the lid puts it to sleep.
 
 ## The Stop hook (FA-056)
-`factory/stop-check.py` runs on every stop, before `on-stop.sh`. If the agent has a message of the human's with no reply, or its last report was `blocked` with no open ask or to-do, it blocks the stop once with the reason and the one `report.py` command to run. It asks once: while the agent is continuing because of the hook (`stop_hook_active`) it lets it stop. Managers, terminals outside a floor and any error in the check are left alone.
+`factory/stop-check.py` runs on every stop, before `on-stop.sh`. If the agent has a message of the human's with no reply, or its last report was `blocked` with no open ask or to-do, it blocks the stop once with the reason and the one `report.py` command to run. It asks once: while the agent is continuing because of the hook (`stop_hook_active`) it lets it stop. Managers, terminals outside a floor and any error in the check are left alone. `on-stop.sh` tells the building manager of a floor manager that stopped unreported only when a message of yours from the last day is still unanswered; agents' messages do not count.
 
 ## Parking (FA-175)
 A floor whose manager reports `idle` twice, with its board unchanged between the two reports, is **parked**: the timer
