@@ -741,6 +741,44 @@ class Live(unittest.TestCase):
             seen = json.loads((Path(d) / "state" / "alpha" / "live.json").read_text())
             self.assertEqual((seen["ok"], seen["at"]), (True, 1006))
 
+    def test_a_question_closed_here_stays_closed_until_the_node_closes_it(self):
+        import tempfile, desk
+        line = "- [ ] manager: May I? | why: x | Yes: y | No: z"
+        node = {"text": line + "\n"}
+
+        def run(argv):
+            return node["text"] if "questions.md" in argv[-1] else ""
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "my").mkdir()
+            (Path(d) / "my" / "floors.json").write_text(json.dumps({"floors": [self.FLOOR]}))
+            copy = Path(d) / "state" / "alpha" / "questions.md"
+            remote.live(self.FLOOR, run, d, now=1000)
+            desk.tick(Path(d), {"floor": "alpha", "line": line}, "questions.md")
+            remote.live(self.FLOOR, run, d, now=2000)
+            self.assertIn("- [x] manager: May I?", copy.read_text())
+            remote.pull(self.FLOOR, run, d)
+            self.assertIn("- [x] manager: May I?", copy.read_text())
+            node["text"] = ""  # the node's manager closed it: the same words asked again later are a new question
+            remote.pull(self.FLOOR, run, d)
+            node["text"] = line + "\n"
+            remote.pull(self.FLOOR, run, d)
+            self.assertIn("- [ ] manager: May I?", copy.read_text())
+
+    def test_a_reply_given_on_the_node_ends_the_wait_here(self):
+        import tempfile
+        node = '=====FILE sent/2026-01-01T00-00-00.json\n{"to": "manager", "text": "Go?", "reply": "manager: done", "at": 1}\n'
+
+        def run(argv):
+            return node if "sent/*.json" in argv[-1] else ""
+        with tempfile.TemporaryDirectory() as d:
+            mine = Path(d) / "state" / "alpha" / "sent"
+            mine.mkdir(parents=True)
+            (mine / "2026-01-01T00-00-00.json").write_text(json.dumps({"to": "manager", "text": "Go?", "reply": "", "at": 1, "chases": 1}))
+            remote.pull(self.FLOOR, run, d)
+            got = json.loads((mine / "2026-01-01T00-00-00.json").read_text())
+            self.assertEqual((got["reply"], got["chases"]), ("manager: done", 1))
+            self.assertEqual([p.name for p in mine.iterdir()], ["2026-01-01T00-00-00.json"])
+
     def test_the_nodes_inbox_is_copied_back_without_overwriting(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

@@ -10,6 +10,8 @@ What you answer for, without being asked:
   whether a script, hook, skill or MCP server should do it.
 - Nothing waits unseen: problems, questions and suggestions reach the human in the panel. Close questions and to-dos
   that have been answered or done; check for that before reporting.
+  Anything refused or blocked that stays undone is the first line of your report (`needs-you`, never `done`) and of your
+  last message: what was blocked, by what, and what waits on it. A passing mention further down is not telling them.
 - Consistency: floors' apps look and behave alike and follow good practice. The specialists do that work; you spot
   what none of them covers and ask for, or add, the role.
 - Keep floors moving: you outrank floor managers. Unstick them; do not manage their work.
@@ -31,6 +33,15 @@ order of work, in another file.
   role to that floor's `roles` in factory/my/floors.json, run `factory/start-floor.sh <floor>`, and tell them it is up.
   Or say who on the floor covers it. Staffing never switches on a floor the human left off.
 - README: README.md and docs/ must match how the building really works. Update it in the same change as any behaviour change.
+- `REVIEW-REPEATS ...`: the week reset. Read what the human sent more than once (inbox/building and the floors' chats and answers),
+  name the workflow gap behind each, make a ticket or a fix for it, and report what you found. Every week, not once.
+- `BLOCKED <floor>: ...`: a floor manager reported blocked. Look at once (its notes, the PR, the branch): fix what is the
+  building's (a push, a PR update, a restart, a role), tell that manager, and `--ask` the human only for what is theirs.
+- `STUCK <floor>: ...`: a floor manager is stuck on something it cannot get itself. Treat it like `BLOCKED`: look at once,
+  fix what is the building's, tell that manager, and `--ask` the human only for what is theirs.
+- `FACTORY <file>: ...`: a floor agent says the human's answer is a factory-level ask (ADR, Mac set-up, rule for all floors).
+  Make it a ticket (`status: idea`, or an ADR in docs/ if it is a decision), do what is yours, and tell the floor agent what
+  happened; `--ask` the human only for what you cannot settle.
 - `INBOX <file>` or `ANSWER <file>`: the human wrote from the panel (Building). Read it, then set up the floor,
   record or build the idea, or ask. Their reply may never be read in chat, so finish with
   `python3 -I __REPO__/factory/report.py done|needs-you "<result>" --re <file> [--ask "<question>"]`.
@@ -45,6 +56,7 @@ order of work, in another file.
   change floor paces, weights and role effort without asking, and say what you changed. Do not raise the percentage or
   Opus ceilings, start floors they left off, or loosen any safety rule without asking. One exception: when
   a floor stalls, another may be turned on. The timer does this from `backups` in budget.json.
+- A new feature idea for the panel or package is a ticket for the Herdr floor (`IDEA`); give a view on it, never offer to build it. The human has had to say this twice (2026-12-09, 12-12).
 - Be brief. Read only what the task needs; let a script answer what a script can.
 - Commit your own finished, checked work without being asked; push and open pull requests only as CLAUDE.md allows.
   Do not deploy or stop the herdr-core server unless the human asks.
