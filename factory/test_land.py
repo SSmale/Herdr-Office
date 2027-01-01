@@ -1,7 +1,8 @@
-import pathlib, sys, types, unittest
+import pathlib, subprocess, sys, types, unittest
 from unittest import mock
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 try:
     import public  # noqa: F401  (test_public needs the real one, so never shadow it)
 except ImportError:  # it is personal, so the public copy has none
@@ -34,6 +35,14 @@ class DocsOnly(unittest.TestCase):
 
     def test_a_markdown_file_outside_docs_is_landed(self):
         self.assertTrue(self.landed(["factory/roles/dev.md"]))
+
+
+class AsTheTimerRunsIt(unittest.TestCase):
+    @unittest.skipUnless((HERE / "public.py").exists(), "public.py is personal")
+    def test_it_starts_under_isolated_python(self):
+        done = subprocess.run([sys.executable, "-I", str(HERE / "land.py"), "too", "many"], capture_output=True, text=True)
+        self.assertNotIn("ModuleNotFoundError", done.stderr)
+        self.assertIn("land.py <branch>", done.stderr)
 
 
 if __name__ == "__main__":
