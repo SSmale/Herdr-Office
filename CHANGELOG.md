@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.177.16 (2027-01-01)
+
+### Other
+- Merge pull request #681 from SSmale/mgr/branch-cleanup
+- the manager may delete merged branches
+
 ## 0.177.15 (2027-01-01)
 
 ### Other
