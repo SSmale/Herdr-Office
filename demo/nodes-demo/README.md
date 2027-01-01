@@ -16,11 +16,20 @@ docker compose down                          # stop (add -v to also forget keys 
 | Gitea | http://localhost:3000, login `root` / `toor` (created automatically by `gitea-init`) |
 | User 1 Herdr details (Go web view) | http://localhost:8081 (nodes 1 and 2, refreshes every 3 s; selecting text pauses the refresh so you can copy with Cmd+C) |
 | User 2 Herdr details (Go web view) | http://localhost:8082 (nodes 2 and 3) |
-| User 1 screen (noVNC) | http://localhost:6081/vnc.html (black, see "Terminal view") |
-| User 2 screen (noVNC) | http://localhost:6082/vnc.html (black, see "Terminal view") |
+| User 1 screen (noVNC) | http://localhost:6081/vnc.html (password: see below; black, see "Terminal view") |
+| User 2 screen (noVNC) | http://localhost:6082/vnc.html (password: see below; black, see "Terminal view") |
 
 Person 1 holds nodes 1 and 2, person 2 holds nodes 2 and 3. Access is the ssh key only: each node's `authorized_keys`
 is built from `ALLOW` in `docker-compose.yml`.
+
+A node holds public keys only (volume `pubkeys`, mounted at `/keys`); each private key is in its own volume (`userkey1..3`)
+that only `keygen` and that user's container mount. A user container's ports listen on its own `desk` network (and loopback),
+which no node is on; `door1` and `door2` publish them to your browser. Nodes can still reach published ports (through the
+relays, or `host.docker.internal`), so a screen asks for a password no node can read:
+`docker compose exec user1 cat /keys/vnc` (`user2` for the other). The read-only web views have no password. A stack made before this change had
+nodes that could read every private key: run `docker compose up -d --build --force-recreate` (new keys are made), remove the old
+volume with `docker volume rm nodes-demo_keys` (`<project>_keys` for another project) and, if its nodes are floors of your building,
+run `scripts/readd-machines.sh ~/.ssh/herdr-demo` then `scripts/setup-all.sh`.
 
 The web view (`web/`, Go standard library) runs inside each user container and shows what that user's own `hc ls`
 and `hc read` return: each node with its state, floors and terminals, read-only. Open one browser tab per user. Test: `docker run --rm -v $PWD/web:/w -w /w golang:1.20 go test ./...`.

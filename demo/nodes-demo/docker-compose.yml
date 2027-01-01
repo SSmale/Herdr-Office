@@ -2,14 +2,13 @@
 x-node: &node
   build: {context: ., dockerfile: docker/node/Dockerfile}
   platform: linux/amd64
-  volumes: [keys:/keys:ro]
+  volumes: [pubkeys:/keys:ro]  # FA-187: a node never holds a private key
   depends_on: {keygen: {condition: service_completed_successfully}, gitea-tokens: {condition: service_completed_successfully}}
   healthcheck: {test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/22"], interval: 2s, retries: 60}
 # REPLIES_STATE in the user services only makes `up -d` recreate the person after a node was recreated (hc must re-add the node).
 x-user: &user
   build: {context: ., dockerfile: docker/user/Dockerfile}
   platform: linux/amd64
-  volumes: [keys:/keys:ro]
   shm_size: 512m
   init: true
   restart: unless-stopped
@@ -17,28 +16,42 @@ x-user: &user
 services:
   keygen:
     image: alpine:3.20
-    volumes: [keys:/keys]
+    volumes: [userkey1:/userkey1, userkey2:/userkey2, userkey3:/userkey3, pubkeys:/pubkeys]
     command: >
       sh -c "apk add -q openssh-keygen &&
-      for u in user1 user2 user3; do [ -f /keys/$$u ] || ssh-keygen -q -t ed25519 -N '' -f /keys/$$u; done; chmod 644 /keys/*"
-  node1: {<<: *node, hostname: node1, ports: ["127.0.0.1:${DEMO_SSH_1:-2201}:22"], volumes: ["keys:/keys:ro", "tokens1:/tokens:ro", "claude1:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_ALPHA:-factory/alpha}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_ALPHA:-on}", COMMENTERS: "${DEMO_COMMENTERS_ALPHA:-root}", ALLOW: user1, FLOOR: alpha, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
-  node2: {<<: *node, hostname: node2, ports: ["127.0.0.1:${DEMO_SSH_2:-2202}:22"], volumes: ["keys:/keys:ro", "tokens2:/tokens:ro", "claude2:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_BETA:-factory/beta}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_BETA:-on}", COMMENTERS: "${DEMO_COMMENTERS_BETA:-root}", ALLOW: "user1 user2", OBSERVE: "${DEMO_OBSERVE-user3}", FLOOR: beta, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
-  node3: {<<: *node, hostname: node3, ports: ["127.0.0.1:${DEMO_SSH_3:-2203}:22"], volumes: ["keys:/keys:ro", "tokens3:/tokens:ro", "claude3:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_GAMMA:-factory/gamma}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_GAMMA:-on}", COMMENTERS: "${DEMO_COMMENTERS_GAMMA:-root}", ALLOW: user2, FLOOR: gamma, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+      for i in 1 2 3; do k=/userkey$$i/user$$i; [ -f $$k ] || ssh-keygen -q -t ed25519 -N '' -f $$k; chmod 600 $$k; chmod 644 $$k.pub; cp $$k.pub /pubkeys/; v=/userkey$$i/vnc; [ -f $$v ] || head -c 6 /dev/urandom | base64 > $$v; chmod 600 $$v; done"
+  node1: {<<: *node, hostname: node1, ports: ["127.0.0.1:${DEMO_SSH_1:-2201}:22"], volumes: ["pubkeys:/keys:ro", "tokens1:/tokens:ro", "claude1:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_ALPHA:-factory/alpha}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_ALPHA:-on}", COMMENTERS: "${DEMO_COMMENTERS_ALPHA:-root}", ALLOW: user1, FLOOR: alpha, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+  node2: {<<: *node, hostname: node2, ports: ["127.0.0.1:${DEMO_SSH_2:-2202}:22"], volumes: ["pubkeys:/keys:ro", "tokens2:/tokens:ro", "claude2:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_BETA:-factory/beta}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_BETA:-on}", COMMENTERS: "${DEMO_COMMENTERS_BETA:-root}", ALLOW: "user1 user2", OBSERVE: "${DEMO_OBSERVE-user3}", FLOOR: beta, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
+  node3: {<<: *node, hostname: node3, ports: ["127.0.0.1:${DEMO_SSH_3:-2203}:22"], volumes: ["pubkeys:/keys:ro", "tokens3:/tokens:ro", "claude3:/home/herdr/.claude", "humankey:/humankey"], environment: {REPO_PATH: "${DEMO_REPO_GAMMA:-factory/gamma}", HUMAN_KEY: "${DEMO_HUMAN_KEY:-}", REPLIES: "${DEMO_REPLIES_GAMMA:-on}", COMMENTERS: "${DEMO_COMMENTERS_GAMMA:-root}", ALLOW: user2, FLOOR: gamma, ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}", ANTHROPIC_BASE_URL: "${ANTHROPIC_BASE_URL:-}", CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}", DEMO_AGENT_MODEL: "${DEMO_AGENT_MODEL:-}"}}
   user1:
     <<: *user
     hostname: user1
+    volumes: [userkey1:/keys:ro]
+    networks: {default: {}, desk1: {aliases: [desk]}}  # FA-187: nothing listens on default, which the nodes share
     environment: {NAME: user1, NODES: "node1 node2", CANDIDATES: "node1 node2 node3", REPLIES_STATE: "${DEMO_REPLIES_ALPHA:-on}${DEMO_REPLIES_BETA:-on}"}
+  door1:  # FA-187: publishes user1's ports. A container on two networks has no say in which one Docker publishes on, so this one is on desk1 only
+    image: alpine:3.20
+    restart: unless-stopped
+    networks: [desk1]
     ports: ["127.0.0.1:${DEMO_VNC_1:-6081}:6080", "127.0.0.1:${DEMO_PORT_1:-8081}:8080"]
+    command: sh -c "nc -lk -p 6080 -e nc desk 6080 & exec nc -lk -p 8080 -e nc desk 8080"
   user2:
     <<: *user
     hostname: user2
+    volumes: [userkey2:/keys:ro]
+    networks: {default: {}, desk2: {aliases: [desk]}}  # FA-187: nothing listens on default, which the nodes share
     environment: {NAME: user2, NODES: "node2 node3", CANDIDATES: "node1 node2 node3", REPLIES_STATE: "${DEMO_REPLIES_BETA:-on}${DEMO_REPLIES_GAMMA:-on}"}
+  door2:  # FA-187: publishes user2's ports. A container on two networks has no say in which one Docker publishes on, so this one is on desk2 only
+    image: alpine:3.20
+    restart: unless-stopped
+    networks: [desk2]
     ports: ["127.0.0.1:${DEMO_VNC_2:-6082}:6080", "127.0.0.1:${DEMO_PORT_2:-8082}:8080"]
+    command: sh -c "nc -lk -p 6080 -e nc desk 6080 & exec nc -lk -p 8080 -e nc desk 8080"
   user3:  # observer (ND-002): ssh key only, watch-only on node2; no Herdr app, no web view
     build: {context: ., dockerfile: docker/node/Dockerfile}
     platform: linux/amd64
     hostname: user3
-    volumes: [keys:/keys:ro]
+    volumes: [userkey3:/keys:ro]
     depends_on: {node2: {condition: service_healthy}}
     entrypoint: ["sh", "-c", "install -d -m 700 /root/.ssh && install -m 600 /keys/user3 /root/.ssh/id && exec sleep infinity"]
   gitea:
@@ -110,4 +123,5 @@ services:
       NODES: "node1:person1:${DEMO_REPLIES_ALPHA:-on} node2:person1:${DEMO_REPLIES_BETA:-on} node3:person2:${DEMO_REPLIES_GAMMA:-on}"
       AGENTS: "node1:alpha node2:beta node3:gamma"  # FA-144: <floor>-<role> accounts and tokens
     entrypoint: ["sh", "/tokens.sh"]
-volumes: {keys: {}, gitea-data: {}, tokens1: {}, tokens2: {}, tokens3: {}, claude1: {}, claude2: {}, claude3: {}, humankey: {}}  # FA-116: the human's key survives a rebuild (entrypoint.sh); `down -v` forgets it
+networks: {default: {}, desk1: {}, desk2: {}}
+volumes: {userkey1: {}, userkey2: {}, userkey3: {}, pubkeys: {}, gitea-data: {}, tokens1: {}, tokens2: {}, tokens3: {}, claude1: {}, claude2: {}, claude3: {}, humankey: {}}  # FA-116: the human's key survives a rebuild (entrypoint.sh); `down -v` forgets it
